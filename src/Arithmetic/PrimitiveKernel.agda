@@ -45,6 +45,12 @@ I-diag : ∀ {n} (j : Fin n) → I j j ≡ + 1
 I-diag zero = refl
 I-diag (suc j) = I-diag j
 
+-- B·V = U⁻¹ · (U·B·V).
+recover : ∀ {m n} (B : Matrix m n) (U : Matrix m m) (V : Matrix n n) (LI : Invertible U) →
+  B · V ≋ inverse LI · (U · B · V)
+recover B U V LI = ≋-sym (≋-trans (≋-sym (·-assoc (inverse LI) (U · B) V))
+  (·-cong (≋-trans (≋-sym (·-assoc (inverse LI) U B)) (≋-trans (·-cong (left LI) ≋-refl) (·-identityˡ B))) ≋-refl))
+
 primitive-kernel : ∀ {t s} (B : Matrix t s) → t < s → Primitive B
 primitive-kernel {t} {s} B lt = record { vector = λ l → V l j ; kernel = ker ; common-divisor = prim }
   where
@@ -61,12 +67,8 @@ primitive-kernel {t} {s} B lt = record { vector = λ l → V l j ; kernel = ker 
   hj = proj₂ zc
   Ui = inverse LI
   Vi = inverse RI
-  -- B·V = U⁻¹ · (U·B·V)
-  recover : B · V ≋ Ui · (U · B · V)
-  recover = ≋-sym (≋-trans (≋-sym (·-assoc Ui (U · B) V))
-              (·-cong (≋-trans (≋-sym (·-assoc Ui U B)) (≋-trans (·-cong (left LI) ≋-refl) (·-identityˡ B))) ≋-refl))
   ker : ∀ i → sum (λ l → B i l ℤ.* V l j) ≡ + 0
-  ker i = trans (recover i j) (trans (sum-cong-≋ {t} (λ k → cong (Ui i k ℤ.*_) (cert k j))) (Matrix-zero i))
+  ker i = trans (recover B U V LI i j) (trans (sum-cong-≋ {t} (λ k → cong (Ui i k ℤ.*_) (cert k j))) (Matrix-zero i))
     where
     Matrix-zero : ∀ i → sum {t} (λ k → Ui i k ℤ.* Dm k j) ≡ + 0
     Matrix-zero i = trans (sum-cong-≋ {t} (λ k → trans (cong (Ui i k ℤ.*_) (hj k)) (ZP.*-zeroʳ (Ui i k)))) (sum-zero t)
