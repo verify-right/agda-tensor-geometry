@@ -125,3 +125,35 @@ module Chains {c ℓ₁ ℓ₂} (L : Lattice c ℓ₁ ℓ₂) where
     joint-unique : ∀ t → (∀ p q → rect t p q + r p 0 + r 0 q ≡ r p q + r 0 0) → ∀ p q → t p q ≡ m p q
     joint-unique t h = unique t m λ p q →
       +-cancelʳ-≡ (r p 0) _ _ (+-cancelʳ-≡ (r 0 q) _ _ (PE.trans (h p q) (PE.sym (reconstruct p q))))
+
+    -- Telescoping along a column.
+    col-sum : ∀ p j → sumN p (λ i → m i j) + r p j + r 0 (suc j) ≡ r p (suc j) + r 0 j
+    col-sum zero j = solve 2 (λ a b → (con 0 :+ a) :+ b := b :+ a) PE.refl (r 0 j) (r 0 (suc j))
+    col-sum (suc p) j = +-cancelʳ-≡ (r p j + r p (suc j)) _ _
+      (PE.trans (solve 8 (λ S′ mm a′ cc a d b0 d′ → (S′ :+ mm :+ a′ :+ cc) :+ (a :+ d) := (S′ :+ a :+ cc) :+ (mm :+ d :+ a′))
+                   PE.refl (sumN p (λ i → m i j)) (m p j) (r (suc p) j) (r 0 (suc j)) (r p j) (r p (suc j)) 0 0)
+        (PE.trans (PE.cong₂ _+_ (col-sum p j) (balanced p j))
+          (solve 6 (λ d b d′ a x y → (d :+ b) :+ (d′ :+ a) := (d′ :+ b) :+ (a :+ d))
+                   PE.refl (r p (suc j)) (r 0 j) (r (suc p) (suc j)) (r p j) 0 0)))
+
+    meet-eq : ∀ {x y} → x ≤ y → val (x ∧ y) ≡ val x
+    meet-eq x≤y = ≤-antisym (val-mono (x∧y≤x _ _)) (val-mono (∧-greatest refl x≤y))
+
+    meet-eq′ : ∀ {x y} → y ≤ x → val (x ∧ y) ≡ val y
+    meet-eq′ y≤x = ≤-antisym (val-mono (x∧y≤y _ _)) (val-mono (∧-greatest y≤x refl))
+
+    -- Row marginal: if D₀ ≤ Cᵢ ≤ D_q for all i, then Σ_{j<q} mᵢⱼ = val Cᵢ₊₁ − val Cᵢ.
+    row-marginal : ∀ q → (∀ i → Dh 0 ≤ Ch i) → (∀ i → Ch i ≤ Dh q) → ∀ i →
+                   sumN q (m i) + val (Ch i) ≡ val (Ch (suc i))
+    row-marginal q lo hi i = +-cancelʳ-≡ (val (Dh 0)) _ _
+      (PE.trans (PE.cong₂ (λ u v → sumN q (m i) + u + v) (PE.sym (meet-eq (hi i))) (PE.sym (meet-eq′ (lo (suc i)))))
+        (PE.trans (row-sum i q)
+          (PE.trans (PE.cong₂ _+_ (meet-eq (hi (suc i))) (meet-eq′ (lo i))) PE.refl)))
+
+    -- Column marginal: if C₀ ≤ Dⱼ ≤ C_p for all j, then Σ_{i<p} mᵢⱼ = val Dⱼ₊₁ − val Dⱼ.
+    col-marginal : ∀ p → (∀ j → Ch 0 ≤ Dh j) → (∀ j → Dh j ≤ Ch p) → ∀ j →
+                   sumN p (λ i → m i j) + val (Dh j) ≡ val (Dh (suc j))
+    col-marginal p lo hi j = +-cancelʳ-≡ (val (Ch 0)) _ _
+      (PE.trans (PE.cong₂ (λ u v → sumN p (λ i → m i j) + u + v) (PE.sym (meet-eq′ (hi j))) (PE.sym (meet-eq (lo (suc j)))))
+        (PE.trans (col-sum p j)
+          (PE.trans (PE.cong₂ _+_ (meet-eq′ (hi (suc j))) (meet-eq (lo j))) PE.refl)))
