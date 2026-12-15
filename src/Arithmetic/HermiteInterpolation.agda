@@ -260,3 +260,9 @@ hermite : ∀ ns → Sep ns → (Rs : A → Poly) → Σ Poly (λ P → Lt (Mass
 hermite [] sep-nil Rs = [] , (λ i _ → refl) , (λ b m ())
 hermite ((a , m) ∷ ns) (sep-cons seps sep) Rs = add-node a m ns seps Rs (proj₁ r) (proj₁ (proj₂ r)) (proj₂ (proj₂ r))
   where r = hermite ns sep Rs
+
+-- Surjectivity of the jet map on polynomials of degree < D when D ≥ Σ mᵢ. For D ≤ Σ mᵢ the jet map is injective over an
+-- integral domain (agda-math `JetInterpolation.Domain.zero-of-jets`), so over a domain its rank is min(D, Σ mᵢ).
+hermite-onto : ∀ ns → Sep ns → ∀ {D} → Mass ns ℕ.≤ D → (Rs : A → Poly) → Σ Poly (λ P → Lt D P × Jets ns Rs P)
+hermite-onto ns sep le Rs with hermite ns sep Rs
+... | P , lt , jets = P , Lt-mono {Mass ns} {_} {P} le lt , jets
