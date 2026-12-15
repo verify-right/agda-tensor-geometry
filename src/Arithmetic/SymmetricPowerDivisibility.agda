@@ -18,7 +18,7 @@ module Arithmetic.SymmetricPowerDivisibility {A : Set} {_⊕_ _⊗_ : A → A �
 
 import Relation.Binary.PropositionalEquality as Eq
 open import Algebra.Bundles using (CommutativeRing)
-open import Algebra.Polynomial.Base isRing
+open import Polynomial.ListRing.Propositional isRing
 open import Arithmetic.HomogeneousSubstitution isRing using (pw)
 open import Arithmetic.PolynomialBounds isRing using (_^_)
 open import Arithmetic.SymmetricPower isRing renaming (sym to Sym)

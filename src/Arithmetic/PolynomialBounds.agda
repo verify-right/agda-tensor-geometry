@@ -5,13 +5,13 @@
 -- `Low j F`  : the coefficients of F below t^j vanish (t^j ∣ F).
 -- Products add the bounds (`Deg-*`, `Low-*`), powers multiply them (`Deg-pw`, `Low-pw`), and the extreme
 -- coefficient of a product is the product of the extreme coefficients (`top-*`, `top-pw`, `low-*`, `low-pw`).
--- Equalities are coefficientwise (`_≈ₚ_`), as in `Algebra.Polynomial.Base`.
+-- Equalities are coefficientwise (`_≈ₚ_`), as in `Polynomial.ListRing.Propositional`.
 open import Algebra.Structures using (IsCommutativeRing)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 module Arithmetic.PolynomialBounds {A : Set} {_⊕_ _⊗_ : A → A → A} {⊖_ : A → A} {𝟘 𝟙 : A}
   (isRing : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙) where
 
-open import Algebra.Polynomial.Base isRing
+open import Polynomial.ListRing.Propositional isRing
 open import Arithmetic.HomogeneousSubstitution isRing using (pw; pw-+; Deg; Deg-tl; Deg0-const)
 open import Algebra.Bundles using (CommutativeRing)
 open CommutativeRing Ring using (+-identityˡ; +-identityʳ; zeroˡ; zeroʳ) renaming (*-identityˡ to *-idˡ)

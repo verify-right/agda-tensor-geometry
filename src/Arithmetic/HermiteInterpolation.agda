@@ -19,9 +19,9 @@ open import Relation.Binary.PropositionalEquality using (_≡_)
 module Arithmetic.HermiteInterpolation {A : Set} {_⊕_ _⊗_ : A → A → A} {⊖_ : A → A} {𝟘 𝟙 : A}
   (isRing : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙) where
 
-open import Algebra.Polynomial.Base isRing
-open import Algebra.Polynomial.Taylor isRing
-open import Algebra.Polynomial.TruncatedRing isRing
+open import Polynomial.ListRing.Propositional isRing
+open import Polynomial.ListTaylor.Propositional isRing
+open import Polynomial.ListTruncated.Propositional isRing
 open import Arithmetic.TruncatedInverse isRing
 open import Algebra.Bundles using (CommutativeRing)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_)
@@ -38,7 +38,7 @@ import Ring.IntegerSolver polyRing as P
 open P using (_:=_; _:+_; _:*_)
 
 private
-  -- (X − a)∘(X + a) = X (also private in `Algebra.Polynomial.Taylor`).
+  -- (X − a)∘(X + a) = X (also private in `Polynomial.ListTaylor.Propositional`).
   shift-id : ∀ a → compose (minus a) (plus a) ≈ₚ X
   shift-id a = coeffs go
     where

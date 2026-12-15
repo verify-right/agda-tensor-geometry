@@ -9,13 +9,13 @@
 -- Main law (`mult`): if deg P ≤ n and deg Q ≤ m then  H (n+m) (P·Q) = H n P · H m Q.
 -- `H-shift-power` is the companion  H (m+k) Q = Uᵏ · H m Q  for deg Q ≤ m.
 -- All equalities are equalities of polynomials (`_≈ₚ_`: equal coefficients), so no bivariate polynomial
--- type is needed. Uses the ring laws of `Algebra.Polynomial.Base`.
+-- type is needed. Uses the ring laws of `Polynomial.ListRing.Propositional`.
 open import Algebra.Structures using (IsCommutativeRing)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
 module Arithmetic.HomogeneousSubstitution {A : Set} {_⊕_ _⊗_ : A → A → A} {⊖_ : A → A} {𝟘 𝟙 : A}
   (isRing : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙) where
 
-open import Algebra.Polynomial.Base isRing
+open import Polynomial.ListRing.Propositional isRing
 open import Algebra.Bundles using (CommutativeRing)
 open CommutativeRing Ring using (+-identityʳ)
 import Ring.IntegerSolver polyRing as P

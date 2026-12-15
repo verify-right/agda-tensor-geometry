@@ -1,7 +1,7 @@
 {-# OPTIONS --safe --without-K #-}
 -- Hermite data over ℤ: value 5 and slope 7 at 0 (multiplicity 2), value 3 at 1 (multiplicity 1).
 -- `hermite` returns a polynomial of degree < 3 with these jets (`result`). Its normal form is not displayed: the
--- ring operations of `Algebra.Polynomial.Base.Ring` are record projections. The checks at the end run `hermite`
+-- ring operations of `Polynomial.ListRing.Propositional.Ring` are record projections. The checks at the end run `hermite`
 -- itself (the witness producer) and read off its Taylor coefficients; the hand-computed interpolant 5 + 7X − 9X² is a
 -- separate supplied witness.
 module Arithmetic.HermiteInterpolationExample where
@@ -14,8 +14,8 @@ import Data.Integer.Properties as ZP
 open import Data.List.Relation.Unary.All using (All) renaming (_∷_ to _∷ᴬ_; [] to []ᴬ)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 open import Arithmetic.HermiteInterpolation ZP.+-*-isCommutativeRing
-open import Algebra.Polynomial.Base ZP.+-*-isCommutativeRing using (Poly; coeff)
-open import Algebra.Polynomial.Taylor ZP.+-*-isCommutativeRing using (taylor)
+open import Polynomial.ListRing.Propositional ZP.+-*-isCommutativeRing using (Poly; coeff)
+open import Polynomial.ListTaylor.Propositional ZP.+-*-isCommutativeRing using (taylor)
 
 nodes : List Node
 nodes = (+ 0 , 2) ∷ (+ 1 , 1) ∷ []

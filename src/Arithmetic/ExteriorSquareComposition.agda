@@ -13,7 +13,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_)
 module Arithmetic.ExteriorSquareComposition {A : Set} {_⊕_ _⊗_ : A → A → A} {⊖_ : A → A} {𝟘 𝟙 : A}
   (isRing : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙) where
 
-open import Algebra.Polynomial.Base isRing using (Ring)
+open import Polynomial.ListRing.Propositional isRing using (Ring)
 open import Algebra.Bundles using (CommutativeRing)
 open CommutativeRing Ring using (_+_; _*_; -_; 0#; 1#)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; _·_; sum)

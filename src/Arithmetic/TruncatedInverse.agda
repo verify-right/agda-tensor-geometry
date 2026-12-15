@@ -11,8 +11,8 @@ open import Relation.Binary.PropositionalEquality using (_≡_)
 module Arithmetic.TruncatedInverse {A : Set} {_⊕_ _⊗_ : A → A → A} {⊖_ : A → A} {𝟘 𝟙 : A}
   (isRing : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙) where
 
-open import Algebra.Polynomial.Base isRing
-open import Algebra.Polynomial.TruncatedRing isRing
+open import Polynomial.ListRing.Propositional isRing
+open import Polynomial.ListTruncated.Propositional isRing
 open import Algebra.Bundles using (CommutativeRing)
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)

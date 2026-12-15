@@ -2,12 +2,12 @@
 -- The Hasse observations of `Arithmetic.WeightedPolynomial` are the Taylor coefficients of the polynomial at x,
 -- so a kernel vector gives divisibility by (X − x)^m.
 --
--- `Algebra.Polynomial.Taylor` (agda-math) defines taylor x f = f(X + x) by Horner composition and proves
+-- `Polynomial.ListTaylor.Propositional` (agda-math) defines taylor x f = f(X + x) by Horner composition and proves
 --   (X − x)^m ∣ f  ⇔  the first m Taylor coefficients of f vanish        (`jet⇒divides`, `divides⇒jet`).
 -- Here `coeff-taylor` computes the r-th coefficient of f(X + x) for f = c₀ + c₁X + …:
 --     coeff r (taylor x f) = Σ_j C(j,r) x^(j−r) c_j,
 -- by induction on f with Pascal's rule C(j+1,r+1) = C(j,r) + C(j,r+1) (`shift-successor`).
--- Dependency: `Algebra.Polynomial.Taylor` is in the agda-math branch `irreducible-factor` (35766f1), not yet in
+-- Dependency: `Polynomial.ListTaylor.Propositional` is in the agda-math branch `irreducible-factor` (35766f1), not yet in
 -- the revision pinned for the first release.
 module Arithmetic.WeightedPolynomialTaylor where
 
@@ -27,8 +27,8 @@ open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing) using (Matrix; sum; sum-cong-≋)
 open import Arithmetic.GhostLift using (zpow)
 open import Arithmetic.WeightedPolynomial using (choose; choose-zero; hasse-matrix)
-import Algebra.Polynomial.Base ZP.+-*-isCommutativeRing as B
-import Algebra.Polynomial.Taylor ZP.+-*-isCommutativeRing as T
+import Polynomial.ListRing.Propositional ZP.+-*-isCommutativeRing as B
+import Polynomial.ListTaylor.Propositional ZP.+-*-isCommutativeRing as T
 
 -- Σ_{j ≥ j₀} C(j,r) x^(j−r) c_j over the list of coefficients starting at index j₀.
 hsum : ℕ → ℕ → ℤ → List ℤ → ℤ

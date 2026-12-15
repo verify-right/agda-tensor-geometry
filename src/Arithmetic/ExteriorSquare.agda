@@ -17,7 +17,7 @@ module Arithmetic.ExteriorSquare {A : Set} {_⊕_ _⊗_ : A → A → A} {⊖_ :
   (isRing : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙) where
 
 open import Algebra.Bundles using (CommutativeRing)
-open import Algebra.Polynomial.Base isRing using (Ring)
+open import Polynomial.ListRing.Propositional isRing using (Ring)
 open CommutativeRing Ring using (_+_; _*_; -_; 0#; 1#; zeroʳ; zeroˡ; +-identityʳ; +-identityˡ; *-identityˡ; *-identityʳ)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; I)
 import Ring.IntegerSolver Ring as S
