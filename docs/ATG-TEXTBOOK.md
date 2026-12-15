@@ -247,6 +247,26 @@ are parametrized by the kernel of `S·K_R`: with `K′, D′` the generators and
 Meaning: `rank (S K_R) = rank [R;S] − rank R` is the dimension of the image `S(ker R)`, the set defined by the pp formula `∃x. R x = 0 ∧ S x = z`.
 No kernel elements are enumerated and the argument uses no new solver. **[open]** Duality (`S(ker R)` as the kernel of an annihilator matrix) via `LinearAlgebra.Factorization.alternative`.
 
+## 7. Harder–Narasimhan series
+
+**Setting.** A lattice with strict rank `ρ = val` (Chapter 4) and an integer degree `D` that is supermodular: `D x + D y ≤ D(x∧y) + D(x∨y)`. For `a < c` the slope is `μ(a,c) = (D c − D a)/(ρ c − ρ a)`. Slopes are compared by cross multiplication, so there is no division.
+An interval `[a,c]` is *semistable* if `μ(a,x) ≤ μ(a,c)` for all `a < x ≤ c`. An *HN series* is a chain `a = a₀ < a₁ < … ≈ b` whose steps are semistable with strictly decreasing slopes.
+
+**7.1 Why the maximal slope has a greatest subobject. [checked]** (`HN.Slope`) Fix a slope `p/q` with `q ≥ 0` and put `G(x) = q(D x − D a) − p(ρ x − ρ a)`. Because `ρ` is modular and `D` supermodular, `G` is supermodular (`G-super`).
+If `p/q` is the maximal slope on `[a,b]` then `G ≤ 0` there. Two subobjects attaining it have `G = 0`; `G(c∧c′) + G(c∨c′) ≥ 0` with both terms `≤ 0` forces both to be 0, so attainers are closed under meet and join (`attain-∧∨`).
+An attainer `c` of greatest rank therefore dominates every attainer: `c ∨ c′` attains, has rank `≤ ρ c`, so `c ∨ c′ ≈ c` by strictness (`greatest-dominates`). No list of all ties is needed.
+
+**7.2 Series from a producer. [checked]** (`HN.Series`) A *producer* returns, for each `a < b`, a greatest maximal-slope subobject of `[a,b]` (`GMS`). The recursion `hn` takes that subobject, emits the semistable interval and recurses on the rank gap `ρ b − ρ(top)`, which strictly decreases.
+Slopes decrease because a later step `d` with `μ(c,d) ≥ μ(a,c)` would have `G(d) ≥ 0`, hence attain the maximum, hence satisfy `d ≤ c` — contradicting `c < d` (`next-ok`). Finite height alone gives no producer; the producer is an explicit input.
+
+**7.3 A finite producer. [checked]** (`HN.FiniteProducer`) Given a list containing every element (up to ≈) and decidable `≤`, a single pass keeps the best candidate for the key (slope, rank), compared lexicographically. Slopes are unnormalised rationals, whose order is cross multiplication, so `G ≤ 0` is exactly “slope ≤ best slope”.
+
+**Example (F₂², checked by `refl`).** Weights `(3/5,1/5,1/5)` on the three lines, scaled by 5: `D(0)=0, D(A)=3, D(B)=D(C)=1, D(T)=5`. Slopes from 0: `A` 3, `B,C` 1, `T` 5/2. The scan returns breakpoints `A, T` (`HN.M3Example`): grades 3/5 on `A` and 2/5 on `T/A`.
+Equal weights (`D(line)=1, D(T)=3`): the scan returns `T` alone, one semistable step of grade 1/2 (`HN.M3EqualExample`). Both match the finite experiments in the Cornut study.
+
+**Provenance.** The structure follows TauCeti `Order/HarderNarasimhan/Basic.lean` (`slope_sup_eq`, `DegreeMaxAttained.exists_isMaxDestabilizing`, `DegreeMaxAttained.exists_isHNSeries`; revision `ad6103861cb942a2d428fa5809705027a3c65a73`), reproved here with integer cross multiplication and an explicit producer instead of classical choice.
+**[open]** Uniqueness of the series (`IsHNSeries.eq`), the threshold characterization via `Q_t = D − tρ`, the weighted-orbit corollary, and the joint-grade matrix.
+
 ## Open questions
 1. Is `Factor` with a determinantal argument enough to give `lower-bound` over every nonzero commutative ring, avoiding finite fields?
 2. Direct-sum restriction witnesses (`S ⊕ T`): which zero-padding conventions make `Restricts` a semiring-ordered preorder, and what is the correct statement at arity 0 and 1?

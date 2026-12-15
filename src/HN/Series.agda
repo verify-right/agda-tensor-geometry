@@ -27,6 +27,7 @@ open import Data.Integer.Properties using (≤-trans; ≤-antisym; ≤-reflexive
 open import Data.Integer.Tactic.RingSolver
 open import Data.Nat.Properties using () renaming (<⇒≱ to <ₙ⇒≱)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
+open import Data.List.Base using (List; []; _∷_)
 open import Relation.Nullary using (yes; no)
 open import Relation.Nullary.Negation using (contradiction)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
@@ -74,6 +75,11 @@ module Core (V : Valuation) (strict : Strict V)
     nilF  : ∀ {a b} → a ≈ b → HNFrom p q a b
     stepF : ∀ {a m b} → Semistable a m → m ≤ b → (D m - D a) * (+ q) <ᶻ p * (ρ m - ρ a) →
             HNFrom (dg a m) (rk a m) m b → HNFrom p q a b
+
+  -- The breakpoints of a series, in order.
+  breakpoints : ∀ {p q a b} → HNFrom p q a b → List A
+  breakpoints (nilF _) = []
+  breakpoints (stepF {m = m} _ _ _ rest) = m ∷ breakpoints rest
 
   -- A Harder–Narasimhan series from a to b: previous slope “1/0 = +∞”.
   HN : A → A → Set (c ⊔ ℓ₁ ⊔ ℓ₂)
