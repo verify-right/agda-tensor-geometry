@@ -18,7 +18,7 @@ open import Data.Bool.Base using (Bool; true; false)
 open import Relation.Nullary.Decidable using (Dec; yes; no)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality as ≡ using (_≡_)
-open import Algebra.Properties.Monoid.Sum +-monoid using (sum; sum-cong-≋)
+open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋; ∑-comm; ∑-distrib-+; *-distribˡ-sum; *-distribʳ-sum)
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Data.Product.Base using (_,_)
 
@@ -29,37 +29,18 @@ private
 sum-cong : ∀ {n} {f g : Fin n → Carrier} → f ≗≈ g → sum f ≈ sum g
 sum-cong = sum-cong-≋
 
-sum-zero′ : ∀ n → sum {n} (λ _ → 0#) ≈ 0#
-sum-zero′ zero = refl
-sum-zero′ (suc n) = trans (+-cong refl (sum-zero′ n)) (+-identityˡ 0#)
-
+-- Additivity, exchange of order and scaling are those of the standard library.
 sum-add : ∀ {n} (f g : Fin n → Carrier) → sum (λ i → f i + g i) ≈ sum f + sum g
-sum-add {zero} f g = sym (+-identityˡ 0#)
-sum-add {suc n} f g = begin
-  (f fz + g fz) + sum (λ i → f (fs i) + g (fs i))   ≈⟨ +-cong refl (sum-add (λ i → f (fs i)) (λ i → g (fs i))) ⟩
-  (f fz + g fz) + (sum (λ i → f (fs i)) + sum (λ i → g (fs i))) ≈⟨ +-cross _ _ _ _ ⟩
-  (f fz + sum (λ i → f (fs i))) + (g fz + sum (λ i → g (fs i))) ∎
-  where
-  +-cross : ∀ a b c d → (a + b) + (c + d) ≈ (a + c) + (b + d)
-  +-cross a b c d = begin
-    (a + b) + (c + d) ≈⟨ +-assoc a b (c + d) ⟩
-    a + (b + (c + d)) ≈⟨ +-cong refl (sym (+-assoc b c d)) ⟩
-    a + ((b + c) + d) ≈⟨ +-cong refl (+-cong (+-comm b c) refl) ⟩
-    a + ((c + b) + d) ≈⟨ +-cong refl (+-assoc c b d) ⟩
-    a + (c + (b + d)) ≈⟨ sym (+-assoc a c (b + d)) ⟩
-    (a + c) + (b + d) ∎
+sum-add = ∑-distrib-+
+
+sum-swap : ∀ {m n} (f : Fin m → Fin n → Carrier) → sum (λ i → sum (λ j → f i j)) ≈ sum (λ j → sum (λ i → f i j))
+sum-swap = ∑-comm
 
 sum-scale : ∀ {n} (c : Carrier) (f : Fin n → Carrier) → c * sum f ≈ sum (λ i → c * f i)
-sum-scale {zero} c f = zeroʳ c
-sum-scale {suc n} c f = trans (distribˡ c (f fz) (sum (λ i → f (fs i)))) (+-cong refl (sum-scale c (λ i → f (fs i))))
+sum-scale = *-distribˡ-sum
 
--- Exchange of summation order.
-sum-swap : ∀ {m n} (f : Fin m → Fin n → Carrier) → sum (λ i → sum (λ j → f i j)) ≈ sum (λ j → sum (λ i → f i j))
-sum-swap {zero} {n} f = sym (sum-zero′ n)
-sum-swap {suc m} {n} f = begin
-  sum (f fz) + sum (λ i → sum (f (fs i)))                         ≈⟨ +-cong refl (sum-swap (λ i → f (fs i))) ⟩
-  sum (f fz) + sum (λ j → sum (λ i → f (fs i) j))                 ≈⟨ sym (sum-add (f fz) (λ j → sum (λ i → f (fs i) j))) ⟩
-  sum (λ j → f fz j + sum (λ i → f (fs i) j))                     ∎
+sum-scaleʳ : ∀ {n} (f : Fin n → Carrier) (c : Carrier) → sum f * c ≈ sum (λ i → f i * c)
+sum-scaleʳ f c = *-distribʳ-sum c f
 
 ------------------------------------------------------------------------
 -- Pairs r < s.
@@ -112,9 +93,6 @@ split-pairs {n} f d = begin
   sum (λ r → sum (λ s → wt r s (f r s) + wt r s (f s r)))
     ≈⟨ sum-cong (λ r → sum-cong (λ s → sym (wt-add r s (f r s) (f s r)))) ⟩
   sum (λ r → sum (λ s → wt r s (f r s + f s r))) ∎
-
-sum-scaleʳ : ∀ {n} (f : Fin n → Carrier) (c : Carrier) → sum f * c ≈ sum (λ i → f i * c)
-sum-scaleʳ f c = trans (*-comm (sum f) c) (trans (sum-scale c f) (sum-cong (λ i → *-comm c (f i))))
 
 -- (Σ_r f r)(Σ_s g s) = Σ_r Σ_s f r g s.
 sum-mul : ∀ {m n} (f : Fin m → Carrier) (g : Fin n → Carrier) →
