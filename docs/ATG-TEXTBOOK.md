@@ -112,6 +112,21 @@ nothing nonconstructive; the finite-field rank machinery is the existing elimina
 has this shape with `π, ρ` the maps to the common quotient `Q ≅ A_C/K_A ≅ B_C/K_B`, so its rank is `|Q| = |A_C||B_C|/|C|` — the
 code-cut formula. The identification of `C` with `[π a = ρ b]` is not yet formalized (open; needs the subgroup quotient).
 
+**3.1 Relations with isolated vertices. [checked]** `Tensor.PartialEqualityRank` (agda-linear-algebra, `77d08d7`) uses partial labels `π, ρ : … → Maybe (Fin n)`:
+`E(x ++ y) = 1` exactly when `π x = just p`, `ρ y = just p′` and `p = p′` (`E-coefficient`, by collapsing the sum of indicator products). Unsupported (isolated) rows and columns contribute zero,
+so they do not inflate the rank. A total-label statement would be false for them. The factorization has length `n` and, given sections `u, v` of the labels, no shorter factorization exists.
+
+**3.2 Difunctional relations. [checked]** A finite relation `R ⊆ Fin a × Fin b` is *difunctional* if `R x y ∧ R x′ y ∧ R x′ y′ ⇒ R x y′` (equivalently `R Rᵒᵖ R = R`).
+Then `R x y ⇔ π x = ρ y = just k` for partial labels `π, ρ` into `Fin n`, with a row `u k` and a column `v k` representing each class (`Relation.Difunctional.classes`).
+Construction: label a row by its first neighbour; label a column by the label of its first neighbour row (the two agree because two rows sharing a column have equal supports, by difunctionality);
+compress the occupied labels to `Fin n` with `Finite.Enum`. Hence the indicator tensor has flattening rank exactly `n` over a finite field (`Tensor.RelationRank.relation-factor`, `relation-lower`).
+*Worked example (`Relation.DifunctionalCheck`).* The 3×3 table with rectangles `{0,1}×{0,1}` and `{2}×{2}` is difunctional with `n = 2` (by `refl`); the empty relation has `n = 0`;
+`[[1,1],[1,0]]` is rejected by the Boolean checker (`Bad-rejected`).
+*Counterexample for the cardinality identity.* Rectangles `1×1` and `2×2` are difunctional with `n = 2`, 3 supported rows, 3 supported columns and 5 related pairs: `|X₀||Y₀| = 9 ≠ n·|C| = 10`.
+The identity `|X₀||Y₀| = n·|C|` needs classes of equal shape, as for a subgroup (all classes are cosets of the same kernels). **[sketch]** For a subgroup `C ≤ A×B`, difunctionality follows from
+`(x,y) − (x′,y) + (x′,y′) = (x,y′)`, `|X₀| = n|K_A|`, `|Y₀| = n|K_B|`, `|C| = n|K_A||K_B|`, hence `|X₀||Y₀| = n|C|`. **[open]** Formalize the subgroup instance (needs the group enumerations of `agda-finite-fourier`).
+The all-field statement holds mathematically; the Agda lower bound currently uses the finite-field rank machinery (`Fin q`), as in Section 3.
+
 **Reuse.** `rank-identity`, `rank-cong`, `rank-productʳ`, `rank≤columns`, `dot-row` from `agda-linear-algebra`.
 
 **Provenance.** `Restricts.flattenMatrix_factor`, `Restricts.flatRank_le` in `asymptotic-tensor-rank-semicontinuity`
