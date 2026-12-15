@@ -5,15 +5,13 @@ code-cut geometry, arithmetic realizations and their comparison laws.
 
 ## Dependency boundary
 
-Depends on `agda-linear-algebra` (finite tensors, rank certificates, Kronecker laws),
-`agda-math` (Smith and Hermite normal forms, group and Fourier developments),
-`agda-finite-fourier`, `agda-probability` and `agda-number-theory`.
+The modules import 41 modules of `agda-linear-algebra` (finite tensors, rank certificates, matrices, determinants, elimination),
+12 of `agda-math` (`Integer.Smith`, `Integer.Hermite`, `Matrix.Determinant.Triangular`, `NumberTheory.Valuation`, and their
+imports) and 8 of `agda-probability` (counting). The exact revisions of the last full check are in `docs/REPRODUCING.md`.
 
-`agda-math` must be taken at a revision without the modules extracted into
-`agda-linear-algebra`. Its `develop` branch (406722d) has none of them except an
-identical `Ring.IntegerSolver`; its `minor-inverse` branch still has 33 duplicates
-and cannot be combined. A combined check of `Integer.Smith` with `Tensor.Finite`
-passes at `develop` 406722d with `agda-linear-algebra` `atg-finite-tensor`.
+`agda-math` must not contain modules that `agda-linear-algebra` also provides: two libraries with the same module name cannot be
+combined. Of the published `agda-math` branches, `develop` has no such duplicates (except an identical `Ring.IntegerSolver`) but lacks
+`Matrix.Determinant.Triangular`, `Matrix.Determinant.Block` and `NumberTheory.Valuation`.
 
 Finite tensor algebra, restriction and flattening rank live in `agda-linear-algebra`
 (`Tensor.*`). This repository holds what needs group or arithmetic structure on top.
