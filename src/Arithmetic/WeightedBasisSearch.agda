@@ -5,11 +5,12 @@
 -- rows, with rows P (v a) and weights H (v a), and matrix X v. For a prime p the score of a selection with
 -- det X v = p^e · u, p ∤ u, is  Σₐ H (v a) − e. Maximising it over all N^n selections is done by enumeration
 -- (`allSel`) with a fold that keeps the best admissible selection; singular selections (det = 0) are skipped.
--- No complexity claim is made.
+-- No complexity claim is made. `certificate` extracts the one-row exchange certificate of the optimum, which
+-- `Arithmetic.WeightedBasisConverse` and `exchange-optimal` validate independently.
 --   `search` returns either evidence that every selection is singular, or an admissible selection b with its
 --   decomposition of det X b such that every admissible selection v, with any decomposition of det X v, satisfies
 --   score v ≤ score b, written without subtraction as  Σ H_v + e_b ≤ Σ H_b + e_v   (`Best.optimal`).
--- Ties are kept in favour of the earlier selection in the enumeration; repeated rows give singular selections
+-- Ties are kept in favour of the selection found later in the enumeration; repeated rows give singular selections
 -- and are skipped; for n = 0 the empty selection has det 1 and score 0.
 -- Proof obligations: the score order is total and transitive (`⪯-trans`), the exponent e does not depend on the
 -- decomposition (`Arithmetic.IntegerValuation.unique`), and the enumeration is complete (`allSel-complete`).
@@ -23,6 +24,7 @@ module Arithmetic.WeightedBasisSearch (q : ℕ) (pp : Prime (suc (suc q))) {N n 
 open import Data.Nat.Base as ℕ using (zero; _≤_; _+_)
 import Data.Nat.Properties as NP
 import Data.Nat.Tactic.RingSolver as NS
+import Data.Fin.Base as Fin
 open import Data.Fin.Base using () renaming (zero to fz; suc to fs)
 open import Data.Vec.Base as Vec using (Vec; []; _∷_; lookup; map)
 open import Data.List.Base as List using (List; []; _∷_; concat; allFin)
@@ -147,3 +149,55 @@ allSel-complete (suc k) (x ∷ v) =
 -- Either every selection is singular, or a best selection exists, over all N^n selections.
 optimum : Search (allSel n)
 optimum = search (allSel n)
+
+------------------------------------------------------------------------
+-- One-row exchange certificate of the optimum.
+
+open import Data.Vec.Base using (_[_]≔_; tabulate)
+import Data.Vec.Properties as VP
+open import Matrix.Determinant ZP.+-*-commutativeRing using (D)
+open import Arithmetic.WeightedBasis using (replace)
+open import Arithmetic.WeightedBasisConverse using (upd; score⇔exchange; inequality⇔divides)
+open import Data.Integer.Divisibility.Signed using (_∣_)
+open import Data.Fin.Base using (Fin)
+import Function.Bundles
+open Decomposition using (cofactor)
+
+-- Replacing row i of the basis X v by pool row s is the basis of the selection v [ i ]≔ s.
+replace-sel : ∀ v i s → replace (X v) i (P s) ≡ det (X (v [ i ]≔ s))
+replace-sel v i s = trans (cong (λ r → D (r [ i ]≔ P s)) (VP.tabulate∘lookup (map P v)))
+  (trans (cong D (sym (VP.map-[]≔ P v i)))
+    (sym (cong D (VP.tabulate∘lookup (map P (v [ i ]≔ s))))))
+
+hw-upd : ∀ {k} (v : Vec (Fin N) k) i s a → lookup (map H (v [ i ]≔ s)) a ≡ upd (lookup (map H v)) i (H s) a
+hw-upd (x ∷ v) Fin.zero s Fin.zero = refl
+hw-upd (x ∷ v) Fin.zero s (Fin.suc a) = refl
+hw-upd (x ∷ v) (Fin.suc i) s Fin.zero = refl
+hw-upd (x ∷ v) (Fin.suc i) s (Fin.suc a) = hw-upd v i s a
+
+sumN-cong : ∀ {k} {f g : Fin k → ℕ} → (∀ a → f a ≡ g a) → sumN f ≡ sumN g
+sumN-cong {zero} e = refl
+sumN-cong {suc k} e = cong₂ _+_ (e Fin.zero) (sumN-cong (λ a → e (Fin.suc a)))
+  where open E using (cong₂)
+
+-- p^(H s + v) ∣ p^(H_b i) · D(X b [i := s]) unless that determinant is 0.
+PoolExchange : Sel → ℕ → Set
+PoolExchange b vb = ∀ s i → replace (X b) i (P s) ≡ ℤ.+ 0 ⊎ pw p (H s + vb) ∣ pw p (HW b i) ℤ.* replace (X b) i (P s)
+
+certificate : (B : Best (allSel n)) → PoolExchange (Best.sel B) (e (Best.dec B))
+certificate B s i with det (X v′) ZP.≟ ℤ.+ 0
+  where v′ = Best.sel B [ i ]≔ s
+... | yes z = inj₁ (trans (replace-sel (Best.sel B) i s) z)
+... | no nz = inj₂ (subst (λ t → pw p (H s + e (Best.dec B)) ∣ pw p (HW (Best.sel B) i) ℤ.* t) (sym rep)
+      (Function.Bundles.Equivalence.to (inequality⇔divides pp (e D′) (cofactor D′) (Decomposition.coprime′ D′) (H s) (e (Best.dec B)) (HW (Best.sel B) i))
+        (Function.Bundles.Equivalence.to (score⇔exchange (HW (Best.sel B)) i (H s) (e (Best.dec B)) (e D′)) ineq)))
+  where
+  b = Best.sel B
+  v′ = b [ i ]≔ s
+  D′ : Decomposition (det (X v′))
+  D′ = decompose (det (X v′)) nz
+  rep : replace (X b) i (P s) ≡ pw p (e D′) ℤ.* cofactor D′
+  rep = trans (replace-sel b i s) (Decomposition.equation′ D′)
+  ineq : sumN (upd (HW b) i (H s)) + e (Best.dec B) ≤ sumN (HW b) + e D′
+  ineq = subst (λ t → t + e (Best.dec B) ≤ sumN (HW b) + e D′) (sumN-cong (hw-upd b i s))
+           (Best.optimal B v′ (allSel-complete n v′) D′)
