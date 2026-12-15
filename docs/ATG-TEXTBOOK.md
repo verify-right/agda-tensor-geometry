@@ -228,6 +228,15 @@ Hence `x ↦ val(a∧x)` is supermodular, the directed gap `rel a x = val a − 
 *Example (`Lattice.M3Example`, checked by `refl`).* The three lines `A, B, C` of `F₂²` with `dim`: for `a = C, x = A, y = B` the defect is 1, and the symmetric distance has slack 2 (1 on the meet side, 1 on the join side).
 **[open]** The general subspace lattice of `F^n` (meet/join from kernel and stack ranks) and its contraction under linear images and preimages.
 
+## 5c. Canonical extremal minimizers
+
+**5c.1 [checked]** (`Optimize.Extremal`) Let `f : L → ℕ` be submodular with minimum `m`. If `f x = f y = m` then `f(x∧y) + f(x∨y) ≤ 2m` while each term is `≥ m`, so both equal `m`: minimizers form a sublattice.
+Given a list containing all minimizers, the join of the list is the *greatest* minimizer and the meet the *least*. Both are characterized by universal properties (`Greatest`, `Least`), hence unique up to `≈` and independent of enumeration order.
+The producer is a list scan (`argmin`, then `minimizers`); the minimum is computed first, so no tied prefix minimizers are joined early. `greatest-of-cover` needs only a proof `Optimum m`, one minimizer and the cover, not the scan.
+A lattice automorphism preserving `f` carries the greatest (least) minimizer to the greatest (least) minimizer (`greatest-equivariant`, `least-equivariant`).
+*Example (`Optimize.M3Orbit`).* On the three lines of `F₂²`, `Φ(x) = Σ_ℓ dist(ℓ,x)` has `Φ(0) = Φ(T) = 3`, `Φ(ℓ) = 4`. The scan returns minimum 3, greatest minimizer `T`, least `0` (by `refl`); both are fixed by permuting the lines.
+**[open]** The bound `m·dist(w,a) ≤ 2r(m−1)` for an almost-invariant orbit needs the orbit-diameter hypothesis and the counting argument of the research notes; it is not a port of the weaker Lean statement.
+
 ## 6. Positive primitive presentations
 
 **6.1 Kernel restriction. [checked]** Let `R : m×n`, `S : s×n` over a finite field. A vector with `R x = 0` is `K_R y` with `y = Coord_R x`
