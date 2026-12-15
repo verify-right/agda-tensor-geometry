@@ -60,7 +60,7 @@ private
   ¬∣pow pp a zero na = ¬∣1 pp
   ¬∣pow pp a (suc m) na = ¬∣* pp a (pow a m) na (¬∣pow pp a m na)
 
-private
+module Lemmas where
   pw-suc : ∀ p e → pw p (suc e) ≡ ℤ.+ p ℤ.* pw p e
   pw-suc p e = ZP.pos-* p (p ^ e)
 
@@ -79,6 +79,8 @@ private
     d′ : pw p e ∣ pw p f ℤ.* w
     d′ = *-cancelˡ-∣ (ℤ.+ p)
            (E.subst₂ _∣_ (pw-suc p e) (trans (cong (ℤ._* w) (pw-suc p f)) (ZP.*-assoc (ℤ.+ p) (pw p f) w)) d)
+
+open Lemmas using (val-le)
 
 private
   open import Data.Integer.Tactic.RingSolver using (solve-∀)
