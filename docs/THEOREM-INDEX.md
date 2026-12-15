@@ -1,0 +1,57 @@
+# Theorem index
+
+Every entry is machine-checked in Agda with `--safe --without-K`, with no postulates and no holes. All results are constructive. "Example" means an executable check by `refl`. The tutorial derivations are in `ATG-TEXTBOOK.md`; build instructions are in `REPRODUCING.md`.
+
+## Lattices and Harder–Narasimhan series
+
+| Module | Result |
+|---|---|
+| `Lattice.Valued`, `Lattice.ModularLaw` | Modular ℕ-valuation; in a strictly valued lattice `m ≤ c ⇒ (x∨m)∧c ≈ m∨(x∧c)`. |
+| `Lattice.Interval` | Second isomorphism theorem `[x∧y, y] ≅ [x, x∨y]` for strict modular valuations. |
+| `Lattice.Submodular`, `Optimize.Extremal` | Gap submodularity defect; minimizers of a submodular function are closed under ∧, ∨ (greatest and least exist). |
+| `Lattice.Maps`, `Lattice.ApproxLift`, `Lattice.ExponentVectors` | Contraction of relative size under monotone maps; approximate lifts; the divisor lattice of exponent vectors. |
+| `Lattice.JointGrade`, `Lattice.Polarization` | Joint-grade matrix of two chains; `D2 = ‖·‖²ʳ + ‖·‖²ᶜ − 2·pair`. |
+| `HN.Slope`, `HN.Covers`, `HN.Series`, `HN.FiniteProducer` | Slopes, semistability, HN certificates, a finite producer. |
+| `HN.Threshold`, `HN.ThresholdArith` | Greatest and least maximizers of `D − tρ` along an HN series. |
+| `HN.Uniqueness`, `HN.Chainwise`, `HN.Flag`, `HN.Objective` | Dominance and uniqueness; chainwise bound; HN flag with integer grades; objective gap `J(F) − J(H) = D2 ≥ 0`. |
+| `HN.WeightedDegree` | Weighted meet degrees are supermodular. |
+| `Optimize.M3Orbit`, `HN.M3*Example`, `Lattice.*Example`, `Presentation.F2Example` | Examples on M₃ and F₂²: orbit objective, HN series, joint grades, objective gap (pair = −1, ID = −3, D2 = 17, J(F)−J(H) = 21). |
+
+## Linear presentations and relations
+
+| Module | Result |
+|---|---|
+| `Presentation.Subspace`, `Join`, `JoinDimension`, `KernelRestriction`, `RankZero` | Lattice of kernel-presented subspaces; meet = stack, join via annihilator; dimension of join; `nullity [R;S] = nullity (S·K_R)`. |
+| `Presentation.Image`, `Presentation.Duality` | Image–annihilator duality `z ∈ col J ⇔ N z = 0`; annihilator duality for pp-images. |
+| `Presentation.Compose` | Elimination of the intermediate variable: `project`, `reconstruct` (mutual implication, not equivalence of witnesses). |
+| `Presentation.Fibre` | Witness count `q^nullity(M)` or 0 (`contraction`). In characteristic p the weighted count may vanish while the composite is inhabited. |
+| `Relation.Witness`, `Relation.Multiplicity` | Associativity, unit laws and interchange as isomorphisms of witness types; parallel multiplicity is the Kronecker product. |
+| `Relation.Difunctional`, `Tensor.RelationRank` | Difunctional relations are class-equality; flattening rank = number of classes. |
+| `Group.CodeCut` | Subgroups of `A×B` are difunctional; fibres are cosets of `K_A`, `K_B`; `n·|C| = |X|·|Y|`. |
+| `Group.SubgroupRank`, `Group.SubgroupRankExample` | Flattening rank of a subgroup indicator is `n = |X||Y|/|C|` over every field; example `ℤ/4ℤ`, `C = {y = 2x}`, `F₂`. |
+
+## Integer arithmetic
+
+| Module | Result |
+|---|---|
+| `Arithmetic.Profile`, `Domination`, `Matching`, `Hall`, `HallGeneral`, `Tensor`, `TailCount` | Cumulative profiles, domination `⊴[r]`, divisibility matchings, Hall's criterion (sorted and unsorted), tensor-product profiles, tail counts. |
+| `Arithmetic.PrimitiveKernel` | A `t×s` integer matrix with `t<s` has a kernel vector whose coordinates have no common divisor but ±1 (via `Integer.Smith`). |
+| `Arithmetic.DiagonalNecessity` | `diag(p^a) = L·diag(p^b)·R` over ℤ (p ≥ 2) implies `#{aᵢ<k} ≤ #{bⱼ<k}`. |
+| `Arithmetic.Positions`, `MatchingInjection` | A matching `as ⇝′ S` is an injection σ of positions with `S[σ i] ≤ as[i]` (reinsertion by `up`/`down`, the ℕ form of `punchIn`/`punchOut`). |
+| `Arithmetic.DiagonalSufficiency`, `DiagonalCriterion` | Injection σ gives explicit `L`, `R`; `cum as k ≤ cum S k ∀k` ⇔ restriction, with the copy-cost form `as ⊴[r] S`. |
+| `Arithmetic.DiagonalRestriction` | The same criterion for `Tensor.Restriction.Restricts` of order-2 diagonal tensors. Order ≥ 3 is not proved. |
+| `Arithmetic.SmithResidue` | Smith columns with `q ∣ dᵢ` form an independent family (mod p) in the locus `{w | A w ≡ 0 mod q}`. |
+| `Arithmetic.DeterminantBudget` | `Σ aᵢ ≤ Σ_{j<N} δⱼ` from residue-locus bounds. |
+| `Arithmetic.SmithDeterminant`, `SmithValuation`, `SmithBudget`, `SmithValuationExample` | `det A = ±∏ dᵢ`; for prime p and `det A ≠ 0`, `v_p(det A) = Σ v_p(dᵢ)`; `v_p(det A) ≤ Σ δⱼ`. Example: Smith diagonal (2, 6, 12), `v₂ = 4`. |
+| `Arithmetic.DeterminantRowPower` | `b^eᵢ` dividing row `i` gives `b^(Σeᵢ) ∣ det M`. |
+| `Arithmetic.WeightedCutoff`, `WeightedKernel`, `WeightedKernelExample` | Weighted inequality ⇒ least cutoff with more columns than rows ⇒ primitive kernel vector with triangular support; example returns `(−1, 1, 0)` at cutoff 0. |
+
+## Assumptions and scope
+
+- Integer results hold for every base `p ≥ 2` except `SmithValuation`, which needs `p` prime. They are not theorems about general discrete valuation rings.
+- `SmithBudget` bounds the `p`-part of `det A`; it does not give `det A ∣ p^(Σδⱼ)`.
+- Not proved: tensor restriction of order ≥ 3, polynomial weighted-degree determinant bounds, filtration opposition and signed duality.
+
+## Sources
+
+`Integer.Smith`, `Matrix.Determinant`, `NumberTheory.Valuation` come from agda-math; `Counting`/`Matrix` from agda-probability and agda-linear-algebra. Source theorems for each result are cited in the module headers and in the textbook section for that result.
