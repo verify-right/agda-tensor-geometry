@@ -44,3 +44,12 @@ sumZ-head zero f = PE.trans (PE.refl) (r (f 0))
 sumZ-head (suc n) f = PE.trans (PE.cong (_+ f (suc n)) (sumZ-head n f)) (r (f 0) (sumZ n (λ i → f (suc i))) (f (suc n)))
   where r : ∀ a b c → (a + b) + c ≡ a + (b + c)
         r = solve-∀
+
+sumZ-sub : ∀ n f g → sumZ n (λ i → f i - g i) ≡ sumZ n f - sumZ n g
+sumZ-sub n f g = PE.trans (sumZ-cong n (λ i _ → r (f i) (g i)))
+  (PE.trans (sumZ-add n f (λ i → (- (+ 1)) * g i))
+    (PE.cong (λ t → sumZ n f + t) (PE.trans (sumZ-scale n (- (+ 1)) g) (s (sumZ n g)))))
+  where r : ∀ a b → a - b ≡ a + (- (+ 1)) * b
+        r = solve-∀
+        s : ∀ b → (- (+ 1)) * b ≡ - b
+        s = solve-∀
