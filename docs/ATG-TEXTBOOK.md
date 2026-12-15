@@ -63,8 +63,8 @@ The proof needs `⊗` to be linear in the first argument (`⊗-sum-scale`).
 
 **Example.** `[[1,1]]` (a 1×2 matrix) acting on the vector `(3,4)` gives `7`: `(3,4) ≥ (7)`.
 
-**Counterexample.** `≥` is not symmetric. A nonzero vector restricts to any vector of the same length by a diagonal-type map,
-but the all-zero tensor cannot restrict to a nonzero one: `A·0 = 0`.
+**Counterexample.** `≥` is not symmetric. Over a field, a nonzero vector restricts to every vector of the same length
+(take a matrix with the target as its first column), but the all-zero tensor cannot restrict to a nonzero one: `A·0 = 0`.
 
 **Constructivity.** Witnesses compose by explicit matrix multiplication, so a chain of restrictions yields an explicit combined matrix family.
 
@@ -101,9 +101,9 @@ quantity that code connectivity and entanglement across a cut measure.
 If `π` is constant, then `E(x,y) = [0 = ρ y]` is a single nonzero row, with rank 1 — and `π` has no section, so the lower bound
 does not apply, as it should.
 
-**Counterexample.** The identity-subblock argument uses a field: over `ℤ/4` the *rank* function is not the right invariant (modules are
-not free), and the argument via `rank` is unavailable. The same statement `r ≤ k` does hold over any nonzero commutative ring
-by determinants, but we have not formalized that version.
+**Counterexample.** Without the sections `u, v` the lower bound fails (the constant `π` above has rank 1, not `n`).
+Our proof of `r ≤ k` uses the finite-field rank machinery; the statement is expected to hold over any nonzero commutative ring
+by a determinant argument, but that version is not formalized.
 
 **Constructivity.** Upper bounds are explicit factorizations. Lower bounds are explicit sub-blocks `u,v` and the proof extracts
 nothing nonconstructive; the finite-field rank machinery is the existing elimination-based development.
@@ -139,9 +139,11 @@ Still to do: antitone in the second argument, meets (`rel-inf-le`), the symmetri
 **Example.** The chain `(ℕ, max, min)` with `val = id` (`Lattice.ValuedExample`): `rel a b = a ∸ b`, and the triangle law is `a ∸ c ≤ (a∸b)+(b∸c)`.
 Subspaces of `𝔽₂²`: `A = span{e₁}`, `B = span{e₂}`: `rel A B = 2 − 1 = 1`; `rel A A = 0`; for `C = span{e₁+e₂}`, `rel A C = 1`, `rel B C = 1`, `rel A B = 1 ≤ 1+1`.
 
-**Counterexample.** Modularity is essential. In the pentagon lattice `N₅` no valuation with the modular identity exists (it would force the failing modular law);
-for a merely monotone `val`, the two expressions `val(a∨b) − val b` and `val a − val(a∧b)` can differ and the triangle inequality can fail.
-(A concrete small `val` on `N₅` is not yet computed; recorded as an exercise.)
+**Counterexample.** Modularity of `val` is essential, and strictness (`a < b ⇒ val a < val b`) is what forces the lattice itself to be modular
+(source: `isModularLattice_of_valuation`). On the pentagon `N₅` a strictly monotone valuation cannot satisfy the modular identity.
+For a merely monotone `val` without the identity, `val(a∨b) − val b` and `val a − val(a∧b)` can differ, and the triangle inequality can fail.
+(A concrete small `val` on `N₅` is not yet computed; recorded as an exercise.) Note that `Lattice.Valued` does not assume strictness;
+it is not needed for the laws proved so far.
 
 **Constructivity.** ℕ-valued, so the whole development is arithmetic on naturals: no real numbers, no completeness, no choice.
 The source work uses real-valued valuations and analytic completeness; those are not needed for the finite theory.
