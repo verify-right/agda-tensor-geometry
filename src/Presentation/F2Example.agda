@@ -97,3 +97,47 @@ series = stepF {a = Bot} {m = LA} {b = Top} (C.cover-semistable {Bot} {LA} Bot�
 
 breakpoints-series : breakpoints series ≡ LA ∷ Top ∷ []
 breakpoints-series = refl
+
+------------------------------------------------------------------------
+-- Joint-grade matrix of the chains 0 ⊂ A ⊂ F₂² and 0 ⊂ B ⊂ F₂² (A = ⟨(1,0)⟩, B = ⟨(0,1)⟩).
+-- A ∧ B = 0, so all mass lies in the cells (A/0, F₂²/B) and (F₂²/A, B/0), each of multiplicity 1.
+
+import Lattice.JointGrade as JG
+open import Data.Nat.Base using (ℕ; zero; suc)
+
+chainA chainB : ℕ → Sub
+chainA zero = Bot
+chainA (suc zero) = LA
+chainA (suc (suc _)) = Top
+chainB zero = Bot
+chainB (suc zero) = LB
+chainB (suc (suc _)) = Top
+
+module J = JG.Chains subspaces
+
+-- Chain monotonicity, decided by computing `_≤?_`.
+A↑ : ∀ i → chainA i ≤ chainA (suc i)
+A↑ zero = Bot≤LA
+A↑ (suc zero) = LA≤Top
+A↑ (suc (suc _)) = ≤-id {Top}
+
+B↑ : ∀ j → chainB j ≤ chainB (suc j)
+B↑ zero = by-check Bot LB _
+B↑ (suc zero) = by-check LB Top _
+B↑ (suc (suc _)) = ≤-id {Top}
+
+m : ℕ → ℕ → ℕ
+m = J.m dimension chainA chainB A↑ B↑
+
+m00 : m 0 0 ≡ 0
+m00 = refl
+m01 : m 0 1 ≡ 1
+m01 = refl
+m10 : m 1 0 ≡ 1
+m10 = refl
+m11 : m 1 1 ≡ 0
+m11 = refl
+
+-- Total mass 2 = dim F₂²: the rectangular sum reconstructs r 2 2 (Chains.reconstruct).
+mass : JG.rect m 2 2 ≡ 2
+mass = refl
