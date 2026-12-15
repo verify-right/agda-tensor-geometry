@@ -1,0 +1,3 @@
+name: agda-tensor-geometry
+include: src
+depend: standard-library-2.4 agda-probability agda-linear-algebra agda-finite-fourier agda-number-theory
