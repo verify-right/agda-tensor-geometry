@@ -39,16 +39,16 @@ open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutat
 open CommutativeRing Field using (_*_; 0#; -_; -‿inverseˡ; -‿inverseʳ; +-assoc; +-identityˡ; +-identityʳ; +-comm; zeroʳ)
   renaming (_+_ to _⊞_)
 
-private
-  eq-neg : ∀ u w → u ⊞ w ≡ 0# → u ≡ - w
-  eq-neg u w e = trans (sym (+-identityʳ u)) (trans (cong (u ⊞_) (sym (-‿inverseʳ w)))
-    (trans (sym (+-assoc u w (- w))) (trans (cong (_⊞ - w) e) (+-identityˡ (- w)))))
+-- Elementary identities, reused by `Presentation.SignedComposition`.
+eq-neg : ∀ u w → u ⊞ w ≡ 0# → u ≡ - w
+eq-neg u w e = trans (sym (+-identityʳ u)) (trans (cong (u ⊞_) (sym (-‿inverseʳ w)))
+  (trans (sym (+-assoc u w (- w))) (trans (cong (_⊞ - w) e) (+-identityˡ (- w)))))
 
-  neg-neg : ∀ w → - (- w) ≡ w
-  neg-neg w = sym (eq-neg w (- w) (-‿inverseʳ w))
+neg-neg : ∀ w → - (- w) ≡ w
+neg-neg w = sym (eq-neg w (- w) (-‿inverseʳ w))
 
-  dot-neg : ∀ {n} (r w : Row n) → dot r (λ j → - w j) ≡ - dot r w
-  dot-neg r w = eq-neg _ _ (trans (sym (dot-add-vec r _ w)) (trans (dot-cong r (λ j → -‿inverseˡ (w j)))
+dot-neg : ∀ {n} (r w : Row n) → dot r (λ j → - w j) ≡ - dot r w
+dot-neg r w = eq-neg _ _ (trans (sym (dot-add-vec r _ w)) (trans (dot-cong r (λ j → -‿inverseˡ (w j)))
     (Image.dot-zeroVec r)))
 
 module _ {m a b : ℕ} (A : Matrix m a) (B : Matrix m b) where

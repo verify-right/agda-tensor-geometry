@@ -372,3 +372,15 @@ Metric triangle inequalities, CAT(0) geometry and optimization libraries are not
 
 **15.1 Coordinate-exchange criterion. [checked]** (`Tensor.RankOne`) A tensor `T` on `Index ds` is rank one if `T x = s·∏ₖ uₖ(xₖ)`. The criterion `T x · T y = T(x[q:=yq]) · T(y[q:=xq])` for every leg `q` (`Exchange`) holds for every pure tensor (`pure-exchange`). Conversely, for a pivot `p` with `T p ≠ 0` over a field, induction on the shape gives explicit factors (`pivot-factors`): exchange on the first leg with `y = p` gives `T(i,is)·T p = T(p₀,is)·T(i,ps)`, so `T(i,is) = (T(i,ps)/T p)·T(p₀,is)`, and the slice `T(p₀,·)` again satisfies the criterion. `recognize` finds the pivot by a finite search (`search`) using a decision for `x = 0` and returns either "all entries zero" or the factors. Zero-order tensors are scalars (pure); an empty leg makes `Index ds` empty and the zero case vacuous. Division by the pivot is used, so the statement is for fields; no claim is made for rings. Example over `F₃`: `Tensor.RankOneExample`.
 The source criterion (TauCeti `LinearAlgebra/Tensor/RankLE.lean`) was taken from the research brief; the Lean file itself was not read.
+
+## 16. Signed annihilator duality
+
+**16.1 Definition. [checked]** A relation `R ⊆ Fᵃ × Fᵇ` over a finite field is presented by `A x + B y = 0`. Its signed dual is `D(R) = {(u,v) | ∀(x,y)∈R. x·u = y·v}`.
+
+**16.2 Dual as an image. [checked]** (`Presentation.SignedDuality`, `dual-sound`, `dual-complete`) `(u,v) ∈ D(R)` iff there is `λ` with `u = Aᵀλ` and `−v = Bᵀλ`. Soundness is `λ·(Ax) + λ·(By) = 0`. Completeness applies the Fredholm alternative (`LinearAlgebra.Factorization.alternative`) to `[A | B]` and `(u, −v)`: if `(u,−v)` is not a row combination, some `(x,y) ∈ R` has `x·u − y·v ≠ 0`, contradicting `(u,v) ∈ D(R)`.
+
+**16.3 Laws. [checked]** `D(D(R)) = R` (`rel⇒dual²`, `dual²⇒rel`; the rows `(Aᵢ, −Bᵢ)` are dual witnesses for `λ = eᵢ`). `D(id) = id` (`dual-id⇒eq`, `eq⇒dual-id`). `D(S∘R) = D(S)∘D(R)` (`Presentation.SignedComposition`, `compose-dual`, `dual-comp`): for `(u,w) ∈ D(S∘R)` the alternative applied to `T = [A B 0; 0 C D]` and `(u, 0, −w)` gives `λ₁, λ₂`, and the intermediate vector is `v = Cᵀλ₂ = −Bᵀλ₁`.
+
+**16.4 Example. [checked]** (`Presentation.SignedDualityExample`) Over F₃, `R = {x = y}` has `(1,1) ∈ D(R)` and `(1,2) ∉ D(R)`. A dual that ignored the sign would admit `(1,2)`.
+
+**[open]** Compatibility with parallel composition (direct sum of presentations); the statement `D(R)` as a kernel presentation (needs `Presentation.Image` on the image form). No physical semantics is claimed.
