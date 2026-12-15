@@ -1,5 +1,7 @@
 # Reproducing the build
 
+Licence: Apache-2.0 (`LICENSE`); provenance of the mathematics in `NOTICE`.
+
 ## Toolchain
 
 - Agda 2.9.0 (`agda --version`). All modules use `--safe --without-K`.
@@ -7,18 +9,16 @@
 
 ## Dependency revisions
 
-The library file lists, in order: the standard library and the `.agda-lib` files of the dependencies below. The last full check used these exact trees.
+| Library | Revision | Branch | Provides |
+|---|---|---|---|
+| agda-linear-algebra | `7689110` | `atg-finite-tensor` | Finite tensors, rank, matrices, determinants, elimination. |
+| agda-math | `37eca95` | `atg-dependencies` | `Integer.Smith`, `Integer.Hermite`, `Matrix.Determinant.Triangular`, `NumberTheory.Valuation`. Branched from `origin/develop` (`406722d`). |
+| agda-probability | `b8da29e` | | `Counting`. |
+| agda-polynomial-algebra | `fe8875a` | | Declared in `agda-math.agda-lib`; no module is imported. |
 
-| Library | Revision | Notes |
-|---|---|---|
-| agda-linear-algebra | `77d08d7` (branch `atg-finite-tensor`) | |
-| agda-math | `56a883d` (branch `depend-on-linear-algebra`) | Provides `Integer.Smith`, `Matrix.Determinant`, `NumberTheory.Valuation`. |
-| agda-probability | `b8da29e` | Provides `Counting`. |
-| agda-polynomial-algebra | `fe8875a` (branch `smallwood-plus`) | |
-| agda-finite-fourier | `478c721` (branch `consolidate-quadratic-crt`) | |
-| agda-number-theory | `616ead0` (branch `modular-arithmetic`) | |
+agda-math must not contain modules that agda-linear-algebra provides (two libraries with the same module name cannot be combined); `atg-dependencies` removes the duplicate `Ring.IntegerSolver`.
 
-The checked trees were exported copies of these revisions, so uncommitted changes in the development checkouts did not affect the check. Only agda-linear-algebra was used directly from its checkout (clean at `77d08d7`).
+The library file lists the `.agda-lib` files of the standard library, agda-probability, agda-polynomial-algebra, agda-linear-algebra, agda-math and this repository, one per line.
 
 ## Check
 

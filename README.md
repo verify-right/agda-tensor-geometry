@@ -10,8 +10,13 @@ The modules import 41 modules of `agda-linear-algebra` (finite tensors, rank cer
 imports) and 8 of `agda-probability` (counting). The exact revisions of the last full check are in `docs/REPRODUCING.md`.
 
 `agda-math` must not contain modules that `agda-linear-algebra` also provides: two libraries with the same module name cannot be
-combined. Of the published `agda-math` branches, `develop` has no such duplicates (except an identical `Ring.IntegerSolver`) but lacks
-`Matrix.Determinant.Triangular`, `Matrix.Determinant.Block` and `NumberTheory.Valuation`.
+combined. The branch `atg-dependencies` of `agda-math` adds the three modules this repository needs
+(`Matrix.Determinant.Triangular`, `Matrix.Determinant.Block`, `NumberTheory.Valuation`) to `develop` and removes the duplicate
+`Ring.IntegerSolver`.
 
 Finite tensor algebra, restriction and flattening rank live in `agda-linear-algebra`
 (`Tensor.*`). This repository holds what needs group or arithmetic structure on top.
+
+## Licence
+
+Apache-2.0 (`LICENSE`). `NOTICE` records the provenance of the mathematics and the licences of the cited sources.
