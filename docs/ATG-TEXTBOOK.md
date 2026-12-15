@@ -215,6 +215,19 @@ meets are exact, joins are off by exactly one.
 
 ---
 
+## 5b. Intervals and submodularity
+
+**5b.1 Second isomorphism theorem. [checked]** (`Lattice.Interval`) In a lattice with a strict modular valuation, for any `x, y` the maps `z ↦ z ∨ x` on `[x∧y, y]` and `w ↦ w ∧ y` on `[x, x∨y]` are mutually inverse
+(`up-down`, `down-up`) and preserve relative valuation in the balanced form `val(z′∨x) + val z = val(z∨x) + val z′` (`up-gap`). The inverse laws use no lattice modularity axiom: equality is forced by
+`a ≤ b ∧ val a = val b ⇒ a ≈ b` together with the modular identity of the valuation. So a strict modular valuation makes the lattice modular on these intervals.
+For subgroups `A, B` this is `B/(A∩B) ≅ (A+B)/A`; for subspaces it is `dim` of the quotient. Reference: Birkhoff, *Lattice Theory*, Ch. I §7.
+
+**5b.2 Exact defect. [checked]** (`Lattice.Submodular`) For fixed `a` put `u = a∧x`, `w = a∧y`. Modularity of `u, w` gives `val(u∨w) + val(a∧x∧y) = val u + val w`, and `u∨w ≤ a∧(x∨y)`. The defect
+`δ = val(a∧(x∨y)) − val(u∨w) ≥ 0` satisfies `val(a∧x) + val(a∧y) + δ = val(a∧(x∧y)) + val(a∧(x∨y))` (`defect-identity`).
+Hence `x ↦ val(a∧x)` is supermodular, the directed gap `rel a x = val a − val(a∧x)` is submodular in `x`, `rel x a` is submodular (join with `a`), and so is `dist a`. Sums and natural multiples of submodular functions are submodular.
+*Example (`Lattice.M3Example`, checked by `refl`).* The three lines `A, B, C` of `F₂²` with `dim`: for `a = C, x = A, y = B` the defect is 1, and the symmetric distance has slack 2 (1 on the meet side, 1 on the join side).
+**[open]** The general subspace lattice of `F^n` (meet/join from kernel and stack ranks) and its contraction under linear images and preimages.
+
 ## 6. Positive primitive presentations
 
 **6.1 Kernel restriction. [checked]** Let `R : m×n`, `S : s×n` over a finite field. A vector with `R x = 0` is `K_R y` with `y = Coord_R x`
