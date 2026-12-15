@@ -463,3 +463,9 @@ Source: `OAI/NumberTheory/Beal/Jets/LateGhost.lean` (`late`, `late_trunc`), whic
 - `ghost-injective`, `round-trip`: coordinates are unique (p^m cancels in ℤ) and recovered from their ghost components. Cancellation is not available in torsion rings; the universal-polynomial version needs a torsion-free coefficient ring.
 Not done: the universal (polynomial) version, which needs substitution into multivariate polynomials.
 Reference: M. Hazewinkel, *Witt vectors. Part 1*, arXiv:0804.3888, Dwork's lemma. Checking `IntegerDwork` takes ~8 s; the quotient `quot` is `abstract` because normalizing it exhausted 8 GiB.
+
+**25. Hermite interpolation. [proved]** (`Arithmetic.TruncatedInverse`, `HermiteInterpolation`, `HermiteInterpolationExample`)
+- `inverse-mod`: if the constant coefficient of `f` is a unit, `f` is invertible modulo `Xⁿ` over any commutative ring. With `v·f = 1 + e`, `e = X·w`, the sums `G_{k+1} = 1 − e·G_k` satisfy `(1+e)·G_k = 1 − (−e)^k`, and `(−e)^n ≡ 0 mod Xⁿ`.
+- `hermite`: for pairwise separated nodes `aᵢ` (`aᵢ − aⱼ` a unit) with multiplicities `mᵢ` and any Taylor data `Rᵢ`, there is `P` with `deg P < M = Σ mᵢ` and `coeff (taylor aᵢ P) k = coeff Rᵢ k` for `k < mᵢ`. Triangular construction, one node at a time: with `B = Π (X − bⱼ)^mⱼ` over the other nodes, `Q = take m ((R − taylor a P₁)·C)` where `C` inverts `taylor a B` mod `Tᵐ`, and `P = P₁ + B·Q(X − a)`. The added term has vanishing jets at the other nodes because `(X − bⱼ)^mⱼ ∣ B` (`divides⇒jet`).
+- Rank. On polynomials of degree `< D` the jet map is onto when `D ≥ M` (`hermite` and `Lt-mono`) and one-to-one when `D ≤ M` (`Algebra.Polynomial.JetInterpolation.zero-of-jets`, over a domain), so its rank is `min(D, M)`. Collinear jet ranks and cleared Hasse operators are not yet derived.
+Source: *Duals of Multiplicity Codes*, Theorem 3.1 (triangular Hermite construction). This replaces a CRT argument; no Gröbner bases are used.

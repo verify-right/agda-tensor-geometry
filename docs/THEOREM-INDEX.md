@@ -59,6 +59,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Arithmetic.WeightedCutoff`, `WeightedKernel`, `WeightedKernelExample` | Weighted inequality ⇒ least cutoff with more columns than rows ⇒ primitive kernel vector with triangular support; example returns `(−1, 1, 0)` at cutoff 0. |
 | `Arithmetic.DeterminantGrading`, `DeterminantValuation` | Graded determinant bound `det-grade` for any filtration (degree or valuation), balanced-inequality form, and `p^K ∣ det A` from permutation-term valuations; generalizes `DeterminantRowPower`. |
 | `Arithmetic.IntegerFermat`, `IntegerDwork` | `fermat`: `p ∣ a^p − a` over ℤ; `dwork-iff`, `dwork-complete`, `ghost-injective`, `round-trip`: integer Dwork criterion with unique coordinates (textbook §24). |
+| `Arithmetic.TruncatedInverse`, `HermiteInterpolation` | `inverse-mod`: inverses modulo `Xⁿ`; `hermite`: jets of any data attained at degree `< Σ mᵢ` for separated nodes (textbook §25). |
 
 ## Assumptions and scope
 
