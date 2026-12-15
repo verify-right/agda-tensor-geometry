@@ -280,3 +280,17 @@ Equal weights (`D(line)=1, D(T)=3`): the scan returns `T` alone, one semistable 
 2. Direct-sum restriction witnesses (`S ⊕ T`): which zero-padding conventions make `Restricts` a semiring-ordered preorder, and what is the correct statement at arity 0 and 1?
 3. Is the `rel` distance on the subgroup lattice of `ℤ/n` equal to the prime-factorization metric on divisors, `Σ_p |v_p(a) − v_p(b)|`? On exponent vectors this holds termwise (`Lattice.ExponentVectors`); the identification of exponent vectors with the subgroup lattice of `ℤ/n` (via `NumberTheory.Valuation` prime-power factorizations) is not formalized.
 4. Can the cut-rank formula for subgroup indicators be proved without enumerating coset representatives, using only `rel` from Chapter 4 and the equality tensor of Chapter 3?
+
+## 8. Arithmetic profiles of diagonal matrices
+
+**Problem.** Over a discrete valuation ring with uniformizer π, a diagonal matrix `diag(π^a₁, …, π^aₙ)` is described up to Smith equivalence by its exponent list `a`. Which diagonal matrices can be obtained from copies of another one by deleting rows and scaling a leg, and how do these profiles behave under direct sum and tensor product?
+
+**Two numbers.** Modulo π^k the image of `diag(π^a)` is `⊕ π^min(aᵢ,k)R/π^kR`. It needs `C_a(k) = #{i | aᵢ < k}` generators (`Arithmetic.Profile.cum`) and has length `Σᵢ max(k−aᵢ,0)` (`excess`); for residue field size q the image has q^length elements (the module-theoretic statement is not formalised; only the arithmetic of the two numbers is). The length is the running sum of the counts: `excess a (k+1) = excess a k + C_a(k+1)` (`excess-suc`). Both numbers add under direct sum (list append; `cum-++`, `excess-++`).
+
+**Domination.** `a ⊴[r] b` means `C_a(k) ≤ r·C_b(k)` for all k (`Arithmetic.Domination`). It is reflexive (r=1), composes with cost `r·s` (`⊴-trans`), is monotone in r, and is preserved by direct sums (`⊴-++`).
+
+**Tensor products.** `diag(π^a) ⊗ diag(π^b) = diag(π^(aᵢ+bⱼ))`; the generator count convolves: `C_{a⊗b}(k) = Σ_{x∈a} C_b(k−x) = Σ_{y∈b} C_a(k−y)` (`Arithmetic.Tensor.cum-⊗`, `cum-⊗ˢ`), since `aᵢ+bⱼ < k` iff `bⱼ < k−aᵢ` iff `aᵢ < k−bⱼ`. Hence domination is preserved by ⊗ with cost `r·s` (`⊴-⊗`). Example: `diag(1,π) ⊗ diag(1,π²)` has exponents [0,2,1,3].
+
+**Combinatorial restriction criterion.** A matching `a ⇝ bs` assigns each target exponent aᵢ a distinct source exponent b ≤ aᵢ (`Arithmetic.Matching`). A matching into r copies of b implies `a ⊴[r] b` (`⇝-⊴`): each aᵢ < k uses a distinct source below k. Conversely, for a target sorted in ascending order, `a ⊴[r] b` gives a matching (`Arithmetic.Hall.⊴-⇝`): match the smallest target a₀ with a source b ≤ a₀ (it exists because `C_a(a₀+1) ≥ 1`), remove both, and observe that domination persists (for k>a₀ both counts drop by one; for k≤a₀ the remaining targets contribute 0). This is Hall's condition for the nested neighbourhoods `{b | b ≤ aᵢ}`.
+
+**Not proved.** That tensor restriction over a DVR is equivalent to matchings (the necessity needs a flattening and a minimal-generator bound over a chain ring), and that unsorted targets can be sorted (a permutation lemma).
