@@ -9,6 +9,7 @@
 module Arithmetic.WeightedBasis where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
+import Data.Nat.Properties as NP
 open import Data.Fin.Base as Fin using (Fin)
 open import Data.Fin.Properties using (_≟_)
 open import Data.Integer.Base as ℤ using (ℤ)
@@ -17,13 +18,20 @@ open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; 
 open import Relation.Nullary using (yes; no)
 open import Data.Empty using (⊥-elim)
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
-open import Relation.Binary.PropositionalEquality using (cong₂; _≢_)
+open import Relation.Binary.PropositionalEquality using (cong₂; _≢_; subst; subst₂)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing) using (Matrix; _·_; I)
 open import Matrix.Determinant ZP.+-*-commutativeRing using (det; det-mul; det-cong; det-row-scale; det-identity; ∏)
 open import Matrix.Adjugate ZP.+-*-commutativeRing using (adj; adjugate-diagonal; adjugate-off; row-linear)
 open import Matrix.Determinant ZP.+-*-commutativeRing using (D)
 open import Data.Vec.Base using (tabulate; _[_]≔_)
+open import Matrix.Determinant.Transpose ZP.+-*-commutativeRing using (det-transpose)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Arithmetic.DeterminantBudget using (sumN; sumN-+)
+open import Arithmetic.DiagonalNecessity using (pw)
+open import Arithmetic.DeterminantRowPower using (∏-pw)
+open import Arithmetic.DeterminantValuation using (row-column-power)
+open import Data.Integer.Divisibility.Signed using (_∣_; divides)
 
 private
   I-diag : ∀ {n} (i : Fin n) → I i i ≡ ℤ.+ 1
@@ -76,3 +84,40 @@ replace X i v = D (tabulate X [ i ]≔ v)
 -- Entries of C · adj X are the replacement determinants (Cramer's rule, row linearity).
 cramer-entry : ∀ {n} (X C : Matrix n n) a i → (C · adj X) a i ≡ replace X i (C a)
 cramer-entry X C a i = sym (row-linear (tabulate X) i (C a))
+
+-- Exchange certificate for one competing row set C against the basis X:
+-- every replacement determinant is 0 or satisfies p^(H_C a + v) ∣ p^(H_X i) · D(X[i := C a]).
+Exchange : ∀ {n} → ℕ → Matrix n n → Matrix n n → (Fin n → ℕ) → (Fin n → ℕ) → ℕ → Set
+Exchange p X C HX HC v = ∀ a i → replace X i (C a) ≡ ℤ.+ 0 ⊎ pw p (HC a ℕ.+ v) ∣ pw p (HX i) ℤ.* replace X i (C a)
+
+private
+  sumN-const : ∀ n v → sumN {n} (λ _ → v) ≡ n ℕ.* v
+  sumN-const zero v = refl
+  sumN-const (suc n) v = cong (v ℕ.+_) (sumN-const n v)
+
+-- p^(Σ H_C + n v) ∣ p^(Σ H_X) · det (C · adj X).
+exchange-divides : ∀ {n} p (X C : Matrix n n) (HX HC : Fin n → ℕ) v → Exchange p X C HX HC v →
+  pw p (sumN HC ℕ.+ n ℕ.* v) ∣ pw p (sumN HX) ℤ.* det (C · adj X)
+exchange-divides {n} p X C HX HC v ex = subst (λ t → pw p (sumN HC ℕ.+ n ℕ.* v) ∣ t) detW
+  (subst (λ e → pw p e ∣ det W) eqexp main)
+  where
+  Y : Matrix n n
+  Y = C · adj X
+  -- W i a = p^(H_X i) · Y a i : the transposed Cramer matrix with row i scaled.
+  W : Matrix n n
+  W i a = pw p (HX i) ℤ.* Y a i
+  c : Fin n → ℕ
+  c a = HC a ℕ.+ v
+  entries : ∀ i a → W i a ≡ ℤ.+ 0 ⊎ pw p (0 ℕ.+ c a) ∣ W i a
+  entries i a with ex a i
+  ... | inj₁ z = inj₁ (trans (cong (pw p (HX i) ℤ.*_) (cramer-entry X C a i))
+                       (trans (cong (pw p (HX i) ℤ.*_) z) (ZP.*-zeroʳ (pw p (HX i)))))
+  ... | inj₂ d = inj₂ (subst (λ t → pw p (0 ℕ.+ c a) ∣ t) (cong (pw p (HX i) ℤ.*_) (sym (cramer-entry X C a i))) d)
+  main : pw p (sumN {n} (λ _ → 0) ℕ.+ sumN c) ∣ det W
+  main = row-column-power {n} p W (λ _ → 0) c entries
+  detW : det W ≡ pw p (sumN HX) ℤ.* det Y
+  detW = trans (det-row-scale (λ i → pw p (HX i)) (λ i a → Y a i))
+           (cong₂ ℤ._*_ (∏-pw p HX) (det-transpose Y))
+  eqexp : sumN {n} (λ _ → 0) ℕ.+ sumN c ≡ sumN HC ℕ.+ n ℕ.* v
+  eqexp = trans (cong (ℕ._+ sumN c) (trans (sumN-const n 0) (NP.*-zeroʳ n)))
+            (trans (sumN-+ HC (λ _ → v)) (cong (sumN HC ℕ.+_) (sumN-const n v)))

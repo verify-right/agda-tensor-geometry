@@ -396,3 +396,15 @@ The source criterion (TauCeti `LinearAlgebra/Tensor/RankLE.lean`) was taken from
 **17.3 Dimension splitting. [checked]** (`Presentation.GradedDimension`, `split-dimension`) `nullity H = rank (π·K_H) + nullity [H; π]`: `dim S = dim π(S) + dim (S ∩ ker π)`. For a coordinate projection onto grade `i` this is the telescoping step `dim(S∩F≥i) = dim gr_i S + dim(S∩F≥i+1)`, so `dim gr S = dim S` follows by summing over grades (the summation itself is not formalized).
 
 **[open]** Functoriality of stable maps on graded pieces; graded isomorphisms from filter-preserving isomorphisms. Only the rank and dimension statements of `BlockDiagonal.lean` are ported.
+
+## 18. Determinant-weighted bases
+
+**18.1 Problem.** Given candidate rows with integer weights `H`, a basis `B` of `n` independent rows has score `Σ H − v_p(det B)`. Rank over a finite field cannot see `v_p(det B)`; the score does.
+
+**18.2 Cramer without division. [checked]** (`Arithmetic.WeightedBasis`, `cramer-det`, `cramer-entry`) For `Y = C·adj X`, the entry `Y a i` is the replacement determinant `D(X[i := row a of C])` (row linearity of `Matrix.Adjugate`), and `det X · det Y = (det X)ⁿ · det C`. The proof uses only `X·adj X = det X·I` and `det-mul`.
+
+**18.3 Global optimality from one-row exchanges. [checked]** (`Arithmetic.WeightedBasisOptimal`, `exchange-optimal`) Let `p` be prime, `det X = p^{v_X}·u`, `det C = p^{v_C}·w`, `p ∤ u`, `p ∤ w`. If every replacement determinant `D(X[i := C a])` is 0 or satisfies `p^{H_C a + v_X} ∣ p^{H_X i}·D(X[i := C a])`, then `Σ H_C + v_X ≤ Σ H_X + v_C`, i.e. `score C ≤ score X`. Proof: `row-column-power` bounds `det` of the weighted transposed Cramer matrix; cancel `det X`, then the powers of `p`, then compare valuations. The certificate has `n²` entries and is checkable without enumerating bases. Example (`Arithmetic.WeightedBasisExample`): `p = 2`, `X = {x+y, x+3y}`, weights (2,1), `C = {x+y, x}`, weights (2,0); the scores tie at 2.
+
+Source: the determinant-weighted basis maximum and its one-row exchange certificate, from the research note on simultaneous adelic comparison (§7.1 there); Lang, *Algebra*, XIII §4 (adjoint matrix).
+
+**[open]** The converse (a globally optimal basis passes every one-row exchange; it needs the update lemma for `Σ H` and the identification `det X[i := s] = D(X[i := s])`); a finite optimizer returning a basis together with this certificate; weights `H` that are not natural numbers; rational energies and the piecewise-affine envelope in `1/r`.
