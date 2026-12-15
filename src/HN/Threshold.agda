@@ -14,7 +14,7 @@ open Lattice L renaming (Carrier to A)
 open import Level using (_⊔_)
 open import Data.Nat.Base as ℕ using (ℕ; _∸_) renaming (_<_ to _<ₙ_; _≤_ to _≤ₙ_)
 open import Data.Integer.Base using (+<+; +≤+; ℤ; +_; _+_; _-_; _*_; 0ℤ; -_) renaming (_≤_ to _≤ᶻ_; _<_ to _<ᶻ_)
-open import Data.Integer.Properties using (≤-trans; ≤-antisym; ≤-reflexive; <-irrefl; <-≤-trans; ≤-<-trans; <-cmp; <⇒≤; i≤j⇒i-j≤0; i-j≤0⇒i≤j; +-mono-≤; +-mono-≤-<; +-monoˡ-≤; +-monoʳ-≤; +-cancelˡ-≤; *-comm; +-identityʳ; +-inverseʳ; +-comm)
+open import Data.Integer.Properties using (≤-trans; ≤-antisym; ≤-reflexive; <-irrefl; <-≤-trans; <⇒≱; ≤-<-trans; <-cmp; <⇒≤; i≤j⇒i-j≤0; i-j≤0⇒i≤j; +-mono-≤; +-mono-≤-<; +-monoˡ-≤; +-monoʳ-≤; +-cancelˡ-≤; *-comm; +-identityʳ; +-inverseʳ; +-comm)
 open import Data.Integer.Tactic.RingSolver
 open import Data.Nat.Properties as ℕP using (m<n⇒0<n∸m) renaming (<⇒≱ to <ₙ⇒≱; ≤-antisym to ≤ₙ-antisym; <-cmp to <ₙ-cmp)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
@@ -127,15 +127,11 @@ module Core (V : Valuation) (strict : Strict V)
       max   : ∀ y → a ≤ y → y ≤ b → G a P Q y ≤ᶻ G a P Q H
       least : ∀ y → a ≤ y → y ≤ b → G a P Q y ≡ G a P Q H → y ≤ H
 
-  -- Slope of the first step ≥ threshold: the maximizer lies above m.
-  forward : ∀ {a m b} (sem : Semistable a m) (m≤b : m ≤ b) (ok : Ok (dg a m) (rk a m) m b) (P : ℤ) (Q : ℕ) →
-            P * (+ rk a m) ≤ᶻ dg a m * (+ Q) → Greatest P Q m b → Greatest P Q a b
-  forward {a} {m} {b} sem m≤b ok P Q s R = record
-    { H = R.H ; a≤H = trans a≤m R.a≤H ; H≤b = R.H≤b
-    ; max = λ y a≤y y≤b → ≤-trans (dom y a≤y y≤b) (up y a≤y y≤b)
-    ; least = λ y a≤y y≤b e → trans (y≤u y) (R.least (y ∨ m) (m≤u y) (u≤b y y≤b) (G-eq y a≤y y≤b e)) }
-    where
-    module R = Greatest R
+  -- Lifting a maximizer H of G m P Q on [m, b] to [a, b] when the step [a, m] has slope ≥ threshold:
+  -- G a y ≤ G a (y ∨ m) ≤ G a H.
+  module Lift {a m b : A} (sem : Semistable a m) (m≤b : m ≤ b) (ok : Ok (dg a m) (rk a m) m b)
+              (P : ℤ) (Q : ℕ) (s : P * (+ rk a m) ≤ᶻ dg a m * (+ Q))
+              (H : A) (maxR : ∀ y → m ≤ y → y ≤ b → G m P Q y ≤ᶻ G m P Q H) where
     module S′ = Steps {a} {m} {b} sem m≤b ok P Q
     a≤m = S′.a≤m
     u : A → A
@@ -152,13 +148,63 @@ module Core (V : Valuation) (strict : Strict V)
       (≤-trans (G-super a P Q y m)
         (+-monoˡ-≤ (G a P Q (u y)) (S′.incr≤ s (y ∧ m) (∧-greatest a≤y a≤m) (x∧y≤y y m)))))
     -- G a (y ∨ m) = G a m + G m (y ∨ m) ≤ G a m + G m H = G a H
-    up : ∀ y → a ≤ y → y ≤ b → G a P Q (u y) ≤ᶻ G a P Q R.H
-    up y a≤y y≤b = ≤-trans (≤-reflexive (Gadd a m P Q (u y)))
-      (≤-trans (+-monoʳ-≤ (G a P Q m) (R.max (u y) (m≤u y) (u≤b y y≤b))) (≤-reflexive (PE.sym (Gadd a m P Q R.H))))
-    G-eq : ∀ y → a ≤ y → y ≤ b → G a P Q y ≡ G a P Q R.H → G m P Q (u y) ≡ G m P Q R.H
-    G-eq y a≤y y≤b e = ≤-antisym (R.max (u y) (m≤u y) (u≤b y y≤b))
-      (+-cancelˡ-≤ (G a P Q m) (≤-trans (≤-reflexive (PE.sym (Gadd a m P Q R.H)))
+    up : ∀ y → y ≤ b → G a P Q (u y) ≤ᶻ G a P Q H
+    up y y≤b = ≤-trans (≤-reflexive (Gadd a m P Q (u y)))
+      (≤-trans (+-monoʳ-≤ (G a P Q m) (maxR (u y) (m≤u y) (u≤b y y≤b))) (≤-reflexive (PE.sym (Gadd a m P Q H))))
+    max : ∀ y → a ≤ y → y ≤ b → G a P Q y ≤ᶻ G a P Q H
+    max y a≤y y≤b = ≤-trans (dom y a≤y y≤b) (up y y≤b)
+    -- a maximizer y of G a over [a, b] gives a maximizer y ∨ m of G m
+    G-eq : ∀ y → a ≤ y → y ≤ b → G a P Q y ≡ G a P Q H → G m P Q (u y) ≡ G m P Q H
+    G-eq y a≤y y≤b e = ≤-antisym (maxR (u y) (m≤u y) (u≤b y y≤b))
+      (+-cancelˡ-≤ (G a P Q m) (≤-trans (≤-reflexive (PE.sym (Gadd a m P Q H)))
         (≤-trans (≤-reflexive (PE.sym e)) (≤-trans (dom y a≤y y≤b) (≤-reflexive (Gadd a m P Q (u y)))))))
+
+  forward : ∀ {a m b} (sem : Semistable a m) (m≤b : m ≤ b) (ok : Ok (dg a m) (rk a m) m b) (P : ℤ) (Q : ℕ) →
+            P * (+ rk a m) ≤ᶻ dg a m * (+ Q) → Greatest P Q m b → Greatest P Q a b
+  forward {a} {m} {b} sem m≤b ok P Q s R = record
+    { H = R.H ; a≤H = trans L.a≤m R.a≤H ; H≤b = R.H≤b ; max = L.max
+    ; least = λ y a≤y y≤b e → trans (L.y≤u y) (R.least (y ∨ m) (L.m≤u y) (L.u≤b y y≤b) (L.G-eq y a≤y y≤b e)) }
+    where
+    module R = Greatest R
+    module L = Lift sem m≤b ok P Q s R.H R.max
+
+  -- The least maximizer of G a P Q over [a, b].
+  record Least (P : ℤ) (Q : ℕ) (a b : A) : Set (c ⊔ ℓ₁ ⊔ ℓ₂) where
+    field
+      H     : A
+      a≤H   : a ≤ H
+      H≤b   : H ≤ b
+      max   : ∀ y → a ≤ y → y ≤ b → G a P Q y ≤ᶻ G a P Q H
+      below : ∀ y → a ≤ y → y ≤ b → G a P Q y ≡ G a P Q H → H ≤ y
+
+  -- Slope of the first step > threshold: every maximizer lies above m.
+  forward< : ∀ {a m b} (sem : Semistable a m) (m≤b : m ≤ b) (ok : Ok (dg a m) (rk a m) m b) (P : ℤ) (Q : ℕ) →
+             P * (+ rk a m) <ᶻ dg a m * (+ Q) → Least P Q m b → Least P Q a b
+  forward< {a} {m} {b} sem m≤b ok P Q s R = record
+    { H = R.H ; a≤H = trans L.a≤m R.a≤H ; H≤b = R.H≤b ; max = L.max ; below = below }
+    where
+    module R = Least R
+    module L = Lift sem m≤b ok P Q (<⇒≤ s) R.H R.max
+    below : ∀ y → a ≤ y → y ≤ b → G a P Q y ≡ G a P Q R.H → R.H ≤ y
+    below y a≤y y≤b e = trans (R.below u′ (L.m≤u y) (L.u≤b y y≤b) (L.G-eq y a≤y y≤b e)) (∨-least refl m≤y)
+      where
+      u′ = y ∨ m
+      w = y ∧ m
+      a≤w : a ≤ w
+      a≤w = ∧-greatest a≤y L.a≤m
+      w≤m : w ≤ m
+      w≤m = x∧y≤y y m
+      -- G y = G (y ∨ m), so supermodularity gives G m ≤ G w
+      Gy≡Gu : G a P Q y ≡ G a P Q u′
+      Gy≡Gu = ≤-antisym (L.dom y a≤y y≤b) (≤-trans (L.up y y≤b) (≤-reflexive (PE.sym e)))
+      m≤w′ : G a P Q m ≤ᶻ G a P Q w
+      m≤w′ = +-cancelˡ-≤ (G a P Q u′) (≤-trans (≤-reflexive (PE.cong (_+ G a P Q m) (PE.sym Gy≡Gu)))
+        (≤-trans (G-super a P Q y m) (≤-reflexive (+-comm (G a P Q w) (G a P Q u′)))))
+      m≤y : m ≤ y
+      m≤y with <ₙ-cmp (val w) (val m)
+      ... | tri< w<m _ _ = contradiction m≤w′ (<⇒≱ (L.S′.incr< s w a≤w w≤m w<m))
+      ... | tri≈ _ eq _ = trans (reflexive (Eq.sym (strict w≤m eq))) (x∧y≤x y m)
+      ... | tri> _ _ gt = contradiction (val-mono w≤m) (<ₙ⇒≱ gt)
 
   greatest : ∀ {p q a b} → HNFrom p q a b → ∀ P Q → Greatest P Q a b
   greatest {a = a} {b} (nilF a≈b) P Q = record
@@ -183,3 +229,22 @@ module Core (V : Valuation) (strict : Strict V)
     ... | tri> _ _ gt = contradiction (val-mono a≤y) (<ₙ⇒≱ gt)
   ... | tri< le _ _ = forward sem m≤b (hn-ok rest) P Q (<⇒≤ le) (greatest rest P Q)
   ... | tri≈ _ eq _ = forward sem m≤b (hn-ok rest) P Q (≤-reflexive eq) (greatest rest P Q)
+
+  -- Slope of the first step ≤ threshold: a is the least maximizer.
+  stop : ∀ {a m b} (sem : Semistable a m) (m≤b : m ≤ b) (ok : Ok (dg a m) (rk a m) m b) (P : ℤ) (Q : ℕ) →
+         dg a m * (+ Q) ≤ᶻ P * (+ rk a m) → Least P Q a b
+  stop {a} {m} {b} sem m≤b ok P Q le = record
+    { H = a ; a≤H = refl ; H≤b = trans S′.a≤m m≤b
+    ; max = λ y a≤y y≤b → ≤-trans (S′.decr≤ le y a≤y y≤b) (≤-reflexive (PE.sym (Gself a P Q)))
+    ; below = λ y a≤y _ _ → a≤y }
+    where module S′ = Steps {a} {m} {b} sem m≤b ok P Q
+
+  least : ∀ {p q a b} → HNFrom p q a b → ∀ P Q → Least P Q a b
+  least {a = a} {b} (nilF a≈b) P Q = record
+    { H = a ; a≤H = refl ; H≤b = reflexive a≈b
+    ; max = λ y a≤y y≤b → ≤-reflexive (G-cong a P Q (antisym (trans y≤b (reflexive (Eq.sym a≈b))) a≤y))
+    ; below = λ y a≤y _ _ → a≤y }
+  least {a = a} {b} (stepF {m = m} sem m≤b sl rest) P Q with <-cmp (P * (+ rk a m)) (dg a m * (+ Q))
+  ... | tri< lt _ _ = forward< sem m≤b (hn-ok rest) P Q lt (least rest P Q)
+  ... | tri≈ _ eq _ = stop sem m≤b (hn-ok rest) P Q (≤-reflexive (PE.sym eq))
+  ... | tri> _ _ gt = stop sem m≤b (hn-ok rest) P Q (<⇒≤ gt)
