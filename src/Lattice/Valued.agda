@@ -159,3 +159,37 @@ module _ (V : Valuation) where
     rearr : (rel a b + rel b c) + (rel c b + rel b a) ≡ (rel a b + rel b a) + (rel b c + rel c b)
     rearr = +-*-Solver.solve 4 (λ w x y z → (w :+ x) :+ (y :+ z) := (w :+ z) :+ (x :+ y)) P.refl (rel a b) (rel b c) (rel c b) (rel b a)
       where open +-*-Solver
+
+  ------------------------------------------------------------------
+  -- Compatibility with the setoid, and the gap of comparable elements
+
+  val-cong : ∀ {a b} → a ≈ b → val a ≡ val b
+  val-cong e = ≤-antisym (val-mono (reflexive e)) (val-mono (reflexive (Eq.sym e)))
+
+  ∨-absorb : ∀ {x y} → x ≤ y → (y ∨ x) ≈ y
+  ∨-absorb h = antisym (∨-least (reflexive Eq.refl) h) (x≤x∨y _ _)
+
+  rel-gap : ∀ {x y} → x ≤ y → rel y x ≡ val y ∸ val x
+  rel-gap h = P.cong (_∸ val _) (val-cong (∨-absorb h))
+
+  dist-self : ∀ a → dist a a ≡ 0
+  dist-self a = P.cong₂ _+_ (rel-zero (reflexive Eq.refl)) (rel-zero (reflexive Eq.refl))
+
+  -- Strictness: equal valuations on comparable elements force equality.
+  -- It is not part of `Valuation`: degenerate measurements (e.g. val = 0) are legitimate,
+  -- but then `dist` is only a pseudometric.
+  Strict : Set (c ⊔ ℓ₁ ⊔ ℓ₂)
+  Strict = ∀ {a b} → a ≤ b → val a ≡ val b → a ≈ b
+
+  module _ (strict : Strict) where
+
+    rel-zero⇒≤ : ∀ {a b} → rel a b ≡ 0 → a ≤ b
+    rel-zero⇒≤ {a} {b} r0 = trans (x≤x∨y a b) (reflexive (Eq.sym b≈))
+      where
+      le : val (a ∨ b) ≤ₙ val b
+      le = m∸n≡0⇒m≤n r0
+      b≈ : b ≈ (a ∨ b)
+      b≈ = strict (y≤x∨y a b) (≤-antisym (val-mono (y≤x∨y a b)) le)
+
+    dist-zero⇒≈ : ∀ {a b} → dist a b ≡ 0 → a ≈ b
+    dist-zero⇒≈ {a} {b} d0 = antisym (rel-zero⇒≤ (m+n≡0⇒m≡0 (rel a b) d0)) (rel-zero⇒≤ (m+n≡0⇒n≡0 (rel a b) d0))
