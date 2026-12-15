@@ -26,6 +26,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Presentation.Subspace`, `Join`, `JoinDimension`, `KernelRestriction`, `RankZero` | Lattice of kernel-presented subspaces; meet = stack, join via annihilator; dimension of join; `nullity [R;S] = nullity (S·K_R)`. |
 | `Presentation.Image`, `Presentation.Duality` | Image–annihilator duality `z ∈ col J ⇔ N z = 0`; annihilator duality for pp-images. |
 | `Presentation.Compose` | Elimination of the intermediate variable: `project`, `reconstruct` (mutual implication, not equivalence of witnesses). |
+| `Presentation.SignedDuality` | Signed dual `D(R) = {(u,v) | ∀(x,y)∈R. x·u = y·v}` of `R = ker[A B]`: `D(R)` is the image `(Aᵀλ, −Bᵀλ)` (`dual-sound`, `dual-complete`); `D(D(R)) = R`; `D(id) = id`. |
 | `Presentation.Fibre` | Witness count `q^nullity(M)` or 0 (`contraction`). In characteristic p the weighted count may vanish while the composite is inhabited. |
 | `Relation.Witness`, `Relation.Multiplicity` | Associativity, unit laws and interchange as isomorphisms of witness types; parallel multiplicity is the Kronecker product. |
 | `Relation.Difunctional`, `Tensor.RelationRank` | Difunctional relations are class-equality; flattening rank = number of classes. |
