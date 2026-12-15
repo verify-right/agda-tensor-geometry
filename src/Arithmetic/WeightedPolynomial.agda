@@ -61,3 +61,25 @@ vanishing-polynomial {m} {n} x m<n with
   mass : sumN {m} (λ _ → 1) < sumN {n} (λ _ → 1)
   mass = subst₂ _<_ (sym (sumN-const m 1)) (sym (sumN-const n 1)) (subst₂ _<_ (sym (NP.*-identityʳ m)) (sym (NP.*-identityʳ n)) m<n)
 ... | t , _ , _ , k = t , k
+
+------------------------------------------------------------------------
+-- Observations of selected orders ρ i, with non-constant weights.
+
+-- Rows i < m observe the Hasse derivative of order ρ i at x.
+hasse-at : ∀ m n → (Fin m → ℕ) → ℤ → Matrix m n
+hasse-at m n ρ x i a = + (choose (toℕ a) (ρ i)) ℤ.* zpow x (toℕ a ℕ.∸ ρ i)
+
+hasse-at-support : ∀ {m n} (ρ : Fin m → ℕ) x (i : Fin m) (a : Fin n) → hasse-at m n ρ x i a ≢ + 0 → ρ i ≤ toℕ a
+hasse-at-support ρ x i a nz with ρ i NP.≤? toℕ a
+... | yes le = le
+... | no ¬le = ⊥-elim (nz (trans (cong (ℤ._* zpow x (toℕ a ℕ.∸ ρ i)) (cong +_ (choose-zero (toℕ a) (ρ i) (NP.≰⇒> ¬le)))) refl))
+
+-- Weighted existence: if Σ_i ω(ρ i) < Σ_a ω(a) for an antitone weight ω, there is a primitive polynomial of
+-- degree ≤ t annihilated by every observation. Orders above the degree bound are free rows, so m may exceed n.
+vanishing-polynomial-at : ∀ {m n} (ρ : Fin m → ℕ) x (ω : ℕ → ℕ) (W : ℕ) (anti : ∀ t → t < W → ω (suc t) ≤ ω t) →
+  (∀ (a : Fin n) → toℕ a ≤ W) → (∀ i → ρ i ≤ W) →
+  sumN {m} (λ i → ω (ρ i)) < sumN {n} (λ a → ω (toℕ a)) →
+  ∃ λ t → Kernel (hasse-at m n ρ x) toℕ ρ t
+vanishing-polynomial-at {m} {n} ρ x ω W anti σW τW mass with
+  weighted-kernel (hasse-at m n ρ x) toℕ ρ (hasse-at-support ρ x) ω W anti σW τW mass
+... | t , _ , _ , k = t , k

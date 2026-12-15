@@ -29,3 +29,35 @@ vanishes (suc (suc zero)) = refl
 -- The existence statement at these sizes: a cutoff degree t and a primitive kernel vector supported on degrees ≤ t.
 exists : Data.Product.Base.∃ λ t → Kernel (hasse-matrix 3 4 (+ 1)) Data.Fin.Base.toℕ Data.Fin.Base.toℕ t
 exists = vanishing-polynomial (+ 1) (s≤s (s≤s (s≤s (s≤s z≤n))))
+
+------------------------------------------------------------------------
+-- Non-constant weights. n = 4 monomials of degrees 0..3 and m = 5 observed orders 0,1,5,6,7 at x = 1:
+-- m > n, so the count criterion `m < n` fails, but the orders 5,6,7 exceed every degree and cost almost nothing.
+-- With ω t = 2^(7−t) the masses are 128+64+4+2+1 = 199 < 240 = 128+64+32+16.
+module Weighted where
+  open import Data.Nat.Base using (ℕ; _<_; _≤_)
+  open import Data.Nat.Properties using (_≤?_; _<?_)
+  open import Data.Fin.Properties using (all?)
+  open import Relation.Nullary.Decidable using (from-yes)
+  open import Arithmetic.DeterminantBudget using (sumN)
+  open import Arithmetic.WeightedCutoff using (geometric; geometric-anti)
+  open import Data.Product.Base using (_,_; _×_)
+
+  ρ : Fin 5 → ℕ
+  ρ zero = 0
+  ρ (suc zero) = 1
+  ρ (suc (suc zero)) = 5
+  ρ (suc (suc (suc zero))) = 6
+  ρ (suc (suc (suc (suc zero)))) = 7
+
+  ω : ℕ → ℕ
+  ω = geometric 1 2 7
+
+  masses : (sumN (λ i → ω (ρ i)) ≡ 199) × (sumN (λ a → ω (Data.Fin.Base.toℕ {4} a)) ≡ 240)
+  masses = refl , refl
+
+  result : Data.Product.Base.∃ λ t → Kernel (hasse-at 5 4 ρ (+ 1)) Data.Fin.Base.toℕ ρ t
+  result = vanishing-polynomial-at ρ (+ 1) ω 7 (geometric-anti 1 2 7 (s≤s z≤n))
+    (λ a → Data.Nat.Properties.≤-trans (Data.Nat.Properties.<⇒≤ (Data.Fin.Properties.toℕ<n a)) (s≤s (s≤s (s≤s (s≤s z≤n)))))
+    (from-yes (all? λ i → ρ i ≤? 7))
+    (from-yes (sumN (λ i → ω (ρ i)) <? sumN (λ a → ω (Data.Fin.Base.toℕ {4} a))))
