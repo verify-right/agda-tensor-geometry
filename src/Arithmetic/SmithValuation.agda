@@ -81,24 +81,3 @@ valuation-det A nz = F , proj₁ T , trans (proj₂ T) (prodF-exponent _ F)
   F : ∀ i → Factorization ℤ.∣ diag A i ∣
   F i = factorize ℤ.∣ diag A i ∣ {{ℕ.≢-nonZero (nonzero i)}}
   T = transport (sym (abs-det A)) (prodF (λ i → ℤ.∣ diag A i ∣) F)
-
--- p^aᵢ ∣ dᵢ for the exponent aᵢ of a factorization of |dᵢ|.
-divides-pw : ∀ {d : ℤ} (F : Factorization ℤ.∣ d ∣) → pw p (exponent F) Data.Integer.Divisibility.Signed.∣ d
-divides-pw {d} F = ∣ᵤ⇒∣ (NDiv.divides (unit F) (trans (equation F) (NP.*-comm (p ^ exponent F) (unit F))))
-
--- The budget for given factorizations.
-budget-from : ∀ {n} (A : Matrix n n) N (δ : ℕ → ℕ) (F : ∀ i → Factorization ℤ.∣ diag A i ∣)
-  (G : Factorization ℤ.∣ det A ∣) → exponent G ≡ sumN (λ i → exponent (F i)) →
-  (∀ i → exponent (F i) ≤ N) → (∀ j → j < N → Bound A (+ p) (pw p (suc j)) (δ j)) →
-  exponent G ≤ sumRange N δ
-budget-from A N δ F G e aN bound =
-  NP.≤-trans (NP.≤-reflexive e) (budget A p (λ i → exponent (F i)) N δ (λ i → divides-pw (F i)) aN bound)
-
--- v_p(det A) ≤ Σ_{j<N} δⱼ when the residue loci of A bound independent families by δⱼ (j < N)
--- and every v_p(dᵢ) ≤ N.
-valuation-budget : ∀ {n} (A : Matrix n n) (nz : det A ≢ + 0) N (δ : ℕ → ℕ) →
-  (∀ (F : ∀ i → Factorization ℤ.∣ diag A i ∣) i → exponent (F i) ≤ N) →
-  (∀ j → j < N → Bound A (+ p) (pw p (suc j)) (δ j)) →
-  Σ (Factorization ℤ.∣ det A ∣) λ G → exponent G ≤ sumRange N δ
-valuation-budget A nz N δ aN bound =
-  let F , G , e = valuation-det A nz in G , budget-from A N δ F G e (aN F) bound
