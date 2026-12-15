@@ -133,8 +133,11 @@ Define `rel a b = val(a∨b) ∸ val b`. By modularity this equals `val a ∸ va
 - `rel-zero`: `a ≤ b ⇒ rel a b = 0`.
 - `rel-mono-left`: `a ≤ a′ ⇒ rel a b ≤ rel a′ b`.
 - `rel-triangle`: `rel a c ≤ rel a b + rel b c`. Proof: modularity applied to `a∨b` and `b∨c`, together with `b ≤ (a∨b)∧(b∨c)` and `a∨c ≤ (a∨b)∨(b∨c)`.
-- `rel-sup-le`: `rel(a∨c, b∨c) ≤ rel(a,b)`.
-Still to do: antitone in the second argument, meets (`rel-inf-le`), the symmetric metric `rel a b + rel b a`, contraction under monotone maps.
+- `rel-sup-le`: `rel(a∨c, b∨c) ≤ rel(a,b)`; `rel-inf-le`: `rel(a∧c, b∧c) ≤ rel(a,b)`.
+- `rel-meet`: `rel a b = val a ∸ val(a∧b)` (the second description of the relative size).
+- `rel-anti-right`: `b ≤ b′ ⇒ rel a b′ ≤ rel a b`.
+- `dist a b = rel a b + rel b a` is symmetric (`dist-comm`) and satisfies `dist-triangle`.
+Still to do: contraction under monotone maps (`rel(f a, f b) ≤ rel(a,b)`), and concrete subspace/subgroup instances.
 
 **Example.** The chain `(ℕ, max, min)` with `val = id` (`Lattice.ValuedExample`): `rel a b = a ∸ b`, and the triangle law is `a ∸ c ≤ (a∸b)+(b∸c)`.
 Subspaces of `𝔽₂²`: `A = span{e₁}`, `B = span{e₂}`: `rel A B = 2 − 1 = 1`; `rel A A = 0`; for `C = span{e₁+e₂}`, `rel A C = 1`, `rel B C = 1`, `rel A B = 1 ≤ 1+1`.

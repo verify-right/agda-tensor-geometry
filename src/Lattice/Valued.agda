@@ -102,3 +102,60 @@ module _ (V : Valuation) where
     b≤ = ∧-greatest (y≤x∨y a b) (x≤x∨y b c)
     step : X + val b ≤ₙ val (a ∨ b) + W
     step = ≤-trans (+-mono-≤ (val-mono ≈U) (val-mono b≤)) (≤-reflexive (modular (a ∨ b) (b ∨ c)))
+
+  -- The two descriptions of the relative size agree: rel a b = val a − val (a ∧ b).
+  rel-meet : ∀ a b → rel a b ≡ val a ∸ val (a ∧ b)
+  rel-meet a b = P.trans (P.sym (m+n∸n≡m r (val (a ∧ b)))) (P.cong (_∸ val (a ∧ b)) eq)
+    where
+    r = rel a b
+    hb : val b ≤ₙ val (a ∨ b)
+    hb = val-mono (y≤x∨y a b)
+    r+b : r + val b ≡ val (a ∨ b)
+    r+b = m∸n+n≡m hb
+    eq : r + val (a ∧ b) ≡ val a
+    eq = +-cancelʳ-≡ (val b) _ _
+      (P.trans (swap3 r (val (a ∧ b)) (val b)) (P.trans (P.cong (_+ val (a ∧ b)) r+b) (modular a b)))
+      where
+      open import Data.Nat.Solver using (module +-*-Solver)
+      swap3 : ∀ x y z → (x + y) + z ≡ (x + z) + y
+      swap3 = +-*-Solver.solve 3 (λ x y z → (x :+ y) :+ z := (x :+ z) :+ y) P.refl
+        where open +-*-Solver
+
+  -- Enlarging the second argument does not increase the relative size.
+  rel-anti-right : ∀ a {b b′} → b ≤ b′ → rel a b′ ≤ₙ rel a b
+  rel-anti-right a {b} {b′} h = P.subst₂ _≤ₙ_ (P.sym (rel-meet a b′)) (P.sym (rel-meet a b))
+    (∸-monoʳ-≤ (val a) (val-mono (∧-greatest (x∧y≤x a b) (trans (x∧y≤y a b) h))))
+
+  -- Meeting with a common element does not increase relative size.
+  rel-inf-le : ∀ a b c → rel (a ∧ c) (b ∧ c) ≤ₙ rel a b
+  rel-inf-le a b c =
+    P.subst₂ _≤ₙ_ (P.sym (rel-meet (a ∧ c) (b ∧ c))) (P.sym (rel-meet a b))
+      (≤-trans (∸-monoʳ-≤ (val (a ∧ c)) (val-mono m1≤m2))
+        (sup-nat (val (a ∧ c)) (val a) (val m1) (val (a ∧ b)) step (val-mono (x∧y≤x a b))))
+    where
+    m1 = (a ∧ c) ∧ (a ∧ b)
+    m2 = (a ∧ c) ∧ (b ∧ c)
+    J  = (a ∧ c) ∨ (a ∧ b)
+    m1≤m2 : m1 ≤ m2
+    m1≤m2 = ∧-greatest (x∧y≤x (a ∧ c) (a ∧ b))
+              (∧-greatest (trans (x∧y≤y (a ∧ c) (a ∧ b)) (x∧y≤y a b))
+                          (trans (x∧y≤x (a ∧ c) (a ∧ b)) (x∧y≤y a c)))
+    J≤a : J ≤ a
+    J≤a = ∨-least (x∧y≤x a c) (x∧y≤x a b)
+    step : val (a ∧ c) + val (a ∧ b) ≤ₙ val a + val m1
+    step = ≤-trans (≤-reflexive (P.sym (modular (a ∧ c) (a ∧ b)))) (+-mono-≤ (val-mono J≤a) ≤-refl)
+
+  -- The symmetric distance dist a b = rel a b + rel b a.
+  dist : A → A → ℕ
+  dist a b = rel a b + rel b a
+
+  dist-comm : ∀ a b → dist a b ≡ dist b a
+  dist-comm a b = +-comm (rel a b) (rel b a)
+
+  dist-triangle : ∀ a b c → dist a c ≤ₙ dist a b + dist b c
+  dist-triangle a b c = ≤-trans (+-mono-≤ (rel-triangle a b c) (rel-triangle c b a)) (≤-reflexive rearr)
+    where
+    open import Data.Nat.Solver using (module +-*-Solver)
+    rearr : (rel a b + rel b c) + (rel c b + rel b a) ≡ (rel a b + rel b a) + (rel b c + rel c b)
+    rearr = +-*-Solver.solve 4 (λ w x y z → (w :+ x) :+ (y :+ z) := (w :+ z) :+ (x :+ y)) P.refl (rel a b) (rel b c) (rel c b) (rel b a)
+      where open +-*-Solver
