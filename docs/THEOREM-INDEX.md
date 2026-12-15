@@ -15,6 +15,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `HN.Threshold`, `HN.ThresholdArith` | Greatest and least maximizers of `D − tρ` along an HN series. |
 | `HN.Uniqueness`, `HN.Chainwise`, `HN.Flag`, `HN.Objective` | Dominance and uniqueness; chainwise bound; HN flag with integer grades; objective gap `J(F) − J(H) = D2 ≥ 0`. |
 | `HN.WeightedDegree` | Weighted meet degrees are supermodular. |
+| `Lattice.Opposition`, `Lattice.Splitting` (+ examples) | Opposition ⇔ vanishing quadratic defect; reflected moments, equal norms, negative pairing; splitting defect `δ ≥ 0`, zero iff split (strict valuation). |
 | `Optimize.M3Orbit`, `HN.M3*Example`, `Lattice.*Example`, `Presentation.F2Example` | Examples on M₃ and F₂²: orbit objective, HN series, joint grades, objective gap (pair = −1, ID = −3, D2 = 17, J(F)−J(H) = 21). |
 
 ## Linear presentations and relations
