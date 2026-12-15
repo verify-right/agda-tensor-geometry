@@ -155,6 +155,10 @@ The source work uses real-valued valuations and analytic completeness; those are
 The directed triangle inequality is the ordinary triangle inequality for the "leakage" `a ↦ b ↦ c`.
 Categorically, a morphism with a certified cost is a monotone map with `rel(f a, f b) ≤ rel(a,b)` (open; the source has this as `rel_map_le`).
 
+**Second instance (`Lattice.ExponentVectors`).** Exponent vectors `Fin k → ℕ` with pointwise order, max and min, valued by the sum of the entries
+(the divisor lattice of a number with `k` prime factors). Example (`Lattice.ExponentVectorsExample`, by `refl`): `12 = (2,1)` and `18 = (1,2)` over the primes `(2,3)`;
+`lcm = 36`, `rel 12 18 = total(2,2) ∸ total(1,2) = 1`, `rel 18 12 = 1`, `dist = 2`. This is the factorization metric on divisors.
+
 **Reuse.** Only `Data.Nat` and stdlib order-theoretic lattices.
 
 **Provenance.** `ValuedLattice`, `rel`, `rel_eq_val_sup_sub`, `rel_triangle`, `rel_sup_le` in `alpoge-lean-deobfuscated`
@@ -166,5 +170,5 @@ original not yet traced to the verified MIT archive).
 ## Open questions
 1. Is `Factor` with a determinantal argument enough to give `lower-bound` over every nonzero commutative ring, avoiding finite fields?
 2. Direct-sum restriction witnesses (`S ⊕ T`): which zero-padding conventions make `Restricts` a semiring-ordered preorder, and what is the correct statement at arity 0 and 1?
-3. Is the `rel` distance on the subgroup lattice of `ℤ/n` equal to the standard prime-factorization metric on divisors (`Σ_p |v_p(a) − v_p(b)|`)? (Speculative; expected yes by modularity of the divisor lattice.)
+3. Is the `rel` distance on the subgroup lattice of `ℤ/n` equal to the prime-factorization metric on divisors, `Σ_p |v_p(a) − v_p(b)|`? On exponent vectors this holds termwise (`Lattice.ExponentVectors`); the identification of exponent vectors with the subgroup lattice of `ℤ/n` (via `NumberTheory.Valuation` prime-power factorizations) is not formalized.
 4. Can the cut-rank formula for subgroup indicators be proved without enumerating coset representatives, using only `rel` from Chapter 4 and the equality tensor of Chapter 3?
