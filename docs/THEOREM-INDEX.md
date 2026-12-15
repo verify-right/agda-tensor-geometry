@@ -27,6 +27,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Presentation.Image`, `Presentation.Duality` | Image–annihilator duality `z ∈ col J ⇔ N z = 0`; annihilator duality for pp-images. |
 | `Presentation.Compose` | Elimination of the intermediate variable: `project`, `reconstruct` (mutual implication, not equivalence of witnesses). |
 | `Presentation.SignedDuality` | Signed dual `D(R) = {(u,v) | ∀(x,y)∈R. x·u = y·v}` of `R = ker[A B]`: `D(R)` is the image `(Aᵀλ, −Bᵀλ)` (`dual-sound`, `dual-complete`); `D(D(R)) = R`; `D(id) = id`; `Presentation.SignedComposition`: `D(S∘R) = D(S)∘D(R)`; `Presentation.SignedDualityExample`: F₃ sign check; `Presentation.SignedParallel`: `D(R₁∥R₂)`. |
+| `Presentation.BlockRank` | `rank P + rank R ≤ rank [[0 R]; [P Q]]` for block-triangular matrices (two-step case of the block-diagonal rank bound). |
 | `Presentation.Fibre` | Witness count `q^nullity(M)` or 0 (`contraction`). In characteristic p the weighted count may vanish while the composite is inhabited. |
 | `Relation.Witness`, `Relation.Multiplicity` | Associativity, unit laws and interchange as isomorphisms of witness types; parallel multiplicity is the Kronecker product. |
 | `Relation.Difunctional`, `Tensor.RelationRank` | Difunctional relations are class-equality; flattening rank = number of classes. |

@@ -386,3 +386,9 @@ The source criterion (TauCeti `LinearAlgebra/Tensor/RankLE.lean`) was taken from
 **16.5 Parallel composition. [checked]** (`Presentation.SignedParallel`) For extensional relations containing (0,0), `D(R₁ ∥ R₂) = D(R₁) ∥ D(R₂)` (`par-dual`, `par-dual⇒₁`, `par-dual⇒₂`).
 
 **[open]** `D(R)` as a kernel presentation (needs `Presentation.Image` on the image form). No physical semantics is claimed.
+
+## 17. Associated graded maps
+
+**17.1 Block-triangular rank. [checked]** (`Presentation.BlockRank`, `rank-triangular`) For `P : m₁×n₁`, `Q : m₁×n₂`, `R : m₂×n₂` over a finite field, `rank P + rank R ≤ rank [[0 R]; [P Q]]`. Proof: `rank-stack` gives `rank [[0 R]; [P Q]] = rank [0 R] + rank([P Q]·K)`; `R = [0 R]·E₂` and `P = ([P Q]·K)·C` with `C = Coord·E₁`, because the vectors `(e,0)` lie in `ker [0 R]`. This is the two-step case of `operatorRank_blockDiagonal_le` (Alpöge, `RationalAbc/LocalEstimate/BlockDiagonal.lean`): the diagonal blocks of a filtration-stable map have total rank at most the rank of the map.
+
+**[open]** More than two grades (induction on the grade); associated-graded dimension `dim gr S = dim S`; functoriality of stable maps; graded isomorphisms from filter-preserving isomorphisms. The remaining statements of `BlockDiagonal.lean` have not been ported.
