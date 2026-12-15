@@ -118,16 +118,16 @@ module Weighted (ω : ℕ → ℕ) (W : ℕ) (anti : ∀ t → t < W → ω (suc
     n≤m : n ≤ m
     n≤m = E.subst₂ _≤_ (full σ σW) (full τ τW) (dom W NP.≤-refl)
 
-  -- A decidable search for the cutoff.
+  -- A decidable search for the least cutoff.
   search : ∀ (A C : ℕ → ℕ) W′ → (∀ t → t ≤ W′ → A t ≤ C t) ⊎ ∃ λ t → t ≤ W′ × C t < A t
   search A C zero with NP.≤-<-connex (A zero) (C zero)
   ... | inj₁ le = inj₁ (λ { zero z≤n → le })
   ... | inj₂ lt = inj₂ (zero , z≤n , lt)
-  search A C (suc W′) with NP.≤-<-connex (A (suc W′)) (C (suc W′))
-  ... | inj₂ lt = inj₂ (suc W′ , NP.≤-refl , lt)
-  ... | inj₁ le with search A C W′
-  ...   | inj₂ (t , tw , lt) = inj₂ (t , NP.m≤n⇒m≤1+n tw , lt)
-  ...   | inj₁ h = inj₁ (λ t tw → go t tw)
+  search A C (suc W′) with search A C W′
+  ... | inj₂ (t , tw , lt) = inj₂ (t , NP.m≤n⇒m≤1+n tw , lt)
+  ... | inj₁ h with NP.≤-<-connex (A (suc W′)) (C (suc W′))
+  ...   | inj₂ lt = inj₂ (suc W′ , NP.≤-refl , lt)
+  ...   | inj₁ le = inj₁ go
     where go : ∀ t → t ≤ suc W′ → A t ≤ C t
           go t tw with NP.≤-<-connex t W′
           ... | inj₁ t≤W′ = h t t≤W′
