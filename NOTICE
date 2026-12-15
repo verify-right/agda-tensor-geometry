@@ -1,0 +1,22 @@
+agda-tensor-geometry
+Copyright 2026 The agda-tensor-geometry authors.
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Provenance of the mathematics
+
+The modules formalize statements from the works named in their headers. They are constructive
+reconstructions: each proof was written for this repository in Agda without classical principles,
+and no Lean, Mathlib or other source text is included. The Lean developments are classical (real
+numbers, choice, Mathlib's lattices); they were used to identify statements and proof strategies,
+not translated.
+
+Works cited in module headers whose repositories are open source:
+  - alpoge-lean-deobfuscated   (Apache-2.0)
+  - TauCeti                    (Apache-2.0)
+  - asymptotic-tensor-rank-semicontinuity (Apache-2.0)
+  - Mathlib                    (Apache-2.0)
+Textbook and paper references (for example S. Lang, Algebra) are cited for statements only.
+
+Build-time dependencies are separate works under their own licences: the Agda standard library,
+agda-linear-algebra, agda-math, agda-probability and agda-polynomial-algebra
+(see docs/REPRODUCING.md for revisions).
