@@ -279,7 +279,12 @@ Equal weights (`D(line)=1, D(T)=3`): the scan returns `T` alone, one semistable 
 
 **7.6 HN on subspaces of F₂². [checked]** (`Presentation.F2Example`) The kernel-presented subspace lattice with the weighted degree `3·dim(x∧A) + dim(x∧B) + dim(x∧C)` (A, B, C the lines ⟨(1,0)⟩, ⟨(0,1)⟩, ⟨(1,1)⟩) has the HN series `0 ⊂ A ⊂ F₂²` of slopes 3 > 2. Inclusions are decided by computing `factor?` (`Presentation.Subspace._≤?_`); dimensions and degrees by evaluating elimination.
 
-**[open]** The threshold characterization `Q_t = D − tρ` (greatest and least maximizers, `H(t)` and `H(t+)`), the weighted-orbit corollary with the invariant approximation bound, and the joint-grade matrix.
+**7.7 Threshold maximizers. [checked]** (`HN.Threshold`, `HN.ThresholdArith`) For t = P/Q put `G a P Q x = Q(D x − D a) − P(ρ x − ρ a)`, so maximizing `G a P Q` on `[a,b]` maximizes `D − tρ`. For an HN series from a, induction on the series gives both extreme maximizers:
+- `greatest`: if the first step has slope ≥ t, lift the greatest maximizer H of the rest. For y put `u = y∨m`. Supermodularity and `G a (y∧m) ≤ G a m` (the step has slope ≥ t, `Step.incr≤`) give `G a y ≤ G a u = G a m + G m u ≤ G a H`. If y is a maximizer then `G m u = G m H`, so `y ≤ u ≤ H`. If the step has slope < t, a itself is the greatest maximizer (`decr≤`, `decr<` and strictness).
+- `least`: if the first step has slope > t, lift the least maximizer, using `G a (y∧m) < G a m` unless `y∧m ≈ m` (`incr<`), so every maximizer lies above m. If the slope is ≤ t, a is the least maximizer.
+The two coincide unless t equals a step slope, which is the jump from `H(t)` to `H(t+)`. The slope comparisons are cross multiplications (`le-bound`, `ge-increment`).
+
+**[open]** The weighted-orbit corollary with the invariant approximation bound, finite rational filtrations and the joint-grade matrix.
 
 ## Open questions
 1. Is `Factor` with a determinantal argument enough to give `lower-bound` over every nonzero commutative ring, avoiding finite fields?
