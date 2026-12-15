@@ -391,4 +391,8 @@ The source criterion (TauCeti `LinearAlgebra/Tensor/RankLE.lean`) was taken from
 
 **17.1 Block-triangular rank. [checked]** (`Presentation.BlockRank`, `rank-triangular`) For `P : m₁×n₁`, `Q : m₁×n₂`, `R : m₂×n₂` over a finite field, `rank P + rank R ≤ rank [[0 R]; [P Q]]`. Proof: `rank-stack` gives `rank [[0 R]; [P Q]] = rank [0 R] + rank([P Q]·K)`; `R = [0 R]·E₂` and `P = ([P Q]·K)·C` with `C = Coord·E₁`, because the vectors `(e,0)` lie in `ker [0 R]`. This is the two-step case of `operatorRank_blockDiagonal_le` (Alpöge, `RationalAbc/LocalEstimate/BlockDiagonal.lean`): the diagonal blocks of a filtration-stable map have total rank at most the rank of the map.
 
-**[open]** More than two grades (induction on the grade); associated-graded dimension `dim gr S = dim S`; functoriality of stable maps; graded isomorphisms from filter-preserving isomorphisms. The remaining statements of `BlockDiagonal.lean` have not been ported.
+**17.2 Any number of grades. [checked]** (`Presentation.GradedRank`, `staircase-rank`) If `M` is built from the empty matrix by adding block rows and columns, the sum of the diagonal-block ranks is at most `rank M`.
+
+**17.3 Dimension splitting. [checked]** (`Presentation.GradedDimension`, `split-dimension`) `nullity H = rank (π·K_H) + nullity [H; π]`: `dim S = dim π(S) + dim (S ∩ ker π)`. For a coordinate projection onto grade `i` this is the telescoping step `dim(S∩F≥i) = dim gr_i S + dim(S∩F≥i+1)`, so `dim gr S = dim S` follows by summing over grades (the summation itself is not formalized).
+
+**[open]** Functoriality of stable maps on graded pieces; graded isomorphisms from filter-preserving isomorphisms. Only the rank and dimension statements of `BlockDiagonal.lean` are ported.
