@@ -23,6 +23,17 @@ module Group.CodeCut {a b : ℕ}
   (C0 : C 0ᴬ 0ᴮ ≡ true)
   (Csub : ∀ {x y x′ y′} → C x y ≡ true → C x′ y′ ≡ true → C (x +ᴬ (-ᴬ x′)) (y +ᴮ (-ᴮ y′)) ≡ true) where
 
+open import Finite.Partition
+open import Data.Fin.Properties using (_≟_)
+open import Data.Maybe.Base using (is-just)
+open import Data.Empty using (⊥-elim)
+open import Relation.Nullary using (yes; no; does)
+open import Data.Nat.Base using (_+_; _*_; suc; zero)
+import Data.Nat.Properties as ℕP
+open import Finite.Partition using (sum-product)
+open import Data.Nat.Solver using (module +-*-Solver)
+open import Data.Fin.Permutation using (permutation)
+open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid using (sum; sum-cong-≋; ∑-comm; sum-permute)
 open import Relation.Difunctional using (Difunctional; Classes; classes)
 open import Algebra.Bundles using (AbelianGroup)
 import Algebra.Properties.Group as GroupP
@@ -92,3 +103,111 @@ module Fibres (cl : Classes C) where
             (subst (λ t → C _ t ≡ true) (trans (B.comm (v k) (y +ᴮ (-ᴮ v k))) (sub-add-ᴮ y (v k))) p)
   ... | k′ , px , ry = subst (λ t → ρ y ≡ just t) (just-inj (trans (sym px) (πu k))) ry
 
+
+  ----------------------------------------------------------------------
+  -- Counting
+
+  KA : ℕ
+  KA = sum {a} (λ x → ind (C x 0ᴮ))
+
+  KB : ℕ
+  KB = sum {b} (λ y → ind (C 0ᴬ y))
+
+  add-sub-ᴬ : ∀ x t → ((x +ᴬ t) +ᴬ (-ᴬ t)) ≡ x
+  add-sub-ᴬ x t = trans (A.assoc x t (-ᴬ t)) (trans (cong (x +ᴬ_) (A.inverseʳ t)) (A.identityʳ x))
+
+  add-sub-ᴮ : ∀ x t → ((x +ᴮ t) +ᴮ (-ᴮ t)) ≡ x
+  add-sub-ᴮ x t = trans (B.assoc x t (-ᴮ t)) (trans (cong (x +ᴮ_) (B.inverseʳ t)) (B.identityʳ x))
+
+  -- Translation permutes the elements.
+  translate-ᴬ : ∀ (f : Fin a → ℕ) t → sum {a} f ≡ sum {a} (λ x → f (x +ᴬ t))
+  translate-ᴬ f t = sum-permute f (permutation (_+ᴬ t) (_+ᴬ (-ᴬ t)) (λ x → sub-add-ᴬ x t) (λ x → add-sub-ᴬ x t))
+
+  translate-ᴮ : ∀ (f : Fin b → ℕ) t → sum {b} f ≡ sum {b} (λ y → f (y +ᴮ t))
+  translate-ᴮ f t = sum-permute f (permutation (_+ᴮ t) (_+ᴮ (-ᴮ t)) (λ x → sub-add-ᴮ x t) (λ x → add-sub-ᴮ x t))
+
+  left-count : ∀ k → sum {a} (λ x → ind (C (x +ᴬ (-ᴬ u k)) 0ᴮ)) ≡ KA
+  left-count k = sym (translate-ᴬ (λ x → ind (C x 0ᴮ)) (-ᴬ u k))
+
+  right-count : ∀ k → sum {b} (λ y → ind (C 0ᴬ (y +ᴮ (-ᴮ v k)))) ≡ KB
+  right-count k = sym (translate-ᴮ (λ y → ind (C 0ᴬ y)) (-ᴮ v k))
+
+  true≢false : ∀ {A : Set} → true ≡ false → A
+  true≢false ()
+
+  nothing≢just : ∀ {A : Set} {n} {k : Fin n} → nothing ≡ just k → A
+  nothing≢just ()
+
+  left-ind : ∀ x k → isk (π x) k ≡ ind (C (x +ᴬ (-ᴬ u k)) 0ᴮ)
+  left-ind x k with π x in px | C (x +ᴬ (-ᴬ u k)) 0ᴮ in ck
+  ... | nothing | true  = nothing≢just (trans (sym px) (left⇐ ck))
+  ... | nothing | false = refl
+  ... | just j  | true  with j ≟ k
+  ...   | yes refl = refl
+  ...   | no j≢k = ⊥-elim (j≢k (just-inj (trans (sym px) (left⇐ ck))))
+  left-ind x k | just j | false with j ≟ k
+  ...   | yes refl = true≢false (trans (sym (left⇒ px)) ck)
+  ...   | no _ = refl
+
+  right-ind : ∀ y k → isk (ρ y) k ≡ ind (C 0ᴬ (y +ᴮ (-ᴮ v k)))
+  right-ind y k with ρ y in ry | C 0ᴬ (y +ᴮ (-ᴮ v k)) in ck
+  ... | nothing | true  = nothing≢just (trans (sym ry) (right⇐ ck))
+  ... | nothing | false = refl
+  ... | just j  | true  with j ≟ k
+  ...   | yes refl = refl
+  ...   | no j≢k = ⊥-elim (j≢k (just-inj (trans (sym ry) (right⇐ ck))))
+  right-ind y k | just j | false with j ≟ k
+  ...   | yes refl = true≢false (trans (sym (right⇒ ry)) ck)
+  ...   | no _ = refl
+
+  sum-const : ∀ m c → sum {m} (λ _ → c) ≡ m * c
+  sum-const zero c = refl
+  sum-const (suc m) c = cong (c +_) (sum-const m c)
+
+  -- |X| = n |K_A|, |Y| = n |K_B|
+  X-count : sum {a} (λ x → ind (is-just (π x))) ≡ n * KA
+  X-count = trans (partition π) (trans (sum-cong-≋ {n} (λ k → trans (sum-cong-≋ {a} (λ x → left-ind x k)) (left-count k))) (sum-const n KA))
+
+  Y-count : sum {b} (λ y → ind (is-just (ρ y))) ≡ n * KB
+  Y-count = trans (partition ρ) (trans (sum-cong-≋ {n} (λ k → trans (sum-cong-≋ {b} (λ y → right-ind y k)) (right-count k))) (sum-const n KB))
+
+  ind-square : ∀ bo → ind bo * ind bo ≡ ind bo
+  ind-square true = refl
+  ind-square false = refl
+
+  -- A pair outside C is never matched by a class.
+  zero-term : ∀ x y k → C x y ≡ false → isk (π x) k * isk (ρ y) k ≡ 0
+  zero-term x y k ck with π x in px | ρ y in ry
+  ... | nothing | _ = refl
+  ... | just j | nothing = ℕP.*-zeroʳ (isk (just j) k)
+  ... | just j | just l with j ≟ k | l ≟ k
+  ...   | yes refl | yes refl = true≢false (trans (sym (⇐iff px ry)) ck)
+  ...   | no _ | _ = refl
+  ...   | yes refl | no _ = ℕP.*-zeroʳ 1
+
+  class-sum : ∀ x y → ind (C x y) ≡ sum {n} (λ k → isk (π x) k * isk (ρ y) k)
+  class-sum x y with C x y in ck
+  ... | false = sym (trans (sum-cong-≋ {n} (λ k → zero-term x y k ck)) (zeros-n n))
+    where zeros-n : ∀ m → sum {m} (λ _ → 0) ≡ 0
+          zeros-n m = trans (sum-const m 0) (ℕP.*-zeroʳ m)
+  ... | true with iff⇒ ck
+  ...   | k₀ , px , ry = sym (trans (cong₂ (λ p q → sum {n} (λ k → isk p k * isk q k)) px ry)
+                              (trans (sum-cong-≋ {n} (λ k → ind-square (does (k₀ ≟ k)))) (one-hit k₀)))
+
+  -- |C| = n |K_A| |K_B|
+  C-count : sum {a} (λ x → sum {b} (λ y → ind (C x y))) ≡ n * (KA * KB)
+  C-count = trans (sum-cong-≋ {a} (λ x → sum-cong-≋ {b} (λ y → class-sum x y)))
+    (trans (sum-cong-≋ {a} (λ x → ∑-comm (λ y k → isk (π x) k * isk (ρ y) k)))
+      (trans (∑-comm (λ x k → sum {b} (λ y → isk (π x) k * isk (ρ y) k)))
+        (trans (sum-cong-≋ {n} (λ k → sum-product (λ x → isk (π x) k) (λ y → isk (ρ y) k)))
+          (trans (sum-cong-≋ {n} (λ k → cong₂ _*_
+                    (trans (sum-cong-≋ {a} (λ x → left-ind x k)) (left-count k))
+                    (trans (sum-cong-≋ {b} (λ y → right-ind y k)) (right-count k))))
+            (sum-const n (KA * KB))))))
+
+  -- n · |C| = |X| · |Y|
+  code-cut : n * sum {a} (λ x → sum {b} (λ y → ind (C x y)))
+           ≡ sum {a} (λ x → ind (is-just (π x))) * sum {b} (λ y → ind (is-just (ρ y)))
+  code-cut = trans (cong (n *_) C-count) (trans (solve 3 (λ n ka kb → n :* (n :* (ka :* kb)) := (n :* ka) :* (n :* kb)) refl n KA KB)
+    (sym (cong₂ _*_ X-count Y-count)))
+    where open +-*-Solver
