@@ -410,3 +410,12 @@ Source: the determinant-weighted basis maximum and its one-row exchange certific
 **18.4 Converse. [checked]** (`Arithmetic.WeightedBasisConverse`) For `R = X[i := s]` with `det R = p^{v_R}·r`, `p ∤ r`: `score R ≤ score X ⇔ h_s + v_X ≤ H i + v_R ⇔ p^{h_s + v_X} ∣ p^{H i}·D(X[i := s])` (`score⇔exchange`, `inequality⇔divides`). Hence each entry of the exchange certificate is the statement that one single-row replacement does not improve the score; `one-row-optimal` combines this with 18.3. A basis is globally optimal iff no single-row replacement improves it.
 
 **[open]** A finite optimizer returning a basis together with this certificate (exchange search, strictly increasing score); weights that are not natural numbers; singular bases (infinite valuation); rational energies and the piecewise-affine envelope in `1/r`.
+## 19. Late ghost components
+
+**19.1 Lifting congruence. [checked]** (`Arithmetic.GhostLift`, `lift-pow`, `lift-iter`) For any base `p ≥ 1`: `p^(j+1) ∣ a − b ⇒ p^(j+2) ∣ aᵖ − bᵖ`, from `(b+d)ᵖ = bᵖ + p·b^(p−1)·d + d²·T` (`binomial-remainder`). Iterating, `p ∣ a − b ⇒ p^(k+1) ∣ a^(p^k) − b^(p^k)`.
+
+**19.2 Lift independence. [checked]** (`ghost-lift`) Let `w_m(x) = Σ_{i≤m} pⁱ·x_i^(p^(m−i))`. If `L ≤ m+1` and `p ∣ x_i − y_i` for all `i < L`, then `p^L ∣ w_m(x) − w_m(y)`: the coordinates `x_i`, `i ≥ L`, do not matter, and the first `L` matter only modulo `p`. Terms with `i < L` are divisible by `pⁱ·p^(m−i+1) = p^(m+1)`, terms with `i ≥ L` by `pⁱ`. `Arithmetic.GhostLiftExample`: `p = 2`, `x = (1,0)`, `y = (3,2)`, `w₁(x) − w₁(y) = −12`; for `m = 0` the congruence mod 4 fails.
+
+Source: `OAI/NumberTheory/Beal/Jets/LateGhost.lean` (`late`, `late_trunc`), which defines the maps `W_n(R/p) → R/pⁿ` that this congruence makes well defined; here the statement is proved on integer coordinates, without Witt ring structure.
+
+**[open]** The universal Witt structure polynomials and ring laws; the passage from integer coordinates to `R/p` coordinates; the Teichmüller-ideal statement of `teich_dvd_of_reduction`.
