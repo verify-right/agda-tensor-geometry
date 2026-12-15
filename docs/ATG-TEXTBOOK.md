@@ -435,3 +435,9 @@ Source: `OAI/NumberTheory/Beal/Jets/LateGhost.lean` (`late`, `late_trunc`), whic
 **21.3 Selected orders and non-constant weights. [checked]** (`vanishing-polynomial-at`) Rows observe the Hasse derivative of order `ρ i`, with weights `τ i = ρ i`. If `Σ_i ω(ρ i) < Σ_a ω(a)` for an antitone `ω`, a primitive polynomial annihilated by all observations exists. Orders above the degree bound are free rows, so `m` may exceed `n`: `Arithmetic.WeightedPolynomialExample.Weighted` uses `n = 4`, orders `0,1,5,6,7`, `ω t = 2^(7−t)` (masses 199 < 240) where the count criterion fails.
 
 **[open]** Several evaluation points with different multiplicities; monic division, box normal forms and ideal-certificate homogeneous components (`atg_m2.md` §7).
+
+## 22. Symmetric powers
+
+**22.1 Coefficient matrix. [definition, examples checked]** (`Arithmetic.SymmetricPower.sym`) For `A = [a b; c d]` over ℤ, substitution `x ↦ ax + cy`, `y ↦ bx + dy` on binary forms of degree `n` sends `x^(n−j) y^j` to `ℓx^(n−j) ℓy^j`, `ℓx = a + ct`, `ℓy = b + dt` (after `t = y/x`). Column `j` of `Symⁿ A` holds its coefficients. `Arithmetic.SymmetricPowerExample`: `Sym¹ A = A`, `Sym² [1 1; 0 1]` is Pascal's triangle, and for `A = [1 2; 3 4]` (det −2) `det Sym² A = −8 = (−2)³`, `det Sym³ A = 64 = (−2)⁶`.
+
+**[open]** Identity and composition laws (via multiplicativity of homogeneous evaluation `H_A(P) = Σ_k P_k ℓx^(n−k) ℓy^k`, then `H_A(ℓ^B) = ℓ^(AB)`); triangularity for `c = 0`; divisibility bounds; `det Symⁿ A = (det A)^(n(n+1)/2)` by a universal-polynomial argument; characteristic-two and finite-field examples; naturality under ring homomorphisms.
