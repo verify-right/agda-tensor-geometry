@@ -35,3 +35,12 @@ sumZ-swap zero q f = PE.sym (z q)
         z (suc q) = PE.trans (PE.cong (_+ 0ℤ) (z q)) PE.refl
 sumZ-swap (suc p) q f = PE.trans (PE.cong (_+ sumZ q (f p)) (sumZ-swap p q f))
   (PE.sym (sumZ-add q (λ j → sumZ p (λ i → f i j)) (f p)))
+
+-- Splitting off the first term.
+sumZ-head : ∀ n (f : ℕ → ℤ) → sumZ (suc n) f ≡ f 0 + sumZ n (λ i → f (suc i))
+sumZ-head zero f = PE.trans (PE.refl) (r (f 0))
+  where r : ∀ a → 0ℤ + a ≡ a + 0ℤ
+        r = solve-∀
+sumZ-head (suc n) f = PE.trans (PE.cong (_+ f (suc n)) (sumZ-head n f)) (r (f 0) (sumZ n (λ i → f (suc i))) (f (suc n)))
+  where r : ∀ a b c → (a + b) + c ≡ a + (b + c)
+        r = solve-∀
