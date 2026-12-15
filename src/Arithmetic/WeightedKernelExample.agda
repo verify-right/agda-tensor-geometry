@@ -84,3 +84,11 @@ result = weighted-kernel M σ τ support ω 3 (geometric-anti 1 2 3 (s≤s z≤n
 -- The search returns the cutoff t = 0.
 cutoff-0 : proj₁ result ≡ 0
 cutoff-0 = refl
+
+-- The vector produced by the extractor (Smith form of the restricted 1×2 matrix [1 1]): (−1, 1, 0), a primitive
+-- kernel vector, up to sign the vector (1, −1, 0) above.
+extracted : Fin 3 → ℤ
+extracted = Kernel.vector (proj₂ (proj₂ (proj₂ result)))
+
+extracted-values : (extracted zero ≡ -[1+ 0 ]) × (extracted (suc zero) ≡ + 1) × (extracted (suc (suc zero)) ≡ + 0)
+extracted-values = refl , refl , refl
