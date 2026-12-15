@@ -41,3 +41,59 @@ LC = 1 , λ { fz fz → fs fz ; fz (fs fz) → fs fz }
 
 dims : dim Top ≡ 2 × dim Bot ≡ 0 × dim LA ≡ 1
 dims = refl , refl , refl
+
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Bool.Base using (Bool; true; false; T)
+
+isLeft : ∀ {a b} {X : Set a} {Y : Set b} → X ⊎ Y → Bool
+isLeft (inj₁ _) = true
+isLeft (inj₂ _) = false
+
+-- Proof by computation: `A ≤? B` evaluates to `inj₁`.
+by-check : ∀ A B → T (isLeft (A ≤? B)) → A ≤ B
+by-check A B t with A ≤? B
+... | inj₁ p = p
+
+Bot≤LA : Bot ≤ LA
+Bot≤LA = by-check Bot LA _
+
+LA≤Top : LA ≤ Top
+LA≤Top = by-check LA Top _
+
+------------------------------------------------------------------------
+-- A Harder–Narasimhan series on the subspaces of F₂².
+--
+-- Degree D(x) = 3·dim(x∧A) + dim(x∧B) + dim(x∧C), the weighted meet degree of the lines
+-- A = ⟨(1,0)⟩, B = ⟨(0,1)⟩, C = ⟨(1,1)⟩ with weights 3,1,1. Then D(0) = 0, D(A) = 3, D(B) = D(C) = 1,
+-- D(F₂²) = 5. The series 0 ⊂ A ⊂ F₂² has slopes 3 > 2.
+
+open import Data.List.Base using (List; []; _∷_)
+open import Data.Product.Base using (_×_)
+open import Data.Integer.Base using (+_; +<+; 1ℤ)
+open import Data.Nat.Base using (s≤s; z≤n)
+import HN.WeightedDegree as WD
+import HN.Covers as Cov
+import HN.Series as Ser
+
+μ : List (ℕ × Sub)
+μ = (3 , LA) ∷ (1 , LB) ∷ (1 , LC) ∷ []
+
+module W = WD.Core subspaces dimension
+open WD.Core subspaces dimension using (Dμ; Dμ-cong; Dμ-super)
+
+D : Sub → _
+D = Dμ μ
+
+module C = Cov.Core subspaces dimension strict D (Dμ-cong μ) (Dμ-super μ)
+open Ser.Core subspaces dimension strict D (Dμ-cong μ) (Dμ-super μ) using (HNFrom; nilF; stepF; breakpoints; HN)
+
+≤-id : ∀ {A : Sub} → A ≤ A
+≤-id _ k = k
+
+series : HN Bot Top
+series = stepF {a = Bot} {m = LA} {b = Top} (C.cover-semistable {Bot} {LA} Bot≤LA refl) LA≤Top (+<+ (s≤s z≤n))
+           (stepF {a = LA} {m = Top} {b = Top} (C.cover-semistable {LA} {Top} LA≤Top refl) (≤-id {Top}) (+<+ (s≤s (s≤s (s≤s z≤n))))
+             (nilF {a = Top} {b = Top} (≤-id {Top} , ≤-id {Top})))
+
+breakpoints-series : breakpoints series ≡ LA ∷ Top ∷ []
+breakpoints-series = refl
