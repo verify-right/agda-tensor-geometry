@@ -93,6 +93,13 @@ module Core (V : Valuation) (strict : Strict V)
       (rc - ra) * (Dx - Da) - (Dc - Da) * (rx - ra) ≡ (Dx - Dc) * (rc - ra) - (Dc - Da) * (rx - rc)
     ident = solve-∀
 
+  -- Recentring at the top of a step: G a (dg a t) (rk a t) x = (D x − D t)·rk − dg·(ρ x − ρ t).
+  G-shift : ∀ {a t} → a ≤ t → ∀ x →
+            G a (dg a t) (rk a t) x ≡ (D x - D t) * (+ rk a t) - dg a t * (ρ x - ρ t)
+  G-shift {a} {t} a≤t x = PE.trans (PE.cong (λ w → w * (D x - D a) - dg a t * (ρ x - ρ a)) (cast a≤t))
+              (PE.trans (ident (D x) (D t) (D a) (ρ x) (ρ t) (ρ a))
+                        (PE.cong (λ w → (D x - D t) * w - dg a t * (ρ x - ρ t)) (PE.sym (cast a≤t))))
+
   -- After a greatest maximal-slope step, the remaining part is strictly below its slope.
   next-ok : ∀ {a b} (g : GMS a b) → Ok (dg a (GMS.top g)) (rk a (GMS.top g)) (GMS.top g) b
   next-ok {a} {b} g x (t≤x , t<x) x≤b with lhs <? rhs
@@ -109,9 +116,7 @@ module Core (V : Valuation) (strict : Strict V)
     lhs = (D x - D t) * (+ rk a t)
     rhs = dg a t * (ρ x - ρ t)
     Gform : G a (dg a t) (rk a t) x ≡ lhs - rhs
-    Gform = PE.trans (PE.cong (λ w → w * (D x - D a) - dg a t * (ρ x - ρ a)) (cast a≤t))
-              (PE.trans (ident (D x) (D t) (D a) (ρ x) (ρ t) (ρ a))
-                        (PE.cong (λ w → (D x - D t) * w - rhs) (PE.sym (cast a≤t))))
+    Gform = G-shift a≤t x
     ≤0 = GMS.maximal g x a≤x x≤b
     ≥0 : 0ℤ ≤ᶻ G a (dg a t) (rk a t) x
     ≥0 = ≤-trans (i≤j⇒0≤j-i (≮⇒≥ ¬lt)) (≤-reflexive (PE.sym Gform))
