@@ -215,6 +215,16 @@ meets are exact, joins are off by exactly one.
 
 ---
 
+## 6. Positive primitive presentations
+
+**6.1 Kernel restriction. [checked]** Let `R : m×n`, `S : s×n` over a finite field. A vector with `R x = 0` is `K_R y` with `y = Coord_R x`
+(kernel generators and coordinates, `LinearAlgebra.KernelBasis`), and `S x = (S K_R) y`. So the solutions of the stacked system `[R; S] x = 0`
+are parametrized by the kernel of `S·K_R`: with `K′, D′` the generators and coordinates of `S·K_R`, the pair `E = K_R K′`, `D = D′ Coord_R` satisfies
+`[R;S]·E = 0`, `D·E = I`, `E·D x = x` on the kernel. Existing `kernel-nullity` then gives `nullity [R;S] = nullity (S K_R)`
+(`Presentation.KernelRestriction.stack-nullity`) and, by rank–nullity, `rank [R;S] = rank R + rank (S K_R)` (`rank-stack`).
+Meaning: `rank (S K_R) = rank [R;S] − rank R` is the dimension of the image `S(ker R)`, the set defined by the pp formula `∃x. R x = 0 ∧ S x = z`.
+No kernel elements are enumerated and the argument uses no new solver. **[open]** Duality (`S(ker R)` as the kernel of an annihilator matrix) via `LinearAlgebra.Factorization.alternative`.
+
 ## Open questions
 1. Is `Factor` with a determinantal argument enough to give `lower-bound` over every nonzero commutative ring, avoiding finite fields?
 2. Direct-sum restriction witnesses (`S ⊕ T`): which zero-padding conventions make `Restricts` a semiring-ordered preorder, and what is the correct statement at arity 0 and 1?
