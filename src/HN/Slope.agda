@@ -25,7 +25,7 @@ open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Lattice.Valued L using (Valuation; Strict; module Valuation)
 
-module _ (V : Valuation) (strict : Strict V)
+module Core (V : Valuation) (strict : Strict V)
          (D : A → ℤ) (D-cong : ∀ {x y} → x ≈ y → D x ≡ D y)
          (D-super : ∀ x y → D x + D y ≤ᶻ D (x ∧ y) + D (x ∨ y)) where
   open Valuation V
