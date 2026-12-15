@@ -407,4 +407,6 @@ The source criterion (TauCeti `LinearAlgebra/Tensor/RankLE.lean`) was taken from
 
 Source: the determinant-weighted basis maximum and its one-row exchange certificate, from the research note on simultaneous adelic comparison (§7.1 there); Lang, *Algebra*, XIII §4 (adjoint matrix).
 
-**[open]** The converse (a globally optimal basis passes every one-row exchange; it needs the update lemma for `Σ H` and the identification `det X[i := s] = D(X[i := s])`); a finite optimizer returning a basis together with this certificate; weights `H` that are not natural numbers; rational energies and the piecewise-affine envelope in `1/r`.
+**18.4 Converse. [checked]** (`Arithmetic.WeightedBasisConverse`) For `R = X[i := s]` with `det R = p^{v_R}·r`, `p ∤ r`: `score R ≤ score X ⇔ h_s + v_X ≤ H i + v_R ⇔ p^{h_s + v_X} ∣ p^{H i}·D(X[i := s])` (`score⇔exchange`, `inequality⇔divides`). Hence each entry of the exchange certificate is the statement that one single-row replacement does not improve the score; `one-row-optimal` combines this with 18.3. A basis is globally optimal iff no single-row replacement improves it.
+
+**[open]** A finite optimizer returning a basis together with this certificate (exchange search, strictly increasing score); weights that are not natural numbers; singular bases (infinite valuation); rational energies and the piecewise-affine envelope in `1/r`.
