@@ -33,7 +33,7 @@ open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; do
 open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord; kernel-generators; coordinates-of-generators; generators-span)
 open import LinearAlgebra.KernelDimension isField inverse nontrivial using (kernel-nullity)
 open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack; stack-kernel; stack-top; stack-bottom)
-open import Presentation.Join isField inverse nontrivial using (catC; dot-cat; dot-add-vec; gen-kernel)
+open import Presentation.Join isField inverse nontrivial using (catC; dot-cat; dot-add-vec; gen-kernel; joinC)
 import Presentation.Image isField inverse nontrivial as Image
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field)
   using (sum; sum-cong-≋)
@@ -176,3 +176,7 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
 
   nullity-cat : Solve.nullity J ≡ Solve.nullity T
   nullity-cat = kernel-nullity J E D HE DE span
+
+  -- Dimension modularity: dim (A + B) + dim (A ∩ B) = dim A + dim B.
+  modular-nullity : Solve.nullity (joinC R S) ℕ.+ Solve.nullity T ≡ νR ℕ.+ νS
+  modular-nullity = trans (cong₂ ℕ._+_ (Image.nullity-annihilator J) (sym nullity-cat)) (Solve.rank-nullity J)

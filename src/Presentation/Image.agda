@@ -19,6 +19,7 @@ module Presentation.Image {q : ℕ}
 
 open import Data.Fin.Properties using (_≟_)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
+open import Data.Nat.Base as ℕ using ()
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
 open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong)
@@ -26,7 +27,10 @@ open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong; module Solve; Kernel; _≐_)
 open import LinearAlgebra.EncodeLinear isField _≟_ inverse using (dot-dot)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (_ᵀ; dot-sym)
-open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord; kernel-generators; generators-span)
+open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord; kernel-generators; generators-span; coordinates-of-generators)
+open import LinearAlgebra.RankTranspose isField inverse nontrivial using (rank-transpose; rank-cong; rank-identity; rank≤columns; Id)
+open import LinearAlgebra.RankMono isField inverse nontrivial using (rank-product)
+open import Data.Nat.Properties using (≤-antisym; ≤-trans; ≤-reflexive; +-cancelˡ-≡; +-comm)
 open import LinearAlgebra.Factorization isField _≟_ inverse using (alternative; comb)
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field)
   using (sum-cong-≋) renaming (sum-replicate-zero to zeros)
@@ -68,3 +72,19 @@ module _ {k l : ℕ} (J : Matrix k l) where
     zv : dot z v ≡ 0#
     zv = trans (dot-cong z (λ j → sym (gs j))) (trans (dot-dot z N c) (dot-zeroRow _ c (λ k′ → trans (dot-sym z (λ j → N j k′)) (ann k′))))
 
+
+  -- The annihilator presents a subspace of dimension rank J.
+  nullity-annihilator : Solve.nullity annihilator ≡ Solve.rank J
+  nullity-annihilator = +-cancelˡ-≡ κ _ _ (trans eqA′ (trans (sym eqB′) (+-comm (Solve.rank J) κ)))
+    where
+    κ = Solve.nullity JT
+    lower : κ ℕ.≤ Solve.rank N
+    lower = ≤-trans (≤-reflexive (sym (rank-identity κ)))
+              (≤-trans (≤-reflexive (rank-cong (λ i j → sym (coordinates-of-generators JT i j))))
+                       (rank-product (Coord JT) N))
+    rkN : Solve.rank N ≡ κ
+    rkN = ≤-antisym (rank≤columns N) lower
+    eqA′ : κ ℕ.+ Solve.nullity annihilator ≡ k
+    eqA′ = trans (cong (ℕ._+ Solve.nullity annihilator) (sym (trans (rank-transpose N) rkN))) (Solve.rank-nullity annihilator)
+    eqB′ : Solve.rank J ℕ.+ κ ≡ k
+    eqB′ = trans (cong (ℕ._+ κ) (sym (rank-transpose J))) (Solve.rank-nullity JT)

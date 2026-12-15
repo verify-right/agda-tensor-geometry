@@ -246,6 +246,11 @@ are parametrized by the kernel of `S·K_R`: with `K′, D′` the generators and
 (`Presentation.KernelRestriction.stack-nullity`) and, by rank–nullity, `rank [R;S] = rank R + rank (S K_R)` (`rank-stack`).
 Meaning (`gap-rank`: `rank (S K_R) + nullity [R;S] = nullity R`): `rank (S K_R) = rank [R;S] − rank R` is the dimension of the image `S(ker R)`, the set defined by the pp formula `∃x. R x = 0 ∧ S x = z`.
 No kernel elements are enumerated and the argument uses no new solver. **6.2 Annihilator duality. [checked]** (`Presentation.Duality`) With `M = S K_R` and `N` the kernel generators of `Mᵀ`: `z ∈ S(ker R) ⇔ Nᵀ z = 0`. So the image has a kernel presentation `Nᵀ`. Proof: apply `Factorization.alternative` to `Mᵀ` and `z`. Either `z = M F` and `x = K_R F` is a witness, or some `v` has `Mᵀ v = 0`, `z·v ≠ 0`; but `v = N c` by `generators-span`, so `z·v = (Nᵀ z)·c = 0`. Conversely `Nᵀ M = (Mᵀ N)ᵀ = 0`.
+**6.3 Join and dimension modularity. [checked]** (`Presentation.Join`, `Presentation.JoinDimension`, `Presentation.Image`) For `A = ker R`, `B = ker S` let `J = [K_R | K_S]` (columns concatenated). The annihilator of `J` presents `A + B`:
+`v ∈ A + B ⇔ v = u + w, u ∈ A, w ∈ B`, it contains `A` and `B`, and lies inside every `C` containing both (`join-elim`, `join-intro`, `join-upperˡʳ`, `join-least`).
+`nullity [R;S] = nullity J` (`nullity-cat`: the kernel of `J` is parametrized by `ker R ∩ ker S` through `x ↦ (Coord_R x, −Coord_S x)`), and `dim (A+B) = rank J` (`nullity-annihilator`). Rank–nullity for `J` gives
+`dim(A+B) + dim(A∩B) = dim A + dim B` (`modular-nullity`) — the valuation identity of Chapter 4 for the kernel-presented lattice.
+
 Hence the two descriptions of a subspace (kernel of a matrix; image of a matrix) are interconvertible, which is the basis for the join in the kernel-presented subspace lattice (**[open]**).
 
 ## 7. Harder–Narasimhan series
