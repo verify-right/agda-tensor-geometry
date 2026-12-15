@@ -7,7 +7,7 @@
 open import Algebra.Bundles using (CommutativeRing)
 module Finite.SumRing {c ℓ} (R : CommutativeRing c ℓ) where
 
-open CommutativeRing R hiding (zero; suc)
+open CommutativeRing R hiding (zero)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (¬_)

@@ -48,3 +48,26 @@ mod8 = refl
 
 three-not-unit-root : ¬ (3 % 8 ≡ 1)
 three-not-unit-root ()
+
+------------------------------------------------------------------------
+-- Composition (`Arithmetic.ExteriorSquareComposition`): A = [1 2; 3 4], B = [0 1; 1 1] over ℤ.
+-- mn (A·B) 0 1 0 1 = det (A·B) = 2 = mn A 0 1 0 1 · mn B 0 1 0 1 = (−2)(−1).
+open import Arithmetic.ExteriorSquareComposition ZP.+-*-isCommutativeRing using (wedge²-mul)
+open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing) using (_·_)
+
+MA MB : Matrix 2 2
+MA fz fz = + 1
+MA fz (fs fz) = + 2
+MA (fs fz) fz = + 3
+MA (fs fz) (fs fz) = + 4
+MB fz fz = + 0
+MB fz (fs fz) = + 1
+MB (fs fz) fz = + 1
+MB (fs fz) (fs fz) = + 1
+
+minor-product : mn (MA · MB) fz (fs fz) fz (fs fz) ≡ + 2
+minor-product = refl
+
+-- The identity at these indices, instantiated.
+cauchy-binet-instance : mn (MA · MB) fz (fs fz) fz (fs fz) ≡ _
+cauchy-binet-instance = wedge²-mul MA MB fz (fs fz) fz (fs fz)

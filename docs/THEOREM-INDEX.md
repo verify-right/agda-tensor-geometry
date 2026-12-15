@@ -60,6 +60,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Arithmetic.DeterminantGrading`, `DeterminantValuation` | Graded determinant bound `det-grade` for any filtration (degree or valuation), balanced-inequality form, and `p^K ∣ det A` from permutation-term valuations; generalizes `DeterminantRowPower`. |
 | `Arithmetic.IntegerFermat`, `IntegerDwork` | `fermat`: `p ∣ a^p − a` over ℤ; `dwork-iff`, `dwork-complete`, `ghost-injective`, `round-trip`: integer Dwork criterion with unique coordinates (textbook §24). |
 | `Arithmetic.TruncatedInverse`, `HermiteInterpolation` | `inverse-mod`: inverses modulo `Xⁿ`; `hermite`: jets of any data attained at degree `< Σ mᵢ` for separated nodes (textbook §25). |
+| `Arithmetic.ExteriorSquare`, `ExteriorSquareComposition`, `Finite.SumRing` | `∧²B = I` iff `B = cI`, `c² = 1` (n ≥ 3); `wedge²-mul`: `mn (A·B) i k j l = Σ_{r<s} mn A i k r s · mn B r s j l` over any commutative ring (2×2 Cauchy–Binet); `split-pairs`: double sums of diagonal-vanishing functions reduce to pairs `r < s`. |
 
 ## Assumptions and scope
 
