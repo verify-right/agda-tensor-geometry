@@ -29,6 +29,15 @@ open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; 
 open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack; stack-kernel; stack-top; stack-bottom)
 open import Presentation.Join isField inverse nontrivial using (joinC; join-upperˡ; join-upperʳ; join-least)
 open import LinearAlgebra.RankMono isField inverse nontrivial using (nullity-mono)
+open import Presentation.RankZero isField inverse nontrivial using (rank-zero)
+open import Presentation.Image isField inverse nontrivial using (dot-zeroRow)
+open import Presentation.KernelRestriction isField inverse nontrivial using (gap-rank)
+open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_; module Product)
+open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord; generators-span)
+open import LinearAlgebra.Elimination isField _≟_ inverse using (dot; dot-cong)
+open import Data.Nat.Properties using (+-cancelʳ-≡; ≤-antisym; +-comm)
+open import Relation.Binary.PropositionalEquality using (sym; trans; cong)
+import Lattice.Valued
 open import Presentation.JoinDimension isField inverse nontrivial using (modular-nullity)
 
 Sub : Set
@@ -75,3 +84,21 @@ dimension = record
   { val = dim
   ; val-mono = λ {(_ , R)} {(_ , S)} h → nullity-mono R S h
   ; modular = λ (_ , R) (_ , S) → modular-nullity R S }
+
+-- Strictness: a subspace contained in one of equal dimension equals it.
+-- gap-rank gives rank (R K_S) = 0, so R K_S = 0 and R kills every K_S y.
+reverse : ∀ {m s} (R : Matrix m n) (S : Matrix s n) →
+  (∀ v → Kernel R v → Kernel S v) → Solve.nullity R ≡ Solve.nullity S → ∀ v → Kernel S v → Kernel R v
+reverse R S inc eq v kv i = trans (dot-cong (R i) (λ j → sym (generators-span S v kv j)))
+  (trans (sym (Product.assoc R (K S) i y)) (dot-zeroRow ((R ∙ K S) i) y (rank-zero (R ∙ K S) r0 i)))
+  where
+  y = λ l → dot (Coord S l) v
+  stack-eq : Solve.nullity (stack S R) ≡ Solve.nullity R
+  stack-eq = ≤-antisym (nullity-mono (stack S R) R (λ x k → stack-bottom S R x k))
+                       (nullity-mono R (stack S R) (λ x k → stack-kernel S R x (inc x k) k))
+  r0 : Solve.rank (R ∙ K S) ≡ 0
+  r0 = +-cancelʳ-≡ (Solve.nullity R) _ _
+         (trans (cong (Solve.rank (R ∙ K S) ℕ.+_) (sym stack-eq)) (trans (gap-rank S R) (sym eq)))
+
+strict : Lattice.Valued.Strict subspaces dimension
+strict {_ , R} {_ , S} h e = h , reverse R S h e
