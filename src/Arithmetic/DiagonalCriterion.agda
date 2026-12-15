@@ -88,6 +88,21 @@ module Sufficient (p′ : ℕ) (as S : List ℕ) (dom : ∀ k → cum as k ≤ c
   off-diagonal : ∀ i i′ → i ≢ i′ → T (suc (suc p′)) (lookup S) L R i i′ ≡ ℤ.+ 0
   off-diagonal = Suff.off-diagonal (suc (suc p′)) (lookup as) (lookup S) σF σF-inj σF-dec
 
+  -- Pointwise description of L and R, used to transport the criterion to tensors of higher order.
+  L-off : ∀ i j → j ≢ σF i → L i j ≡ ℤ.+ 0
+  L-off i j ne = Suff.when-diff (suc (suc p′)) (lookup as) (lookup S) σF σF-inj σF-dec (σF i) j _ (λ e → ne (sym e))
+
+  L-on : ∀ i → L i (σF i) ℤ.* pw (suc (suc p′)) (lookup S (σF i)) ≡ pw (suc (suc p′)) (lookup as i)
+  L-on i = trans (cong (λ z → z ℤ.* pw (suc (suc p′)) (lookup S (σF i)))
+                       (Suff.when-same (suc (suc p′)) (lookup as) (lookup S) σF σF-inj σF-dec (σF i) _))
+                 (Suff.exponent (suc (suc p′)) (lookup as) (lookup S) σF σF-inj σF-dec i)
+
+  R-on : ∀ i → R (σF i) i ≡ ℤ.+ 1
+  R-on i = Suff.when-same (suc (suc p′)) (lookup as) (lookup S) σF σF-inj σF-dec (σF i) (ℤ.+ 1)
+
+  R-off : ∀ j i → j ≢ σF i → R j i ≡ ℤ.+ 0
+  R-off j i ne = Suff.when-diff (suc (suc p′)) (lookup as) (lookup S) σF σF-inj σF-dec (σF i) j (ℤ.+ 1) (λ e → ne (sym e))
+
 -- Copy cost. r copies of the source profile `S` is `rep r S`, with cum (rep r S) k = r · cum S k, so
 -- cum as k ≤ r · cum S k for all k (`as ⊴[ r ] S`) is the criterion for restricting from r copies of diag(p^S).
 open import Arithmetic.Matching using (rep; cum-rep)

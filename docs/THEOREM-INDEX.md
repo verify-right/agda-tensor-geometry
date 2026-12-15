@@ -39,7 +39,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Arithmetic.DiagonalNecessity` | `diag(p^a) = L·diag(p^b)·R` over ℤ (p ≥ 2) implies `#{aᵢ<k} ≤ #{bⱼ<k}`. |
 | `Arithmetic.Positions`, `MatchingInjection` | A matching `as ⇝′ S` is an injection σ of positions with `S[σ i] ≤ as[i]` (reinsertion by `up`/`down`, the ℕ form of `punchIn`/`punchOut`). |
 | `Arithmetic.DiagonalSufficiency`, `DiagonalCriterion` | Injection σ gives explicit `L`, `R`; `cum as k ≤ cum S k ∀k` ⇔ restriction, with the copy-cost form `as ⊴[r] S`. |
-| `Arithmetic.DiagonalRestriction` | The same criterion for `Tensor.Restriction.Restricts` of order-2 diagonal tensors. Order ≥ 3 is not proved. |
+| `Arithmetic.DiagonalRestriction`, `Arithmetic.DiagonalTensor` | The same criterion for `Tensor.Restriction.Restricts` of diagonal tensors: order 2, then every order ≥ 2 (sufficiency also at order 1), with copy-cost form. |
 | `Arithmetic.SmithResidue` | Smith columns with `q ∣ dᵢ` form an independent family (mod p) in the locus `{w | A w ≡ 0 mod q}`. |
 | `Arithmetic.DeterminantBudget` | `Σ aᵢ ≤ Σ_{j<N} δⱼ` from residue-locus bounds. |
 | `Arithmetic.SmithDeterminant`, `SmithValuation`, `SmithBudget`, `SmithValuationExample` | `det A = ±∏ dᵢ`; for prime p and `det A ≠ 0`, `v_p(det A) = Σ v_p(dᵢ)`; `v_p(det A) ≤ Σ δⱼ`. Example: Smith diagonal (2, 6, 12), `v₂ = 4`. |
@@ -50,7 +50,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 
 - Integer results hold for every base `p ≥ 2` except `SmithValuation`, which needs `p` prime. They are not theorems about general discrete valuation rings.
 - `SmithBudget` bounds the `p`-part of `det A`; it does not give `det A ∣ p^(Σδⱼ)`.
-- Not proved: tensor restriction of order ≥ 3, polynomial weighted-degree determinant bounds, filtration opposition and signed duality.
+- Not proved: polynomial weighted-degree determinant bounds, filtration opposition and signed duality.
 
 ## Sources
 
