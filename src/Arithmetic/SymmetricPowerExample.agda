@@ -45,3 +45,33 @@ det-sym² = refl
 
 det-sym³ : det (sym 3 A) ≡ + 64
 det-sym³ = refl
+
+------------------------------------------------------------------------
+-- The determinant theorem `det-sym : det (sym n A) ≡ (det A)^E(n)`, E(n) = 0 + 1 + … + n, in particular cases.
+
+open import Arithmetic.SymmetricPowerDeterminant using (mk; det-sym)
+open import Arithmetic.PolynomialBounds ZP.+-*-isCommutativeRing using (_^_)
+open import Arithmetic.SymmetricPowerTriangular ZP.+-*-isCommutativeRing using (E)
+
+-- Instance of the theorem: det Sym³ A = (−2)^E(3) = (−2)⁶.
+theorem³ : det (sym 3 A) ≡ det A ^ E 3
+theorem³ = det-sym 3 A
+
+-- n = 0: Sym⁰ A = [1].
+det-sym⁰ : det (sym 0 A) ≡ + 1
+det-sym⁰ = refl
+
+-- A singular matrix [1 2; 2 4]: det Sym² = 0.
+det-sym-singular : det (sym 2 (mk (+ 1) (+ 2) (+ 2) (+ 4))) ≡ + 0
+det-sym-singular = refl
+
+-- A zero pivot with c ≠ 0, P = [0 1; 1 0]: det P = −1, det Sym³ P = (−1)⁶ = 1.
+det-sym-pivot : det (sym 3 (mk (+ 0) (+ 1) (+ 1) (+ 0))) ≡ + 1
+det-sym-pivot = refl
+
+-- Both triangular orientations: det = (a d)^E(n) = 6⁶ = 46656 for n = 3.
+det-sym-upper : det (sym 3 (mk (+ 2) (+ 7) (+ 0) (+ 3))) ≡ + 46656
+det-sym-upper = refl
+
+det-sym-lower : det (sym 3 (mk (+ 2) (+ 0) (+ 5) (+ 3))) ≡ + 46656
+det-sym-lower = refl
