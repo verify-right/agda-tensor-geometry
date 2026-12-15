@@ -244,7 +244,7 @@ A lattice automorphism preserving `f` carries the greatest (least) minimizer to 
 are parametrized by the kernel of `S·K_R`: with `K′, D′` the generators and coordinates of `S·K_R`, the pair `E = K_R K′`, `D = D′ Coord_R` satisfies
 `[R;S]·E = 0`, `D·E = I`, `E·D x = x` on the kernel. Existing `kernel-nullity` then gives `nullity [R;S] = nullity (S K_R)`
 (`Presentation.KernelRestriction.stack-nullity`) and, by rank–nullity, `rank [R;S] = rank R + rank (S K_R)` (`rank-stack`).
-Meaning: `rank (S K_R) = rank [R;S] − rank R` is the dimension of the image `S(ker R)`, the set defined by the pp formula `∃x. R x = 0 ∧ S x = z`.
+Meaning (`gap-rank`: `rank (S K_R) + nullity [R;S] = nullity R`): `rank (S K_R) = rank [R;S] − rank R` is the dimension of the image `S(ker R)`, the set defined by the pp formula `∃x. R x = 0 ∧ S x = z`.
 No kernel elements are enumerated and the argument uses no new solver. **6.2 Annihilator duality. [checked]** (`Presentation.Duality`) With `M = S K_R` and `N` the kernel generators of `Mᵀ`: `z ∈ S(ker R) ⇔ Nᵀ z = 0`. So the image has a kernel presentation `Nᵀ`. Proof: apply `Factorization.alternative` to `Mᵀ` and `z`. Either `z = M F` and `x = K_R F` is a witness, or some `v` has `Mᵀ v = 0`, `z·v ≠ 0`; but `v = N c` by `generators-span`, so `z·v = (Nᵀ z)·c = 0`. Conversely `Nᵀ M = (Mᵀ N)ᵀ = 0`.
 Hence the two descriptions of a subspace (kernel of a matrix; image of a matrix) are interconvertible, which is the basis for the join in the kernel-presented subspace lattice (**[open]**).
 

@@ -100,3 +100,8 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
       Solve.rank R ℕ.+ Solve.nullity R ≡⟨ cong (Solve.rank R ℕ.+_) (sym (Solve.rank-nullity SK)) ⟩
       Solve.rank R ℕ.+ (Solve.rank SK ℕ.+ Solve.nullity SK) ≡⟨ sym (+-assoc (Solve.rank R) (Solve.rank SK) (Solve.nullity SK)) ⟩
       (Solve.rank R ℕ.+ Solve.rank SK) ℕ.+ Solve.nullity SK ∎
+
+  -- Directed gap of kernels: dim ker R − dim (ker R ∩ ker S) = rank (S·K_R).
+  -- (ker R ∩ ker S = ker [R; S], so this is `rel (ker R) (ker S)` for the dimension valuation.)
+  gap-rank : Solve.rank SK ℕ.+ Solve.nullity (stack R S) ≡ Solve.nullity R
+  gap-rank = trans (cong (Solve.rank SK ℕ.+_) stack-nullity) (Solve.rank-nullity SK)
