@@ -73,3 +73,32 @@ module _ (V : Valuation) where
 
   rel-zero : ∀ {a b} → a ≤ b → rel a b ≡ 0
   rel-zero {a} {b} h = m≤n⇒m∸n≡0 (val-mono (∨-least h (reflexive Eq.refl)))
+
+  rel-mono-left : ∀ {a a′} b → a ≤ a′ → rel a b ≤ₙ rel a′ b
+  rel-mono-left {a} {a′} b h = ∸-monoˡ-≤ (val b) (val-mono (∨-least (trans h (x≤x∨y a′ b)) (y≤x∨y a′ b)))
+
+  sup-nat : ∀ X Y W b → X + b ≤ₙ Y + W → b ≤ₙ Y → X ∸ W ≤ₙ Y ∸ b
+  sup-nat X Y W b h hb = m≤n+o⇒m∸n≤o X W (+-cancelʳ-≤ b X _ (≤-trans h (≤-reflexive eq)))
+    where
+    open import Data.Nat.Solver using (module +-*-Solver)
+    u = Y ∸ b
+    Y≡ : u + b ≡ Y
+    Y≡ = m∸n+n≡m hb
+    eq : Y + W ≡ (W + u) + b
+    eq = P.trans (P.cong (_+ W) (P.sym Y≡)) (+-*-Solver.solve 3 (λ u b w → (u :+ b) :+ w := (w :+ u) :+ b) P.refl u b W)
+      where open +-*-Solver
+
+  -- Joining a common element does not increase relative size.
+  rel-sup-le : ∀ a b c → rel (a ∨ c) (b ∨ c) ≤ₙ rel a b
+  rel-sup-le a b c = sup-nat X (val (a ∨ b)) W (val b) step (val-mono (y≤x∨y a b))
+    where
+    X = val ((a ∨ c) ∨ (b ∨ c))
+    W = val (b ∨ c)
+    U = (a ∨ b) ∨ (b ∨ c)
+    ≈U : (a ∨ c) ∨ (b ∨ c) ≤ U
+    ≈U = ∨-least (∨-least (trans (x≤x∨y a b) (x≤x∨y (a ∨ b) (b ∨ c))) (trans (y≤x∨y b c) (y≤x∨y (a ∨ b) (b ∨ c))))
+                 (y≤x∨y (a ∨ b) (b ∨ c))
+    b≤ : b ≤ ((a ∨ b) ∧ (b ∨ c))
+    b≤ = ∧-greatest (y≤x∨y a b) (x≤x∨y b c)
+    step : X + val b ≤ₙ val (a ∨ b) + W
+    step = ≤-trans (+-mono-≤ (val-mono ≈U) (val-mono b≤)) (≤-reflexive (modular (a ∨ b) (b ∨ c)))
