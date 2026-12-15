@@ -26,6 +26,8 @@ open import Lattice.Valued L using (Valuation; Strict; module Valuation)
 import HN.Slope L as S
 import HN.Series L as Ser
 import HN.Uniqueness L as U
+import Lattice.ModularLaw L as ML
+open import Data.Integer.Properties using (pos-+)
 
 private
   assemble : ∀ (r N : ℕ) (Δ δ₁ δ₂ d u W : ℤ) → Δ ≤ᶻ δ₁ + δ₂ → (+ r) * δ₁ ≤ᶻ d * u → (+ N) * δ₂ ≤ᶻ W →
@@ -54,6 +56,13 @@ private
     where r₁ : ∀ x m a → x - a ≡ (x + m) - m - a
           r₁ = solve-∀
           r₂ : ∀ y w a m → (y + w) - m - a ≡ (w - a) + (y - m)
+          r₂ = solve-∀
+
+  diff-ring : ∀ (P₁ P₂ Q₁ Q₂ K M : ℤ) → P₁ + K ≡ M + Q₁ → P₂ + K ≡ M + Q₂ → P₁ - P₂ ≡ Q₁ - Q₂
+  diff-ring P₁ P₂ Q₁ Q₂ K M h₁ h₂ = PE.trans (r₁ P₁ P₂ K) (PE.trans (PE.cong₂ _-_ h₁ h₂) (r₂ M Q₁ Q₂))
+    where r₁ : ∀ a b k → a - b ≡ (a + k) - (b + k)
+          r₁ = solve-∀
+          r₂ : ∀ m a b → (m + a) - (m + b) ≡ a - b
           r₂ = solve-∀
 
 module Core (V : Valuation) (strict : Strict V)
@@ -101,3 +110,52 @@ module Core (V : Valuation) (strict : Strict V)
            (+-monoˡ-≤ (ℤ.- (D a + D m)) (D-super x m))
     semi : (+ rk a m) * (D (x ∧ m) - D a) ≤ᶻ dg a m * (ρ (x ∧ m) - ρ a)
     semi = i-j≤0⇒i≤j (proj₂ sem (x ∧ m) (∧-greatest a≤x a≤m) (x∧y≤y x m))
+
+  ------------------------------------------------------------------------
+  -- The recursive increments are the chain increments ρ(x∧cᵢ) − ρ(x∧cᵢ₋₁).
+
+  shiftZ : ∀ m x c → m ≤ c → ρ ((x ∨ m) ∧ c) + ρ (x ∧ m) ≡ ρ m + ρ (x ∧ c)
+  shiftZ m x c m≤c = PE.trans (PE.sym (pos-+ (val ((x ∨ m) ∧ c)) (val (x ∧ m))))
+    (PE.trans (PE.cong +_ (ML.shift V strict m x c m≤c)) (pos-+ (val m) (val (x ∧ c))))
+
+  -- Increments computed from x itself.
+  massC : ∀ {p q a b} → HNFrom p q a b → A → ℤ
+  massC (nilF _) x = 0ℤ
+  massC (stepF {a} {m} _ _ _ rest) x = (ρ (x ∧ m) - ρ (x ∧ a)) + massC rest x
+
+  wsumC : ∀ {p q a b} → HNFrom p q a b → A → ℤ
+  wsumC (nilF _) x = 0ℤ
+  wsumC (stepF {a} {m} _ _ _ rest) x = (+ denom rest) * dg a m * (ρ (x ∧ m) - ρ (x ∧ a)) + (+ rk a m) * wsumC rest x
+
+  base≤ : ∀ {p q a b} → HNFrom p q a b → ∀ {m} → m ≤ a → ∀ {c} → a ≤ c → m ≤ c
+  base≤ _ m≤a a≤c = trans m≤a a≤c
+
+  -- Joining x with something below the base does not change the increments.
+  inc-eq : ∀ {a} {m′} m x → m ≤ a → a ≤ m′ → ρ ((x ∨ m) ∧ m′) - ρ ((x ∨ m) ∧ a) ≡ ρ (x ∧ m′) - ρ (x ∧ a)
+  inc-eq {a} {m′} m x m≤a a≤m′ = diff-ring (ρ ((x ∨ m) ∧ m′)) (ρ ((x ∨ m) ∧ a)) (ρ (x ∧ m′)) (ρ (x ∧ a)) (ρ (x ∧ m)) (ρ m) (shiftZ m x _ (trans m≤a a≤m′)) (shiftZ m x _ m≤a)
+
+  massC-join : ∀ {p q a b} (h : HNFrom p q a b) {m} x → m ≤ a → massC h (x ∨ m) ≡ massC h x
+  massC-join (nilF _) x _ = PE.refl
+  massC-join (stepF {a} {m = m′} sem _ _ rest) {m} x m≤a =
+    PE.cong₂ _+_ (inc-eq m x m≤a (proj₁ (proj₁ sem))) (massC-join rest x (trans m≤a (proj₁ (proj₁ sem))))
+
+  wsumC-join : ∀ {p q a b} (h : HNFrom p q a b) {m} x → m ≤ a → wsumC h (x ∨ m) ≡ wsumC h x
+  wsumC-join (nilF _) x _ = PE.refl
+  wsumC-join (stepF {a} {m = m′} sem _ _ rest) {m} x m≤a =
+    PE.cong₂ _+_ (PE.cong (λ t → (+ denom rest) * dg a m′ * t) (inc-eq m x m≤a (proj₁ (proj₁ sem))))
+                 (PE.cong (λ t → (+ rk a m′) * t) (wsumC-join rest x (trans m≤a (proj₁ (proj₁ sem)))))
+
+  meet-base : ∀ {a x} → a ≤ x → ρ (x ∧ a) ≡ ρ a
+  meet-base a≤x = ρ-cong (antisym (x∧y≤y _ _) (∧-greatest a≤x refl))
+
+  mass≡massC : ∀ {p q a b} (h : HNFrom p q a b) x → a ≤ x → mass h x ≡ massC h x
+  mass≡massC (nilF _) x _ = PE.refl
+  mass≡massC (stepF {a} {m} sem _ _ rest) x a≤x =
+    PE.cong₂ _+_ (PE.cong (λ t → ρ (x ∧ m) - t) (PE.sym (meet-base a≤x)))
+      (PE.trans (mass≡massC rest (x ∨ m) (y≤x∨y x m)) (massC-join rest x refl))
+
+  wsum≡wsumC : ∀ {p q a b} (h : HNFrom p q a b) x → a ≤ x → wsum h x ≡ wsumC h x
+  wsum≡wsumC (nilF _) x _ = PE.refl
+  wsum≡wsumC (stepF {a} {m} sem _ _ rest) x a≤x =
+    PE.cong₂ _+_ (PE.cong (λ t → (+ denom rest) * dg a m * (ρ (x ∧ m) - t)) (PE.sym (meet-base a≤x)))
+      (PE.cong (λ t → (+ rk a m) * t) (PE.trans (wsum≡wsumC rest (x ∨ m) (y≤x∨y x m)) (wsumC-join rest x refl)))
