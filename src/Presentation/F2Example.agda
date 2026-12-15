@@ -141,3 +141,43 @@ m11 = refl
 -- Total mass 2 = dim F₂²: the rectangular sum reconstructs r 2 2 (Chains.reconstruct).
 mass : JG.rect m 2 2 ≡ 2
 mass = refl
+
+------------------------------------------------------------------------
+-- Objective gap: HN series 0 ⊂ A ⊂ F₂² (grades 3, 2) against the flag 0 ⊂ B ⊂ F₂² with grades 1, −1.
+-- pair = 3·(−1) + 2·1 = −1, ID(F) = 1·1 + (−1)·4 = −3, D2 = 4² + 1² = 17,
+-- J(F) = 2 + 6 = 8, J(H) = 13 − 26 = −13, and 8 − (−13) = 21 = 17 + 2·(−1 + 3).
+
+import HN.Objective as Obj
+open import Data.Integer.Base using (ℤ; -[1+_]; +_) renaming (_≤_ to _≤ᶻ_)
+module O = Obj.Core subspaces dimension strict D (Dμ-cong μ) (Dμ-super μ)
+open Obj
+
+grades : ℕ → ℤ
+grades zero = + 1
+grades (suc _) = -[1+ 0 ]
+
+grades↓ : ∀ k → grades (suc k) ≤ᶻ grades k
+grades↓ zero = Data.Integer.Base.-≤+
+grades↓ (suc k) = Data.Integer.Base.-≤- z≤n
+
+Blo : ∀ j → Bot ≤ chainB j
+Blo zero = ≤-id {Bot}
+Blo (suc zero) = by-check Bot LB _
+Blo (suc (suc _)) = by-check Bot Top _
+
+Bhi : ∀ j → chainB j ≤ Top
+Bhi zero = by-check Bot Top _
+Bhi (suc zero) = by-check LB Top _
+Bhi (suc (suc _)) = ≤-id {Top}
+
+module PB = O.Pairing series chainB B↑
+module GB = PB.Graded 2 grades
+
+pair-value : GB.pairH ≡ -[1+ 0 ]
+pair-value = refl
+
+ID-value : GB.ID ≡ -[1+ 2 ]
+ID-value = refl
+
+D2-value : GB.Flag.D2 (Blo) (Bhi) (≤-id {Bot}) (≤-id {Top}) grades↓ ≡ + 17
+D2-value = refl

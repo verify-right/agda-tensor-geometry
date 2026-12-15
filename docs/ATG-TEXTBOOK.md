@@ -288,7 +288,15 @@ The two coincide unless t equals a step slope, which is the jump from `H(t)` to 
 
 **7.9 Chainwise bound. [checked]** (`HN.Chainwise`) For an HN series with steps `(dᵢ, rᵢ)` and `x ∈ [a,b]` let `u₁(x) = ρ(x∧m) − ρ a` and let later increments be those of `x∨m` for the rest. Then `Σ uᵢ = ρ x − ρ a` (`mass-total`, modularity) and `N(D x − D a) ≤ Σ (N/rᵢ) dᵢ uᵢ(x)` with `N = Π rᵢ` (`chainwise`), i.e. `D x − D a ≤ Σ λᵢ uᵢ` with the denominator cleared. Proof: supermodularity gives `D x − D a ≤ (D(x∧m) − D a) + (D(x∨m) − D m)`; semistability of `[a,m]` bounds the first term and induction the second. By the modular law `(x∨m)∧c = (x∧c)∨m` for `m ≤ c`, the recursive increments equal `ρ(x∧cᵢ) − ρ(x∧cᵢ₋₁)`; this identification is not yet proved.
 
-**[open]** Weighted flags (summation by parts), `J(F) − J(H) ≥ D2(H,F)`, the weighted-orbit corollary, and finite rational filtrations.
+**7.10 Objective gap. [checked]** (`Lattice.ModularLaw`, `HN.Flag`, `Lattice.Polarization`, `Finite.Abel`, `HN.Objective`) Let H be an HN series with integer grades `hᵢ = (N/rᵢ)dᵢ` (the slopes scaled by `N = Π rᵢ`) and F an ascending flag `a ≈ F₀ ≤ … ≤ F_n ≈ b` with grades `gⱼ` not increasing.
+- *Modular law.* In a strictly valued lattice, `m ≤ c` implies `(x∨m)∧c ≈ m∨(x∧c)` (`modular-law`; both sides have valuation `val m + val(x∧c) − val(x∧m)`, and `≤` holds by lattice laws). It identifies the recursive increments of `HN.Chainwise` with `ρ(x∧cᵢ) − ρ(x∧cᵢ₋₁)` (`wsum≡wsumC`).
+- *Marginals and polarization.* The table `mᵢⱼ` of §7.8 has row sums `rank(cᵢ₊₁/cᵢ)` and column sums `rank(Fⱼ₊₁/Fⱼ)` (`row-marginal`, `col-marginal`). With `pair = Σ mᵢⱼ hᵢ gⱼ`, `D2 = Σ mᵢⱼ (hᵢ − gⱼ)²` one gets `D2 = norm²(H) + norm²(F) − 2·pair` (`polarization`).
+- *Pairing dominates degree.* Column sums give `Σᵢ mᵢⱼ hᵢ = W(Fⱼ₊₁) − W(Fⱼ)` where `W(x) = Σᵢ hᵢ uᵢ(x)`. The defect `E = W − N(D − D a)` is `≥ 0` inside `[a,b]` (chainwise bound) and `0` at both ends (exactness of the slopes, `W-top`). Summation by parts gives `pair − ID(F) = Σⱼ gⱼ (E(Fⱼ₊₁) − E(Fⱼ)) = Σₖ (gₖ₋₁ − gₖ) E(Fₖ) ≥ 0` where `ID(F) = Σⱼ gⱼ N (D Fⱼ₊₁ − D Fⱼ)` (`pair-ge-ID`, `Finite.Abel.abel`).
+- *Result.* With `J(F) = norm²(F) − 2·ID(F)` and `ID(H) = norm²(H)` (`ID-HN`): `J(F) − J(H) = D2(H,F) + 2(pair − ID(F)) ≥ D2(H,F)` (`J-gap`, `objective-gap`). Integer grades are exact; rational grades follow by scaling degree and grades by a common positive denominator, which multiplies both sides by its square (not formalized).
+- *Example* (`Presentation.F2Example`, by `refl`). H = `0 ⊂ A ⊂ F₂²` with grades 3, 2; F = `0 ⊂ B ⊂ F₂²` with grades 1, −1: `pair = −1`, `ID(F) = −3`, `D2 = 17`, `J(F) − J(H) = 8 − (−13) = 21 = 17 + 2·2`.
+Metric triangle inequalities, CAT(0) geometry and optimization libraries are not used. Sources: Cornut §6.3–6.4; Alpöge `Filtrations/J/JointPairingSuperadditivity.lean` (`pairing_eq_integrated_degree`).
+
+**[open]** Normalization of flags (equal adjacent grades), the weighted-orbit corollary, rational-grade scaling, tests with a constant central filtration and zero-dimensional intervals.
 
 ## Open questions
 1. Is `Factor` with a determinantal argument enough to give `lower-bound` over every nonzero commutative ring, avoiding finite fields?
