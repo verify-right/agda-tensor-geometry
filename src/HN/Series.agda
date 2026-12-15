@@ -34,7 +34,7 @@ open import Relation.Binary using (tri<; tri≈; tri>)
 open import Lattice.Valued L using (Valuation; Strict; module Valuation)
 import HN.Slope L as S
 
-module _ (V : Valuation) (strict : Strict V)
+module Core (V : Valuation) (strict : Strict V)
          (D : A → ℤ) (D-cong : ∀ {x y} → x ≈ y → D x ≡ D y)
          (D-super : ∀ x y → D x + D y ≤ᶻ D (x ∧ y) + D (x ∨ y)) where
   open Valuation V
