@@ -419,3 +419,9 @@ Source: the determinant-weighted basis maximum and its one-row exchange certific
 Source: `OAI/NumberTheory/Beal/Jets/LateGhost.lean` (`late`, `late_trunc`), which defines the maps `W_n(R/p) → R/pⁿ` that this congruence makes well defined; here the statement is proved on integer coordinates, without Witt ring structure.
 
 **[open]** The universal Witt structure polynomials and ring laws; the passage from integer coordinates to `R/p` coordinates; the Teichmüller-ideal statement of `teich_dvd_of_reduction`.
+
+## 20. Successive observations
+
+**20.1 Cardinality identity. [checked]** (`Group.SuccessiveObservations.Observe.successive`) For homomorphisms `f : G → H`, `g : G → K` of finite groups, `|im(f,g)| = |im f| · |g(ker f)|`, where `im(f,g) ⊆ H × K` is the image of `x ↦ (f x, g x)`. Sizes are sums of "has a preimage" indicators over the finite codomain; no kernel group, quotient or product setoid is built. For `f a = h`, right translation by `a⁻¹` identifies the pairs over `(h,k)` with the pairs over `(ε, k·(g a)⁻¹)`; right translation of `K` preserves sums (`Probability.Finite.Map.Injective.preserves`). Nonempty fibres of `f` therefore contribute `|g(ker f)|` each and empty fibres 0. Neither commutativity nor surjectivity is assumed. `Group.SuccessiveObservationsExample`: the XOR group, with `f = id` (`2 = 2·1`) and `f` constant (`2 = 1·2`).
+
+**[open]** Iteration to a chain of observations `g₁, …, g_n` (`|im(g₁,…,g_n)| = Π_i |g_i(ker g₁ ∩ … ∩ ker g_{i−1})|`); the form for submodules of `(ℤ/pᵏ)ⁿ`.
