@@ -10,7 +10,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing) using (Matrix)
 open import Matrix.Determinant ZP.+-*-commutativeRing using (det)
-open import Arithmetic.SymmetricPower
+open import Arithmetic.SymmetricPower ZP.+-*-isCommutativeRing
 
 A : Matrix 2 2
 A fz fz = + 1
