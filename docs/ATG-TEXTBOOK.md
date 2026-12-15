@@ -284,7 +284,11 @@ Equal weights (`D(line)=1, D(T)=3`): the scan returns `T` alone, one semistable 
 - `least`: if the first step has slope > t, lift the least maximizer, using `G a (y∧m) < G a m` unless `y∧m ≈ m` (`incr<`), so every maximizer lies above m. If the slope is ≤ t, a is the least maximizer.
 The two coincide unless t equals a step slope, which is the jump from `H(t)` to `H(t+)`. The slope comparisons are cross multiplications (`le-bound`, `ge-increment`).
 
-**[open]** The weighted-orbit corollary with the invariant approximation bound, finite rational filtrations and the joint-grade matrix.
+**7.8 Joint-grade matrix. [checked]** (`Lattice.JointGrade`, example in `Presentation.F2Example`) For ascending chains `Aᵢ`, `Bⱼ` put `rᵢⱼ = val(Aᵢ∧Bⱼ)` and, for the cell above `(i,j)`, `X = Aᵢ∧Bⱼ₊₁`, `Y = Aᵢ₊₁∧Bⱼ`, `Z = Aᵢ₊₁∧Bⱼ₊₁`, `mᵢⱼ = rel Z (X∨Y)`. Since `X∨Y ≤ Z` this is a true difference, so `mᵢⱼ ≥ 0` needs no truncated subtraction. Modularity on `X, Y` (with `X∧Y = Aᵢ∧Bⱼ`) gives `mᵢⱼ + rᵢ,ⱼ₊₁ + rᵢ₊₁,ⱼ = rᵢ₊₁,ⱼ₊₁ + rᵢⱼ`. Telescoping gives `Σ_{i<p,j<q} mᵢⱼ + r p 0 + r 0 q = r p q + r 0 0` (`reconstruct`), and a table is determined by its rectangular sums by inclusion–exclusion (`unique`, `joint-unique`). For the chains `0⊂⟨(1,0)⟩⊂F₂²` and `0⊂⟨(0,1)⟩⊂F₂²` the table is the swap permutation, total mass 2 (checked by `refl`).
+
+**7.9 Chainwise bound. [checked]** (`HN.Chainwise`) For an HN series with steps `(dᵢ, rᵢ)` and `x ∈ [a,b]` let `u₁(x) = ρ(x∧m) − ρ a` and let later increments be those of `x∨m` for the rest. Then `Σ uᵢ = ρ x − ρ a` (`mass-total`, modularity) and `N(D x − D a) ≤ Σ (N/rᵢ) dᵢ uᵢ(x)` with `N = Π rᵢ` (`chainwise`), i.e. `D x − D a ≤ Σ λᵢ uᵢ` with the denominator cleared. Proof: supermodularity gives `D x − D a ≤ (D(x∧m) − D a) + (D(x∨m) − D m)`; semistability of `[a,m]` bounds the first term and induction the second. By the modular law `(x∨m)∧c = (x∧c)∨m` for `m ≤ c`, the recursive increments equal `ρ(x∧cᵢ) − ρ(x∧cᵢ₋₁)`; this identification is not yet proved.
+
+**[open]** Weighted flags (summation by parts), `J(F) − J(H) ≥ D2(H,F)`, the weighted-orbit corollary, and finite rational filtrations.
 
 ## Open questions
 1. Is `Factor` with a determinantal argument enough to give `lower-bound` over every nonzero commutative ring, avoiding finite fields?
