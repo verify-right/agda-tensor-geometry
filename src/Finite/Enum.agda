@@ -25,26 +25,26 @@ open Enumeration
 fs-inj : ∀ {m} {a b : Fin m} → fs a ≡ fs b → a ≡ b
 fs-inj refl = refl
 
+-- One step of the enumeration: extend an enumeration of the tail by the head.
+step : ∀ {m} (S : Fin (suc m) → Bool) → Enumeration (λ y → S (fs y)) → ∀ b → S fz ≡ b → Enumeration S
+step S E′ true eq = record
+  { n = suc (n E′)
+  ; elt = λ { fz → fz ; (fs k) → fs (elt E′ k) }
+  ; in-S = λ { fz → eq ; (fs k) → in-S E′ k }
+  ; inj = λ { {fz} {fz} _ → refl ; {fs k} {fs l} e → cong fs (inj E′ (fs-inj e)) }
+  ; index = λ { fz _ → fz , refl ; (fs y) h → let k , e = index E′ y h in fs k , cong fs e }
+  }
+step S E′ false eq = record
+  { n = n E′
+  ; elt = λ k → fs (elt E′ k)
+  ; in-S = in-S E′
+  ; inj = λ e → inj E′ (fs-inj e)
+  ; index = λ { fz h → case-false (trans (sym eq) h) ; (fs y) h → let k , e = index E′ y h in k , cong fs e }
+  }
+  where
+  case-false : ∀ {A : Set} → false ≡ true → A
+  case-false ()
+
 enum : ∀ {m} (S : Fin m → Bool) → Enumeration S
 enum {zero} S = record { n = 0 ; elt = λ () ; in-S = λ () ; inj = λ { {()} } ; index = λ () }
-enum {suc m} S = go (S fz) refl
-  where
-  E′ = enum (λ y → S (fs y))
-  go : ∀ b → S fz ≡ b → Enumeration S
-  go true eq = record
-    { n = suc (n E′)
-    ; elt = λ { fz → fz ; (fs k) → fs (elt E′ k) }
-    ; in-S = λ { fz → eq ; (fs k) → in-S E′ k }
-    ; inj = λ { {fz} {fz} _ → refl ; {fs k} {fs l} e → cong fs (inj E′ (fs-inj e)) }
-    ; index = λ { fz _ → fz , refl ; (fs y) h → let k , e = index E′ y h in fs k , cong fs e }
-    }
-  go false eq = record
-    { n = n E′
-    ; elt = λ k → fs (elt E′ k)
-    ; in-S = in-S E′
-    ; inj = λ e → inj E′ (fs-inj e)
-    ; index = λ { fz h → case-false (trans (sym eq) h) ; (fs y) h → let k , e = index E′ y h in k , cong fs e }
-    }
-    where
-    case-false : ∀ {A : Set} → false ≡ true → A
-    case-false ()
+enum {suc m} S = step S (enum (λ y → S (fs y))) (S fz) refl
