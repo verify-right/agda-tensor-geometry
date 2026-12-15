@@ -75,3 +75,18 @@ det-sym-upper = refl
 
 det-sym-lower : det (sym 3 (mk (+ 2) (+ 0) (+ 5) (+ 3))) ≡ + 46656
 det-sym-lower = refl
+
+-- Divisibility of entries (`Arithmetic.SymmetricPowerDivisibility`). For B = [1 6; 3 2]: 2 ∣ b gives 2^(j∸i) ∣ entry (i, j),
+-- 3 ∣ c gives 3^(i∸j) ∣ entry (i, j).
+open import Arithmetic.SymmetricPowerDivisibility ZP.+-*-isCommutativeRing using (divides; Dv; entry-div-b; entry-div-c)
+
+B : Matrix 2 2
+B = mk (+ 1) (+ 6) (+ 3) (+ 2)
+
+-- The corner entry of Sym³ B is b³ = 216 = 27 · 2³.
+corner-b : Dv (+ 2) 3 (sym 3 B fz (fs (fs (fs fz))))
+corner-b = entry-div-b 3 B (divides (+ 3) refl) fz (fs (fs (fs fz)))
+
+-- The opposite corner is c³ = 27 = 1 · 3³.
+corner-c : Dv (+ 3) 3 (sym 3 B (fs (fs (fs fz))) fz)
+corner-c = entry-div-c 3 B (divides (+ 1) refl) (fs (fs (fs fz))) fz
