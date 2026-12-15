@@ -1,6 +1,6 @@
 # Constructive arithmetic tensor geometry: working textbook
 
-Chapters are ordered by mathematical dependency. Each chapter is updated in place when a development changes.
+Chapters are ordered by mathematical dependency. Status markers: **[checked]** type-checked Agda declaration; **[sketch]** derived proof sketch, not formalized; **[source]** claim read in a source, not verified here; **[open]**. Each chapter is updated in place when a development changes.
 Agda results live in `agda-linear-algebra` (branch `atg-finite-tensor`, tip `f0ff79c`, based on `a9d52d3`) and
 `agda-tensor-geometry` (branch `main`). All modules cited here type-check under Agda 2.9.0 with `--safe --without-K`;
 no postulates. Nothing is published. "Checked" means type-checked by Agda; Lean sources are cited for provenance, not trusted.
@@ -155,15 +155,48 @@ The source work uses real-valued valuations and analytic completeness; those are
 The directed triangle inequality is the ordinary triangle inequality for the "leakage" `a ↦ b ↦ c`.
 Categorically, a morphism with a certified cost is a monotone map with `rel(f a, f b) ≤ rel(a,b)` (open; the source has this as `rel_map_le`).
 
+**Pseudometric versus metric. [checked]** `dist` is a pseudometric: `dist-self`, `dist-comm`, `dist-triangle`. The zero valuation on the chain `(ℕ, max, min)` is a valuation with
+`dist 0 1 = 0` although `0 ≠ 1` (`Lattice.MapsExample.dist-0-1`). Adding *strictness* (`a ≤ b`, `val a = val b ⇒ a ≈ b`; `Lattice.Valued.Strict`) gives `rel a b = 0 ⇒ a ≤ b`
+and `dist a b = 0 ⇒ a ≈ b` (`rel-zero⇒≤`, `dist-zero⇒≈`); `val-cong` (equal elements have equal valuation) is proved, not assumed.
+
 **Second instance (`Lattice.ExponentVectors`).** Exponent vectors `Fin k → ℕ` with pointwise order, max and min, valued by the sum of the entries
 (the divisor lattice of a number with `k` prime factors). Example (`Lattice.ExponentVectorsExample`, by `refl`): `12 = (2,1)` and `18 = (1,2)` over the primes `(2,3)`;
 `lcm = 36`, `rel 12 18 = total(2,2) ∸ total(1,2) = 1`, `rel 18 12 = 1`, `dist = 2`. This is the factorization metric on divisors.
+*Caution.* The valuation is the **exponent sum**, not the size of the index: `2` and `101` both have exponent sum 1 but indices 2 and 101. `rel` here counts prime factors with multiplicity;
+for the actual multiplicative index of finite subgroups use the cardinality ratio (`|A||B| = |A+B||A∩B|`), whose directed triangle inequality is an inequality of integers, not of exponent sums.
 
 **Reuse.** Only `Data.Nat` and stdlib order-theoretic lattices.
 
 **Provenance.** `ValuedLattice`, `rel`, `rel_eq_val_sup_sub`, `rel_triangle`, `rel_sup_le` in `alpoge-lean-deobfuscated`
 (`Edition/P/Auxiliary/V/ValuedModularLatticesAndCompleteness.lean`, reading edition at revision `d64325de`; navigation aid only,
 original not yet traced to the verified MIT archive).
+
+---
+
+## 5. Maps between valued lattices
+*Agda: `Lattice.Maps`, `Lattice.MapsExample`, `Lattice.ApproxLift`, `Lattice.ApproxLiftExample`.*
+
+**Motivation.** A comparison step between two geometries (a base change, an image, a lift) should not increase the relative size `rel`. Which maps do that, and what survives when
+the map is only approximately length-preserving?
+
+**5.1 Contraction. [checked]** A monotone map need not contract: on the chain `ℕ` with `val = id`, `n ↦ n + n` is monotone and doubles every gap (`Lattice.MapsExample.not-gap-contraction`).
+The correct hypothesis is *gap contraction*: `x ≤ y ⇒ val′(f y) ∸ val′(f x) ≤ val y ∸ val x`. For monotone `f` it is **equivalent** to contraction of `rel` on all pairs
+(`gap⇒contraction`, `contraction⇒gap` in `Lattice.Maps`). Proof of `⇒`: `f(a∧b) ≤ f a ∧ f b`, so `rel′(f a, f b) = val′ f a ∸ val′(f a ∧ f b) ≤ val′ f a ∸ val′ f(a∧b) ≤ val a ∸ val(a∧b) = rel a b`.
+Maps preserving `val` (the source's `rel_map_le`) are the special case with equal gaps. *Provenance:* `rel_map_le` in the reading edition assumes `val (f a) = val a`; the equivalence above is our reconstruction.
+**[open]** Image and preimage of a linear map as gap contractions: for `U ⊆ V`, `V/U → f(V)/f(U)` is surjective, and `f⁻¹(V)/f⁻¹(U) → V/U` is injective; needs finite-subspace dimensions.
+**[open]** Costed version `gap ≤ c·gap + e` with composition `(c₂c₁, c₂e₁+e₂)`.
+
+**5.2 Approximate lifts. [checked]** Let `B ≤ M`, `f` monotone, meet-preserving on `[B, M]`, with `v′(f S) + v B = v S + r S`, `r S ≤ η` (additive form of `v′(f S) = v S − v B + r S`). Then
+- `rel′(f S, f T) + r(S∧T) = rel(S,T) + r(S)` (`rel-distortion`), so the distortion is at most `η` in each direction (`rel-distortion-≤`), not `2η`;
+- `v′ f(S∨T) + r S + r T = v′(f S ∨ f T) + r(S∨T) + r(S∧T)` (`join-defect`), so `0 ≤ v′ f(S∨T) − v′(f S ∨ f T) ≤ 2η` (`join-defect-≤`);
+- if `η = 0` and `v′` is strict, `f` preserves joins (`join-exact`).
+**Example.** Source: subsets of `{a,b}` (exponent vectors with entries ≤ 1). Target: subsets of `{a,b,c}`. `f(x₀,x₁) = (x₀, x₁, min x₀ x₁)`: `c` is added exactly when both `a` and `b` are present.
+`f` is monotone and preserves meets, with `r S = min x₀ x₁ ≤ η = 1` (`Lattice.ApproxLiftExample.lift-approx`). But `f{a} ∨ f{b} = {a,b}` has valuation 2 while `f({a} ∨ {b}) = {a,b,c}` has valuation 3 (`join-of-lifts`, `lift-of-join`):
+meets are exact, joins are off by exactly one.
+**Constructivity.** ℕ-valued lengths with additive witnesses; no truncated subtraction in the hypotheses, no analysis.
+**Provenance.** Lattice bookkeeping extracted from `lift_length_bounds` (RationalAbc/LocalEstimate/LiftLength.lean) and the interval-lift lemmas of `IntervalSubmodulesAndFiltrations.lean`
+(reading edition, revision `a642af06`; navigation aid, original not traced). This is a finite reconstruction of the lattice step only; it is not the source's arithmetic estimate and does not prove the elimination or prime-selection inputs.
+**[open]** The variant where the points below the ceiling need not lie above `B` (`S ∧ B`); composition of distortion bounds.
 
 ---
 
