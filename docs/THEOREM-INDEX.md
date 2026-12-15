@@ -31,7 +31,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Presentation.GradedRank`, `GradedDimension` | Staircase rank bound for any number of grades; `nullity H = rank(π·K_H) + nullity[H;π]`. |
 | `Arithmetic.GhostLift`, `GhostLiftExample` | `p^L ∣ w_m(x) − w_m(y)` when `p ∣ x_i − y_i` for `i < L ≤ m+1`; `p^(j+1) ∣ a−b ⇒ p^(j+2) ∣ aᵖ−bᵖ`. |
 | `Group.SuccessiveObservations`, `SuccessiveObservationsExample` | `|im(f,g)| = |im f|·|g(ker f)|` for homomorphisms of finite groups. |
-| `Arithmetic.WeightedPolynomial`, `WeightedPolynomialExample` | `vanishing-polynomial`: `m < n` gives a primitive polynomial of degree ≤ t with vanishing Hasse observations of orders `< m` at `x`. |
+| `Arithmetic.WeightedPolynomial`, `WeightedPolynomialExample`, `WeightedPolynomialTaylor` (`coeff-taylor`, `kernel⇒divides`, `vanishing-divisible`) | `vanishing-polynomial`: `m < n` gives a primitive polynomial of degree ≤ t with vanishing Hasse observations of orders `< m` at `x`. |
 | `Arithmetic.WeightedBasis`, `WeightedBasisOptimal`, `WeightedBasisConverse`, `WeightedBasisExample` | Fraction-free Cramer identity; `exchange-optimal`: one-row exchange certificate ⇒ `score C ≤ score X` (p prime, weights in ℕ); converse: `score⇔exchange`, `one-row-optimal`. |
 | `Presentation.Fibre` | Witness count `q^nullity(M)` or 0 (`contraction`). In characteristic p the weighted count may vanish while the composite is inhabited. |
 | `Relation.Witness`, `Relation.Multiplicity` | Associativity, unit laws and interchange as isomorphisms of witness types; parallel multiplicity is the Kronecker product. |
