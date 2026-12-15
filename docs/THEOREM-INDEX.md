@@ -45,12 +45,13 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Arithmetic.SmithDeterminant`, `SmithValuation`, `SmithBudget`, `SmithValuationExample` | `det A = ±∏ dᵢ`; for prime p and `det A ≠ 0`, `v_p(det A) = Σ v_p(dᵢ)`; `v_p(det A) ≤ Σ δⱼ`. Example: Smith diagonal (2, 6, 12), `v₂ = 4`. |
 | `Arithmetic.DeterminantRowPower` | `b^eᵢ` dividing row `i` gives `b^(Σeᵢ) ∣ det M`. |
 | `Arithmetic.WeightedCutoff`, `WeightedKernel`, `WeightedKernelExample` | Weighted inequality ⇒ least cutoff with more columns than rows ⇒ primitive kernel vector with triangular support; example returns `(−1, 1, 0)` at cutoff 0. |
+| `Arithmetic.DeterminantGrading`, `DeterminantValuation` | Graded determinant bound `det-grade` for any filtration (degree or valuation), balanced-inequality form, and `p^K ∣ det A` from permutation-term valuations; generalizes `DeterminantRowPower`. |
 
 ## Assumptions and scope
 
 - Integer results hold for every base `p ≥ 2` except `SmithValuation`, which needs `p` prime. They are not theorems about general discrete valuation rings.
 - `SmithBudget` bounds the `p`-part of `det A`; it does not give `det A ∣ p^(Σδⱼ)`.
-- Not proved: polynomial weighted-degree determinant bounds, filtration opposition and signed duality.
+- Not proved: a concrete polynomial instance of the graded determinant bound (the statement is generic), unique-minimum equality and cancellation criteria, filtration opposition and signed duality.
 
 ## Sources
 
