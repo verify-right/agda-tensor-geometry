@@ -251,6 +251,8 @@ No kernel elements are enumerated and the argument uses no new solver. **6.2 Ann
 `nullity [R;S] = nullity J` (`nullity-cat`: the kernel of `J` is parametrized by `ker R ∩ ker S` through `x ↦ (Coord_R x, −Coord_S x)`), and `dim (A+B) = rank J` (`nullity-annihilator`). Rank–nullity for `J` gives
 `dim(A+B) + dim(A∩B) = dim A + dim B` (`modular-nullity`) — the valuation identity of Chapter 4 for the kernel-presented lattice.
 
+**6.4 The subspace lattice. [checked]** (`Presentation.Subspace`, `Presentation.RankZero`) A subspace of Fⁿ is a constraint matrix `R` (any number of rows) denoting `ker R`. Order is inclusion of kernels, meet is `stack`, join is the annihilator of `[K_R | K_S]` (§6.3). Dimension `= nullity` is a valuation (`dimension`, using `nullity-mono` and `modular-nullity`). It is strict (`strict`): if `ker R ⊆ ker S` and the nullities agree, `gap-rank` gives `rank (R K_S) = 0`; a rank-0 matrix is zero (`rank-zero`: elimination without pivots yields only free steps), so `R` kills every `K_S y`. Hence all of Chapters 4, 5b, 5c and 7 (interval isomorphisms, submodularity, extremal subspaces, Harder–Narasimhan series) apply to subspaces.
+
 Hence the two descriptions of a subspace (kernel of a matrix; image of a matrix) are interconvertible, which is the basis for the join in the kernel-presented subspace lattice (**[open]**).
 
 ## 7. Harder–Narasimhan series
