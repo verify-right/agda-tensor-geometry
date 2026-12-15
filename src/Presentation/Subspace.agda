@@ -38,6 +38,9 @@ open import LinearAlgebra.Elimination isField _≟_ inverse using (dot; dot-cong
 open import Data.Nat.Properties using (+-cancelʳ-≡; ≤-antisym; +-comm)
 open import Relation.Binary.PropositionalEquality using (sym; trans; cong)
 import Lattice.Valued
+open import LinearAlgebra.Factorization isField _≟_ inverse using (factor?; factor-kernel)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Relation.Nullary.Negation using (¬_)
 open import Presentation.JoinDimension isField inverse nontrivial using (modular-nullity)
 
 Sub : Set
@@ -52,6 +55,12 @@ A ≈ B = A ≤ B × B ≤ A
 _∧_ _∨_ : Sub → Sub → Sub
 (_ , R) ∧ (_ , S) = _ , stack R S
 (_ , R) ∨ (_ , S) = _ , joinC R S
+
+-- Inclusion is decidable: ker R ⊆ ker S iff the rows of S are combinations of the rows of R.
+_≤?_ : ∀ A B → (A ≤ B) ⊎ ¬ (A ≤ B)
+(_ , R) ≤? (_ , S) with factor? R S
+... | inj₁ f = inj₁ (factor-kernel R S f)
+... | inj₂ (i , v , kv , ne) = inj₂ (λ h → ne (h v kv i))
 
 dim : Sub → ℕ
 dim (_ , R) = Solve.nullity R
