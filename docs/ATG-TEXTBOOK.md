@@ -383,4 +383,6 @@ The source criterion (TauCeti `LinearAlgebra/Tensor/RankLE.lean`) was taken from
 
 **16.4 Example. [checked]** (`Presentation.SignedDualityExample`) Over F₃, `R = {x = y}` has `(1,1) ∈ D(R)` and `(1,2) ∉ D(R)`. A dual that ignored the sign would admit `(1,2)`.
 
-**[open]** Compatibility with parallel composition (direct sum of presentations); the statement `D(R)` as a kernel presentation (needs `Presentation.Image` on the image form). No physical semantics is claimed.
+**16.5 Parallel composition. [checked]** (`Presentation.SignedParallel`) For extensional relations containing (0,0), `D(R₁ ∥ R₂) = D(R₁) ∥ D(R₂)` (`par-dual`, `par-dual⇒₁`, `par-dual⇒₂`).
+
+**[open]** `D(R)` as a kernel presentation (needs `Presentation.Image` on the image form). No physical semantics is claimed.
