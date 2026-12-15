@@ -13,11 +13,11 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Lattice.JointGrade`, `Lattice.Polarization` | Joint-grade matrix of two chains; `D2 = ‖·‖²ʳ + ‖·‖²ᶜ − 2·pair`. |
 | `HN.Slope`, `HN.Covers`, `HN.Series`, `HN.FiniteProducer` | Slopes, semistability, HN certificates, a finite producer. |
 | `HN.Threshold`, `HN.ThresholdArith` | Greatest and least maximizers of `D − tρ` along an HN series. |
-| `HN.Uniqueness`, `HN.Chainwise`, `HN.Flag`, `HN.Objective` | Dominance and uniqueness; chainwise bound; HN flag with integer grades; objective gap `J(F) − J(H) = D2 ≥ 0`. |
+| `HN.Uniqueness`, `HN.Chainwise`, `HN.Flag`, `HN.Objective` | Dominance and uniqueness; chainwise bound; HN flag with integer grades; objective gap `J(F) − J(H) = D2 + 2(pair − ID(F)) ≥ D2 ≥ 0`. |
 | `HN.WeightedDegree` | Weighted meet degrees are supermodular. |
 | `Lattice.Opposition`, `Lattice.Splitting` (+ examples) | Opposition ⇔ vanishing quadratic defect; reflected moments, equal norms, negative pairing; splitting defect `δ ≥ 0`, zero iff split (strict valuation). |
 | `Tensor.RankOne` (+ example) | Coordinate-exchange criterion for rank one over a field: pure tensors satisfy it; an exchange-closed tensor is zero or an explicit product, found by finite pivot search. |
-| `Optimize.M3Orbit`, `HN.M3*Example`, `Lattice.*Example`, `Presentation.F2Example` | Examples on M₃ and F₂²: orbit objective, HN series, joint grades, objective gap (pair = −1, ID = −3, D2 = 17, J(F)−J(H) = 21). |
+| `Optimize.M3Orbit`, `HN.M3*Example`, `Lattice.*Example`, `Presentation.F2Example` | Examples on M₃ and F₂²: orbit objective, HN series, joint grades, objective gap (pair = −1, ID = −3, D2 = 17, J(F)−J(H) = 21 = 17 + 2·2). |
 
 ## Linear presentations and relations
 
@@ -63,7 +63,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 
 - Integer results hold for every base `p ≥ 2` except `SmithValuation`, which needs `p` prime. They are not theorems about general discrete valuation rings.
 - `SmithBudget` bounds the `p`-part of `det A`; it does not give `det A ∣ p^(Σδⱼ)`.
-- Not proved: a concrete polynomial instance of the graded determinant bound (the statement is generic), unique-minimum equality and cancellation criteria, filtration opposition and signed duality.
+- Not proved: a concrete polynomial instance of the graded determinant bound (the statement is generic), unique-minimum equality and cancellation criteria, and the determinant identity for symmetric powers over arbitrary commutative rings (proved over ℤ). Filtration opposition (`Lattice.Opposition`) and signed duality (`Presentation.SignedDuality`) are proved; see the textbook.
 
 ## Sources
 
