@@ -34,6 +34,7 @@ import HN.Flag L as FL
 import HN.Uniqueness L as U
 import Lattice.ModularLaw L as ML
 import Lattice.JointGrade as JG
+open JG using (sumN)
 import Lattice.Polarization as Pol
 
 module Core (V : Valuation) (strict : Strict V)
@@ -196,3 +197,45 @@ module Core (V : Valuation) (strict : Strict V)
         pair-ge-ID = Data.Integer.Properties.0≤i-j⇒j≤i (PE.subst (0ℤ ≤ᶻ_) defect
           (abel g (λ j → E h (Fc j)) (E-bot h (Fc 0) F0 (Flo 0)) desc (λ k → E-nonneg h (Fc (suc k)) (Flo (suc k)) (Fhi (suc k))) nq
             (E-top h (Fc nq) Fn (Fhi nq))))
+
+        -- Marginals of the joint table are the ranks of the graded pieces.
+        rowM : ∀ i → i <ₙ lenH h → sumN nq (mt i) ≡ Rk i
+        rowM i _ = PE.sym (PE.trans (PE.cong (λ t → t ∸ val (C i)) (PE.sym (JG.Chains.row-marginal L V C Fc (chain-up h) Fup nq
+                      (λ i → trans F0 (chain-lo h i)) (λ i → trans (chain-hi h i) Fn) i)))
+                    (m+n∸n≡m (sumN nq (mt i)) (val (C i))))
+
+        colM : ∀ j → j <ₙ nq → sumN (lenH h) (λ i → mt i j) ≡ Sk j
+        colM j _ = PE.sym (PE.trans (PE.cong (λ t → t ∸ val (Fc j)) (PE.sym (JG.Chains.col-marginal L V C Fc (chain-up h) Fup (lenH h)
+                      (λ j → Flo j) (λ j → trans (Fhi j) (chain-end h)) j)))
+                    (m+n∸n≡m (sumN (lenH h) (λ i → mt i j)) (val (Fc j))))
+
+        D2 normH normF IDH : ℤ
+        D2    = Pol.D2 (lenH h) nq mt Rk Sk (gradeH h) g
+        normH = Pol.norm²ʳ (lenH h) nq mt Rk Sk (gradeH h) g
+        normF = Pol.norm²ᶜ (lenH h) nq mt Rk Sk (gradeH h) g
+        IDH   = sumZ (lenH h) (λ i → gradeH h i * (K (C (suc i)) - K (C i)))
+
+        -- For the HN flag itself, integrated degree = squared norm (exactness of the slopes).
+        ID-HN : IDH ≡ normH
+        ID-HN = sumZ-cong (lenH h) λ i _ →
+          PE.trans (PE.cong (λ t → gradeH h i * t) (r₁ (+ denom h) (D (C (suc i))) (D (C i)) (D a)))
+            (PE.trans (PE.cong (λ t → gradeH h i * t) (PE.sym (grade-rank h i))) (r₂ (gradeH h i) (+ rankH h i)))
+          where r₁ : ∀ n x y d → n * (x - d) - n * (y - d) ≡ n * (x - y)
+                r₁ = solve-∀
+                r₂ : ∀ g r → g * (g * r) ≡ r * g * g
+                r₂ = solve-∀
+
+        -- J(F) − J(H) = D2 + 2 (pair − ID) ≥ D2.
+        J-gap : (normF - (+ 2) * ID) - (normH - (+ 2) * IDH) ≡ D2 + (+ 2) * (pairH - ID)
+        J-gap = PE.trans (PE.cong (λ t → (normF - (+ 2) * ID) - (normH - (+ 2) * t)) ID-HN)
+          (PE.trans (r normF normH ID pairH)
+            (PE.cong (λ t → t + (+ 2) * (pairH - ID)) (PE.sym (Pol.polarization (lenH h) nq mt Rk Sk (gradeH h) g rowM colM))))
+          where r : ∀ nf nh i p → (nf - (+ 2) * i) - (nh - (+ 2) * nh) ≡ (nh + nf - (+ 2) * p) + (+ 2) * (p - i)
+                r = solve-∀
+
+        objective-gap : D2 ≤ᶻ (normF - (+ 2) * ID) - (normH - (+ 2) * IDH)
+        objective-gap = ≤-trans (≤-reflexive (PE.sym (Data.Integer.Properties.+-identityʳ D2)))
+          (≤-trans (Data.Integer.Properties.+-monoʳ-≤ D2 nonneg2) (≤-reflexive (PE.sym J-gap)))
+          where
+          nonneg2 : 0ℤ ≤ᶻ (+ 2) * (pairH - ID)
+          nonneg2 = Data.Integer.Properties.*-monoˡ-≤-nonNeg (+ 2) (Data.Integer.Properties.i≤j⇒0≤j-i pair-ge-ID)
