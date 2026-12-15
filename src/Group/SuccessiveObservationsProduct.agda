@@ -31,7 +31,7 @@ module Pairing {ℓG ℓH ℓK}
   (g-cong : ∀ {x y} → Group._≈_ G x y → Group._≈_ K (g x) (g y))
   (g-hom : ∀ x y → Group._≈_ K (g (Group._∙_ G x y)) (Group._∙_ K (g x) (g y))) where
 
-  open Observe G H K FG FH FK f f-cong f-hom g g-cong g-hom using (|im-f|; |g-ker-f|; |im-fg|; successive)
+  open Observe G H K FG FH FK f f-cong f-hom g g-cong g-hom using (|im-f|; |g-ker-f|; |im-fg|; successive) public
   open Exists (Group.setoid G) FG using (ex)
 
   private
