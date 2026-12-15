@@ -35,6 +35,10 @@ open CommutativeRing Field using (0#; zeroˡ) renaming (_*_ to _⋆_)
 dot-zeroRow : ∀ {n} (r y : Row n) → (∀ j → r j ≡ 0#) → dot r y ≡ 0#
 dot-zeroRow {n} r y z = trans (sum-cong-≋ {n} (λ j → trans (cong (_⋆ y j) (z j)) (zeroˡ _))) (zeros n)
 
+-- A row dotted with the zero vector.
+dot-zeroVec : ∀ {n} (r : Row n) → dot r (λ _ → 0#) ≡ 0#
+dot-zeroVec {n} r = trans (sum-cong-≋ {n} (λ j → CommutativeRing.zeroʳ Field (r j))) (zeros n)
+
 module _ {k l : ℕ} (J : Matrix k l) where
   private
     JT = J ᵀ
