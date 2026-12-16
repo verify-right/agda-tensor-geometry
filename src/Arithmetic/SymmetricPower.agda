@@ -217,3 +217,16 @@ pw-X (fs i) (fs j) = trans (at (X-shift-lin (pw (lin 0# 1#) (toℕ j))) (suc (to
 
 sym-id : ∀ n → sym n (I {2}) ≋ I {suc n}
 sym-id n i j = trans (at (≈-trans (*-cong (pw-one (n ∸ₙ toℕ j)) ≈-refl) (*-identityˡ (pw (lin 0# 1#) (toℕ j)))) (toℕ i)) (pw-X i j)
+
+------------------------------------------------------------------------
+-- Congruence in the matrix.
+
+sym-cong : ∀ n {M N : Matrix 2 2} → (∀ i j → M i j ≈ N i j) → ∀ i j → sym n M i j ≈ sym n N i j
+sym-cong n {M} {N} e i j = at (*-cong (pw-cong (n ∸ₙ toℕ j) lx) (pw-cong (toℕ j) ly)) (toℕ i)
+  where
+  lin-cong : ∀ {p p′ q q′} → p ≈ p′ → q ≈ q′ → lin p q ≈ₚ lin p′ q′
+  lin-cong ep eq = cons-cong ep (cons-cong eq ≈-refl)
+  lx : ℓx M ≈ₚ ℓx N
+  lx = lin-cong (e fz fz) (e (fs fz) fz)
+  ly : ℓy M ≈ₚ ℓy N
+  ly = lin-cong (e fz (fs fz)) (e (fs fz) (fs fz))
