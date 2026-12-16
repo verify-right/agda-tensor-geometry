@@ -1,7 +1,7 @@
 {-# OPTIONS --safe --without-K #-}
 -- Orthogonality half of Theorem 5.6 of Camps Moreno et al., "Duals of multiplicity codes" (Des. Codes Cryptogr. 94:81 (2026),
 -- https://doi.org/10.1007/s10623-026-01812-2), one variable, over any commutative ring.
--- Setting: nodes a_0..a_{s-1}, multiplicity r, D = s·r, jet_a^n P = coeff (taylor a P) n (Hasse derivative).
+-- Setting: nodes a_a (a : Fin s), multiplicity r, D = s·r, jet_a^n P = coeff (taylor a P) n (Hasse derivative).
 -- Assumption `top`: weights λ a n with  coeff P (D−1) = Σ_a Σ_{n<r} λ a n · jet_a^n P  for every P with Lt D P.
 -- Such λ exist when the jet map is invertible (the top row of the inverse of `Arithmetic.HermiteMatrix`).
 -- Theorem `orthogonal`: if deg f < k and deg g < D − k (1 ≤ k ≤ D), then
@@ -13,24 +13,27 @@ module Arithmetic.MultiplicityOrthogonality {c ℓ} (R : CommutativeRing c ℓ) 
 open import Polynomial.ListRing R using (Poly; coeff; _*ₚ_; at)
 open import Polynomial.ListTaylor R using (taylor; plus; compose-*)
 open import Polynomial.UnitNodeVanishing R using (Lt)
-open import Polynomial.BoundedSum R using (sumN; sumN-cong)
+open import Polynomial.BoundedSum R using (sumN)
+open import Data.Fin.Base using (Fin; toℕ)
 open import Polynomial.CauchyProduct R using (coeff-*; coeff-*-zero)
 import Level
 import Relation.Binary.PropositionalEquality as ≡
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _∸_; _≤_)
 import Data.Nat.Properties as NP
-open CommutativeRing R using (Carrier; _*_; 0#; _≈_; refl; sym; trans; zeroʳ)
+open CommutativeRing R using (semiring; Carrier; _*_; 0#; _≈_; refl; sym; trans; zeroʳ)
   renaming (*-cong to *ᴿ-cong)
 
-module _ (node : ℕ → Carrier) (s r : ℕ) (λ′ : ℕ → ℕ → Carrier) where
+open import Matrix.Base semiring using (sum; sum-cong-≋)
+
+module _ (s r : ℕ) (node : Fin s → Carrier) (λ′ : Fin s → Fin r → Carrier) where
 
   D = s ℕ.* r
 
-  jet : ℕ → ℕ → Poly → Carrier
+  jet : Fin s → ℕ → Poly → Carrier
   jet a n P = coeff (taylor (node a) P) n
 
   Λ : Poly → Carrier
-  Λ P = sumN s (λ a → sumN r (λ n → λ′ a n * jet a n P))
+  Λ P = sum {s} (λ a → sum {r} (λ n → λ′ a n * jet a (toℕ n) P))
 
   Top : Set (c Level.⊔ ℓ)
   Top = ∀ P → Lt D P → coeff P (D ∸ 1) ≈ Λ P
@@ -40,8 +43,8 @@ module _ (node : ℕ → Carrier) (s r : ℕ) (λ′ : ℕ → ℕ → Carrier) 
   leibniz a n f g = trans (at (compose-* f g (plus (node a))) n) (coeff-* (taylor (node a) f) (taylor (node a) g) n)
 
   orthogonal : Top → ∀ k f g → 1 ≤ k → k ≤ D → Lt k f → Lt (D ∸ k) g →
-    sumN s (λ a → sumN r (λ n → λ′ a n * sumN (suc n) (λ i → jet a i f * jet a (n ∸ i) g))) ≈ 0#
-  orthogonal top k f g 1≤k k≤D lf lg = trans (sumN-cong s (λ a _ → sumN-cong r (λ n _ → *ᴿ-cong refl (sym (leibniz a n f g)))))
+    sum {s} (λ a → sum {r} (λ n → λ′ a n * sumN (suc (toℕ n)) (λ i → jet a i f * jet a (toℕ n ∸ i) g))) ≈ 0#
+  orthogonal top k f g 1≤k k≤D lf lg = trans (sum-cong-≋ {s} (λ a → sum-cong-≋ {r} (λ n → *ᴿ-cong refl (sym (leibniz a (toℕ n) f g)))))
     (trans (sym (top (f *ₚ g) ltD)) (coeff-*-zero f g lf lg (D ∸ 1) (deg (D ∸ 1) D≤suc)))
     where
     deg : ∀ t → D ≤ suc t → k ℕ.+ (D ∸ k) ≤ suc t
