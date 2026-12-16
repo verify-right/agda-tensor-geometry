@@ -32,6 +32,7 @@ open import Relation.Nullary using (Dec; yes; no)
 import Data.List.Relation.Unary.All.Properties as AllP
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Tensor.Finite commutativeSemiring using (Tensor; _≈ᵗ_; act)
+open import Arithmetic.SquareInverse commutativeSemiring using (right⇒left)
 open import Arithmetic.TensorInterpolation commutativeSemiring using (uniform; act-iso; act-iso′)
 open import Matrix.Base semiring using (Matrix; _·_; I; sum; sum-cong-≋; _≋_; *-distribˡ-sum; ·-assoc; ·-cong; ·-identityˡ; ·-identityʳ)
 open import Relation.Binary.Reasoning.Setoid (CommutativeRing.setoid R)
@@ -138,12 +139,7 @@ module _ (as : List Carrier) (sep : Sep as) where
   VN i j = proj₂ (solve (λ i′ → I i′ j)) i
 
   NV : N · V ≋ I
-  NV k l = V-inj (λ k′ → (N · V) k′ l) (λ k′ → I k′ l) same k
-    where
-    V·NV : V · (N · V) ≋ V
-    V·NV = λ i j → trans (sym (·-assoc V N V i j)) (trans (·-cong {A = V · N} {A′ = I} {B = V} {B′ = V} VN (λ _ _ → refl) i j) (·-identityˡ V i j))
-    same : ∀ i → sum (λ k′ → V i k′ * (N · V) k′ l) ≈ sum (λ k′ → V i k′ * I k′ l)
-    same i = trans (V·NV i l) (sym (·-identityʳ V i l))
+  NV = right⇒left V N VN V-inj
 
   -- Grid interpolation: on n variables, evaluation at the grid aⁿ is inverted by the coefficient map.
   grid-iso : ∀ n (T : Tensor (List.replicate n d)) → act (uniform V n) (act (uniform N n) T) ≈ᵗ T
