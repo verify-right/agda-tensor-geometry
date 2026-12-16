@@ -26,6 +26,7 @@ open import Matrix.Kronecker commutativeSemiring using (power)
 open import LinearAlgebra.LevelTriangular R using (Triangular)
 open import LinearAlgebra.LevelTriangularPower R using (powerLevel)
 open import LinearAlgebra.PowerFootprint R using (mulVec; power-footprint-injective)
+open import LinearAlgebra.SquareInverse R using (left⇒right)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; _/_; _%_; _∸_; _^_)
 import Data.Nat.DivMod as DM
@@ -319,6 +320,10 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
   Ui-U j e = trans (sum-cong-≋ {D} (λ κ → CommutativeRing.*-comm R _ _))
     (trans (sym (sumN-fin D (λ d → C (toℕ e) d * coeff (bas d) (toℕ j))))
       (trans (proj₂ (proj₂ (C-facts (toℕ e) (FP.toℕ<n e))) (toℕ j)) (sym (I-kron j e))))
+
+  -- Two-sided inverse (`LinearAlgebra.SquareInverse`): the columns of Ui realise the monomial basis of the footprint.
+  U-Ui : U · Ui ≋ I
+  U-Ui = left⇒right U Ui Ui-U
 
   U-triangular : Triangular (U ᵀ) toℕ
   U-triangular e κ lt = triangular (toℕ e) (toℕ κ) lt (FP.toℕ<n κ) (FP.toℕ<n e)
