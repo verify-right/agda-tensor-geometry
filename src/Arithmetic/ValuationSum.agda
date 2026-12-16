@@ -49,3 +49,21 @@ sum-higher : ∀ bs {a} (F : Factorization a) → All (Higher (exponent F)) bs �
 sum-higher [] {a} F [] = cast (sym (NP.+-identityʳ a)) F , exponent-cast (sym (NP.+-identityʳ a)) F
 sum-higher (b ∷ bs) {a} F ((d , w , eb) ∷ hs) with sum-higher bs (plus-higher d (unit F) w (exponent F) (equation F) eb (coprime F)) hs
 ... | G , eG = cast (NP.+-assoc a b (total bs)) G , trans (exponent-cast (NP.+-assoc a b (total bs)) G) eG
+
+------------------------------------------------------------------------
+-- Equal valuations: cancellation of the normalized residues.
+-- For a = pᵉu and b = pᵉw with p ∤ u, p ∤ w:  a + b = pᵉ(u + w).
+--   * if p ∤ u + w, then a + b has valuation exactly e (`plus-equal`);
+--   * if p ∣ u + w, say u + w = p·c, then pᵉ⁺¹ ∣ a + b with quotient c (`plus-equal-cancel`).
+-- The two cases are the dichotomy used when the leading residues of two terms may cancel.
+
+private
+  eq-sum : ∀ {a b} e u w → a ≡ p ^ e * u → b ≡ p ^ e * w → a + b ≡ p ^ e * (u + w)
+  eq-sum {a} {b} e u w ea eb = trans (cong₂ _+_ ea eb) (sym (NP.*-distribˡ-+ (p ^ e) u w))
+
+plus-equal : ∀ {a b} e u w → a ≡ p ^ e * u → b ≡ p ^ e * w → ¬ p ∣ u + w → Factorization (a + b)
+plus-equal e u w ea eb nd = factorization e (u + w) (eq-sum e u w ea eb) nd
+
+plus-equal-cancel : ∀ {a b} e u w c → a ≡ p ^ e * u → b ≡ p ^ e * w → u + w ≡ p * c → a + b ≡ p ^ suc e * c
+plus-equal-cancel {a} {b} e u w c ea eb h = trans (eq-sum e u w ea eb)
+  (trans (cong (p ^ e *_) h) (sym (trans (cong (_* c) (NP.*-comm p (p ^ e))) (NP.*-assoc (p ^ e) p c))))
