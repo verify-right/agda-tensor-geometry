@@ -16,7 +16,8 @@ open import Polynomial.UnitNodeVanishing R using (Sep; Lt)
 open import Polynomial.MixedRadixBasis R using (Monic; mrb; mrb-monic; Monic-deg)
 open import Polynomial.MonicBasisExpansion R using (taylor-lincomb)
 open import Polynomial.MonomialExpansion R using (Facts; monomial-coefficients; monomial-coefficients-facts; kron; kron-refl; kron-neq)
-open import Polynomial.BoundedSum R using (sumN; sumN-cong; bipush; sumN-single; sumN-zero)
+open import Polynomial.BoundedSum R using (sumN; sumN-cong; bipush; sumN-single; sumN-zero; sumN-scale; sumN-scaleʳ)
+import Polynomial.IntegerSolver R as RS
 open import Finite.BoundedSumFin R using (sumN-fin)
 import Arithmetic.MixedRadixJets R as MJ
 open CommutativeRing R using (semiring; zeroˡ; zeroʳ; Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans)
@@ -27,7 +28,7 @@ import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; toℕ; remQuot; combine; fromℕ<)
 import Data.Fin.Properties as FP
 open import Data.List.Base using (List; _∷_; length; lookup)
-open import Data.Product.Base using (_,_; proj₁; proj₂)
+open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Polynomial.DualFunctional R using (monomial-expansion-of)
 open import Data.Nat.Divisibility using (divides-refl)
@@ -247,3 +248,42 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
       (sym (trans (at (compose-cong (plus a) (monomial-expansion-of (suc d) (bas d) (Monic.below (bas-monic d)))) (level ρ))
         (taylor-lincomb a (suc d) (λ e → coeff (bas d) e) (λ e → pow X e) (level ρ)))))
     where a = lookup as (proj₂ (remQuot {r} s ρ))
+
+  -- The footprint column (d₁, d₂) as a polynomial: b_{d₁}(x) b_{d₂}(y), of total degree d₁ + d₂.
+  column : ℕ → ℕ → ℕ → ℕ → Carrier
+  column d₁ d₂ e₁ e₂ = coeff (bas d₁) e₁ * coeff (bas d₂) e₂
+
+  column-support : ∀ k d₁ d₂ → d₁ ℕ.+ d₂ < k → ∀ e₁ e₂ → k ≤ e₁ ℕ.+ e₂ → column d₁ d₂ e₁ e₂ ≈ 0#
+  column-support k d₁ d₂ lt e₁ e₂ ke = by (e₁ NP.≤? d₁)
+    where
+    by : Dec (e₁ ≤ d₁) → _
+    by (no ¬le) = trans (CommutativeRing.*-cong R (Monic.below (bas-monic d₁) e₁ (NP.≰⇒> ¬le)) refl) (zeroˡ _)
+    by (yes le₁) = trans (CommutativeRing.*-cong R refl (Monic.below (bas-monic d₂) e₂ (NP.≰⇒> λ le₂ → NP.<⇒≱ lt (NP.≤-trans ke (NP.+-mono-≤ le₁ le₂))))) (zeroʳ _)
+
+  column-jets : ∀ d₁ d₂ → d₁ < D → d₂ < D → ∀ ρ₁ ρ₂ →
+    sumN D (λ e₁ → sumN D (λ e₂ → (jet ρ₁ (pow X e₁) * jet ρ₂ (pow X e₂)) * column d₁ d₂ e₁ e₂)) ≈ jet ρ₁ (bas d₁) * jet ρ₂ (bas d₂)
+  column-jets d₁ d₂ d₁<D d₂<D ρ₁ ρ₂ = trans (sumN-cong D (λ e₁ _ → inner e₁))
+    (trans (sym (sumN-scaleʳ D T (λ e₁ → jet ρ₁ (pow X e₁) * coeff (bas d₁) e₁)))
+      (trans (CommutativeRing.*-cong R (jet-bas ρ₁ d₁ d₁<D) refl) (CommutativeRing.*-cong R refl (jet-bas ρ₂ d₂ d₂<D))))
+    where
+    T = sumN D (λ e₂ → jet ρ₂ (pow X e₂) * coeff (bas d₂) e₂)
+    inner : ∀ e₁ → sumN D (λ e₂ → (jet ρ₁ (pow X e₁) * jet ρ₂ (pow X e₂)) * column d₁ d₂ e₁ e₂) ≈ (jet ρ₁ (pow X e₁) * coeff (bas d₁) e₁) * T
+    inner e₁ = trans (sumN-cong D (λ e₂ _ → RS.solve 4 (λ a b c d → (a RS.:* b) RS.:* (c RS.:* d) RS.:= (a RS.:* c) RS.:* (b RS.:* d)) refl (jet ρ₁ (pow X e₁)) (jet ρ₂ (pow X e₂)) (coeff (bas d₁) e₁) (coeff (bas d₂) e₂)))
+      (sym (sumN-scale D _ (λ e₂ → jet ρ₂ (pow X e₂) * coeff (bas d₂) e₂)))
+
+  -- Exact rank (two variables, jets of total order < N, polynomials of total degree < k):
+  --  * spanning:   `jets-footprint`  — the jets of any such polynomial are a combination of the footprint columns;
+  --  * realised:   `footprint-column` — each footprint column is the jet vector of a polynomial of total degree < k;
+  --  * independent: `footprint-independent` — a combination of footprint columns with vanishing jets is zero.
+  -- So the image is free with a basis indexed by { (κ₁, κ₂) : deg κ₁ + deg κ₂ < k, level κ₁ + level κ₂ < N }.
+  footprint-column : ∀ k (κ₁ κ₂ : Fin D) → toℕ κ₁ ℕ.+ toℕ κ₂ < k →
+    Σ (ℕ → ℕ → Carrier) λ v → (∀ e₁ e₂ → k ≤ e₁ ℕ.+ e₂ → v e₁ e₂ ≈ 0#) ×
+      ∀ ρ₁ ρ₂ → sumN D (λ e₁ → sumN D (λ e₂ → (jet ρ₁ (pow X e₁) * jet ρ₂ (pow X e₂)) * v e₁ e₂)) ≈ Φ ρ₁ κ₁ * Φ ρ₂ κ₂
+  footprint-column k κ₁ κ₂ lt = column (toℕ κ₁) (toℕ κ₂) , column-support k (toℕ κ₁) (toℕ κ₂) lt
+    , λ ρ₁ ρ₂ → trans (column-jets (toℕ κ₁) (toℕ κ₂) (FP.toℕ<n κ₁) (FP.toℕ<n κ₂) ρ₁ ρ₂)
+        (CommutativeRing.*-cong R (CommutativeRing.reflexive R (≡.sym (Φ-bas ρ₁ κ₁))) (CommutativeRing.reflexive R (≡.sym (Φ-bas ρ₂ κ₂))))
+
+  footprint-independent : ∀ N (w : Fin D → Fin D → Carrier) →
+    (∀ ρ₁ ρ₂ → level ρ₁ ℕ.+ level ρ₂ < N → sum {D} (λ κ₁ → sum {D} (λ κ₂ → (Φ ρ₁ κ₁ * Φ ρ₂ κ₂) * w κ₁ κ₂)) ≈ 0#) →
+    ∀ κ₁ κ₂ → level κ₁ ℕ.+ level κ₂ < N → w κ₁ κ₂ ≈ 0#
+  footprint-independent = MJ.bivariate-injective-below as sep r
