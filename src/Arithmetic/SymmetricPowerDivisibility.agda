@@ -11,14 +11,12 @@
 --   Hi k F : ξ^(k ∸ i) ∣ coeff F i      (kept by ℓx; raised from k to k+1 by ℓy when ξ ∣ b),
 --   Lo k F : ξ^(i ∸ k) ∣ coeff F i      (kept by ℓx when ξ ∣ c; raised from k to k+1 by ℓy).
 -- Zero entries and the boundary cases i = 0, j = 0, i > n are included.
-open import Algebra.Structures using (IsCommutativeRing)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
-module Arithmetic.SymmetricPowerDivisibility {A : Set} {_⊕_ _⊗_ : A → A → A} {⊖_ : A → A} {𝟘 𝟙 : A}
-  (isRing : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙) where
-
-import Relation.Binary.PropositionalEquality as Eq
 open import Algebra.Bundles using (CommutativeRing)
-open import Polynomial.ListRing.Propositional isRing
+module Arithmetic.SymmetricPowerDivisibility {c ℓ} (Ring : CommutativeRing c ℓ) where
+
+import Relation.Binary.PropositionalEquality as ≡
+open import Level using (_⊔_)
+open import Polynomial.ListRing Ring
 open import Arithmetic.HomogeneousSubstitution Ring using (pw)
 open import Arithmetic.PolynomialBounds Ring using (_^_)
 open import Arithmetic.SymmetricPower Ring renaming (sym to Sym)
@@ -32,27 +30,28 @@ open import Data.Fin.Base using (Fin; toℕ) renaming (zero to fz; suc to fs)
 open import Data.Product.Base using (∃; _,_)
 open import Data.List.Base using (_∷_; [])
 open import Data.Integer.Base using (+_)
-open CommutativeRing Ring using (+-identityʳ; +-identityˡ; zeroʳ; zeroˡ) renaming (*-comm to *ᴿ-comm; *-identityˡ to *ᴿ-idˡ)
+open CommutativeRing Ring using (Carrier; _+_; _*_; 0#; 1#; _≈_; refl; sym; trans; +-identityʳ; zeroˡ)
+  renaming (*-cong to *ᴿ-cong; +-cong to +ᴿ-cong)
 
 ------------------------------------------------------------------------
 -- Divisibility by a power of ξ.
 
 -- ξ ∣ y.
-record Divides (ξ y : A) : Set where
+record Divides (ξ y : Carrier) : Set (c ⊔ ℓ) where
   constructor divides
-  field quotient : A
-        equation : y ≡ quotient * ξ
+  field quotient : Carrier
+        equation : y ≈ quotient * ξ
 
 -- ξ^m ∣ x.
-record Dv (ξ : A) (m : ℕ) (x : A) : Set where
+record Dv (ξ : Carrier) (m : ℕ) (x : Carrier) : Set (c ⊔ ℓ) where
   constructor dv
-  field quotient : A
-        equation : x ≡ quotient * ξ ^ m
+  field quotient : Carrier
+        equation : x ≈ quotient * ξ ^ m
 
-module _ {ξ : A} where
+module _ {ξ : Carrier} where
 
-  Dv-≡ : ∀ {m x y} → x ≡ y → Dv ξ m x → Dv ξ m y
-  Dv-≡ refl d = d
+  Dv-≈ : ∀ {m x y} → x ≈ y → Dv ξ m x → Dv ξ m y
+  Dv-≈ e (dv q ex) = dv q (trans (sym e) ex)
 
   Dv0 : ∀ x → Dv ξ 0 x
   Dv0 x = dv x (sym (*-identityʳ′ x))
@@ -66,38 +65,38 @@ module _ {ξ : A} where
   Dv-zero m = dv 0# (sym (zeroˡ _))
 
   Dv-+ : ∀ {m x y} → Dv ξ m x → Dv ξ m y → Dv ξ m (x + y)
-  Dv-+ {m} (dv p ex) (dv q ey) = dv (p + q) (trans (cong₂ _+_ ex ey)
+  Dv-+ {m} (dv p ex) (dv q ey) = dv (p + q) (trans (+ᴿ-cong ex ey)
     (S.solve 3 (λ p q w → p S.:* w S.:+ q S.:* w S.:= (p S.:+ q) S.:* w) refl p q (ξ ^ m)))
 
   Dv-scale : ∀ {m x} y → Dv ξ m x → Dv ξ m (y * x)
-  Dv-scale {m} y (dv q ex) = dv (y * q) (trans (cong (y *_) ex)
+  Dv-scale {m} y (dv q ex) = dv (y * q) (trans (*ᴿ-cong refl ex)
     (S.solve 3 (λ y q w → y S.:* (q S.:* w) S.:= y S.:* q S.:* w) refl y q (ξ ^ m)))
 
   -- Lowering the exponent.
   Dv-mono : ∀ {m m′ x} → m ≤ m′ → Dv ξ m′ x → Dv ξ m x
   Dv-mono {m} {m′} {x} le (dv q ex) with NP.m≤n⇒∃[o]m+o≡n le
-  ... | o , refl = dv (q * ξ ^ o) (trans ex
-    (trans (cong (q *_) (^-+ ξ m o))
+  ... | o , ≡.refl = dv (q * ξ ^ o) (trans ex
+    (trans (*ᴿ-cong refl (^-+ ξ m o))
       (S.solve 3 (λ q u v → q S.:* (u S.:* v) S.:= q S.:* v S.:* u) refl q (ξ ^ m) (ξ ^ o))))
 
   -- ξ ∣ y and ξ^m ∣ x give ξ^(m+1) ∣ y·x.
   Dv-step : ∀ {m x y} → Divides ξ y → Dv ξ m x → Dv ξ (suc m) (y * x)
-  Dv-step {m} (divides r ey) (dv q ex) = dv (r * q) (trans (cong₂ _*_ ey ex)
+  Dv-step {m} (divides r ey) (dv q ex) = dv (r * q) (trans (*ᴿ-cong ey ex)
     (S.solve 4 (λ r ξ q w → (r S.:* ξ) S.:* (q S.:* w) S.:= r S.:* q S.:* (ξ S.:* w)) refl r ξ q (ξ ^ m)))
 
 ------------------------------------------------------------------------
 -- Coefficients of a product with a linear polynomial.
 
-coeff-zero′ : ∀ i → coeff (0# ∷ []) i ≡ 0#
+coeff-zero′ : ∀ i → coeff (0# ∷ []) i ≈ 0#
 coeff-zero′ zero = refl
 coeff-zero′ (suc i) = refl
 
-lin*-0 : ∀ p q F → coeff (lin p q *ₚ F) 0 ≡ p * coeff F 0
+lin*-0 : ∀ p q F → coeff (lin p q *ₚ F) 0 ≈ p * coeff F 0
 lin*-0 p q F = trans (coeff-*-cons p (q ∷ []) F 0) (trans (+-identityʳ _) refl)
 
-lin*-suc : ∀ p q F i → coeff (lin p q *ₚ F) (suc i) ≡ p * coeff F (suc i) + q * coeff F i
-lin*-suc p q F i = trans (coeff-*-cons p (q ∷ []) F (suc i)) (cong (λ x → p * coeff F (suc i) + x)
-  (trans (coeff-*-cons q [] F i) (trans (cong (λ x → q * coeff F i + x) (coeff-zero′ i)) (+-identityʳ _))))
+lin*-suc : ∀ p q F i → coeff (lin p q *ₚ F) (suc i) ≈ p * coeff F (suc i) + q * coeff F i
+lin*-suc p q F i = trans (coeff-*-cons p (q ∷ []) F (suc i)) (+ᴿ-cong refl
+  (trans (coeff-*-cons q [] F i) (trans (+ᴿ-cong refl (coeff-zero′ i)) (+-identityʳ _))))
 
 ------------------------------------------------------------------------
 -- Exponent arithmetic.
@@ -115,40 +114,40 @@ m3 i (suc k) = m2 i k
 ------------------------------------------------------------------------
 -- Two bounds on the coefficients of a polynomial, and how the factors ℓx, ℓy change them.
 
-Hi : A → ℕ → Poly → Set
+Hi : Carrier → ℕ → Poly → Set (c ⊔ ℓ)
 Hi ξ k F = ∀ i → Dv ξ (k ∸ₙ i) (coeff F i)
 
-Lo : A → ℕ → Poly → Set
+Lo : Carrier → ℕ → Poly → Set (c ⊔ ℓ)
 Lo ξ k F = ∀ i → Dv ξ (i ∸ₙ k) (coeff F i)
 
 Hi-cong : ∀ {ξ k F G} → F ≈ₚ G → Hi ξ k F → Hi ξ k G
-Hi-cong e h i = Dv-≡ (at e i) (h i)
+Hi-cong e h i = Dv-≈ (at e i) (h i)
 
 Lo-cong : ∀ {ξ k F G} → F ≈ₚ G → Lo ξ k F → Lo ξ k G
-Lo-cong e h i = Dv-≡ (at e i) (h i)
+Lo-cong e h i = Dv-≈ (at e i) (h i)
 
 -- ℓx = a + c t keeps Hi.
 Hi-x : ∀ {ξ k} a c F → Hi ξ k F → Hi ξ k (lin a c *ₚ F)
-Hi-x a c F h zero = Dv-≡ (sym (lin*-0 a c F)) (Dv-scale a (h 0))
-Hi-x {ξ} {k} a c F h (suc i) = Dv-≡ (sym (lin*-suc a c F i))
+Hi-x a c F h zero = Dv-≈ (sym (lin*-0 a c F)) (Dv-scale a (h 0))
+Hi-x {ξ} {k} a c F h (suc i) = Dv-≈ (sym (lin*-suc a c F i))
   (Dv-+ (Dv-scale a (h (suc i))) (Dv-scale c (Dv-mono (NP.∸-monoʳ-≤ k (NP.n≤1+n i)) (h i))))
 
 -- ℓy = b + d t with ξ ∣ b raises Hi.
 Hi-y : ∀ {ξ k} b d F → Divides ξ b → Hi ξ k F → Hi ξ (suc k) (lin b d *ₚ F)
-Hi-y b d F hb h zero = Dv-≡ (sym (lin*-0 b d F)) (Dv-step hb (h 0))
-Hi-y {ξ} {k} b d F hb h (suc i) = Dv-≡ (sym (lin*-suc b d F i))
+Hi-y b d F hb h zero = Dv-≈ (sym (lin*-0 b d F)) (Dv-step hb (h 0))
+Hi-y {ξ} {k} b d F hb h (suc i) = Dv-≈ (sym (lin*-suc b d F i))
   (Dv-+ (Dv-mono (m2 k i) (Dv-step hb (h (suc i)))) (Dv-scale d (h i)))
 
 -- ℓx = a + c t with ξ ∣ c keeps Lo.
 Lo-x : ∀ {ξ k} a c F → Divides ξ c → Lo ξ k F → Lo ξ k (lin a c *ₚ F)
-Lo-x a c F hc h zero = Dv-≡ (sym (lin*-0 a c F)) (Dv-scale a (h 0))
-Lo-x {ξ} {k} a c F hc h (suc i) = Dv-≡ (sym (lin*-suc a c F i))
+Lo-x a c F hc h zero = Dv-≈ (sym (lin*-0 a c F)) (Dv-scale a (h 0))
+Lo-x {ξ} {k} a c F hc h (suc i) = Dv-≈ (sym (lin*-suc a c F i))
   (Dv-+ (Dv-scale a (h (suc i))) (Dv-mono (m3 i k) (Dv-step hc (h i))))
 
 -- ℓy = b + d t raises Lo.
 Lo-y : ∀ {ξ k} b d F → Lo ξ k F → Lo ξ (suc k) (lin b d *ₚ F)
-Lo-y b d F h zero = Dv-≡ (sym (lin*-0 b d F)) (Dv0 _)
-Lo-y {ξ} {k} b d F h (suc i) = Dv-≡ (sym (lin*-suc b d F i))
+Lo-y b d F h zero = Dv-≈ (sym (lin*-0 b d F)) (Dv0 _)
+Lo-y {ξ} {k} b d F h (suc i) = Dv-≈ (sym (lin*-suc b d F i))
   (Dv-+ (Dv-mono (NP.∸-monoˡ-≤ k (NP.n≤1+n i)) (Dv-scale b (h (suc i)))) (Dv-scale d (h i)))
 
 ------------------------------------------------------------------------

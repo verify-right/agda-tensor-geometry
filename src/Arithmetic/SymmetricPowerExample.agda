@@ -78,7 +78,7 @@ det-sym-lower = refl
 
 -- Divisibility of entries (`Arithmetic.SymmetricPowerDivisibility`). For B = [1 6; 3 2]: 2 ∣ b gives 2^(j∸i) ∣ entry (i, j),
 -- 3 ∣ c gives 3^(i∸j) ∣ entry (i, j).
-open import Arithmetic.SymmetricPowerDivisibility ZP.+-*-isCommutativeRing using (divides; Dv; entry-div-b; entry-div-c)
+open import Arithmetic.SymmetricPowerDivisibility ZP.+-*-commutativeRing using (divides; Dv; entry-div-b; entry-div-c)
 
 B : Matrix 2 2
 B = mk (+ 1) (+ 6) (+ 3) (+ 2)
