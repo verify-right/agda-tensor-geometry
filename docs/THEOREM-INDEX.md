@@ -65,6 +65,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Arithmetic.TensorInterpolation` | `act-iso`, `act-iso′`: if a d×d matrix L has a two-sided inverse N then `act (L,…,L)` on tables over [d]ⁿ is inverted by `act (N,…,N)` (from `act-comp`, `act-id`). `Arithmetic.MultilinearAct.zeta∘mobius-act` recovers the zeta/Möbius round trip from it (d = 2). Hermite/Vandermonde local maps are the intended instances. |
 | `Arithmetic.GradedMap` | Associated graded of a filtration-preserving matrix over a commutative semiring: `gr-I`, `·-preserves`, `gr-·` (gr(A·B) = gr A · gr B), `gr-inverse` (A·B = I with A, B preserving ⇒ gr A · gr B = I). |
 | `Arithmetic.VandermondeInverse` | The Vandermonde matrix `V i k = aᵢᵏ` at nodes with pairwise unit differences has an explicit two-sided inverse `N` (`VN`, `NV`; interpolation from `Polynomial.UnitNodeInterpolation`, injectivity from `Polynomial.UnitNodeVanishing`), over any commutative ring. `grid-iso`: the n-fold tensor evaluation at the grid aⁿ is inverted by the n-fold coefficient map (`Arithmetic.TensorInterpolation`). |
+| `Arithmetic.MultilinearVandermonde` | `V≋Z`, `N≋M`: the multilinear matrices `Z = [[1,0],[1,1]]`, `M = [[1,0],[−1,1]]` are the Vandermonde matrix and its interpolation inverse at the nodes {0, 1}; the multilinear transforms are the two-node, multiplicity-one case of `grid-iso`. |
 
 ## Assumptions and scope
 
