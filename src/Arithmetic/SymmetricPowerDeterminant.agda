@@ -29,7 +29,7 @@ private
 
 open import Arithmetic.PolynomialBounds R using (_^_)
 open import Arithmetic.SymmetricPower ZP.+-*-commutativeRing renaming (sym to Sym)
-open import Arithmetic.SymmetricPowerTriangular ZP.+-*-isCommutativeRing using (E; det-upper; det-lower; ^-*)
+open import Arithmetic.SymmetricPowerTriangular R using (E; det-upper; det-lower; ^-*)
 open import Matrix.Base (CommutativeRing.semiring R) using (Matrix; _·_)
 open import Matrix.Determinant R using (det; det-mul; det-cong)
 open import Matrix.Determinant.Triangular R using (upper; lower)

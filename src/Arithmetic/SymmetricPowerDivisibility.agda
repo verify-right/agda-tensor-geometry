@@ -22,7 +22,7 @@ open import Polynomial.ListRing.Propositional isRing
 open import Arithmetic.HomogeneousSubstitution Ring using (pw)
 open import Arithmetic.PolynomialBounds Ring using (_^_)
 open import Arithmetic.SymmetricPower Ring renaming (sym to Sym)
-open import Arithmetic.SymmetricPowerTriangular isRing using (^-+)
+open import Arithmetic.SymmetricPowerTriangular Ring using (^-+)
 open import Arithmetic.HomogeneousSubstitution Ring using (const-cong)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix)
 import Ring.IntegerSolver Ring as S

@@ -51,7 +51,7 @@ det-sym³ = refl
 
 open import Arithmetic.SymmetricPowerDeterminant using (mk; det-sym)
 open import Arithmetic.PolynomialBounds ZP.+-*-commutativeRing using (_^_)
-open import Arithmetic.SymmetricPowerTriangular ZP.+-*-isCommutativeRing using (E)
+open import Arithmetic.SymmetricPowerTriangular ZP.+-*-commutativeRing using (E)
 
 -- Instance of the theorem: det Sym³ A = (−2)^E(3) = (−2)⁶.
 theorem³ : det (sym 3 A) ≡ det A ^ E 3
