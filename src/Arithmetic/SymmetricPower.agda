@@ -206,15 +206,15 @@ pw-one (suc k) = ≈-trans (*-cong lin-one (pw-one k)) (*-identityˡ (const 1#))
     go (suc (suc i)) = refl
 
 -- X · q has the coefficients of q moved up one place.
-X-shift : ∀ q → lin 0# 1# *ₚ q ≈ₚ 0# ∷ q
-X-shift q = ≈-trans (shift-* (1# ∷ []) q) (cons-cong Eq.refl (*-identityˡ q))
+X-shift-lin : ∀ q → lin 0# 1# *ₚ q ≈ₚ 0# ∷ q
+X-shift-lin q = ≈-trans (shift-* (1# ∷ []) q) (cons-cong Eq.refl (*-identityˡ q))
 
 -- (tʲ)ᵢ = δᵢⱼ.
 pw-X : ∀ {m} (i j : Fin m) → coeff (pw (lin 0# 1#) (toℕ j)) (toℕ i) ≡ I i j
 pw-X fz fz = refl
-pw-X fz (fs j) = at (X-shift (pw (lin 0# 1#) (toℕ j))) zero
+pw-X fz (fs j) = at (X-shift-lin (pw (lin 0# 1#) (toℕ j))) zero
 pw-X (fs i) fz = refl
-pw-X (fs i) (fs j) = trans (at (X-shift (pw (lin 0# 1#) (toℕ j))) (suc (toℕ i))) (pw-X i j)
+pw-X (fs i) (fs j) = trans (at (X-shift-lin (pw (lin 0# 1#) (toℕ j))) (suc (toℕ i))) (pw-X i j)
 
 sym-id : ∀ n → sym n (I {2}) ≋ I {suc n}
 sym-id n i j = trans (at (≈-trans (*-cong (pw-one (n ∸ₙ toℕ j)) ≈-refl) (*-identityˡ (pw (lin 0# 1#) (toℕ j)))) (toℕ i)) (pw-X i j)
