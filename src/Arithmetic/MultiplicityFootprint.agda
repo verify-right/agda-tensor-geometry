@@ -21,13 +21,15 @@ open import Finite.BoundedSumFin R using (sumN-fin)
 import Arithmetic.MixedRadixJets R as MJ
 open CommutativeRing R using (semiring; zeroˡ; zeroʳ; Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans)
 open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋)
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; _/_; _%_)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; _/_; _%_; _∸_)
 import Data.Nat.DivMod as DM
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; toℕ; remQuot; combine; fromℕ<)
 import Data.Fin.Properties as FP
 open import Data.List.Base using (List; _∷_; length; lookup)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
+open import Data.Sum.Base using (inj₁; inj₂)
+open import Polynomial.DualFunctional R using (monomial-expansion-of)
 open import Data.Nat.Divisibility using (divides-refl)
 open import Relation.Nullary using (Dec; yes; no)
 open import Function.Base using (case_of_)
@@ -229,3 +231,19 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
       by (no ¬a) _ = CommutativeRing.*-cong R refl (W-support k v vz (toℕ κ₁) (toℕ κ₂) (FP.toℕ<n κ₁) (FP.toℕ<n κ₂) (NP.≮⇒≥ ¬a))
       by (yes _) (no ¬b) = trans (CommutativeRing.*-cong R (Φ-off N ρ₁ ρ₂ κ₁ κ₂ lt (NP.≮⇒≥ ¬b)) refl)
         (trans (zeroˡ _) (sym (zeroʳ _)))
+
+  -- Extending a bounded sum by vanishing terms.
+  sumN-ext : ∀ n m (f : ℕ → Carrier) → n ≤ m → (∀ e → n ≤ e → e < m → f e ≈ 0#) → sumN m f ≈ sumN n f
+  sumN-ext n zero f ℕ.z≤n z = refl
+  sumN-ext n (suc m) f n≤sm z with NP.m≤n⇒m<n∨m≡n n≤sm
+  ... | inj₂ ≡.refl = refl
+  ... | inj₁ n<sm with ℕ.s≤s⁻¹ n<sm
+  ...   | n≤m = trans (CommutativeRing.+-cong R (sumN-ext n m f n≤m (λ e ne e<m → z e ne (NP.m<n⇒m<1+n e<m))) (z m n≤m (NP.n<1+n m)))
+    (CommutativeRing.+-identityʳ R _)
+
+  jet-bas : ∀ ρ d → d < D → sumN D (λ e → jet ρ (pow X e) * coeff (bas d) e) ≈ jet ρ (bas d)
+  jet-bas ρ d d<D = trans (sumN-ext (suc d) D _ d<D (λ e se≤e _ → trans (CommutativeRing.*-cong R refl (Monic.below (bas-monic d) e se≤e)) (zeroʳ _)))
+    (trans (sumN-cong (suc d) (λ e _ → CommutativeRing.*-comm R _ _))
+      (sym (trans (at (compose-cong (plus a) (monomial-expansion-of (suc d) (bas d) (Monic.below (bas-monic d)))) (level ρ))
+        (taylor-lincomb a (suc d) (λ e → coeff (bas d) e) (λ e → pow X e) (level ρ)))))
+    where a = lookup as (proj₂ (remQuot {r} s ρ))
