@@ -20,15 +20,16 @@ open import Polynomial.MixedRadixBasis R using (mrb; mrb-jet-below; mrb-jet-diag
 import Arithmetic.VandermondeInverse R as VI
 open import LinearAlgebra.LevelTriangular R using (Triangular; DiagonalInjective; level-injective-below)
 open import LinearAlgebra.LevelTriangularTensor R using (tensor-injective-below)
+open import LinearAlgebra.LevelTriangularPower R using (powerLevel; power-injective-below)
 open CommutativeRing R using (Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans; semiring; commutativeSemiring; zeroˡ; zeroʳ; *-assoc)
   renaming (*-cong to *ᴿ-cong; +-cong to +ᴿ-cong; +-identityˡ to +ᴿ-identityˡ; *-comm to *ᴿ-comm)
 open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋; *-distribˡ-sum)
-open import Matrix.Kronecker commutativeSemiring using (sum-combine)
+open import Matrix.Kronecker commutativeSemiring using (sum-combine; power)
 import Data.Fin.Properties as FP
 open import Relation.Nullary using (Dec; yes; no)
 import Polynomial.IntegerSolver R as PS
 open import Data.Integer.Base using (+_)
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _^_)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; toℕ; remQuot; combine)
 import Data.Fin.Base as Fin
@@ -151,3 +152,9 @@ module _ (as : List Carrier) (sep : Sep as) (r : ℕ) where
     ∀ κ₁ κ₂ → level κ₁ ℕ.+ level κ₂ < N → w κ₁ κ₂ ≈ 0#
   bivariate-injective-below N = tensor-injective-below Φ level Φ level triangular triangular N
     (λ L _ → diag-injective cofactors L) (λ L _ → diag-injective cofactors L)
+
+  -- Any number k of variables: vanishing jets of total order below N force the mixed-radix coefficients of total power below N
+  -- to vanish (`LinearAlgebra.LevelTriangularPower`).
+  jets-power-injective-below : ∀ k N (w : Fin ((r ℕ.* s) ^ k) → Carrier) →
+    (∀ ρ → powerLevel level k ρ < N → sum (λ κ → power k Φ ρ κ * w κ) ≈ 0#) → ∀ κ → powerLevel level k κ < N → w κ ≈ 0#
+  jets-power-injective-below k N = power-injective-below level Φ k triangular N (λ L _ → diag-injective cofactors L)
