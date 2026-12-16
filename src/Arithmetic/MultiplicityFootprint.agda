@@ -17,6 +17,7 @@ open import Polynomial.MixedRadixBasis R using (Monic; mrb; mrb-monic; Monic-deg
 open import Polynomial.MonicBasisExpansion R using (taylor-lincomb)
 open import Polynomial.MonomialExpansion R using (Facts; monomial-coefficients; monomial-coefficients-facts; kron; kron-refl; kron-neq)
 open import Polynomial.BoundedSum R using (sumN; sumN-cong; bipush; sumN-single; sumN-zero)
+open import Finite.BoundedSumFin R using (sumN-fin)
 import Arithmetic.MixedRadixJets R as MJ
 open CommutativeRing R using (semiring; zeroˡ; zeroʳ; Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans)
 open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋)
@@ -99,14 +100,6 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
 
   ----------------------------------------------------------------------
   -- Bounded sums and sums over Fin.
-
-  sumN-head : ∀ n (f : ℕ → Carrier) → sumN (suc n) f ≈ f 0 + sumN n (λ i → f (suc i))
-  sumN-head zero f = trans (CommutativeRing.+-identityˡ R _) (sym (CommutativeRing.+-identityʳ R _))
-  sumN-head (suc n) f = trans (CommutativeRing.+-cong R (sumN-head n f) refl) (CommutativeRing.+-assoc R _ _ _)
-
-  sumN-fin : ∀ n (f : ℕ → Carrier) → sumN n f ≈ sum {n} (λ i → f (toℕ i))
-  sumN-fin zero f = refl
-  sumN-fin (suc n) f = trans (sumN-head n f) (CommutativeRing.+-cong R refl (sumN-fin n (λ i → f (suc i))))
 
   -- Coordinates of Σ_e v e X^{e₁} Y^{e₂} in the mixed-radix basis.
   W : (ℕ → ℕ → Carrier) → ℕ → ℕ → Carrier
