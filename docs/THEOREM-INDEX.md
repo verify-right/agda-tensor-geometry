@@ -86,6 +86,8 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `LinearAlgebra.RankSubspace` (agda-linear-algebra): `stackM`, `stack-kernel`, `factors⇒rank`, `rank⇒factors` (rows of G are combinations of rows of S ⇔ rank [S;G] ≤ rank S) | finite field 𝔽_q | constructive; Q1 base case |
 | `LinearAlgebra.RankSubmodular` (agda-linear-algebra): `restrict` (nullity [X;B] = nullity (X·K_B)), `submodular` (nullity [A;B] + nullity [C;B] ≤ nullity [[A;C];B] + nullity B) | finite field 𝔽_q | constructive; classical counterpart: dim(U+W) + dim(U∩W) = dim U + dim W (Axler, *Linear Algebra Done Right*, Thm 2.43) |
 | `LinearAlgebra.RankRelative` (agda-linear-algebra): `rel-zero` (rank [B;A] ≤ rank B ⇔ A factors through B), `rel-triangle` (rank [C;A] + rank B ≤ rank [B;A] + rank [C;B]) | finite field 𝔽_q | relative dimension rel(A,B) = dim(A+B) − dim B, stated additively |
+| `LinearAlgebra.RankPreimage` (agda-linear-algebra): `rank-cong`, `rel-kernel` (rank [X;B] = rank B + rank (X·K_B)), `rel-image` (rel(A·M, B) = rank (A·(M·K_B))) | finite field 𝔽_q | preimage law rel(f(A),B) = rel(A,f⁻¹B) with f⁻¹B given by kernel generators M·K_B |
+| `LinearAlgebra.ThreeLinesF2`, `Freyd.IntegerExample` (agda-linear-algebra) | 𝔽₂, ℤ | `refl` regressions: ranks of three lines in 𝔽₂²; kernel of times2 : ℤ/6 → ℤ/4 is ℤ/3 |
 
 ## Assumptions and scope
 
