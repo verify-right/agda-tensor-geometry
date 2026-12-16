@@ -58,8 +58,8 @@ private
   compose-congʳ (c ∷ p) e = +-cong ≈-refl (*-cong e (compose-congʳ p e))
 
 -- The Taylor expansion at a undoes substitution of X − a.
-taylor-minus : ∀ a Q → taylor a (compose Q (minus a)) ≈ₚ Q
-taylor-minus a Q = ≈-trans (compose-assoc Q (minus a) (plus a)) (≈-trans (compose-congʳ Q (shift-id a)) (compose-X Q))
+taylor-compose-minus : ∀ a Q → taylor a (compose Q (minus a)) ≈ₚ Q
+taylor-compose-minus a Q = ≈-trans (compose-assoc Q (minus a) (plus a)) (≈-trans (compose-congʳ Q (shift-id a)) (compose-X Q))
 
 take-length : ∀ {X : Set} m (xs : List X) → length (take m xs) ℕ.≤ m
 take-length zero xs = ℕ.z≤n
@@ -69,7 +69,7 @@ take-length (suc m) (x ∷ xs) = ℕ.s≤s (take-length m xs)
 -- Adding B·Q(X − a) changes the Taylor expansion at a by t_B·Q.
 tay-sum : ∀ a P B Q → taylor a (P +ₚ B *ₚ compose Q (minus a)) ≈ₚ taylor a P +ₚ taylor a B *ₚ Q
 tay-sum a P B Q = ≈-trans (compose-+ P (B *ₚ compose Q (minus a)) (plus a))
-  (+-cong ≈-refl (≈-trans (compose-* B (compose Q (minus a)) (plus a)) (*-congʳ (taylor a B) (taylor-minus a Q))))
+  (+-cong ≈-refl (≈-trans (compose-* B (compose Q (minus a)) (plus a)) (*-congʳ (taylor a B) (taylor-compose-minus a Q))))
 
 -- Local correction: for B(a) a unit, some Q of length ≤ m makes P + B·Q(X − a) have Taylor data R at a, below m.
 local : ∀ a m R P B → Unit (hd (taylor a B)) →
