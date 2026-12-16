@@ -96,6 +96,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Freyd.RowIntersection` | `Pullback.preimage` generates the inverse image of the span of B under multiplication by A. `Pullback.intersection` generates the intersection of the spans of A and B. `factor` returns the shared coefficients of a matching pair. The construction uses a weak-kernel operation over a commutative ring. |
 | `Freyd.RowIntersectionF2` | Distinct lines have zero intersection generators. A line intersected with itself yields its original generator. Both computations are checked by `refl`. |
 | `LinearAlgebra.Factorization`, `LinearAlgebra.RankSubspace` | `factors⇒determines`, `determines⇒kernel` and `factor` relate functional dependence, kernel inclusion and matrix factorization. Over finite fields, `rank-equality⇔factors` gives the equivalent test that stacking the determined observation preserves rank. [Harremoës, *Entropy Inequalities for Lattices*](https://doi.org/10.3390/e20100784). |
+| `LinearAlgebra.Grassmann`, `LinearAlgebra.ThreeLinesF2` | `grassmann` proves that the ranks of the sum and intersection add to the sum of input ranks, including for redundant generators. For three distinct lines over 𝔽₂, all pairwise intersections have rank zero and `A ∩ (B + C)` has rank one. |
 
 ## Assumptions and scope
 
