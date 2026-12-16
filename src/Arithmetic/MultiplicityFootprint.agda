@@ -190,3 +190,42 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
       sumN D (λ e₁ → sumN D (λ e₂ → (jet ρ₁ (pow X e₁) * jet ρ₂ (pow X e₂)) * v e₁ e₂)) ≈ 0#) →
     ∀ e₁ e₂ → e₁ < D → e₂ < D → v e₁ e₂ ≈ 0#
   footprint-injective k N v k≤ vz hyp = v-from-W v (W-zero k N v k≤ vz hyp)
+
+  ----------------------------------------------------------------------
+  -- Exact rank: the image of the jet map on polynomials of total degree < k has the independent spanning family
+  -- { Φ(·,κ₁) ⊗ Φ(·,κ₂) : deg κ₁ + deg κ₂ < k, level κ₁ + level κ₂ < N }, one vector per footprint monomial.
+
+  sel : ∀ {A B : Set} → (ℕ → ℕ → Carrier) → ℕ → ℕ → Dec A → Dec B → Carrier
+  sel v d₁ d₂ (yes _) (yes _) = W v d₁ d₂
+  sel v d₁ d₂ _ _ = 0#
+
+  -- Coordinates restricted to the footprint.
+  wfp : ℕ → ℕ → (ℕ → ℕ → Carrier) → Fin D → Fin D → Carrier
+  wfp k N v κ₁ κ₂ = sel v (toℕ κ₁) (toℕ κ₂) (toℕ κ₁ ℕ.+ toℕ κ₂ NP.<? k) (level κ₁ ℕ.+ level κ₂ NP.<? N)
+
+  Φ-off : ∀ N ρ₁ ρ₂ κ₁ κ₂ → level ρ₁ ℕ.+ level ρ₂ < N → N ≤ level κ₁ ℕ.+ level κ₂ → Φ ρ₁ κ₁ * Φ ρ₂ κ₂ ≈ 0#
+  Φ-off N ρ₁ ρ₂ κ₁ κ₂ lt ge = by (level ρ₁ NP.<? level κ₁)
+    where
+    tri = MJ.triangular as sep r
+    by : Dec (level ρ₁ < level κ₁) → _
+    by (yes l₁) = trans (CommutativeRing.*-cong R (tri ρ₁ κ₁ l₁) refl) (zeroˡ _)
+    by (no ¬l₁) = trans (CommutativeRing.*-cong R refl (tri ρ₂ κ₂ l₂)) (zeroʳ _)
+      where
+      l₂ : level ρ₂ < level κ₂
+      l₂ = NP.≰⇒> (λ le₂ → NP.<⇒≱ (NP.<-≤-trans lt ge) (NP.+-mono-≤ (NP.≮⇒≥ ¬l₁) le₂))
+
+  jets-footprint : ∀ k N (v : ℕ → ℕ → Carrier) → (∀ e₁ e₂ → k ≤ e₁ ℕ.+ e₂ → v e₁ e₂ ≈ 0#) → ∀ ρ₁ ρ₂ → level ρ₁ ℕ.+ level ρ₂ < N →
+    sumN D (λ e₁ → sumN D (λ e₂ → (jet ρ₁ (pow X e₁) * jet ρ₂ (pow X e₂)) * v e₁ e₂))
+    ≈ sum {D} (λ κ₁ → sum {D} (λ κ₂ → (Φ ρ₁ κ₁ * Φ ρ₂ κ₂) * wfp k N v κ₁ κ₂))
+  jets-footprint k N v vz ρ₁ ρ₂ lt = trans (jets-in-basis v ρ₁ ρ₂)
+    (sum-cong-≋ {D} (λ κ₁ → sum-cong-≋ {D} (λ κ₂ → term κ₁ κ₂)))
+    where
+    term : ∀ κ₁ κ₂ → (Φ ρ₁ κ₁ * Φ ρ₂ κ₂) * W v (toℕ κ₁) (toℕ κ₂) ≈ (Φ ρ₁ κ₁ * Φ ρ₂ κ₂) * wfp k N v κ₁ κ₂
+    term κ₁ κ₂ = by (toℕ κ₁ ℕ.+ toℕ κ₂ NP.<? k) (level κ₁ ℕ.+ level κ₂ NP.<? N)
+      where
+      by : (a : Dec (toℕ κ₁ ℕ.+ toℕ κ₂ < k)) (b : Dec (level κ₁ ℕ.+ level κ₂ < N)) →
+        (Φ ρ₁ κ₁ * Φ ρ₂ κ₂) * W v (toℕ κ₁) (toℕ κ₂) ≈ (Φ ρ₁ κ₁ * Φ ρ₂ κ₂) * sel v (toℕ κ₁) (toℕ κ₂) a b
+      by (yes _) (yes _) = refl
+      by (no ¬a) _ = CommutativeRing.*-cong R refl (W-support k v vz (toℕ κ₁) (toℕ κ₂) (FP.toℕ<n κ₁) (FP.toℕ<n κ₂) (NP.≮⇒≥ ¬a))
+      by (yes _) (no ¬b) = trans (CommutativeRing.*-cong R (Φ-off N ρ₁ ρ₂ κ₁ κ₂ lt (NP.≮⇒≥ ¬b)) refl)
+        (trans (zeroˡ _) (sym (zeroʳ _)))
