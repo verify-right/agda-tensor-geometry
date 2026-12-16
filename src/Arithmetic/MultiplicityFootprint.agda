@@ -20,9 +20,14 @@ open import Polynomial.BoundedSum R using (sumN; sumN-cong; bipush; sumN-single;
 import Polynomial.IntegerSolver R as RS
 open import Finite.BoundedSumFin R using (sumN-fin)
 import Arithmetic.MixedRadixJets R as MJ
-open CommutativeRing R using (semiring; zeroˡ; zeroʳ; Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans)
-open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋)
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; _/_; _%_; _∸_)
+open CommutativeRing R using (commutativeSemiring; semiring; zeroˡ; zeroʳ; Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans)
+open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋; _·_; _≋_; I; _ᵀ)
+open import Matrix.Kronecker commutativeSemiring using (power)
+open import LinearAlgebra.LevelTriangular R using (Triangular)
+open import LinearAlgebra.LevelTriangularPower R using (powerLevel)
+open import LinearAlgebra.PowerFootprint R using (mulVec; power-footprint-injective)
+open import Data.Empty using (⊥; ⊥-elim)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; _/_; _%_; _∸_; _^_)
 import Data.Nat.DivMod as DM
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; toℕ; remQuot; combine; fromℕ<)
@@ -287,3 +292,50 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
     (∀ ρ₁ ρ₂ → level ρ₁ ℕ.+ level ρ₂ < N → sum {D} (λ κ₁ → sum {D} (λ κ₂ → (Φ ρ₁ κ₁ * Φ ρ₂ κ₂) * w κ₁ κ₂)) ≈ 0#) →
     ∀ κ₁ κ₂ → level κ₁ ℕ.+ level κ₂ < N → w κ₁ κ₂ ≈ 0#
   footprint-independent = MJ.bivariate-injective-below as sep r
+
+  ----------------------------------------------------------------------
+  -- Any number k of variables (Kronecker powers, `LinearAlgebra.PowerFootprint`).
+  -- A k-variate polynomial is an array v on Fin (D ^ k) of coefficients of monomials X₁^{e₁}⋯X_k^{e_k}
+  -- (index = digits e₁,…,e_k via `combine`); the total degree of an index is `powerLevel toℕ k`.
+
+  -- Monomial coordinates of the basis: U κ e = C e κ; their inverse coordinates Ui e κ = coeff (bas κ) e.
+  U Ui J : Matrix D D
+  U κ e = C (toℕ e) (toℕ κ)
+  Ui e κ = coeff (bas (toℕ κ)) (toℕ e)
+  J ρ e = jet ρ (pow X (toℕ e))
+
+  J-factors : ∀ ρ e → J ρ e ≈ sum {D} (λ κ → Φ ρ κ * U κ e)
+  J-factors ρ e = trans (jet-mono ρ (toℕ e) (FP.toℕ<n e))
+    (trans (sumN-fin D (λ d → C (toℕ e) d * jet ρ (bas d)))
+      (sum-cong-≋ {D} (λ κ → trans (CommutativeRing.*-comm R _ _) (CommutativeRing.*-cong R (CommutativeRing.reflexive R (≡.sym (Φ-bas ρ κ))) refl))))
+
+  I-diag : ∀ {n} (j : Fin n) → I j j ≈ 1#
+  I-diag Fin.zero = refl
+  I-diag (Fin.suc j) = I-diag j
+
+  I-off : ∀ {n} (j e : Fin n) → (j ≡.≡ e → ⊥) → I j e ≈ 0#
+  I-off Fin.zero Fin.zero ne = ⊥-elim (ne ≡.refl)
+  I-off Fin.zero (Fin.suc e) ne = refl
+  I-off (Fin.suc j) Fin.zero ne = refl
+  I-off (Fin.suc j) (Fin.suc e) ne = I-off j e (λ eq → ne (≡.cong Fin.suc eq))
+
+  I-kron : ∀ (j e : Fin D) → I j e ≈ kron (toℕ e) (toℕ j)
+  I-kron j e with j FP.≟ e
+  ... | yes ≡.refl = trans (I-diag j) (sym (kron-refl (toℕ j)))
+  ... | no ne = trans (I-off j e ne) (sym (kron-neq (toℕ e) (toℕ j) (λ eq → ne (FP.toℕ-injective (≡.sym eq)))))
+
+  Ui-U : Ui · U ≋ I
+  Ui-U j e = trans (sum-cong-≋ {D} (λ κ → CommutativeRing.*-comm R _ _))
+    (trans (sym (sumN-fin D (λ d → C (toℕ e) d * coeff (bas d) (toℕ j))))
+      (trans (proj₂ (proj₂ (C-facts (toℕ e) (FP.toℕ<n e))) (toℕ j)) (sym (I-kron j e))))
+
+  U-triangular : Triangular (U ᵀ) toℕ
+  U-triangular e κ lt = triangular (toℕ e) (toℕ κ) lt (FP.toℕ<n κ) (FP.toℕ<n e)
+
+  -- k-variate footprint injectivity: total degree < K ≤ s·N and vanishing jets of total order < N give v = 0.
+  footprint-injective-power : ∀ k K N (v : Fin (D ^ k) → Carrier) → K ≤ s ℕ.* N →
+    (∀ e → K ≤ powerLevel toℕ k e → v e ≈ 0#) →
+    (∀ ρ → powerLevel level k ρ < N → mulVec (power k J) v ρ ≈ 0#) → ∀ e → v e ≈ 0#
+  footprint-injective-power k K N v K≤ =
+    power-footprint-injective level toℕ Φ U Ui J s N K (MJ.triangular as sep r) (λ L _ → MJ.diag-injective as sep r (MJ.cofactors as sep r) L)
+      U-triangular (λ ρ e → J-factors ρ e) Ui-U (λ i → NP.≤-trans (NP.≤-reflexive (≡.cong (s ℕ.*_) (level-quot i))) (NP.≤-trans (NP.≤-reflexive (NP.*-comm s _)) (DM.m/n*n≤m (toℕ i) s))) K≤ k v
