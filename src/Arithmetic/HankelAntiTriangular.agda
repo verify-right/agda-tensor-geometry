@@ -3,14 +3,14 @@
 -- Reversing the columns (R e f = I e (opposite f), an involutive permutation matrix) gives the unit lower-triangular matrix
 -- K = H·R,  K e f = μ (e + m − f).  Results, for the data of `LinearAlgebra.TensorDuality`:
 --   `K≋HR`, `K-triangular`, `K-diagonal` (diagonal blocks injective), `R-sparse` (R e f = 0 unless e + f = m),
---   `KG` (a right inverse G = R·G_H of K, where H·G_H = I by the descending substitution of `Polynomial.AntiTriangularSolve`).
+--   `KG` (a right inverse G of K, from `LinearAlgebra.UnitTriangularInverse`: triangular with unit diagonal).
 open import Algebra.Bundles using (CommutativeRing)
 module Arithmetic.HankelAntiTriangular {c ℓ} (R : CommutativeRing c ℓ) where
 
 open CommutativeRing R using (Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans; semiring; zeroˡ; zeroʳ; *-identityˡ; +-identityʳ; *-comm)
   renaming (*-cong to *-cong; +-cong to +-cong′)
 open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋; _·_; _≋_; I; ≋-refl; ≋-sym; ≋-trans; ·-cong; ·-assoc; ·-identityʳ; delta-right)
-open import Polynomial.AntiTriangularSolve R using (solve)
+open import LinearAlgebra.UnitTriangularInverse R using (lower-inverse)
 open import Polynomial.MonomialExpansion R using (kron; kron-refl; kron-neq)
 open import Finite.BoundedSumFin R using (sumN-fin)
 open import Polynomial.BoundedSum R using (sumN)
@@ -20,7 +20,7 @@ import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; toℕ; opposite)
 import Data.Fin.Base as Fin
 import Data.Fin.Properties as FP
-open import Data.Product.Base using (Σ; proj₁; proj₂)
+open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Nullary using (Dec; yes; no)
 import Relation.Binary.PropositionalEquality as ≡
@@ -84,28 +84,12 @@ module _ (m : ℕ) (μ : ℕ → Carrier) (μ0 : ∀ n → n < m → μ n ≈ 0#
   ... | yes eq = trans (sym (*-identityˡ _)) (trans (*-cong (sym (K-diag-entry q)) refl)
       (trans (sym (sum-single (λ q′ → K q q′ * w q′) q (λ q′ ne′ → trans (*-cong refl (off q′ (λ eq′ → ne′ (FP.toℕ-injective (≡.trans eq′ (≡.sym eq)))))) (zeroʳ _)))) (rows q eq)))
 
-  -- Right inverse of H from the descending substitution: column f solves  Σ_j g_j μ(e + j) = [e = f].
-  sol : ∀ (f : Fin D) → Σ (ℕ → Carrier) (λ g → ∀ e → 0 ≤ e → e < 0 ℕ.+ D → sumN D (λ j → g j * μ (e ℕ.+ j)) ≈ kron e (toℕ f))
-  sol f = solve μ (λ e → kron e (toℕ f)) 0 D m ≡.refl μ0 μ1
-
-  G-H : Matrix D D
-  G-H j f = proj₁ (sol f) (toℕ j)
-
-  HG : H · G-H ≋ I
-  HG e f = trans (sum-cong-≋ {D} (λ j → *-comm (H e j) (G-H j f)))
-    (trans (sym (sumN-fin D (λ j → proj₁ (sol f) j * μ (toℕ e ℕ.+ j))))
-      (trans (proj₂ (sol f) (toℕ e) ℕ.z≤n (FP.toℕ<n e)) (sym (I-kron e f))))
-
-  RR : Rv · Rv ≋ I
-  RR e g = trans (delta-right (opposite g) (λ l → I e (opposite l))) (CommutativeRing.reflexive R (≡.cong (I e) (FP.opposite-involutive g)))
+  -- Right inverse of K: lower-triangular with unit diagonal (`LinearAlgebra.UnitTriangularInverse`).
+  K-inverse : Σ (Matrix D D) (λ G → K · G ≋ I)
+  K-inverse = lower-inverse K (λ e f lt → K-triangular e f lt) (λ q → 1# , trans (*-cong (K-diag-entry q) refl) (*-identityˡ _))
 
   G : Matrix D D
-  G = Rv · G-H
-
-  KRv : K · Rv ≋ H
-  KRv = ≋-trans {D} {D} (·-cong {D} {D} {D} {K} {H · Rv} {Rv} {Rv} K≋HR (≋-refl {D} {D} {Rv}))
-    (≋-trans {D} {D} (·-assoc H Rv Rv) (≋-trans {D} {D} (·-cong {D} {D} {D} {H} {H} {Rv · Rv} {I} (≋-refl {D} {D} {H}) RR) (·-identityʳ H)))
+  G = proj₁ K-inverse
 
   KG : K · G ≋ I
-  KG = ≋-trans {D} {D} (≋-sym {D} {D} (·-assoc K Rv G-H))
-    (≋-trans {D} {D} (·-cong {D} {D} {D} {K · Rv} {H} {G-H} {G-H} KRv (≋-refl {D} {D} {G-H})) HG)
+  KG = proj₂ K-inverse
