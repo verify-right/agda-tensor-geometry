@@ -61,6 +61,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Arithmetic.IntegerFermat`, `IntegerDwork` | `fermat`: `p ∣ a^p − a` over ℤ; `dwork-iff`, `dwork-complete`, `ghost-injective`, `round-trip`: integer Dwork criterion with unique coordinates (textbook §24). |
 | `Arithmetic.TruncatedInverse`, `HermiteInterpolation` | `inverse-mod`: inverses modulo `Xⁿ`; `hermite`: jets of any data attained at degree `< Σ mᵢ` for separated nodes (textbook §25). |
 | `Arithmetic.ExteriorSquare`, `ExteriorSquareComposition`, `Finite.SumRing` | `∧²B = I` iff `B = cI`, `c² = 1` (n ≥ 3); `wedge²-mul`: `mn (A·B) i k j l = Σ_{r<s} mn A i k r s · mn B r s j l` over any commutative ring (2×2 Cauchy–Binet); `split-pairs`: double sums of diagonal-vanishing functions reduce to pairs `r < s`. |
+| `Arithmetic.MultilinearAct` | `zeta-act`, `mobius-act`: the coefficient↔evaluation transforms of `Polynomial.MultilinearTransform` (agda-polynomial-algebra) are `Tensor.Finite.act` of the 2×2 matrices `[[1,0],[1,1]]` and `[[1,0],[−1,1]]` on every leg, over any commutative ring. |
 
 ## Assumptions and scope
 
