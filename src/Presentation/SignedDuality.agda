@@ -21,15 +21,15 @@ module Presentation.SignedDuality {q : ℕ}
 
 open import Data.Nat.Base as ℕ using (zero; suc)
 open import Data.Fin.Base as Fin using (splitAt; _↑ˡ_; _↑ʳ_)
-open import Data.Fin.Properties using (_≟_; splitAt-↑ˡ; splitAt-↑ʳ)
+open import Data.Fin.Properties using (_≟_; splitAt-↑ˡ; splitAt-↑ʳ; join-splitAt)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (inj₁; inj₂; [_,_])
 open import Data.Empty using (⊥-elim)
-open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; cong₂)
+open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; cong₂; subst)
 open import Algebra.Bundles using (CommutativeRing)
-open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong; Kernel; _≐_)
+open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong; Kernel; _≐_; module Solve)
 open import LinearAlgebra.EncodeLinear isField _≟_ inverse using (dot-dot)
-open import LinearAlgebra.RankTranspose isField inverse nontrivial using (dot-sym; Id; dot-row)
+open import LinearAlgebra.RankTranspose isField inverse nontrivial using (dot-sym; Id; dot-row; _ᵀ)
 open import LinearAlgebra.Factorization isField _≟_ inverse using (alternative; comb)
 open import Presentation.Join isField inverse nontrivial using (catC; dot-cat; dot-add-vec)
 open import Presentation.Compose isField inverse nontrivial using (vcat)
@@ -140,3 +140,59 @@ module _ {a : ℕ} where
 
   eq⇒dual-id : ∀ (u v : Row a) → u ≐ v → ∀ x y → x ≐ y → dot x u ≡ dot y v
   eq⇒dual-id u v e x y xy = trans (dot-cong x e) (trans (dot-sym x v) (trans (dot-cong v xy) (dot-sym v y)))
+
+------------------------------------------------------------------------
+-- Kernel presentation of the dual.
+-- The dual is the image of Mᵀ, M = [A | B], at the vector g(u,v) = (u, −v). By image–kernel duality
+-- (`Presentation.Image`) it is also a kernel: (u,v) ∈ D(R) ⇔ Nᵀ·g(u,v) = 0, where N are the kernel generators of M.
+-- So D(R) is again kernel-presented, by the stacked annihilator `dualMatrix`, of nullity rank M.
+split-fin : ∀ {a b} (P : Fin (a ℕ.+ b) → Set) → (∀ j → P (j ↑ˡ b)) → (∀ j → P (a ↑ʳ j)) → ∀ i → P i
+split-fin {a} {b} P pl pr i = subst P (join-splitAt a b i) (go (splitAt a i))
+  where
+  go : ∀ s → P (Fin.join a b s)
+  go (inj₁ j) = pl j
+  go (inj₂ j) = pr j
+
+module _ {m a b : ℕ} (A : Matrix m a) (B : Matrix m b) where
+  private
+    M : Matrix m (a ℕ.+ b)
+    M = catC A B
+
+    g : Row a → Row b → Row (a ℕ.+ b)
+    g u v = vcat u (λ j → - v j)
+
+    MT : Matrix (a ℕ.+ b) m
+    MT i l = M l i
+
+    comb-sym : ∀ (l : Row m) i → dot (MT i) l ≡ comb l M i
+    comb-sym l i = dot-sym (MT i) l
+
+    comb-left : ∀ (l : Row m) j → comb l M (j ↑ˡ b) ≡ comb l A j
+    comb-left l j = dot-cong l (λ i → cong [ A i , B i ] (splitAt-↑ˡ a j b))
+
+    comb-right : ∀ (l : Row m) j → comb l M (a ↑ʳ j) ≡ comb l B j
+    comb-right l j = dot-cong l (λ i → cong [ A i , B i ] (splitAt-↑ʳ a b j))
+
+    g-left : ∀ u v j → g u v (j ↑ˡ b) ≡ u j
+    g-left u v j = cong [ u , (λ k → - v k) ] (splitAt-↑ˡ a j b)
+
+    g-right : ∀ u v j → g u v (a ↑ʳ j) ≡ - v j
+    g-right u v j = cong [ u , (λ k → - v k) ] (splitAt-↑ʳ a b j)
+
+  -- The matrix presenting D(R) as a kernel.
+  dualMatrix : Matrix (Solve.nullity (MT ᵀ)) (a ℕ.+ b)
+  dualMatrix = Image.annihilator MT
+
+  dual⇒kernel : ∀ u v → Dual A B u v → Kernel dualMatrix (g u v)
+  dual⇒kernel u v d with dual-complete A B u v d
+  ... | l , ue , ve = Image.colspace⇒annihilated MT (g u v) (l , row-eq)
+    where
+    row-eq : ∀ i → dot (MT i) l ≡ g u v i
+    row-eq = split-fin (λ i → dot (MT i) l ≡ g u v i)
+      (λ j → trans (comb-sym l (j ↑ˡ b)) (trans (comb-left l j) (trans (sym (ue j)) (sym (g-left u v j)))))
+      (λ j → trans (comb-sym l (a ↑ʳ j)) (trans (comb-right l j) (trans (ve j) (sym (g-right u v j)))))
+
+  kernel⇒dual : ∀ u v → Kernel dualMatrix (g u v) → Dual A B u v
+  kernel⇒dual u v k with Image.annihilated⇒colspace MT (g u v) k
+  ... | l , row-eq = dual-sound A B u v (l , (λ j → trans (sym (g-left u v j)) (trans (sym (row-eq (j ↑ˡ b))) (trans (comb-sym l (j ↑ˡ b)) (comb-left l j)))) ,
+                                              (λ j → trans (sym (comb-right l j)) (trans (sym (comb-sym l (a ↑ʳ j))) (trans (row-eq (a ↑ʳ j)) (g-right u v j)))))
