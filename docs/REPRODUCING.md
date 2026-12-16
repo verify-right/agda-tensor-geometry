@@ -30,13 +30,13 @@ scripts/check-all.sh LIBRARY_FILE [agda] [LOG]
 
 ## Individual dependency checks
 
-The modules below were individually checked through agda-linear-algebra `610dc2a` using Agda 2.9.0, stdlib `ac7c79b24` and an agda-probability source export at `b8da29e`. The table above records the full ATG check.
+The modules below were individually checked through agda-linear-algebra `b648381` using Agda 2.9.0, stdlib `ac7c79b24` and an agda-probability source export at `b8da29e`. The table above records the full ATG check.
 
 From the agda-linear-algebra checkout, set `ATG_STDLIB_SRC` and `ATG_PROBABILITY_SRC` to the pinned source directories.
 
 ```sh
 for module in Freyd/RowIntersection LinearAlgebra/RankSubspace Freyd/RowIntersectionF2 LinearAlgebra/ThreeLinesF2 Freyd/IntegerExample \
-  LinearAlgebra/ConditionalInformationF2 LinearAlgebra/ConditionalIndependence
+  LinearAlgebra/ConditionalInformationF2 LinearAlgebra/ConditionalIndependence LinearAlgebra/BivariantRankF2
 do
   timeout 300 agda --no-libraries --safe --without-K \
     -i "$ATG_STDLIB_SRC" -i "$ATG_PROBABILITY_SRC" -i src \
