@@ -172,3 +172,28 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
           (NP.≤-trans (NP.≤-reflexive (NP.*-distribʳ-+ s (level κ₁) (level κ₂)))
             (NP.+-mono-≤ (≡.subst (λ x → x ℕ.* s ℕ.≤ toℕ κ₁) (≡.sym (level-quot κ₁)) (DM.m/n*n≤m (toℕ κ₁) s))
                          (≡.subst (λ x → x ℕ.* s ℕ.≤ toℕ κ₂) (≡.sym (level-quot κ₂)) (DM.m/n*n≤m (toℕ κ₂) s)))))))
+
+  -- Recover the monomial coefficients from the mixed-radix coordinates.
+  v-from-W : ∀ (v : ℕ → ℕ → Carrier) → (∀ d₁ d₂ → d₁ < D → d₂ < D → W v d₁ d₂ ≈ 0#) →
+    ∀ e₁ e₂ → e₁ < D → e₂ < D → v e₁ e₂ ≈ 0#
+  v-from-W v Wz e₁′ e₂′ e₁′<D e₂′<D = trans (sym collapse) (trans (bipush D C (λ d → coeff (bas d) e₁′) (λ d → coeff (bas d) e₂′) v)
+    (sumN-zero D _ (λ d₁ d₁<D → sumN-zero D _ (λ d₂ d₂<D → trans (CommutativeRing.*-cong R refl (Wz d₁ d₂ d₁<D d₂<D)) (zeroʳ _)))))
+    where
+    open CommutativeRing R using (*-cong; *-identityʳ; *-identityˡ)
+    inner : ∀ e₁ → e₁ < D → sumN D (λ e₂ → (kron e₁ e₁′ * kron e₂ e₂′) * v e₁ e₂) ≈ kron e₁ e₁′ * v e₁ e₂′
+    inner e₁ _ = trans (sumN-single D _ e₂′ e₂′<D (λ e₂ _ ne → trans (*-cong (trans (*-cong refl (kron-neq e₂ e₂′ ne)) (zeroʳ _)) refl) (zeroˡ _)))
+      (trans (*-cong (trans (*-cong refl (kron-refl e₂′)) (*-identityʳ _)) refl) refl)
+    collapse : sumN D (λ e₁ → sumN D (λ e₂ → (sumN D (λ d → C e₁ d * coeff (bas d) e₁′) * sumN D (λ d → C e₂ d * coeff (bas d) e₂′)) * v e₁ e₂)) ≈ v e₁′ e₂′
+    collapse = trans (sumN-cong D (λ e₁ e₁<D → sumN-cong D (λ e₂ e₂<D → *-cong (*-cong (proj₂ (proj₂ (C-facts e₁ e₁<D)) e₁′) (proj₂ (proj₂ (C-facts e₂ e₂<D)) e₂′)) refl)))
+      (trans (sumN-cong D inner)
+        (trans (sumN-single D _ e₁′ e₁′<D (λ e₁ _ ne → trans (*-cong (kron-neq e₁ e₁′ ne) refl) (zeroˡ _)))
+          (trans (*-cong (kron-refl e₁′) refl) (*-identityˡ _))))
+
+  -- Footprint injectivity: a bivariate polynomial of total degree < k ≤ s·N whose Hasse jets of total order < N
+  -- vanish at all node pairs is zero.
+  footprint-injective : ∀ k N (v : ℕ → ℕ → Carrier) → k ≤ s ℕ.* N →
+    (∀ e₁ e₂ → k ≤ e₁ ℕ.+ e₂ → v e₁ e₂ ≈ 0#) →
+    (∀ ρ₁ ρ₂ → level ρ₁ ℕ.+ level ρ₂ < N →
+      sumN D (λ e₁ → sumN D (λ e₂ → (jet ρ₁ (pow X e₁) * jet ρ₂ (pow X e₂)) * v e₁ e₂)) ≈ 0#) →
+    ∀ e₁ e₂ → e₁ < D → e₂ < D → v e₁ e₂ ≈ 0#
+  footprint-injective k N v k≤ vz hyp = v-from-W v (W-zero k N v k≤ vz hyp)
