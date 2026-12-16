@@ -18,7 +18,7 @@ open import Polynomial.MonicBasisExpansion R using (taylor-lincomb)
 open import Polynomial.MonomialExpansion R using (Facts; monomial-coefficients; monomial-coefficients-facts; kron; kron-refl; kron-neq)
 open import Polynomial.BoundedSum R using (sumN; sumN-cong; bipush; sumN-single; sumN-zero)
 import Arithmetic.MixedRadixJets R as MJ
-open CommutativeRing R using (semiring; Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans)
+open CommutativeRing R using (semiring; zeroˡ; zeroʳ; Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans)
 open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; _/_; _%_)
 import Data.Nat.DivMod as DM
@@ -121,3 +121,54 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
     (trans (bipush D C (λ d → jet ρ₁ (bas d)) (λ d → jet ρ₂ (bas d)) v)
       (trans (sumN-fin D _) (sum-cong-≋ (λ κ₁ → trans (sumN-fin D _)
         (sum-cong-≋ (λ κ₂ → CommutativeRing.*-cong R (CommutativeRing.*-cong R (CommutativeRing.reflexive R (≡.sym (Φ-bas ρ₁ κ₁))) (CommutativeRing.reflexive R (≡.sym (Φ-bas ρ₂ κ₂)))) refl))))))
+
+  ----------------------------------------------------------------------
+  -- Support: a polynomial of total degree < k has mixed-radix coordinates supported on d₁ + d₂ < k.
+
+  triangular : ∀ e d → e < d → d < D → e < D → C e d ≈ 0#
+  triangular e d e<d d<D e<D = proj₁ (proj₂ (C-facts e e<D)) d e<d d<D
+
+  W-support : ∀ k (v : ℕ → ℕ → Carrier) → (∀ e₁ e₂ → k ≤ e₁ ℕ.+ e₂ → v e₁ e₂ ≈ 0#) →
+    ∀ d₁ d₂ → d₁ < D → d₂ < D → k ≤ d₁ ℕ.+ d₂ → W v d₁ d₂ ≈ 0#
+  W-support k v vz d₁ d₂ d₁<D d₂<D k≤ = sumN-zero D _ (λ e₁ e₁<D → sumN-zero D _ (λ e₂ e₂<D → term e₁ e₂ e₁<D e₂<D))
+    where
+    term : ∀ e₁ e₂ → e₁ < D → e₂ < D → (C e₁ d₁ * C e₂ d₂) * v e₁ e₂ ≈ 0#
+    term e₁ e₂ e₁<D e₂<D = by (k NP.≤? (e₁ ℕ.+ e₂))
+      where
+      zr : ∀ {x y} → y ≈ 0# → x * y ≈ 0#
+      zr y0 = trans (CommutativeRing.*-cong R refl y0) (zeroʳ _)
+      zl : ∀ {x y} → x ≈ 0# → x * y ≈ 0#
+      zl x0 = trans (CommutativeRing.*-cong R x0 refl) (zeroˡ _)
+      by : Dec (k ≤ e₁ ℕ.+ e₂) → _
+      by (yes ke) = zr (vz e₁ e₂ ke)
+      by (no ¬ke) = zl (cases (e₁ NP.<? d₁))
+        where
+        small : e₁ ℕ.+ e₂ < d₁ ℕ.+ d₂
+        small = NP.<-≤-trans (NP.≰⇒> ¬ke) k≤
+        cases : Dec (e₁ < d₁) → C e₁ d₁ * C e₂ d₂ ≈ 0#
+        cases (yes lt) = zl (triangular e₁ d₁ lt d₁<D e₁<D)
+        cases (no ¬lt) = zr (triangular e₂ d₂ (NP.≰⇒> (λ d₂≤e₂ → NP.<⇒≱ small (NP.+-mono-≤ (NP.≮⇒≥ ¬lt) d₂≤e₂))) d₂<D e₂<D)
+
+  ----------------------------------------------------------------------
+  -- Main theorem.
+
+  -- If the jets of order below N vanish, the mixed-radix coordinates vanish.
+  W-zero : ∀ k N (v : ℕ → ℕ → Carrier) → k ≤ s ℕ.* N →
+    (∀ e₁ e₂ → k ≤ e₁ ℕ.+ e₂ → v e₁ e₂ ≈ 0#) →
+    (∀ ρ₁ ρ₂ → level ρ₁ ℕ.+ level ρ₂ < N →
+      sumN D (λ e₁ → sumN D (λ e₂ → (jet ρ₁ (pow X e₁) * jet ρ₂ (pow X e₂)) * v e₁ e₂)) ≈ 0#) →
+    ∀ d₁ d₂ → d₁ < D → d₂ < D → W v d₁ d₂ ≈ 0#
+  W-zero k N v k≤sN vz hyp d₁ d₂ d₁<D d₂<D = ≡.subst₂ (λ x y → W v x y ≈ 0#) (FP.toℕ-fromℕ< d₁<D) (FP.toℕ-fromℕ< d₂<D)
+    (at-fin (fromℕ< d₁<D) (fromℕ< d₂<D))
+    where
+    at-fin : ∀ κ₁ κ₂ → W v (toℕ κ₁) (toℕ κ₂) ≈ 0#
+    at-fin κ₁ κ₂ = by (level κ₁ ℕ.+ level κ₂ NP.<? N)
+      where
+      by : Dec (level κ₁ ℕ.+ level κ₂ < N) → _
+      by (yes lt) = MJ.bivariate-injective-below as sep r N (λ x y → W v (toℕ x) (toℕ y))
+        (λ ρ₁ ρ₂ lt → trans (sym (jets-in-basis v ρ₁ ρ₂)) (hyp ρ₁ ρ₂ lt)) κ₁ κ₂ lt
+      by (no ¬lt) = W-support k v vz (toℕ κ₁) (toℕ κ₂) (FP.toℕ<n κ₁) (FP.toℕ<n κ₂)
+        (NP.≤-trans k≤sN (NP.≤-trans (NP.≤-reflexive (NP.*-comm s N)) (NP.≤-trans (NP.*-monoˡ-≤ s (NP.≮⇒≥ ¬lt))
+          (NP.≤-trans (NP.≤-reflexive (NP.*-distribʳ-+ s (level κ₁) (level κ₂)))
+            (NP.+-mono-≤ (≡.subst (λ x → x ℕ.* s ℕ.≤ toℕ κ₁) (≡.sym (level-quot κ₁)) (DM.m/n*n≤m (toℕ κ₁) s))
+                         (≡.subst (λ x → x ℕ.* s ℕ.≤ toℕ κ₂) (≡.sym (level-quot κ₂)) (DM.m/n*n≤m (toℕ κ₂) s)))))))
