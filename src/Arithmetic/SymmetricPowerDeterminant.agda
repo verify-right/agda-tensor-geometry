@@ -27,7 +27,7 @@ private
   R : CommutativeRing _ _
   R = ZP.+-*-commutativeRing
 
-open import Arithmetic.PolynomialBounds ZP.+-*-isCommutativeRing using (_^_)
+open import Arithmetic.PolynomialBounds R using (_^_)
 open import Arithmetic.SymmetricPower ZP.+-*-isCommutativeRing renaming (sym to Sym)
 open import Arithmetic.SymmetricPowerTriangular ZP.+-*-isCommutativeRing using (E; det-upper; det-lower; ^-*)
 open import Matrix.Base (CommutativeRing.semiring R) using (Matrix; _·_)

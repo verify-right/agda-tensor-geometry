@@ -16,8 +16,8 @@ module Arithmetic.SymmetricPowerTriangular {A : Set} {_⊕_ _⊗_ : A → A → 
 import Relation.Binary.PropositionalEquality as Eq
 open import Algebra.Bundles using (CommutativeRing)
 open import Polynomial.ListRing.Propositional isRing
-open import Arithmetic.HomogeneousSubstitution isRing using (pw; Deg; Deg-tl; Deg0-const)
-open import Arithmetic.PolynomialBounds isRing
+open import Arithmetic.HomogeneousSubstitution Ring using (pw; Deg; Deg-tl; Deg0-const)
+open import Arithmetic.PolynomialBounds Ring
 open import Arithmetic.SymmetricPower isRing renaming (sym to Sym)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix)
 open import Matrix.Determinant.Triangular Ring using (upper; lower; prod; prod-cong)

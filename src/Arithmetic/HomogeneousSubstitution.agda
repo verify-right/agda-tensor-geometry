@@ -9,20 +9,18 @@
 -- Main law (`mult`): if deg P ≤ n and deg Q ≤ m then  H (n+m) (P·Q) = H n P · H m Q.
 -- `H-shift-power` is the companion  H (m+k) Q = Uᵏ · H m Q  for deg Q ≤ m.
 -- All equalities are equalities of polynomials (`_≈ₚ_`: equal coefficients), so no bivariate polynomial
--- type is needed. Uses the ring laws of `Polynomial.ListRing.Propositional`.
-open import Algebra.Structures using (IsCommutativeRing)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
-module Arithmetic.HomogeneousSubstitution {A : Set} {_⊕_ _⊗_ : A → A → A} {⊖_ : A → A} {𝟘 𝟙 : A}
-  (isRing : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙) where
-
-open import Polynomial.ListRing.Propositional isRing
+-- type is needed. Works over any commutative ring with setoid equality (`Polynomial.ListRing`).
 open import Algebra.Bundles using (CommutativeRing)
-open CommutativeRing Ring using (+-identityʳ)
+module Arithmetic.HomogeneousSubstitution {c ℓ} (Ring : CommutativeRing c ℓ) where
+
+open import Polynomial.ListRing Ring
+open CommutativeRing Ring using (_+_; _*_; 0#; 1#; _≈_; refl; sym; trans; +-identityʳ)
 import Ring.IntegerSolver polyRing as P
 open P using (_:=_; _:+_; _:*_)
 open import Relation.Binary.Reasoning.Setoid (CommutativeRing.setoid polyRing)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; s≤s; z≤n) renaming (_+_ to _+ₙ_; _<_ to _<ₙ_)
 import Data.Nat.Properties as NP
+import Relation.Binary.PropositionalEquality as ≡
 open import Data.List.Base using (List; []; _∷_)
 
 -- Powers of a polynomial.
@@ -35,8 +33,8 @@ pw-+ F zero j = ≈-sym (*-identityˡ (pw F j))
 pw-+ F (suc i) j = ≈-trans (*-congʳ F (pw-+ F i j)) (≈-sym (*-assoc F (pw F i) (pw F j)))
 
 -- deg P ≤ n.
-Deg : ℕ → Poly → Set
-Deg n F = ∀ i → n <ₙ i → coeff F i ≡ 0#
+Deg : ℕ → Poly → Set ℓ
+Deg n F = ∀ i → n <ₙ i → coeff F i ≈ 0#
 
 Deg-tl : ∀ {n F} → Deg (suc n) F → Deg n (tl F)
 Deg-tl {F = F} d i n<i = trans (coeff-tl F i) (d (suc i) (s≤s n<i))
@@ -44,7 +42,7 @@ Deg-tl {F = F} d i n<i = trans (coeff-tl F i) (d (suc i) (s≤s n<i))
 Deg0-const : ∀ {F} → Deg 0 F → F ≈ₚ const (hd F)
 Deg0-const {F} d = coeffs go
   where
-  go : ∀ i → coeff F i ≡ coeff (const (hd F)) i
+  go : ∀ i → coeff F i ≈ coeff (const (hd F)) i
   go zero = refl
   go (suc i) = d (suc i) (s≤s z≤n)
 
@@ -57,11 +55,11 @@ Deg0-tl {F} d = coeffs λ i → trans (coeff-tl F i) (d (suc i) (s≤s z≤n))
 const-0 : const 0# ≈ₚ []
 const-0 = coeffs go
   where
-  go : ∀ i → coeff (const 0#) i ≡ coeff [] i
+  go : ∀ i → coeff (const 0#) i ≈ coeff [] i
   go zero = refl
   go (suc i) = refl
 
-const-cong : ∀ {a b} → a ≡ b → const a ≈ₚ const b
+const-cong : ∀ {a b} → a ≈ b → const a ≈ₚ const b
 const-cong e = cons-cong e (≈-refl {[]})
 
 const-* : ∀ a b → const (a * b) ≈ₚ const a *ₚ const b
@@ -163,5 +161,5 @@ module _ (U V : Poly) where
     shifted : H (suc (n +ₙ m)) G ≈ₚ pw U (suc n) *ₚ H m G
     shifted = ≈-trans (subst′ (NP.+-comm (suc n) m)) (H-shift-power m (suc n) G dG)
       where
-      subst′ : ∀ {i j} → i ≡ j → H i G ≈ₚ H j G
-      subst′ refl = ≈-refl
+      subst′ : ∀ {i j} → i ≡.≡ j → H i G ≈ₚ H j G
+      subst′ ≡.refl = ≈-refl

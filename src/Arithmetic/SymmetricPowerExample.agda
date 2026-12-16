@@ -50,7 +50,7 @@ det-sym³ = refl
 -- The determinant theorem `det-sym : det (sym n A) ≡ (det A)^E(n)`, E(n) = 0 + 1 + … + n, in particular cases.
 
 open import Arithmetic.SymmetricPowerDeterminant using (mk; det-sym)
-open import Arithmetic.PolynomialBounds ZP.+-*-isCommutativeRing using (_^_)
+open import Arithmetic.PolynomialBounds ZP.+-*-commutativeRing using (_^_)
 open import Arithmetic.SymmetricPowerTriangular ZP.+-*-isCommutativeRing using (E)
 
 -- Instance of the theorem: det Sym³ A = (−2)^E(3) = (−2)⁶.

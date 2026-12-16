@@ -102,8 +102,8 @@ local a m R P B u with inverse-mod m (taylor a B) u
 ------------------------------------------------------------------------
 -- Degree bounds.
 
-open import Arithmetic.PolynomialBounds isRing using (Deg-*; Deg-cong; Deg-mono; Deg-pw)
-open import Arithmetic.HomogeneousSubstitution isRing using (pw; Deg)
+open import Arithmetic.PolynomialBounds Ring using (Deg-*; Deg-cong; Deg-mono; Deg-pw)
+open import Arithmetic.HomogeneousSubstitution Ring using (pw; Deg)
 
 Lt-mono : ∀ {n n′ F} → n ℕ.≤ n′ → Lt n F → Lt n′ F
 Lt-mono le d i n′≤i = d i (NP.≤-trans le n′≤i)

@@ -22,8 +22,8 @@ module Arithmetic.SymmetricPower {A : Set} {_⊕_ _⊗_ : A → A → A} {⊖_ :
 import Relation.Binary.PropositionalEquality as Eq
 open import Algebra.Bundles using (CommutativeRing)
 open import Polynomial.ListRing.Propositional isRing
-open import Arithmetic.HomogeneousSubstitution isRing
-open import Arithmetic.PolynomialBounds isRing
+open import Arithmetic.HomogeneousSubstitution Ring
+open import Arithmetic.PolynomialBounds Ring
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; sum; sum-cong-≋; _≋_; I) renaming (_·_ to _⊙_)
 import Ring.IntegerSolver Ring as S
 import Ring.IntegerSolver polyRing as P
