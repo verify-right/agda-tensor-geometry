@@ -20,7 +20,9 @@ open import Polynomial.ListRing.Propositional isRing using (Ring; Poly; coeff)
 open import Algebra.Bundles using (CommutativeRing)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; _^_; _∸_)
 import Data.Nat.Properties as NP
-open import Data.Fin.Base using (Fin; toℕ; fromℕ)
+open import Data.Fin.Base as Fin using (Fin; toℕ; fromℕ)
+open import Relation.Nullary using (yes; no)
+open import Data.Empty using (⊥-elim)
 import Data.Fin.Properties as FP
 open import Data.List.Base using (List; _∷_; length)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
@@ -35,13 +37,14 @@ open import Polynomial.ListTaylor Ring using (pow)
 open import Polynomial.ListRing Ring using (X)
 open import Polynomial.MonomialExpansion Ring using (coeff-pow-X; kron-refl; kron-off)
 open import Data.List.Base using (map)
-open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; sum; _·_; I; _≋_)
+open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; sum; _·_; I; _≋_; _ᵀ; ∑-comm; *-distribˡ-sum; *-distribʳ-sum; delta-right; sum-cong-≋)
 open import Matrix.Kronecker (CommutativeRing.commutativeSemiring Ring) using (power)
 open import LinearAlgebra.LevelTriangularPower Ring using (powerLevel)
 import LinearAlgebra.TensorPairing Ring as TF
 open import LinearAlgebra.PowerFootprint Ring using (mulVec)
 import LinearAlgebra.TensorDuality Ring as TD
 open CommutativeRing Ring using (_≈_; _*_; 0#; 1#; trans; sym)
+open import LinearAlgebra.TensorPairing Ring using (form)
 
 module _ (a₀ : A) (as′ : List A) (r′ : ℕ) (sep : JV.SepM (map (λ a → a , suc r′) (a₀ ∷ as′))) where
 
@@ -96,3 +99,51 @@ module _ (a₀ : A) (as′ : List A) (r′ : ℕ) (sep : JV.SepM (map (λ a → 
 
   -- Theorem 5.6, inclusion half (`MultiplicityPairing.box-orthogonality`).
   box-orthogonality = MP.box-orthogonality s r node λ′ top
+
+  ------------------------------------------------------------------
+  -- Theorem 5.10 (array form): the dual of the classical code.
+  -- A functional c on the jets of box polynomials pairs with the monomial e by  pairing c e = Σ_ρ c ρ · J^{⊗n} ρ e.
+  -- Classical code = projection onto a set of coordinates P (Prop. 5.7; zero-extension form of Lemma 5.8,
+  -- `Coding.ProjectionDual`): c belongs to its dual iff c vanishes off P and annihilates the monomials of level < k.
+  pairing : ∀ n → (Fin (d ^ n) → A) → Fin (d ^ n) → A
+  pairing n c e = sum (λ ρ → c ρ * power n J1 ρ e)
+
+  -- (⇒)  A dual element is M^{⊗n}·J^{⊗n}·u with u of level ≤ n·m − k (and still vanishes off P).
+  classical-dual : ∀ n k → k ≤ n ℕ.* m → ∀ (c : Fin (d ^ n) → A) →
+    (∀ e → powerLevel toℕ n e < k → pairing n c e ≈ 0#) →
+    Σ (Fin (d ^ n) → A) λ u → (∀ e → n ℕ.* m ∸ k < powerLevel toℕ n e → u e ≈ 0#) ×
+      ∀ ρ → c ρ ≈ mulVec (power n M) (mulVec (power n J1) u) ρ
+  classical-dual = box-dual
+
+  -- (⇐)  Every M^{⊗n}·J^{⊗n}·u with u of level ≤ n·m − k annihilates the monomials of level < k.
+  classical-dual⁻¹ : ∀ n k → k ≤ n ℕ.* m → ∀ (u : Fin (d ^ n) → A) →
+    (∀ e → n ℕ.* m ∸ k < powerLevel toℕ n e → u e ≈ 0#) →
+    ∀ e → powerLevel toℕ n e < k → pairing n (mulVec (power n M) (mulVec (power n J1) u)) e ≈ 0#
+  classical-dual⁻¹ n k k≤ u us e lt = trans (sym link)
+    (box-orthogonality d n k Vcol Ucol k≤
+      (λ e′ ke′ → vanish e′ ke′) (λ e′ gt → us e′ gt))
+    where
+    Jn = power n J1
+    vanish : ∀ e′ → k ≤ powerLevel toℕ n e′ → I e′ e ≈ 0#
+    vanish e′ ke′ with e′ FP.≟ e
+    ... | yes ≡.refl = ⊥-elim (NP.<⇒≱ lt ke′)
+    ... | no ne = HAT.I-off e′ e ne
+    Mn = power n M
+    Bv = mulVec Jn u
+    Vcol Ucol : Matrix (d ^ n) 1
+    Vcol x _ = I x e
+    Ucol x _ = u x
+    colA : ∀ i → (Jn · Vcol) i Fin.zero ≈ Jn i e
+    colA i = delta-right e (λ x → Jn i x)
+    VA : Matrix (d ^ n) 1
+    VA = Jn · Vcol
+    q = d ^ n
+    open CommutativeRing Ring using (*-assoc; *-comm; *-cong; refl)
+    inner : ∀ j → sum {q} (λ i → VA i Fin.zero * Mn i j) * Bv j ≈ sum {q} (λ i → (VA i Fin.zero * Mn i j) * Bv j)
+    inner j = *-distribʳ-sum {q} (Bv j) (λ i → VA i Fin.zero * Mn i j)
+    row : ∀ i → sum {q} (λ j → (VA i Fin.zero * Mn i j) * Bv j) ≈ mulVec Mn Bv i * Jn i e
+    row i = trans (sum-cong-≋ {q} (λ j → *-assoc (VA i Fin.zero) (Mn i j) (Bv j)))
+      (trans (sym (*-distribˡ-sum {q} (VA i Fin.zero) (λ j → Mn i j * Bv j)))
+        (trans (*-cong (colA i) refl) (*-comm (Jn i e) (mulVec Mn Bv i))))
+    link : form Mn VA (Jn · Ucol) ≈ pairing n (mulVec Mn Bv) e
+    link = trans (sum-cong-≋ {q} inner) (trans (∑-comm {q} {q} (λ j i → (VA i Fin.zero * Mn i j) * Bv j)) (sum-cong-≋ {q} row))
