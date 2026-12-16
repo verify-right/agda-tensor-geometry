@@ -27,6 +27,7 @@ open import LinearAlgebra.LevelTriangular R using (Triangular)
 open import LinearAlgebra.LevelTriangularPower R using (powerLevel)
 open import LinearAlgebra.PowerFootprint R using (mulVec; power-footprint-injective)
 open import LinearAlgebra.SquareInverse R using (left⇒right)
+import LinearAlgebra.PowerFootprintRank R as PFR
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; _/_; _%_; _∸_; _^_)
 import Data.Nat.DivMod as DM
@@ -335,3 +336,12 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
   footprint-injective-power k K N v K≤ =
     power-footprint-injective level toℕ Φ U Ui J s N K (MJ.triangular as sep r) (λ L _ → MJ.diag-injective as sep r (MJ.cofactors as sep r) L)
       U-triangular (λ ρ e → J-factors ρ e) Ui-U (λ i → NP.≤-trans (NP.≤-reflexive (≡.cong (s ℕ.*_) (level-quot i))) (NP.≤-trans (NP.≤-reflexive (NP.*-comm s _)) (DM.m/n*n≤m (toℕ i) s))) K≤ k v
+
+  -- Ui is degree-triangular: coeff (bas κ) e = 0 for e > κ.
+  Ui-triangular : Triangular (Ui ᵀ) toℕ
+  Ui-triangular κ e lt = Monic.below (bas-monic (toℕ κ)) (toℕ e) lt
+
+  -- Exact rank for k variables, any degree bound K and jet order N (`LinearAlgebra.PowerFootprintRank`):
+  -- the columns Φ^⊗k(·,κ) with total degree < K and total level < N form a basis of the image of the jet map.
+  module FootprintRank (N K k : ℕ) = PFR.Rank level toℕ Φ U Ui J N K (MJ.triangular as sep r)
+    (λ L _ → MJ.diag-injective as sep r (MJ.cofactors as sep r) L) U-triangular Ui-triangular (λ ρ e → J-factors ρ e) U-Ui k
