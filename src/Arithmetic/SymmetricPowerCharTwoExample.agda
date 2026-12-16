@@ -16,7 +16,7 @@ private
   R : CommutativeRing _ _
   R = BP.xor-∧-commutativeRing
 
-open import Arithmetic.SymmetricPower (CommutativeRing.isCommutativeRing R)
+open import Arithmetic.SymmetricPower R
 open import Matrix.Base (CommutativeRing.semiring R) using (Matrix)
 open import Matrix.Determinant R using (det)
 

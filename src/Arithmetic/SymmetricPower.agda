@@ -14,16 +14,15 @@
 -- polynomial Σₖ (sym n B)ₖⱼ tᵏ, its image is Σₖ (sym n B)ₖⱼ · column k of (sym n A), and the image of
 -- ℓx B ⁿ⁻ʲ ℓy B ʲ is ℓx(AB)ⁿ⁻ʲ ℓy(AB)ʲ because H sends ℓx B to ℓx (AB) and ℓy B to ℓy (AB).
 -- Reference for Symⁿ: W. Fulton and J. Harris, Representation Theory, GTM 129, §6.1 (symmetric powers).
-open import Algebra.Structures using (IsCommutativeRing)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans; cong; cong₂)
-module Arithmetic.SymmetricPower {A : Set} {_⊕_ _⊗_ : A → A → A} {⊖_ : A → A} {𝟘 𝟙 : A}
-  (isRing : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙) where
-
-import Relation.Binary.PropositionalEquality as Eq
 open import Algebra.Bundles using (CommutativeRing)
-open import Polynomial.ListRing.Propositional isRing
+module Arithmetic.SymmetricPower {c ℓ} (Ring : CommutativeRing c ℓ) where
+
+import Relation.Binary.PropositionalEquality as ≡
+open import Polynomial.ListRing Ring
 open import Arithmetic.HomogeneousSubstitution Ring
 open import Arithmetic.PolynomialBounds Ring
+open CommutativeRing Ring using (Carrier; _+_; _*_; 0#; 1#; _≈_; refl; trans)
+  renaming (+-cong to +ᴿ-cong)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; sum; sum-cong-≋; _≋_; I) renaming (_·_ to _⊙_)
 import Ring.IntegerSolver Ring as S
 import Ring.IntegerSolver polyRing as P
@@ -38,7 +37,7 @@ open CommutativeRing Ring using (+-identityˡ; zeroʳ) renaming (*-comm to *ᴿ-
 ------------------------------------------------------------------------
 -- Definition.
 
-lin : A → A → Poly
+lin : Carrier → Carrier → Poly
 lin p q = p ∷ q ∷ []
 
 ℓx ℓy : Matrix 2 2 → Poly
@@ -67,11 +66,11 @@ psum-mul : ∀ {n} V (f : Fin n → Poly) → V *ₚ psum f ≈ₚ psum (λ k �
 psum-mul {zero} V f = *-zeroʳ V
 psum-mul {suc n} V f = ≈-trans (*-distribˡ V (f fz) (psum (λ k → f (fs k)))) (+-cong ≈-refl (psum-mul V (λ k → f (fs k))))
 
-coeff-psum : ∀ {n} (f : Fin n → Poly) i → coeff (psum f) i ≡ sum (λ k → coeff (f k) i)
+coeff-psum : ∀ {n} (f : Fin n → Poly) i → coeff (psum f) i ≈ sum (λ k → coeff (f k) i)
 coeff-psum {zero} f i = refl
-coeff-psum {suc n} f i = trans (coeff-+ (f fz) (psum (λ k → f (fs k))) i) (cong₂ _+_ refl (coeff-psum {n} (λ k → f (fs k)) i))
+coeff-psum {suc n} f i = trans (coeff-+ (f fz) (psum (λ k → f (fs k))) i) (+ᴿ-cong refl (coeff-psum {n} (λ k → f (fs k)) i))
 
-coeff-const* : ∀ x F i → coeff (const x *ₚ F) i ≡ x * coeff F i
+coeff-const* : ∀ x F i → coeff (const x *ₚ F) i ≈ x * coeff F i
 coeff-const* x F i = trans (at (*-comm (const x) F) i) (trans (at (*-const F x) i) (coeff-· x F i))
 
 module _ (U V : Poly) where
@@ -100,12 +99,12 @@ module _ (U V : Poly) where
       (*-congˡ (pw U (n ∸ₙ toℕ k) *ₚ (V *ₚ pw V (toℕ k))) (const-cong (coeff-tl P (toℕ k))))
 
   coeff-H : ∀ n P i → coeff (H U V n P) i
-    ≡ sum {suc n} (λ k → coeff P (toℕ k) * coeff (pw U (n ∸ₙ toℕ k) *ₚ pw V (toℕ k)) i)
+    ≈ sum {suc n} (λ k → coeff P (toℕ k) * coeff (pw U (n ∸ₙ toℕ k) *ₚ pw V (toℕ k)) i)
   coeff-H n P i = trans (at (H-expand n P) i) (trans (coeff-psum {suc n} f i) (sum-cong-≋ {suc n} term))
     where
     f : Fin (suc n) → Poly
     f k = const (coeff P (toℕ k)) *ₚ (pw U (n ∸ₙ toℕ k) *ₚ pw V (toℕ k))
-    term : ∀ k → coeff (f k) i ≡ coeff P (toℕ k) * coeff (pw U (n ∸ₙ toℕ k) *ₚ pw V (toℕ k)) i
+    term : ∀ k → coeff (f k) i ≈ coeff P (toℕ k) * coeff (pw U (n ∸ₙ toℕ k) *ₚ pw V (toℕ k)) i
     term k = coeff-const* (coeff P (toℕ k)) (pw U (n ∸ₙ toℕ k) *ₚ pw V (toℕ k)) i
 
 ------------------------------------------------------------------------
@@ -135,34 +134,34 @@ H1-lin U V p q = P.solve 4 (λ cp u v cq → cp P.:* (u P.:* P.con (+ 1)) P.:+ v
   ≈-refl (const p) U V (const q)
 
 -- Coefficients of a combination of the two linear forms of A.
-combo : ∀ p q (A : Matrix 2 2) i → coeff (const p *ₚ ℓx A +ₚ const q *ₚ ℓy A) i ≡ p * coeff (ℓx A) i + q * coeff (ℓy A) i
-combo p q A i = trans (coeff-+ (const p *ₚ ℓx A) (const q *ₚ ℓy A) i) (cong₂ _+_ (coeff-const* p (ℓx A) i) (coeff-const* q (ℓy A) i))
+combo : ∀ p q (A : Matrix 2 2) i → coeff (const p *ₚ ℓx A +ₚ const q *ₚ ℓy A) i ≈ p * coeff (ℓx A) i + q * coeff (ℓy A) i
+combo p q A i = trans (coeff-+ (const p *ₚ ℓx A) (const q *ₚ ℓy A) i) (+ᴿ-cong (coeff-const* p (ℓx A) i) (coeff-const* q (ℓy A) i))
 
 ℓ∘x : ∀ (A B : Matrix 2 2) → H (ℓx A) (ℓy A) 1 (ℓx B) ≈ₚ ℓx (A ⊙ B)
 ℓ∘x A B = ≈-trans (H1-lin (ℓx A) (ℓy A) (B fz fz) (B (fs fz) fz)) (coeffs go)
   where
-  go : ∀ i → coeff (const (B fz fz) *ₚ ℓx A +ₚ const (B (fs fz) fz) *ₚ ℓy A) i ≡ coeff (ℓx (A ⊙ B)) i
+  go : ∀ i → coeff (const (B fz fz) *ₚ ℓx A +ₚ const (B (fs fz) fz) *ₚ ℓy A) i ≈ coeff (ℓx (A ⊙ B)) i
   go i = trans (combo _ _ A i) (fin i)
     where
-    fin : ∀ i → B fz fz * coeff (ℓx A) i + B (fs fz) fz * coeff (ℓy A) i ≡ coeff (ℓx (A ⊙ B)) i
+    fin : ∀ i → B fz fz * coeff (ℓx A) i + B (fs fz) fz * coeff (ℓy A) i ≈ coeff (ℓx (A ⊙ B)) i
     fin zero = S.solve 4 (λ p a q b → p S.:* a S.:+ q S.:* b S.:= a S.:* p S.:+ (b S.:* q S.:+ S.con (+ 0))) refl
       (B fz fz) (A fz fz) (B (fs fz) fz) (A fz (fs fz))
     fin (suc zero) = S.solve 4 (λ p a q b → p S.:* a S.:+ q S.:* b S.:= a S.:* p S.:+ (b S.:* q S.:+ S.con (+ 0))) refl
       (B fz fz) (A (fs fz) fz) (B (fs fz) fz) (A (fs fz) (fs fz))
-    fin (suc (suc i)) = trans (cong₂ _+_ (zeroʳ _) (zeroʳ _)) (+-identityˡ 0#)
+    fin (suc (suc i)) = trans (+ᴿ-cong (zeroʳ _) (zeroʳ _)) (+-identityˡ 0#)
 
 ℓ∘y : ∀ (A B : Matrix 2 2) → H (ℓx A) (ℓy A) 1 (ℓy B) ≈ₚ ℓy (A ⊙ B)
 ℓ∘y A B = ≈-trans (H1-lin (ℓx A) (ℓy A) (B fz (fs fz)) (B (fs fz) (fs fz))) (coeffs go)
   where
-  go : ∀ i → coeff (const (B fz (fs fz)) *ₚ ℓx A +ₚ const (B (fs fz) (fs fz)) *ₚ ℓy A) i ≡ coeff (ℓy (A ⊙ B)) i
+  go : ∀ i → coeff (const (B fz (fs fz)) *ₚ ℓx A +ₚ const (B (fs fz) (fs fz)) *ₚ ℓy A) i ≈ coeff (ℓy (A ⊙ B)) i
   go i = trans (combo _ _ A i) (fin i)
     where
-    fin : ∀ i → B fz (fs fz) * coeff (ℓx A) i + B (fs fz) (fs fz) * coeff (ℓy A) i ≡ coeff (ℓy (A ⊙ B)) i
+    fin : ∀ i → B fz (fs fz) * coeff (ℓx A) i + B (fs fz) (fs fz) * coeff (ℓy A) i ≈ coeff (ℓy (A ⊙ B)) i
     fin zero = S.solve 4 (λ p a q b → p S.:* a S.:+ q S.:* b S.:= a S.:* p S.:+ (b S.:* q S.:+ S.con (+ 0))) refl
       (B fz (fs fz)) (A fz fz) (B (fs fz) (fs fz)) (A fz (fs fz))
     fin (suc zero) = S.solve 4 (λ p a q b → p S.:* a S.:+ q S.:* b S.:= a S.:* p S.:+ (b S.:* q S.:+ S.con (+ 0))) refl
       (B fz (fs fz)) (A (fs fz) fz) (B (fs fz) (fs fz)) (A (fs fz) (fs fz))
-    fin (suc (suc i)) = trans (cong₂ _+_ (zeroʳ _) (zeroʳ _)) (+-identityˡ 0#)
+    fin (suc (suc i)) = trans (+ᴿ-cong (zeroʳ _) (zeroʳ _)) (+-identityˡ 0#)
 
 ------------------------------------------------------------------------
 -- Composition.
@@ -181,8 +180,8 @@ product-comp A B k j = ≈-sym (≈-trans
 column-comp : ∀ n (A B : Matrix 2 2) j → j ≤ n → column n (A ⊙ B) j ≈ₚ H (ℓx A) (ℓy A) n (column n B j)
 column-comp n A B j j≤n = ≈-trans (product-comp A B (n ∸ₙ j) j) (cast (NP.m∸n+n≡m j≤n))
   where
-  cast : ∀ {N N′} → N ≡ N′ → H (ℓx A) (ℓy A) N (column n B j) ≈ₚ H (ℓx A) (ℓy A) N′ (column n B j)
-  cast refl = ≈-refl
+  cast : ∀ {N N′} → N ≡.≡ N′ → H (ℓx A) (ℓy A) N (column n B j) ≈ₚ H (ℓx A) (ℓy A) N′ (column n B j)
+  cast ≡.refl = ≈-refl
 
 -- Symⁿ(A·B) = Symⁿ A · Symⁿ B.
 sym-comp : ∀ n (A B : Matrix 2 2) → sym n (A ⊙ B) ≋ sym n A ⊙ sym n B
@@ -200,17 +199,17 @@ pw-one (suc k) = ≈-trans (*-cong lin-one (pw-one k)) (*-identityˡ (const 1#))
   lin-one : lin 1# 0# ≈ₚ const 1#
   lin-one = coeffs go
     where
-    go : ∀ i → coeff (lin 1# 0#) i ≡ coeff (const 1#) i
+    go : ∀ i → coeff (lin 1# 0#) i ≈ coeff (const 1#) i
     go zero = refl
     go (suc zero) = refl
     go (suc (suc i)) = refl
 
 -- X · q has the coefficients of q moved up one place.
 X-shift-lin : ∀ q → lin 0# 1# *ₚ q ≈ₚ 0# ∷ q
-X-shift-lin q = ≈-trans (shift-* (1# ∷ []) q) (cons-cong Eq.refl (*-identityˡ q))
+X-shift-lin q = ≈-trans (shift-* (1# ∷ []) q) (cons-cong refl (*-identityˡ q))
 
 -- (tʲ)ᵢ = δᵢⱼ.
-pw-X : ∀ {m} (i j : Fin m) → coeff (pw (lin 0# 1#) (toℕ j)) (toℕ i) ≡ I i j
+pw-X : ∀ {m} (i j : Fin m) → coeff (pw (lin 0# 1#) (toℕ j)) (toℕ i) ≈ I i j
 pw-X fz fz = refl
 pw-X fz (fs j) = at (X-shift-lin (pw (lin 0# 1#) (toℕ j))) zero
 pw-X (fs i) fz = refl

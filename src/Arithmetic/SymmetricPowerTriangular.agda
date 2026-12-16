@@ -18,7 +18,7 @@ open import Algebra.Bundles using (CommutativeRing)
 open import Polynomial.ListRing.Propositional isRing
 open import Arithmetic.HomogeneousSubstitution Ring using (pw; Deg; Deg-tl; Deg0-const)
 open import Arithmetic.PolynomialBounds Ring
-open import Arithmetic.SymmetricPower isRing renaming (sym to Sym)
+open import Arithmetic.SymmetricPower Ring renaming (sym to Sym)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix)
 open import Matrix.Determinant.Triangular Ring using (upper; lower; prod; prod-cong)
 open import Matrix.Determinant Ring using (det)
