@@ -63,6 +63,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Arithmetic.ExteriorSquare`, `ExteriorSquareComposition`, `Finite.SumRing` | `∧²B = I` iff `B = cI`, `c² = 1` (n ≥ 3); `wedge²-mul`: `mn (A·B) i k j l = Σ_{r<s} mn A i k r s · mn B r s j l` over any commutative ring (2×2 Cauchy–Binet); `split-pairs`: double sums of diagonal-vanishing functions reduce to pairs `r < s`. |
 | `Arithmetic.MultilinearAct` | `zeta-act`, `mobius-act`: the coefficient↔evaluation transforms of `Polynomial.MultilinearTransform` (agda-polynomial-algebra) are `Tensor.Finite.act` of the 2×2 matrices `[[1,0],[1,1]]` and `[[1,0],[−1,1]]` on every leg, over any commutative ring. |
 | `Arithmetic.TensorInterpolation` | `act-iso`, `act-iso′`: if a d×d matrix L has a two-sided inverse N then `act (L,…,L)` on tables over [d]ⁿ is inverted by `act (N,…,N)` (from `act-comp`, `act-id`). `Arithmetic.MultilinearAct.zeta∘mobius-act` recovers the zeta/Möbius round trip from it (d = 2). Hermite/Vandermonde local maps are the intended instances. |
+| `Arithmetic.GradedMap` | Associated graded of a filtration-preserving matrix over a commutative semiring: `gr-I`, `·-preserves`, `gr-·` (gr(A·B) = gr A · gr B), `gr-inverse` (A·B = I with A, B preserving ⇒ gr A · gr B = I). |
 
 ## Assumptions and scope
 
