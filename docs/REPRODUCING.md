@@ -11,14 +11,14 @@ The library file lists, in order: the standard library and the `.agda-lib` files
 
 | Library | Revision | Notes |
 |---|---|---|
-| agda-linear-algebra | `77d08d7` (branch `atg-finite-tensor`) | |
-| agda-math | `56a883d` (branch `depend-on-linear-algebra`) | Provides `Integer.Smith`, `Matrix.Determinant`, `NumberTheory.Valuation`. |
+| agda-linear-algebra | `78fe63f` (branch `atg-migration`) | Used directly from its checkout. |
+| agda-math | not registered | The last full check (154 modules) ran without it. |
 | agda-probability | `b8da29e` | Provides `Counting`. |
-| agda-polynomial-algebra | `fe8875a` (branch `smallwood-plus`) | |
+| agda-polynomial-algebra | `80f767e` (branch `multivariate-witt`) | Used directly from its checkout. |
 | agda-finite-fourier | `478c721` (branch `consolidate-quadratic-crt`) | |
-| agda-number-theory | `616ead0` (branch `modular-arithmetic`) | |
+| agda-number-theory | `d5c3dd2` (branch `atg-migration`) | Used directly from its checkout. |
 
-The checked trees were exported copies of these revisions, so uncommitted changes in the development checkouts did not affect the check. Only agda-linear-algebra was used directly from its checkout (clean at `77d08d7`).
+The checked trees were exported copies of these revisions, so uncommitted changes in the development checkouts did not affect the check. agda-linear-algebra, agda-polynomial-algebra and agda-number-theory were used directly from their checkouts at the revisions above. agda-probability and agda-finite-fourier were exported copies; the agda-probability export is the `Matrix.*` layer at `b8da29e`.
 
 ## Check
 
