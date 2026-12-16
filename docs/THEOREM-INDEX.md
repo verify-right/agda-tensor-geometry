@@ -92,3 +92,4 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 ## Sources
 
 On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`Matrix` come from agda-linear-algebra and agda-probability, `NumberTheory.Valuation` from agda-number-theory, and `Polynomial.ListRing`, `ListTaylor`, `ListTruncated` from agda-polynomial-algebra; agda-math is not needed. Source theorems for each result are cited in the module headers and in the textbook section for that result.
+| `LinearAlgebra.RankStrict` (agda-linear-algebra): `#-strict`, `nullity-strict` (ker G ⊆ ker S with a witness in ker S ∖ ker G ⇒ nullity G < nullity S), `factors-or-drop` (rows of G are combinations of rows of S, or intersecting kernels strictly lowers nullity) | finite field 𝔽_q | constructive counting argument; strict companion of `RankMono.nullity-mono`; classical counterpart: rank [A;B] = rank B iff rowspace A ⊆ rowspace B |
