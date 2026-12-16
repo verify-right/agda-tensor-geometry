@@ -98,6 +98,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Freyd.RowIntersectionF2` | Distinct lines have zero intersection generators. A line intersected with itself yields its original generator. Both computations are checked by `refl`. |
 | `LinearAlgebra.Factorization`, `LinearAlgebra.RankSubspace` | `factors⇒determines`, `determines⇒kernel` and `factor` relate functional dependence, kernel inclusion and matrix factorization. Over finite fields, `rank-equality⇔factors` gives the equivalent test that stacking the determined observation preserves rank. [Harremoës, *Entropy Inequalities for Lattices*](https://doi.org/10.3390/e20100784). |
 | `LinearAlgebra.Grassmann`, `LinearAlgebra.ThreeLinesF2` | `grassmann` proves that the ranks of the sum and intersection add to the sum of input ranks, including for redundant generators. For three distinct lines over 𝔽₂, all pairwise intersections have rank zero and `A ∩ (B + C)` has rank one. |
+| `LinearAlgebra.ConditionalInformation`, `LinearAlgebra.ConditionalInformationF2` | `conditional-rank` identifies the conditional information with the dimension of `(A+C)∩(B+C)` relative to `C`. The two zero criteria are rank additivity and equality of the intersection with the span of `C`. Three calculations over 𝔽₂ check distinct coordinates, a repeated coordinate, and conditioning on that coordinate. |
 
 ## Assumptions and scope
 
