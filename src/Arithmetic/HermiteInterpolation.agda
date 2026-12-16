@@ -266,3 +266,55 @@ hermite ((a , m) ∷ ns) (sep-cons seps sep) Rs = add-node a m ns seps Rs (proj�
 hermite-onto : ∀ ns → Sep ns → ∀ {D} → Mass ns ℕ.≤ D → (Rs : A → Poly) → Σ Poly (λ P → Lt D P × Jets ns Rs P)
 hermite-onto ns sep le Rs with hermite ns sep Rs
 ... | P , lt , jets = P , Lt-mono {Mass ns} {_} {P} le lt , jets
+
+------------------------------------------------------------------------
+-- Position-aligned targets. `hermite` takes the target of a node as a function of its value, which cannot be chosen
+-- per node when equal values occur or equality is undecidable. Here each node carries its own target.
+
+open import Data.List.Base using (map)
+open import Data.List.Relation.Unary.All using (All; []; _∷_; tabulate)
+open import Data.List.Membership.Propositional.Properties using (∈-map⁺)
+open import Data.List.Relation.Unary.Any using (Any)
+
+Job : Set
+Job = Node × Poly
+
+JetsJ : Poly → List Job → Set
+JetsJ P = All (λ (j : Job) → ∀ k → k < proj₂ (proj₁ j) → coeff (taylor (proj₁ (proj₁ j)) P) k ≡ coeff (proj₂ j) k)
+
+-- B vanishes to the required order at each job's node.
+divides-jobs : ∀ js → All (λ (j : Job) → pow (minus (proj₁ (proj₁ j))) (proj₂ (proj₁ j)) ∣ Bprod (map proj₁ js)) js
+divides-jobs js = tabulate (λ {j : Job} mem → pow-divides (map proj₁ js) (proj₁ (proj₁ j)) (proj₂ (proj₁ j)) (∈-map⁺ proj₁ mem))
+
+-- Adding a multiple of B preserves the jets at the nodes B vanishes on.
+jets-preserve : ∀ P₁ B K js → All (λ (j : Job) → pow (minus (proj₁ (proj₁ j))) (proj₂ (proj₁ j)) ∣ B) js → JetsJ P₁ js → JetsJ (P₁ +ₚ B *ₚ K) js
+jets-preserve P₁ B K [] [] [] = []
+jets-preserve P₁ B K (((b , m′) , R) ∷ js) (dv ∷ dvs) (z ∷ zs) = at-node ∷ jets-preserve P₁ B K js dvs zs
+  where
+  at-node : ∀ k → k < m′ → coeff (taylor b (P₁ +ₚ B *ₚ K)) k ≡ coeff R k
+  at-node k k<m = trans (at (compose-+ P₁ (B *ₚ K) (plus b)) k)
+    (trans (coeff-+ (taylor b P₁) (taylor b (B *ₚ K)) k)
+      (trans (cong₂ _+_ (z k k<m) (divides⇒jet b (B *ₚ K) m′ (mul-divides dv) k k<m)) (R.+-identityʳ _)))
+    where
+    open import Relation.Binary.PropositionalEquality using (cong₂)
+    mul-divides : pow (minus b) m′ ∣ B → pow (minus b) m′ ∣ B *ₚ K
+    mul-divides (divides c e) = divides (c *ₚ K) (≈-trans (*-congˡ K e) (assoc-swap c (pow (minus b) m′) K))
+      where assoc-swap : ∀ c d k → (c *ₚ d) *ₚ k ≈ₚ (c *ₚ k) *ₚ d
+            assoc-swap = P.solve 3 (λ c d k → (c :* d) :* k := (c :* k) :* d) ≈-refl
+
+hermite-jobs : ∀ js → Sep (map proj₁ js) → Σ Poly (λ P → Lt (Mass (map proj₁ js)) P × JetsJ P js)
+hermite-jobs [] sep-nil = [] , (λ i _ → refl) , []
+hermite-jobs (((a , m) , R) ∷ js) (sep-cons seps sep) = step (hermite-jobs js sep)
+  where
+  ns = map proj₁ js
+  B = Bprod ns
+  step : Σ Poly (λ P → Lt (Mass ns) P × JetsJ P js) → Σ Poly (λ P → Lt (m ℕ.+ Mass ns) P × JetsJ P (((a , m) , R) ∷ js))
+  step (P₁ , lt₁ , jets₁) = P , lt , low (proj₂ (proj₂ L)) ∷ jets-preserve P₁ B K js (divides-jobs js) jets₁
+    where
+    L = local a m R P₁ B (unit-B a ns seps)
+    Q = proj₁ L
+    K = compose Q (minus a)
+    P = P₁ +ₚ B *ₚ K
+    lt : Lt (m ℕ.+ Mass ns) P
+    lt = Lt-+ {m ℕ.+ Mass ns} {P₁} {B *ₚ K} (Lt-mono {Mass ns} {m ℕ.+ Mass ns} {P₁} (NP.m≤n+m (Mass ns) m) lt₁)
+           (Lt-mono {Mass ns ℕ.+ m} {m ℕ.+ Mass ns} {B *ₚ K} (NP.≤-reflexive (NP.+-comm (Mass ns) m)) (Lt-* (Mass ns) m B K (Deg-Bprod ns) (compose-lt a Q m (proj₁ (proj₂ L)))))
