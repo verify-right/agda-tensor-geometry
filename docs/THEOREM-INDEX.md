@@ -89,6 +89,14 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `LinearAlgebra.RankPreimage` (agda-linear-algebra): `rank-cong`, `rel-kernel` (rank [X;B] = rank B + rank (X·K_B)), `rel-image` (rel(A·M, B) = rank (A·(M·K_B))) | finite field 𝔽_q | preimage law rel(f(A),B) = rel(A,f⁻¹B) with f⁻¹B given by kernel generators M·K_B |
 | `LinearAlgebra.ThreeLinesF2`, `Freyd.IntegerExample` (agda-linear-algebra) | 𝔽₂, ℤ | `refl` regressions: ranks of three lines in 𝔽₂²; kernel of times2 : ℤ/6 → ℤ/4 is ℤ/3 |
 
+### Row intersections and linear observations
+
+| Dependency module | Result |
+|---|---|
+| `Freyd.RowIntersection` | `Pullback.preimage` generates the inverse image of the span of B under multiplication by A. `Pullback.intersection` generates the intersection of the spans of A and B. `factor` returns the shared coefficients of a matching pair. The construction uses a weak-kernel operation over a commutative ring. |
+| `Freyd.RowIntersectionF2` | Distinct lines have zero intersection generators. A line intersected with itself yields its original generator. Both computations are checked by `refl`. |
+| `LinearAlgebra.Factorization`, `LinearAlgebra.RankSubspace` | `factors⇒determines`, `determines⇒kernel` and `factor` relate functional dependence, kernel inclusion and matrix factorization. Over finite fields, `rank-equality⇔factors` gives the equivalent test that stacking the determined observation preserves rank. [Harremoës, *Entropy Inequalities for Lattices*](https://doi.org/10.3390/e20100784). |
+
 ## Assumptions and scope
 
 - Integer results hold for every base `p ≥ 2` except `SmithValuation`, which needs `p` prime. They are not theorems about general discrete valuation rings.

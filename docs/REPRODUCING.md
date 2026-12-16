@@ -27,3 +27,18 @@ scripts/check-all.sh LIBRARY_FILE [agda] [LOG]
 ```
 
 `LIBRARY_FILE` has one `.agda-lib` path per line. The script checks each module separately with `-M8G` and a 300 s limit and writes the version, revision and per-module times to `LOG`. The check is deterministic; the slowest modules are `Arithmetic.SmithValuation` and `Arithmetic.SmithBudget` (about 7 s each, 1 GB).
+
+## Individual dependency checks
+
+agda-linear-algebra `2c28df2` was checked for the modules below using Agda 2.9.0, stdlib `ac7c79b24` and an agda-probability source export at `b8da29e`. The table above records the full ATG check.
+
+From the agda-linear-algebra checkout, set `ATG_STDLIB_SRC` and `ATG_PROBABILITY_SRC` to the pinned source directories.
+
+```sh
+for module in Freyd/RowIntersection LinearAlgebra/RankSubspace Freyd/RowIntersectionF2
+do
+  timeout 300 agda --no-libraries --safe --without-K \
+    -i "$ATG_STDLIB_SRC" -i "$ATG_PROBABILITY_SRC" -i src \
+    "src/$module.agda" +RTS -M8G -RTS || exit
+done
+```
