@@ -15,13 +15,17 @@ open import Polynomial.BoundedSum Ring using (sumN)
 open import Data.Fin.Base using (Fin; toℕ; remQuot; combine) renaming (zero to fz; suc to fs)
 import Data.Fin.Properties as FP
 open import Data.List.Base using (List; length; lookup)
-open import Data.Product.Base using (_,_; proj₁; proj₂)
+open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 import Relation.Binary.PropositionalEquality as ≡
 import Arithmetic.HermiteMatrix isRing as HM
 import Polynomial.JetVanishing Ring as JV
 open import Data.List.Base using (map)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; sum; _·_; I)
 import Arithmetic.MultiplicityOrthogonality Ring as MO
+import Arithmetic.MultiplicityDuality Ring as MD
+import Polynomial.DualFunctional Ring as DF
+import Polynomial.MonicBasisExpansion Ring as TL
+open import Polynomial.ListRing Ring using (_*ₚ_)
 open import Matrix.Kronecker (CommutativeRing.commutativeSemiring Ring) using (sum-combine)
 open import Polynomial.ListTaylor Ring using (taylor; plus; compose-cong)
 open import Polynomial.ListRing Ring using (at)
@@ -90,3 +94,32 @@ module _ (as : List A) (r : ℕ) (sep : JV.SepM (map (λ a → a , r) as)) where
     sum (λ a → sum (λ n → weights κ a n * sumN (suc (toℕ n)) (λ i → MO.jet s r (HM.node as r sep) (weights κ) a i f * MO.jet s r (HM.node as r sep) (weights κ) a (toℕ n ℕ.∸ i) g))) ≡ 0#
   duality-orthogonal κ κ≡ = MO.orthogonal s r (HM.node as r sep) (weights κ)
     (λ P lt → ≡.trans (≡.cong (λ n → coeff P n) (≡.sym κ≡)) (top-functional κ P lt))
+
+  ----------------------------------------------------------------------
+  -- Equality half of Theorem 5.6 (one variable, box jets): a vector orthogonal to the jets of all polynomials of degree < k is the
+  -- top-coefficient pairing with some g of degree < d − k.
+
+  jets : MD.JetFamily d
+  jets = record
+    { J = λ ρ P → jetρ P ρ
+    ; J-cong = λ ρ e → at (compose-cong (plus (HM.node as r sep (proj₁ (remQuot {s} r ρ)))) e) (toℕ (proj₂ (remQuot {s} r ρ)))
+    ; J-lin = λ ρ n co b → TL.taylor-lincomb (HM.node as r sep (proj₁ (remQuot {s} r ρ))) n co b (toℕ (proj₂ (remQuot {s} r ρ))) }
+
+  pairing : (Fin d → A) → Poly → A
+  pairing w P = sum (λ ρ → w ρ * jetρ P ρ)
+
+  dual-representation : ∀ κ → suc (toℕ κ) ≡ d → ∀ k t → k ℕ.+ t ≡ d → ∀ (c′ : Fin d → A) →
+    (∀ f → Lt k f → pairing c′ f ≡ 𝟘) →
+    Σ Poly (λ g → Lt t g × ∀ P → Lt d P → pairing c′ P ≡ pairing (HM.N as r sep κ) (g *ₚ P))
+  dual-representation κ top k t kt c′ ortho =
+    DF.g Φ Ψ LΦ LΨ (toℕ κ) k t kt′ TOP ortho , DF.g-Lt Φ Ψ LΦ LΨ (toℕ κ) k t kt′ TOP ortho
+    , (λ P lt → DF.dual-representation Φ Ψ LΦ LΨ (toℕ κ) k t kt′ TOP ortho P (≡.subst (λ n → Lt n P) (≡.sym top) lt))
+    where
+    Φ = pairing (HM.N as r sep κ)
+    Ψ = pairing c′
+    LΦ = MD.weighted jets (HM.N as r sep κ)
+    LΨ = MD.weighted jets c′
+    kt′ : k ℕ.+ t ≡ suc (toℕ κ)
+    kt′ = ≡.trans kt (≡.sym top)
+    TOP : ∀ P → Lt (suc (toℕ κ)) P → Φ P ≡ coeff P (toℕ κ)
+    TOP P lt = ≡.sym (≡.trans (top-functional κ P (≡.subst (λ n → Lt n P) top lt)) (Λ-rows κ P))
