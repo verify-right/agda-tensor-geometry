@@ -12,7 +12,7 @@ The library file lists, in order: the standard library and the `.agda-lib` files
 | Library | Revision | Notes |
 |---|---|---|
 | agda-linear-algebra | `78fe63f` (branch `atg-migration`) | Used directly from its checkout. |
-| agda-math | not registered | The last full check (155 modules) ran without it (155 modules at 51d8406). |
+| agda-math | not registered | The last full check (155 modules) ran without it (156 modules at caf8aa4). |
 | agda-probability | `b8da29e` | Provides `Counting`. |
 | agda-polynomial-algebra | `80f767e` (branch `multivariate-witt`) | Used directly from its checkout. |
 | agda-finite-fourier | `478c721` (branch `consolidate-quadratic-crt`) | |
