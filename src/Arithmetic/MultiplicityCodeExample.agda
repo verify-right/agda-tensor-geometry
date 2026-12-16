@@ -4,9 +4,8 @@
 -- over F₂, two variables, multiplicity r = 2 at all four points of F₂², the code of polynomials of degree < k observed
 -- through the Hasse derivatives D^i f(a), |i| < 2 (length 3·4 = 12) has dimension 0, 1, 3, 6, 10, 12 for k = 0, …, 5.
 -- The dimension is the rank of the matrix (a,i) × (e,f) ↦ C(e,i₁) C(f,i₂) a₁^(e−i₁) a₂^(f−i₂) mod 2, the Hasse jets of the monomial
--- x^e y^f; the rank is computed by `LinearAlgebra.Elimination`. Checked here for k ≤ 3 (dimensions 0, 1, 3, 6); k = 4 (10)
--- also checks (94 s, excluded to keep the module fast) and k = 4, 5 (10, 12) are confirmed by `scripts/multiplicity_dims.py`.
--- This is a computation of the dimension counts only, not a proof of the general rank formula.
+-- x^e y^f. Here the rank is computed by `LinearAlgebra.Elimination` for k ≤ 3 (dimensions 0, 1, 3, 6). The dimensions 10 and 12
+-- (k = 4, 5) are proved from the general footprint theorem in `Arithmetic.MultiplicityCodeInjectivity`.
 module Arithmetic.MultiplicityCodeExample where
 
 open import Level using (0ℓ)
