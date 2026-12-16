@@ -16,7 +16,7 @@ open import Polynomial.UnitNodeVanishing R using (Sep; Lt)
 open import Polynomial.MixedRadixBasis R using (Monic; mrb; mrb-monic; Monic-deg)
 open import Polynomial.MonicBasisExpansion R using (taylor-lincomb)
 open import Polynomial.MonomialExpansion R using (Facts; monomial-coefficients; monomial-coefficients-facts; kron; kron-refl; kron-neq)
-open import Polynomial.BoundedSum R using (sumN; sumN-cong; bipush; sumN-single; sumN-zero; sumN-scale; sumN-scaleʳ)
+open import Polynomial.BoundedSum R using (sumN; sumN-cong; bipush; sumN-single; sumN-zero; sumN-scale; sumN-scaleʳ; sumN-ext)
 import Polynomial.IntegerSolver R as RS
 open import Finite.BoundedSumFin R using (sumN-fin)
 import Arithmetic.MixedRadixJets R as MJ
@@ -237,15 +237,6 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
       by (no ¬a) _ = CommutativeRing.*-cong R refl (W-support k v vz (toℕ κ₁) (toℕ κ₂) (FP.toℕ<n κ₁) (FP.toℕ<n κ₂) (NP.≮⇒≥ ¬a))
       by (yes _) (no ¬b) = trans (CommutativeRing.*-cong R (Φ-off N ρ₁ ρ₂ κ₁ κ₂ lt (NP.≮⇒≥ ¬b)) refl)
         (trans (zeroˡ _) (sym (zeroʳ _)))
-
-  -- Extending a bounded sum by vanishing terms.
-  sumN-ext : ∀ n m (f : ℕ → Carrier) → n ≤ m → (∀ e → n ≤ e → e < m → f e ≈ 0#) → sumN m f ≈ sumN n f
-  sumN-ext n zero f ℕ.z≤n z = refl
-  sumN-ext n (suc m) f n≤sm z with NP.m≤n⇒m<n∨m≡n n≤sm
-  ... | inj₂ ≡.refl = refl
-  ... | inj₁ n<sm with ℕ.s≤s⁻¹ n<sm
-  ...   | n≤m = trans (CommutativeRing.+-cong R (sumN-ext n m f n≤m (λ e ne e<m → z e ne (NP.m<n⇒m<1+n e<m))) (z m n≤m (NP.n<1+n m)))
-    (CommutativeRing.+-identityʳ R _)
 
   jet-bas : ∀ ρ d → d < D → sumN D (λ e → jet ρ (pow X e) * coeff (bas d) e) ≈ jet ρ (bas d)
   jet-bas ρ d d<D = trans (sumN-ext (suc d) D _ d<D (λ e se≤e _ → trans (CommutativeRing.*-cong R refl (Monic.below (bas-monic d) e se≤e)) (zeroʳ _)))
