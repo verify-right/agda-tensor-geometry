@@ -26,7 +26,7 @@ open import Data.Integer.Base using (pred) renaming (suc to sucℤ)
 open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_; SpecialContraction; _∘ₐ_)
 open import Algebra.MatrixContraction R using (V; act; act-·; act-cong; act-0)
 import Algebra.MatrixContraction R as MC
-open import Algebra.LinearMap R using (Linear)
+open import Algebra.LinearMap R using (Linear; matrixOf)
 open import Algebra.Graded R using (Deg; Homog; GradedContraction)
 open import Algebra.GradingSign R using (Σ; ΣΣ; Σ-anti; sgn-suc; sgn-pred)
 open import Algebra.RecursiveCancellation R _≟0 inverse using (GradedReduced)
@@ -52,64 +52,16 @@ module _ (d₁ : AddMap (V a) (V a)) (δ₁ : Deg a) (l₁ : Linear d₁) (hd₁
   m₁ = GradedReduced.m r₁
   m₂ = GradedReduced.m r₂
 
-  module C₁ = CM.Of (GradedReduced.contraction r₁) l₁ (GradedReduced.linear r₁)
-  module C₂ = CM.Of (GradedReduced.contraction r₂) l₂ (GradedReduced.linear r₂)
-
-  -- Inclusion and projection of the tensor contraction.
-  ι : Matrix (a * b) (m₁ * m₂)
-  ι = C₁.Ι ⊗ C₂.Ι
-  π : Matrix (m₁ * m₂) (a * b)
-  π = C₁.Π ⊗ C₂.Π
-
   private
     σ = Σ δ₁
-    σd₁ : ((σ · C₁.D) ⊞ (C₁.D · σ)) ≋ (λ _ _ → 0#)
+    σd₁ : ((σ · matrixOf d₁) ⊞ (matrixOf d₁ · σ)) ≋ (λ _ _ → 0#)
     σd₁ = Σ-anti δ₁ sucℤ sgn-suc d₁ hd₁
-    σh₁ : ((σ · C₁.H) ⊞ (C₁.H · σ)) ≋ (λ _ _ → 0#)
+    σh₁ : ((σ · matrixOf (SpecialContraction.h (GradedReduced.contraction r₁))) ⊞ (matrixOf (SpecialContraction.h (GradedReduced.contraction r₁)) · σ)) ≋ (λ _ _ → 0#)
     σh₁ = Σ-anti δ₁ pred sgn-pred (SpecialContraction.h (GradedReduced.contraction r₁)) (GradedContraction.h-hom (GradedReduced.graded r₁))
-    DD₁ = C₁.DD dd₁
-    DD₂ = C₂.DD dd₂
-    module Hm = TC.Homotopy C₁.D C₁.H σ C₂.D C₂.H DD₁ (ΣΣ δ₁) σd₁ σh₁
-    module Sq = TC.Square C₁.D C₁.H σ C₂.H C₁.HH C₁.HDH C₂.HH σh₁
-    module Fu = TC.Full C₁.D C₁.H σ C₂.D C₂.H DD₁ C₁.HH C₁.HDH C₂.HH C₂.HDH (ΣΣ δ₁) σd₁ σh₁
-    module Kn = TC.Kunneth {m₁} {m₂} C₁.D σ C₂.D C₁.Ι C₁.Π C₂.Ι C₂.Π C₁.ΠΙ C₂.ΠΙ
-    module Ma = Ring (SR.Mat R a)
-    module Mb = Ring (SR.Mat R b)
-    module Big = Ring (SR.Mat R (a * b))
 
-    -- ιπ = 1 − (dh + hd) from x + (y + z) = 1.
-    sub : ∀ {n} (x y z : Matrix n n) → (x ⊞ (y ⊞ z)) ≋ I →
-      x ≋ (λ i j → ((I i j + - y i j) + - z i j))
-    sub x y z e i j = trans (sym (trans (+-cong (+-congʳ (sym (e i j))) refl)
-      (trans (+-assoc _ _ _) (trans (+-assoc _ _ _) (trans (+-congˡ (trans (sym (+-assoc _ _ _))
-        (trans (+-congʳ (trans (+-comm _ _) (trans (sym (+-assoc _ _ _))
-          (trans (+-congʳ (-‿inverseˡ _)) (+-identityˡ _))))) (-‿inverseʳ _)))) (+-identityʳ _)))))) refl
-
-    ιπ₁ : (C₁.Ι · C₁.Π) ≋ Hm.e₁
-    ιπ₁ = sub (C₁.Ι · C₁.Π) (C₁.D · C₁.H) (C₁.H · C₁.D) C₁.split
-    ιπ₂ : (C₂.Ι · C₂.Π) ≋ Hm.e₂
-    ιπ₂ = sub (C₂.Ι · C₂.Π) (C₂.D · C₂.H) (C₂.H · C₂.D) C₂.split
-
-    w : Matrix (a * b) (a * b)
-    w = (Hm.dT · Hm.hT) ⊞ (Hm.hT · Hm.dT)
-
-    split : ((ι · π) ⊞ w) ≋ I
-    split i j = trans (+-congʳ (trans (Kn.ιπ i j) (trans (⊗-cong {a} {a} {b} {b} {C₁.Ι · C₁.Π} {Hm.e₁} {C₂.Ι · C₂.Π} {Hm.e₂} ιπ₁ ιπ₂ i j)
-                      (sym (Hm.tensor-homotopy i j)))))
-      (trans (+-assoc _ _ _) (trans (+-congˡ (-‿inverseˡ _)) (+-identityʳ _)))
-
-  -- The tensor differential d₁ ⊗ 1 + σ ⊗ d₂ (as a matrix) and its contraction onto R^{m₁ m₂}.
-  dT : Matrix (a * b) (a * b)
-  dT = Hm.dT
-
-  contraction : SpecialContraction (V (a * b)) (V (m₁ * m₂)) (act dT) (act π ∘ₐ (act dT ∘ₐ act ι))
-  contraction = MC.contraction Hm.dT Hm.hT ι π (TC.d² C₁.D σ C₂.D DD₁ DD₂ (ΣΣ δ₁) σd₁) Kn.πι split Sq.h² Fu.hdh
-
-  vanish : ∀ y i → ((act π ∘ₐ (act dT ∘ₐ act ι)) ⟨$⟩ y) i ≈ 0#
-  vanish y i = trans (AddMap.cong (act π) (λ i′ → act-· dT ι y i′) i)
-    (trans (act-· π (dT · ι) y i)
-      (trans (act-cong {A = π · (dT · ι)} {B = λ _ _ → 0#} (Kn.kunneth (C₁.ΠDΙ (GradedReduced.vanish r₁)) (C₂.ΠDΙ (GradedReduced.vanish r₂))) y i)
-        (act-0 {m = m₁ * m₂} y i)))
+  open import Algebra.KunnethCore R a b using (module Core)
+  open Core d₁ l₁ dd₁ d₂ l₂ dd₂ (GradedReduced.contraction r₁) (GradedReduced.linear r₁) (GradedReduced.vanish r₁)
+    (GradedReduced.contraction r₂) (GradedReduced.linear r₂) (GradedReduced.vanish r₂) σ (ΣΣ δ₁) σd₁ σh₁ public
 
   -- The tensor contraction is graded for the product gradings δ₁ ⊗ δ₂ and δN₁ ⊗ δN₂.
   private
