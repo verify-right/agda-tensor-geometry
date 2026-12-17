@@ -43,10 +43,10 @@ x ≈? y with x ≤? y | y ≤? x
 ... | no n | _ = no (λ e → n (reflexive e))
 ... | yes _ | no n = no (λ e → n (reflexive (Eq.sym e)))
 
-private
-  E-gen : ∀ {x} → x ∈ E → Gen x
-  E-gen m = let (F , _ , e) = ∈-map⁻ joinMeets m in gen-≈ (Eq.reflexive (P.sym e)) (candidate-gen F)
+E-gen : ∀ {x} → x ∈ E → Gen x
+E-gen m = let (F , _ , e) = ∈-map⁻ joinMeets m in gen-≈ (Eq.reflexive (P.sym e)) (candidate-gen F)
 
+private
   E-form : ∀ {x} → x ∈ E → Σ[ F ∈ List (List (Fin m)) ] x ≈ joinMeets F
   E-form m = let (F , _ , e) = ∈-map⁻ joinMeets m in F , Eq.reflexive e
 
@@ -94,16 +94,17 @@ cover mc (gen-∧ gx gy) =
   z , mz , Eq.trans ez (antisym (∧-mono (reflexive ea) (reflexive eb)) (∧-mono (reflexive (Eq.sym ea)) (reflexive (Eq.sym eb))))
 cover mc (gen-≈ e gx) = let (z , m , e′) = cover mc gx in z , m , Eq.trans e′ e
 
+-- Under DistGen, the candidates are closed under meets.
+closed : DistGen → MeetClosed
+closed dg = Data.List.Relation.Unary.All.tabulate (λ {x} mx → Data.List.Relation.Unary.All.tabulate (λ {y} my →
+  let (F , eF) = Normal.normal dg (gen-∧ (E-gen mx) (E-gen my)) ; (z , mz , ez) = Canonical.in-candidates F in
+  Data.List.Relation.Unary.Any.map (λ { P.refl → Eq.trans ez (Eq.sym eF) }) mz))
+  where import Data.List.Relation.Unary.All
+        import Data.List.Relation.Unary.Any
+
 decide : Dec DistGen
 decide with meetClosed?
 ... | no nc = no (λ dg → nc (closed dg))
-  where
-  closed : DistGen → MeetClosed
-  closed dg = Data.List.Relation.Unary.All.tabulate (λ {x} mx → Data.List.Relation.Unary.All.tabulate (λ {y} my →
-    let (F , eF) = Normal.normal dg (gen-∧ (E-gen mx) (E-gen my)) ; (z , mz , ez) = Canonical.in-candidates F in
-    Data.List.Relation.Unary.Any.map (λ { P.refl → Eq.trans ez (Eq.sym eF) }) mz))
-    where import Data.List.Relation.Unary.All
-          import Data.List.Relation.Unary.Any
 ... | yes mc with lawOnE?
 ...   | yes law = yes dist
   where
