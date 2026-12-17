@@ -50,3 +50,48 @@ allFin = Data.List.Base.allFin m
 -- Candidates: joins over all families of index sets.
 candidates : List A
 candidates = map joinMeets (sublists (sublists allFin))
+
+-- Order lemmas and the normal form, for a bounded lattice.
+module Bounded (⊥-min : ∀ x → ⊥ ≤ x) (⊤-max : ∀ x → x ≤ ⊤) where
+  open import Data.List.Membership.Propositional using (_∈_)
+  open import Data.List.Relation.Unary.Any using (here; there)
+  open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-++⁻)
+  open import Data.Sum.Base using (inj₁; inj₂)
+  open import Data.Product.Base using (Σ-syntax; _×_; _,_; proj₁; proj₂)
+  import Relation.Binary.PropositionalEquality as P
+
+  meets-lower : ∀ S {i} → i ∈ S → meets S ≤ g i
+  meets-lower (j ∷ S) (here P.refl) = x∧y≤x _ _
+  meets-lower (j ∷ S) (there m) = trans (x∧y≤y _ _) (meets-lower S m)
+
+  meets-greatest : ∀ S {z} → (∀ {i} → i ∈ S → z ≤ g i) → z ≤ meets S
+  meets-greatest [] b = ⊤-max _
+  meets-greatest (i ∷ S) b = ∧-greatest (b (here P.refl)) (meets-greatest S (λ m → b (there m)))
+
+  -- meets is antitone in the index set.
+  meets-anti : ∀ S T → (∀ {i} → i ∈ T → i ∈ S) → meets S ≤ meets T
+  meets-anti S T sub = meets-greatest T (λ m → meets-lower S (sub m))
+
+  joinMeets-upper : ∀ F {S} → S ∈ F → meets S ≤ joinMeets F
+  joinMeets-upper (S ∷ F) (here P.refl) = x≤x∨y _ _
+  joinMeets-upper (T ∷ F) (there m) = trans (joinMeets-upper F m) (y≤x∨y _ _)
+
+  joinMeets-least : ∀ F {z} → (∀ {S} → S ∈ F → meets S ≤ z) → joinMeets F ≤ z
+  joinMeets-least [] b = ⊥-min _
+  joinMeets-least (S ∷ F) b = ∨-least (b (here P.refl)) (joinMeets-least F (λ m → b (there m)))
+
+  -- Comparison of joins: every meet of F is below some meet of G.
+  joinMeets-cover : ∀ F G → (∀ {S} → S ∈ F → Σ[ T ∈ List (Fin m) ] (T ∈ G × meets S ≤ meets T)) → joinMeets F ≤ joinMeets G
+  joinMeets-cover F G c = joinMeets-least F (λ m → let (T , t , le) = c m in trans le (joinMeets-upper G t))
+
+  meets-++ : ∀ S T → meets (S ++ T) ≈ meets S ∧ meets T
+  meets-++ S T = antisym
+    (∧-greatest (meets-anti (S ++ T) S (∈-++⁺ˡ)) (meets-anti (S ++ T) T (∈-++⁺ʳ S)))
+    (meets-greatest (S ++ T) (λ m → [ (λ s → trans (x∧y≤x _ _) (meets-lower S s)) , (λ t → trans (x∧y≤y _ _) (meets-lower T t)) ]′ (∈-++⁻ S m)))
+    where open import Data.Sum.Base using ([_,_]′)
+
+  joinMeets-++ : ∀ F G → joinMeets (F ++ G) ≈ joinMeets F ∨ joinMeets G
+  joinMeets-++ F G = antisym
+    (joinMeets-least (F ++ G) (λ m → [ (λ f → trans (joinMeets-upper F f) (x≤x∨y _ _)) , (λ g′ → trans (joinMeets-upper G g′) (y≤x∨y _ _)) ]′ (∈-++⁻ F m)))
+    (∨-least (joinMeets-least F (λ f → joinMeets-upper (F ++ G) (∈-++⁺ˡ f))) (joinMeets-least G (λ g′ → joinMeets-upper (F ++ G) (∈-++⁺ʳ F g′))))
+    where open import Data.Sum.Base using ([_,_]′)
