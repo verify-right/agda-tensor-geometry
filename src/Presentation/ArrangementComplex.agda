@@ -4,7 +4,7 @@
 -- A row vector x : Fin (2^m · n) → R is the chain `chain x V k = x (combine {2 ^ m} {n} (enc V) k)` with values in Rⁿ.
 -- `δ` (2^m·n × 2^m·n): δ (u,k) (w,k′) = D(w,u)·[k = k′], i.e. Dᵀ ⊗ I in the row-vector convention.
 --   `δ-chain`: chain (x·δ) = ∂ (chain x) coordinatewise (`DeletionMatrix.apply-∂`);
---   (the square-zero and constraint parts follow in `Presentation.ArrangementFreyd`).
+--   `δ-square`: δ·δ ≋ 0.
 open import Algebra.Bundles using (CommutativeRing)
 open import Data.Nat.Base using (ℕ; zero; suc; _^_; _*_)
 module Presentation.ArrangementComplex {c ℓ} (R : CommutativeRing c ℓ) (m n : ℕ) where
@@ -68,3 +68,21 @@ open import Matrix.Base semiring using (delta-right)
   where
   ≈-reflexive : ∀ {a b} → a P.≡ b → a ≈ b
   ≈-reflexive P.refl = refl
+
+open import Presentation.DeletionMatrix R using (apply-apply)
+open import Presentation.SubsetIndex using (enc-dec)
+
+-- Every flattened index is (enc V, k).
+normal : ∀ j → combine {2 ^ m} {n} (enc (dec {m} (q j))) (r j) P.≡ j
+normal j = P.trans (P.cong (λ u → combine {2 ^ m} {n} u (r j)) (enc-dec {m} (q j))) (combine-remQuot {2 ^ m} n j)
+
+δ-square : (δ · δ) ≋ (λ _ _ → 0#)
+δ-square i j = P.subst (λ t → (δ · δ) i t ≈ 0#) (normal j) step
+  where
+  W = dec {m} (q j)
+  k′ = r j
+  row : ∀ V k → chain (δ i) V k ≈ apply D (λ V′ → chain (I i) V′ k) V
+  row V k = trans (sym (delta-left i (λ l → δ l (combine {2 ^ m} {n} (enc V) k)))) (δ-chain (I i) V k)
+  step : (δ · δ) i (combine {2 ^ m} {n} (enc W) k′) ≈ 0#
+  step = trans (δ-chain (δ i) W k′)
+    (trans (sumV-cong {m} (λ V → *-congˡ (row V k′))) (apply-apply (λ V′ → chain (I i) V′ k′) W))
