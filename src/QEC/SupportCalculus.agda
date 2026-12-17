@@ -170,3 +170,21 @@ outer-weight x y = trans (split-sum x) (sum-const (λ i → ¬? (x i ≟ 0#)) (w
   split-sum {Data.Nat.Base.suc m} x with x Data.Fin.Base.zero ≟ 0#
   ... | yes z = trans (cong (_+ℕ wtM (λ i j → x (Data.Fin.Base.suc i) · y j)) (wt-zero-scale (x Data.Fin.Base.zero) y z)) (split-sum (λ i → x (Data.Fin.Base.suc i)))
   ... | no nz = cong₂ _+ℕ_ (wt-scale (x Data.Fin.Base.zero) y nz) (split-sum (λ i → x (Data.Fin.Base.suc i)))
+
+------------------------------------------------------------------------
+-- Product logical coordinates x(h₁, h₂) ψ = ⟨h₁, ψ h₂⟩ = ⟨ψ, h₁ ⊗ h₂⟩ (atg_11 §4). For cocycles (δ₁ᵀ h₁ = 0,
+-- E h₂ = 0) they vanish on boundaries (`coord-boundary`), so they are functions on product homology.
+
+coord : ∀ {n₁ n₂} → Row n₁ → Row n₂ → Matrix n₁ n₂ → Fin q
+coord h₁ h₂ ψ = dot h₁ (RC.apply ψ h₂)
+
+coord-boundary : ∀ {n₁ n₂} (D₁ : Matrix n₁ n₁) (E : Matrix n₂ n₂) (χ ψ : Matrix n₁ n₂) (h₁ : Row n₁) (h₂ : Row n₂) →
+  (∀ k → dot (λ i → D₁ i k) h₁ ≡ 0#) → (∀ j → RC.apply E h₂ j ≡ 0#) → (∀ i j → ψ i j ≡ ∂ D₁ E χ i j) → coord h₁ h₂ ψ ≡ 0#
+coord-boundary D₁ E χ ψ h₁ h₂ cocyc₁ Eh e =
+  trans (dot-cong h₁ (contract-boundary D₁ E χ ψ h₂ Eh e))
+  (trans (dot-dot h₁ D₁ (RC.apply χ h₂))
+  (trans (dot-cong′ (λ k → cocyc₁ k)) (dot-zeroRow (λ _ → 0#) (RC.apply χ h₂) (λ _ → refl))))
+  where
+  open import LinearAlgebra.RankTranspose isField inverse nontrivial using (dot-sym)
+  dot-cong′ : (∀ k → dot (λ i → D₁ i k) h₁ ≡ 0#) → dot (λ k → dot h₁ (λ i → D₁ i k)) (RC.apply χ h₂) ≡ dot (λ _ → 0#) (RC.apply χ h₂)
+  dot-cong′ z = trans (dot-sym _ (RC.apply χ h₂)) (trans (dot-cong (RC.apply χ h₂) (λ k → trans (dot-sym h₁ _) (z k))) (dot-sym (RC.apply χ h₂) _))
