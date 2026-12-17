@@ -188,3 +188,72 @@ coord-boundary D₁ E χ ψ h₁ h₂ cocyc₁ Eh e =
   open import LinearAlgebra.RankTranspose isField inverse nontrivial using (dot-sym)
   dot-cong′ : (∀ k → dot (λ i → D₁ i k) h₁ ≡ 0#) → dot (λ k → dot h₁ (λ i → D₁ i k)) (RC.apply χ h₂) ≡ dot (λ _ → 0#) (RC.apply χ h₂)
   dot-cong′ z = trans (dot-sym _ (RC.apply χ h₂)) (trans (dot-cong (RC.apply χ h₂) (λ k → trans (dot-sym h₁ _) (z k))) (dot-sym (RC.apply χ h₂) _))
+
+------------------------------------------------------------------------
+-- Check weight of the product differential: the row of ∂ at (i, j), as a matrix of coefficients, is
+-- (row i of δ₁) ⊗ eⱼ + eᵢ ⊗ (column j of E), of weight ≤ wt (row i of δ₁) + wt (column j of E) (`check-weight`).
+
+open import Lattice.IndicatorSum using (sumI-union)
+import Data.Nat.Base as ℕ
+open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id)
+
+private
+  wt-+ : ∀ {n} (u v : Row n) → wt (λ k → u k + v k) ≤ wt u ℕ.+ wt v
+  wt-+ u v = sumI-union (λ k → ¬? (u k ≟ 0#)) (λ k → ¬? (v k ≟ 0#)) (λ k → ¬? ((u k + v k) ≟ 0#)) (λ _ → 1) pick
+    where
+    open import Data.Sum.Base using (inj₁; inj₂)
+    open CommutativeRing Field using (+-identityˡ)
+    pick : ∀ k → ¬ (u k + v k ≡ 0#) → ¬ (u k ≡ 0#) Data.Sum.Base.⊎ ¬ (v k ≡ 0#)
+    pick k nz with u k ≟ 0#
+    ... | no nu = inj₁ nu
+    ... | yes uz = inj₂ (λ vz → nz (trans (cong₂ _+_ uz vz) (+-identityˡ 0#)))
+      where import Data.Sum.Base
+
+  wtM-+ : ∀ {m n} (A B : Matrix m n) → wtM (λ i j → A i j + B i j) ≤ wtM A ℕ.+ wtM B
+  wtM-+ A B = ℕP.≤-trans (sumI-≤ (λ _ → yes tt) _ _ (λ i _ → wt-+ (A i) (B i)))
+    (ℕP.≤-reflexive (sum-+ A B))
+    where
+    open import Data.Nat.Base using () renaming (_+_ to _+ℕ_)
+    sum-+ : ∀ {m n} (A B : Matrix m n) → sumI {Q = λ _ → ⊤} (λ _ → yes tt) (λ i → wt (A i) +ℕ wt (B i)) ≡ wtM A +ℕ wtM B
+    sum-+ {Data.Nat.Base.zero} A B = refl
+    sum-+ {Data.Nat.Base.suc m} A B = trans (cong₂ _+ℕ_ refl (sum-+ (λ i → A (Data.Fin.Base.suc i)) (λ i → B (Data.Fin.Base.suc i))))
+      (swap4 (wt (A Data.Fin.Base.zero)) (wt (B Data.Fin.Base.zero)) _ _)
+      where
+      swap4 : ∀ a b c d → (a +ℕ b) +ℕ (c +ℕ d) ≡ (a +ℕ c) +ℕ (b +ℕ d)
+      swap4 a b c d = trans (ℕP.+-assoc a b (c +ℕ d)) (trans (cong (a +ℕ_) (trans (sym (ℕP.+-assoc b c d)) (trans (cong (_+ℕ d) (ℕP.+-comm b c)) (ℕP.+-assoc c b d)))) (sym (ℕP.+-assoc a c (b +ℕ d))))
+      open import Relation.Binary.PropositionalEquality using (cong)
+
+private
+  open import Lattice.IndicatorSum using (sumI-split; sumI-empty)
+  open import Data.Bool.Base using (if_then_else_)
+  open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+  open import Relation.Nullary using (does)
+  open import Data.Empty using (⊥)
+
+  -- Rows of the identity have weight one.
+  id-nonzero : ∀ {n} (j l : Fin n) → ¬ (Id n j l ≡ 0#) → l ≡ j
+  id-nonzero j l nz with j ≟ l
+  ... | yes e = sym e
+  ... | no _ = ⊥-elim (nz refl)
+
+  id-at : ∀ {n} (j : Fin n) → ¬ (Id n j j ≡ 0#)
+  id-at j with j ≟ j
+  ... | yes _ = nontrivial
+  ... | no ne = ⊥-elim (ne refl)
+
+  wt-unit : ∀ {n} (j : Fin n) → wt (Id n j) ≡ 1
+  wt-unit {n} j = trans (sumI-split {Q = λ _ → ⊥} (λ l → ¬? (Id n j l ≟ 0#)) (λ _ → no (λ ())) (λ _ → 1) j
+      (λ l nz → inj₁ (id-nonzero j l nz)) (λ { l (inj₁ refl) → id-at j ; l (inj₂ ()) }) (λ ()))
+    (cong (1 ℕ.+_) (sumI-empty {n = n} {Q = λ _ → ⊥} (λ _ → no (λ ())) (λ _ → 1) (λ _ ())))
+    where open import Relation.Binary.PropositionalEquality using (cong)
+
+-- The coefficient matrix of row (i, j) of ∂ and its weight.
+check-row : ∀ {n₁ n₂} (D₁ : Matrix n₁ n₁) (E : Matrix n₂ n₂) → Fin n₁ → Fin n₂ → Matrix n₁ n₂
+check-row {n₁} {n₂} D₁ E i j k l = (D₁ i k · Id n₂ j l) + (Id n₁ i k · E l j)
+
+check-weight : ∀ {n₁ n₂} (D₁ : Matrix n₁ n₁) (E : Matrix n₂ n₂) i j →
+  wtM (check-row D₁ E i j) ≤ wt (D₁ i) ℕ.+ wt (λ l → E l j)
+check-weight {n₁} {n₂} D₁ E i j = ℕP.≤-trans (wtM-+ (λ k l → D₁ i k · Id n₂ j l) (λ k l → Id n₁ i k · E l j))
+  (ℕP.≤-reflexive (cong₂ ℕ._+_ (trans (outer-weight (D₁ i) (Id n₂ j)) (trans (cong (wt (D₁ i) ℕ.*_) (wt-unit j)) (ℕP.*-identityʳ _)))
+                               (trans (outer-weight (Id n₁ i) (λ l → E l j)) (trans (cong (ℕ._* wt (λ l → E l j)) (wt-unit i)) (ℕP.+-identityʳ _)))))
+  where open import Relation.Binary.PropositionalEquality using (cong)
