@@ -2,7 +2,7 @@
 -- The first Witt-vector addition carry is a symmetric 2-cocycle.
 --
 -- For p ≥ 1 let c : ℤ → ℤ → ℤ satisfy p·c(x,y) = x^p + y^p − (x+y)^p (for p prime such a c exists:
--- the binomial coefficients C(p,i), 0 < i < p, are divisible by p; cf. `Arithmetic.GhostLift.binomial-remainder`).
+-- the binomial coefficients C(p,i), 0 < i < p, are divisible by p; constructed in `Arithmetic.WittCarryPrime`).
 -- c is the carry of the second Witt coordinate: (x,0) + (y,0) = (x+y, c(x,y)) in W₂.
 -- Since p·c = δf for the 1-cochain f(x) = x^p, c satisfies, after cancelling p (ℤ has no zero divisors):
 --   `carry-cocycle`: c(x,y) + c(x+y,z) = c(y,z) + c(x,y+z)   (associativity of Witt addition in W₂),
