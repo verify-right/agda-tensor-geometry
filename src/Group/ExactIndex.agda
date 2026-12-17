@@ -14,6 +14,10 @@ open import Data.Product.Base using (∃; _,_; uncurry; proj₁; proj₂)
 import Relation.Binary.PropositionalEquality as E
 open E using (_≡_; refl; cong; cong₂)
 import Algebra.Properties.Group
+open import Finite.Enum using (enum; module Enumeration)
+open import Data.Bool.Base using (true)
+open import Data.Fin.Properties using (_≟_)
+open import Relation.Nullary using (Dec; does; yes; no)
 
 record Order {a ℓ} (G : Group a ℓ) (n : ℕ) : Set (a ⊔ ℓ) where
   constructor order
@@ -116,3 +120,58 @@ positive : ∀ {a ℓ n} {G : Group a ℓ} → Order G n → Data.Nat.Base.NonZe
 positive {n = Data.Nat.Base.suc n} _ = _
 positive {n = Data.Nat.Base.zero} {G} o with proj₁ (Order.covers o (Group.ε G))
 ... | ()
+
+-- Enumerate the kernel by filtering representatives of B. Two elements
+-- of C agree exactly when their covering indices agree.
+module _ {a b c α β γ} {A : Group a α} {B : Group b β} {C : Group c γ}
+  (seq : Extension A B C) where
+  private
+    module A = Group A
+    module B = Group B
+    module C = Group C
+    open Extension seq using (ι; π; zero; exact; reflect)
+    module P = GroupHomomorphism π
+    f = P.⟦_⟧
+
+  kernel-order : ∀ {m n} → Order B m → Order C n → ∃ λ k → Order A k
+  kernel-order {m} {n} (order u cu iu) (order v cv iv) = E′.n , order rep cover unique
+    where
+    label : C.Carrier → Fin n
+    label x = proj₁ (cv x)
+
+    is-zero : ∀ x → label x ≡ label C.ε → x C.≈ C.ε
+    is-zero x e = C.trans (proj₂ (cv x))
+      (C.trans (C.reflexive (cong v e)) (C.sym (proj₂ (cv C.ε))))
+
+    test : ∀ x → x C.≈ C.ε → label x ≡ label C.ε
+    test x e = iv _ _ (C.trans (C.sym (proj₂ (cv x))) (C.trans e (proj₂ (cv C.ε))))
+
+    pick : ∀ i → Dec (label (f (u i)) ≡ label C.ε)
+    pick i = label (f (u i)) ≟ label C.ε
+    module E′ = Enumeration (enum (λ i → does (pick i)))
+
+    extract : ∀ i → ∃ λ x → u (E′.elt i) B.≈ ι x
+    extract i = exact _ (is-zero _ (truth (E′.elt i) (E′.in-S i)))
+      where
+      truth : ∀ j → does (pick j) ≡ true → label (f (u j)) ≡ label C.ε
+      truth j with pick j
+      ... | yes e = λ _ → e
+      ... | no _ = λ ()
+
+    rep : Fin E′.n → A.Carrier
+    rep i = proj₁ (extract i)
+
+    cover : ∀ x → ∃ λ i → x A.≈ rep i
+    cover x = let j , e = cu (ι x)
+                  i , eq = E′.index j (accept j e)
+              in i , reflect (B.trans e (B.trans (B.reflexive (cong u (E.sym eq))) (proj₂ (extract i))))
+      where
+      accept : ∀ j → ι x B.≈ u j → does (pick j) ≡ true
+      accept j e with pick j
+      ... | yes _ = refl
+      ... | no bad = ⊥-elim (bad (test _ (C.trans (C.sym (P.⟦⟧-cong e)) (zero x))))
+        where open import Data.Empty using (⊥-elim)
+
+    unique : ∀ i j → rep i A.≈ rep j → i ≡ j
+    unique i j e = E′.inj (iu _ _ (B.trans (proj₂ (extract i))
+      (B.trans (Extension.preserve seq e) (B.sym (proj₂ (extract j))))))
