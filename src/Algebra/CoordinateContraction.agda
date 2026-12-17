@@ -121,3 +121,12 @@ module _ {n} (S : I → Vec Bool n) where
     go : (dd : Dec (BC.Nonempty K (S j))) → hc dd f U k.≈ hc dd g U
     go (yes _) = BC.hS-cong K (S j) (λ W → e W j) U
     go (no _) = k.refl
+
+  -- h′ preserves arrangement chains.
+  h′-in : ∀ f → CT.Chain-in Kd whole Coord f → CT.Chain-in Kd whole Coord (h′ f)
+  h′-in f f-in U = tt , λ i a j e → go j (BC.Nonempty? K (S j)) i a e
+    where
+    go : ∀ j (dd : Dec (BC.Nonempty K (S j))) i → lookup U i P.≡ true → lookup (S j) i P.≡ false → hc dd f U k.≈ k.ε
+    go j (yes _) i a e = BC.Supp⇒zero K (S j) (coord (h f) j)
+      (BC.hS-supp K (S j) (coord f j) (supp (S j) (coord f j) (λ U′ i′ a′ b′ → proj₂ (f-in U′) i′ a′ j b′))) U i a e
+    go j (no _) i a e = k.refl
