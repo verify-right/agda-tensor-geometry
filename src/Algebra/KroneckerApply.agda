@@ -33,8 +33,8 @@ open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (
 open import Algebra.Properties.Semiring.Sum semiring using (*-distribʳ-sum)
 open import Matrix.Base semiring using (sum-zero)
 
-private
-  -- ((D₁ ⊗ I) v)(a′, b) = Σₐ D₁ a′ a v(a, b) and ((I ⊗ D₂) v)(a′, b) = Σ_b′ D₂ b b′ v(a′, b′).
+-- ((D₁ ⊗ I) v)(a′, b) = Σₐ D₁ a′ a v(a, b) and ((I ⊗ D₂) v)(a′, b) = Σ_b′ D₂ b b′ v(a′, b′).
+module _ where
   left-act : ∀ {n r} (D₁ : Matrix n n) (v : Fin (n ×ℕ r) → Carrier) a′ b →
     (act (D₁ ⊗ I {r}) ⟨$⟩ v) (combine a′ b) ≈ sum {n} (λ a → D₁ a′ a * v (combine a b))
   left-act {n} {r} D₁ v a′ b = trans (kron-apply D₁ (I {r}) v a′ b) (sum-cong-≋ {n} (λ a → *-congˡ (delta-left b (λ b′ → v (combine a b′)))))
