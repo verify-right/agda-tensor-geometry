@@ -69,3 +69,9 @@ module _ {n} (S : I → Vec Bool n) where
                       (BC.hS-cong K (S j) (λ W → k.sym (AT.∂-hom K Kd (ev j) f W)) V))
             (BC.homotopy K (S j) (ne j) (coord f j)
                (supp (S j) (coord f j) (λ U′ i a b → proj₂ (f-in U′) i a j b)) V)
+
+  -- h preserves arrangement chains.
+  h-in : ∀ f → CT.Chain-in Kd whole Coord f → CT.Chain-in Kd whole Coord (h f)
+  h-in f f-in U = tt , λ i a j e →
+    BC.Supp⇒zero K (S j) (coord (h f) j)
+      (BC.hS-supp K (S j) (coord f j) (supp (S j) (coord f j) (λ U′ i′ a′ b′ → proj₂ (f-in U′) i′ a′ j b′))) U i a e
