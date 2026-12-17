@@ -4,7 +4,8 @@
 -- First factor: a × a matrices d₁, h₁ and a grading involution σ (σ² = 1, σ d₁ = − d₁ σ, σ h₁ = − h₁ σ);
 -- second factor: b × b matrices d₂, h₂. With e₁ = 1 − d₁h₁ − h₁d₁ the total data on (a·b) × (a·b) are
 --   d = d₁ ⊗ 1 + σ ⊗ d₂,   h = h₁ ⊗ 1 + e₁σ ⊗ h₂.
--- `d²`: d d = 0. (Remaining: h² = 0, h d h = h, 1 − dh − hd = e₁ ⊗ e₂; see the handoff for the computation.)
+-- `d²`: d d = 0; `Homotopy.tensor-homotopy`: 1 − (dh + hd) = e₁ ⊗ e₂ (via `dh+hd`, first-factor `FirstFactor.d-e`,
+-- `σ-e`). (Remaining: h² = 0 and h d h = h, then the contraction via `SpecialContraction.FromSplitting`.)
 open import Algebra.Bundles using (CommutativeRing; Ring)
 open import Data.Nat.Base using (ℕ)
 module Algebra.TensorContraction {c ℓ} (R : CommutativeRing c ℓ) (a b : ℕ) where
@@ -189,3 +190,41 @@ module Homotopy (d₁ h₁ σ : Matrix a a) (d₂ h₂ : Matrix b b)
   -- dh + hd = (d₁h₁ + h₁d₁) ⊗ 1 + e₁ ⊗ (d₂h₂ + h₂d₂).
   dh+hd : Big._+_ (dT · hT) (hT · dT) Big.≈ Big._+_ (T (Ma._+_ (d₁ · h₁) (h₁ · d₁)) I) (T e₁ (Mb._+_ (d₂ · h₂) (h₂ · d₂)))
   dh+hd = Big.trans expand (Big.+-cong p1 (Big.trans (Big.+-cong p2 (Big.trans (Big.+-cong p3 p4) (Big.+-identityˡ _))) (Big.+-identityˡ _)))
+
+  private
+    ρa : Fin 2 → Matrix a a
+    ρa f0 = d₁
+    ρa (fs _) = h₁
+    ρb : Fin 2 → Matrix b b
+    ρb f0 = d₂
+    ρb (fs _) = h₂
+    one-e₁ : Ma._+_ (d₁ · h₁) (h₁ · d₁) Ma.≈ Ma._-_ Ma.1# e₁
+    one-e₁ = NS.solve (SR.Mat R a) ρa
+      (NS._⊕_ (NS._⊗_ (NS.var f0) (NS.var (fs f0))) (NS._⊗_ (NS.var (fs f0)) (NS.var f0)))
+      (NS._⊕_ NS.𝟏 (NS.⊝_ (NS._⊕_ (NS._⊕_ NS.𝟏 (NS.⊝_ (NS._⊗_ (NS.var f0) (NS.var (fs f0))))) (NS.⊝_ (NS._⊗_ (NS.var (fs f0)) (NS.var f0)))))) _
+    one-e₂ : Mb._+_ (d₂ · h₂) (h₂ · d₂) Mb.≈ Mb._-_ Mb.1# e₂
+    one-e₂ = NS.solve (SR.Mat R b) ρb
+      (NS._⊕_ (NS._⊗_ (NS.var f0) (NS.var (fs f0))) (NS._⊗_ (NS.var (fs f0)) (NS.var f0)))
+      (NS._⊕_ NS.𝟏 (NS.⊝_ (NS._⊕_ (NS._⊕_ NS.𝟏 (NS.⊝_ (NS._⊗_ (NS.var f0) (NS.var (fs f0))))) (NS.⊝_ (NS._⊗_ (NS.var (fs f0)) (NS.var f0)))))) _
+
+    u v w : Matrix (a * b) (a * b)
+    u = T I I
+    v = T e₁ I
+    w = T e₁ e₂
+
+    ρu : Fin 3 → Matrix (a * b) (a * b)
+    ρu f0 = u
+    ρu (fs f0) = v
+    ρu (fs (fs _)) = w
+    tl : T (Ma._-_ Ma.1# e₁) I Big.≈ Big._-_ u v
+    tl = Big.trans (⊗-+ˡ I (Ma.-_ e₁) I) (Big.+-cong Big.refl (⊗-negˡ e₁ I))
+    tr : T e₁ (Mb._-_ Mb.1# e₂) Big.≈ Big._-_ v w
+    tr = Big.trans (⊗-+ʳ e₁ I (Mb.-_ e₂)) (Big.+-cong Big.refl (⊗-negʳ e₁ e₂))
+
+  tensor-homotopy : Big._-_ Big.1# (Big._+_ (dT · hT) (hT · dT)) Big.≈ T e₁ e₂
+  tensor-homotopy =
+    Big.trans (Big.+-cong (Big.sym (identity {a} {b})) (Big.-‿cong (Big.trans dh+hd (Big.+-cong (Big.trans (tc {Ma._+_ (d₁ · h₁) (h₁ · d₁)} {Ma._-_ Ma.1# e₁} {I} {I} one-e₁ Mb.refl) tl)
+                                                                                                  (Big.trans (tc {e₁} {e₁} {Mb._+_ (d₂ · h₂) (h₂ · d₂)} {Mb._-_ Mb.1# e₂} Ma.refl one-e₂) tr)))))
+    (NS.solve (SR.Mat R (a * b)) ρu
+      (NS._⊕_ (NS.var f0) (NS.⊝_ (NS._⊕_ (NS._⊕_ (NS.var f0) (NS.⊝_ (NS.var (fs f0)))) (NS._⊕_ (NS.var (fs f0)) (NS.⊝_ (NS.var (fs (fs f0))))))))
+      (NS.var (fs (fs f0))) _)
