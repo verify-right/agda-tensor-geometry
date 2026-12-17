@@ -519,3 +519,19 @@ Reference: M. Hazewinkel, *Witt vectors. Part 1*, arXiv:0804.3888, Dwork's lemma
 - `hermite`: for pairwise separated nodes `aᵢ` (`aᵢ − aⱼ` a unit) with multiplicities `mᵢ` and any Taylor data `Rᵢ`, there is `P` with `deg P < M = Σ mᵢ` and `coeff (taylor aᵢ P) k = coeff Rᵢ k` for `k < mᵢ`. Triangular construction, one node at a time: with `B = Π (X − bⱼ)^mⱼ` over the other nodes, `Q = take m ((R − taylor a P₁)·C)` where `C` inverts `taylor a B` mod `Tᵐ`, and `P = P₁ + B·Q(X − a)`. The added term has vanishing jets at the other nodes because `(X − bⱼ)^mⱼ ∣ B` (`divides⇒jet`).
 - Rank. On polynomials of degree `< D` the jet map is onto when `D ≥ M` (`hermite` and `Lt-mono`) and one-to-one when `D ≤ M` (`Algebra.Polynomial.JetInterpolation.zero-of-jets`, over a domain), so its rank is `min(D, M)`. Collinear jet ranks and cleared Hasse operators are not yet derived.
 Source: *Duals of Multiplicity Codes*, Theorem 3.1 (triangular Hermite construction). This replaces a CRT argument; no Gröbner bases are used.
+
+### Prime powers and minors
+
+Let M have m rows and r nonzero Smith pivots dᵢ. Modulo pᵏ, a pivot of valuation aᵢ contributes p^min(k,aᵢ) output cosets. Each of the m−r unused rows contributes pᵏ. Thus the exponent of the cokernel order is
+
+    E(M) = Σᵢ min(k,aᵢ) + (m−r)k.
+
+[ModularCokernel](../src/Arithmetic/ModularCokernel.agda) divides the ambient order by the image order and uses the finite group index sequence to prove E(BA) ≤ E(B) + E(A). This extends the image counting argument in [Feng, Corollary 17.2, “A statistical reading of the Smith factors”](https://arxiv.org/abs/2612.21913v1) to rectangular matrices and arbitrary primes. Conditional entropy requires a separate probability argument. The individual valuations also enter [Eto, Example 5.2, “Smith normal form”](https://hexagonmath.org/2612.01637v1). Their sum alone cannot recover the truncated counts.
+
+Let D be the product of the pivots. [SmithMinor](../src/Arithmetic/SmithMinor.agda) factors M through an r × r matrix of determinant D. Hence D divides every r × r minor. Conversely, integral left and right multipliers recover that square matrix. Expanding the determinant of their product with M twice expresses D as an integral linear combination of minors. If all minors vanished, D would vanish, contradicting positivity. [MinorSelection](../src/Matrix/MinorSelection.agda) shows that the resulting witness uses distinct rows and columns. Replacing one of two equal rows by the other leaves the matrix unchanged, while alternation forces its determinant to vanish. Transposition gives the column argument.
+
+For any finite set S of primes, [SmithPrimeBudget](../src/Arithmetic/SmithPrimeBudget.agda) gives
+
+    ∏_{p ∈ S} p^vₚ(D) ≤ D ≤ |det N|
+
+for each nonzero r × r minor det N. The first product divides D by Euclid’s lemma. This proves an arithmetic step of *Arithmetic Tensor Geometry Done Right*, Theorem 13.3, “Adelic comparison for integer matrices”, pp. 78–79. The full comparison also needs rational rank, local means, logarithms and a norm bound.

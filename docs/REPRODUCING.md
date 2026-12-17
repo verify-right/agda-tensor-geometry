@@ -7,7 +7,7 @@
 
 ## Dependency revisions
 
-All 170 Agda modules under `src` passed at `83872ba7bdfb95cdf33e8773568f1b152819b6a8`. The library file contained one absolute path to each `.agda-lib` file, in the order below.
+All 188 Agda modules under `src` passed at `d3cd429d6095f628763f1ea726f467668e201e43`. The library file contained one absolute path to each `.agda-lib` file, in the order below.
 
 | Library | Revision | Source |
 |---|---|---|
@@ -17,7 +17,7 @@ All 170 Agda modules under `src` passed at `83872ba7bdfb95cdf33e8773568f1b152819
 | agda-polynomial-algebra | `80f767e23472c05b369c5a2efcf20d2dea70a25b` | Checkout |
 | agda-number-theory | `d5c3dd27a2bfdd1c96dfde55f1f7d1925d45b953` | Checkout |
 | agda-finite-fourier | `478c72126a09367694dc705c397555f2cd012f1b` | Registered checkout |
-| agda-tensor-geometry | `83872ba7bdfb95cdf33e8773568f1b152819b6a8` | Checkout |
+| agda-tensor-geometry | `d3cd429d6095f628763f1ea726f467668e201e43` | Checkout |
 
 ## Check
 
@@ -67,6 +67,17 @@ At `ce24c8e190278b67307415eb0168184040d4bc4e`, all ten source files changed sinc
 
 ```sh
 for f in $(git diff --name-only 2ae5408 ce24c8e -- src) src/Arithmetic/SmithImageExample.agda src/Arithmetic/PrimePowerImageExample.agda
+do
+  timeout 300 "$wrapper" --library-file="$LIBRARY_FILE" "$f" +RTS -M8G -RTS || exit
+done
+```
+
+## Subsequent individual checks
+
+After the aggregate, `Matrix.MinorSelection` passed at `7c1286e` and `Arithmetic.WeightedKernel` passed at `c40c024`. Repeat at the latter revision with the same library list.
+
+```sh
+for f in src/Matrix/MinorSelection.agda src/Arithmetic/WeightedKernel.agda
 do
   timeout 300 "$wrapper" --library-file="$LIBRARY_FILE" "$f" +RTS -M8G -RTS || exit
 done
