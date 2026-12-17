@@ -51,3 +51,33 @@ homotopy (false ∷ S) ne g (g-t , g-f) (true ∷ V) =
 homotopy (false ∷ S) ne g (g-t , g-f) (false ∷ V) =
   trans (∙-cong (identityˡ _) (hS-cong S (λ W → trans (∙-congʳ (g-t W)) (identityˡ _)) V))
         (homotopy S ne (λ W → g (false ∷ W)) g-f V)
+
+-- Supports: the zero chain is supported everywhere, hS preserves supports, and supported chains vanish on sets
+-- containing an index outside S.
+Supp-ε : ∀ {n} (S : Vec Bool n) → Supp S (λ _ → ε)
+Supp-ε [] = tt
+Supp-ε (true ∷ S) = Supp-ε S , Supp-ε S
+Supp-ε (false ∷ S) = (λ _ → refl) , Supp-ε S
+
+Supp-cong : ∀ {n} (S : Vec Bool n) {f g : Chain n} → f ≋ g → Supp S f → Supp S g
+Supp-cong [] e s = tt
+Supp-cong (true ∷ S) e (s₀ , s₁) = Supp-cong S (λ W → e (false ∷ W)) s₀ , Supp-cong S (λ W → e (true ∷ W)) s₁
+Supp-cong (false ∷ S) e (z , s) = (λ V → trans (sym (e (true ∷ V))) (z V)) , Supp-cong S (λ W → e (false ∷ W)) s
+
+hS-supp : ∀ {n} (S : Vec Bool n) (g : Chain n) → Supp S g → Supp S (hS S g)
+hS-supp [] g s = tt
+hS-supp (true ∷ S) g (s₀ , s₁) = Supp-ε S , s₀
+hS-supp (false ∷ S) g (z , s) = (λ _ → refl) , hS-supp S (λ W → g (false ∷ W)) s
+
+open import Data.Fin.Base using (Fin) renaming (zero to f0; suc to fs)
+open import Data.Vec.Base using (lookup)
+import Relation.Binary.PropositionalEquality as P
+
+Supp⇒zero : ∀ {n} (S : Vec Bool n) (g : Chain n) → Supp S g → ∀ U i → lookup U i P.≡ true → lookup S i P.≡ false → g U ≈ ε
+Supp⇒zero (true ∷ S) g (s₀ , s₁) (b ∷ U) f0 a ()
+Supp⇒zero (true ∷ S) g (s₀ , s₁) (false ∷ U) (fs i) a e = Supp⇒zero S _ s₀ U i a e
+Supp⇒zero (true ∷ S) g (s₀ , s₁) (true ∷ U) (fs i) a e = Supp⇒zero S _ s₁ U i a e
+Supp⇒zero (false ∷ S) g (z , s) (true ∷ U) f0 a e = z U
+Supp⇒zero (false ∷ S) g (z , s) (false ∷ U) f0 () e
+Supp⇒zero (false ∷ S) g (z , s) (true ∷ U) (fs i) a e = z U
+Supp⇒zero (false ∷ S) g (z , s) (false ∷ U) (fs i) a e = Supp⇒zero S _ s U i a e
