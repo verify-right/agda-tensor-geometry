@@ -43,6 +43,12 @@ module _ {a p} {d : AddMap (V a) (V a)} {dN : AddMap (V p) (V p)} (K : SpecialCo
   split i j = trans (+-cong (sym (matrixOf-∘ K.ι K.π L.ι-lin i j)) (+-cong (sym (matrixOf-∘ d K.h d-lin i j)) (sym (matrixOf-∘ K.h d L.h-lin i j))))
     (K.ιπ (e j) i)
 
+  -- If the reduced differential vanishes, so does Π D Ι.
+  ΠDΙ : (∀ y i → (dN ⟨$⟩ y) i ≈ 0#) → (Π · (D · Ι)) ≋ (λ _ _ → 0#)
+  ΠDΙ z i j = trans (sym (trans (matrixOf-∘ K.π (d ∘ₐ K.ι) L.π-lin i j) (sum-cong-≋ {a} (λ l → *-congˡ (matrixOf-∘ d K.ι d-lin l j)))))
+    (trans (AddMap.cong K.π (K.ι-d (e j)) i) (trans (K.πι (dN ⟨$⟩ e j) i) (z (e j) i)))
+    where open import Algebra.Properties.Semiring.Sum semiring using (sum-cong-≋)
+
   -- h d h = h, pointwise and as matrices.
   hdh-map : ∀ x i → (K.h ⟨$⟩ (d ⟨$⟩ (K.h ⟨$⟩ x))) i ≈ (K.h ⟨$⟩ x) i
   hdh-map x i = sym (trans (AddMap.cong K.h (λ j → sym (K.ιπ x j)) i)
