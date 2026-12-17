@@ -95,3 +95,17 @@ open import Algebra.GradingSign R using (Σ)
 
 Σ-homogM : ∀ {n} (δ : Deg n) → HomogM δ δ (λ a → a) (Σ δ)
 Σ-homogM δ i j ne = trans (*-congʳ (I-homogM δ i j ne)) (zeroˡ _)
+
+-- Graded dimensions of a product grading (numeric Künneth count):
+-- #{x | (δ₁ ⊗ δ₂) x = n} = Σᵢ #{k | δ₁ i + δ₂ k = n}, i.e. βₙ = Σ_{p+q=n} β_p β_q for the reduced bases
+-- (with `FieldKunneth.graded`, the reduced grading δN₁ ⊗ δN₂ counts the homology of the tensor product).
+open import Lattice.IndicatorSum using (sumI; sumI-prod)
+
+open import Data.Unit.Base using (⊤; tt)
+
+dimension : ∀ {m} → Deg m → ℤ → ℕ
+dimension δ a = sumI (λ i → δ i ℤP.≟ a) (λ _ → 1)
+
+product-dimension : ∀ {m p} (δ₁ : Deg m) (δ₂ : Deg p) (a : ℤ) →
+  dimension (δ₁ ⊗δ δ₂) a P.≡ sumI {Q = λ _ → ⊤} (λ _ → yes tt) (λ i → sumI (λ k → (δ₁ i +ℤ δ₂ k) ℤP.≟ a) (λ _ → 1))
+product-dimension {m} {p} δ₁ δ₂ a = sumI-prod m p (λ i k → (δ₁ i +ℤ δ₂ k) ℤP.≟ a)
