@@ -114,3 +114,51 @@ module Bound (d₁ : AddMap (V a) (V a)) (l₁ : Linear d₁) (dd₁ : ∀ x i �
     w-not-boundary : ¬ (Σ[ u ∈ (Fin a → Carrier) ] (∀ a′ → w a′ ≈ (d₁ ⟨$⟩ u) a′))
     w-not-boundary (u , wu) = nz (trans πv-at (trans (act-matrixOf KK₁.π LL₁.π-lin w i)
       (trans (AddMap.cong KK₁.π wu i) (trans (KK₁.π-d u i) (Reduced.vanish r₁ (KK₁.π ⟨$⟩ u) i)))))
+
+------------------------------------------------------------------------
+-- Upper bound: x ⊗ y for nontrivial cycles x, y of the factors is a nontrivial product cycle of weight wt x · wt y,
+-- so d ≤ d₁ d₂ (`product-upper`).
+
+private
+  open import Relation.Binary.PropositionalEquality using (cong₂)
+  open import Data.Fin.Properties using (remQuot-combine)
+  quot-comb : ∀ {k} t (i : Fin k) (j : Fin t) → quotient {k} t (combine i j) P.≡ i
+  quot-comb t i j = P.cong proj₁ (remQuot-combine i j)
+  rem-comb : ∀ {k} t (i : Fin k) (j : Fin t) → remainder {k} t (combine i j) P.≡ j
+  rem-comb t i j = P.cong proj₂ (remQuot-combine i j)
+
+  -- In a field a product of nonzero elements is nonzero.
+  mul-nz : ∀ x y → ¬ (x ≈ 0#) → ¬ (y ≈ 0#) → ¬ (x · y ≈ 0#)
+  mul-nz x y nx ny e = ny (trans (sym (*-identityˡ y)) (trans (*-congʳ (sym (trans (*-comm _ _) (proj₂ (inverse x nx)))))
+    (trans (*-assoc _ _ _) (trans (*-congˡ e) (zeroʳ _)))))
+
+-- The outer product of two vectors, as a vector on pairs.
+outer : ∀ {n r} → (Fin n → Carrier) → (Fin r → Carrier) → Fin (n * r) → Carrier
+outer {n} {r} x y z = x (quotient {n} r z) · y (remainder {n} r z)
+
+outer-at : ∀ {n r} (x : Fin n → Carrier) (y : Fin r → Carrier) i k → outer x y (combine {n} {r} i k) ≈ x i · y k
+outer-at {n} {r} x y i k = reflexive (cong₂ (λ u w → x u · y w) (quot-comb r i k) (rem-comb r i k))
+
+-- Weight of an outer product.
+private
+  open import Lattice.IndicatorSum using (sumI-empty)
+  open import Data.Nat.Base using () renaming (_+_ to _+ℕ_; zero to nz; suc to ns)
+  import Data.Fin.Base as FB
+
+  row-wt : ∀ {r} (xi : Carrier) (y : Fin r → Carrier) → ¬ (xi ≈ 0#) → sumI (λ k → ¬? ((xi · y k) ≟0)) (λ _ → 1) P.≡ wt y
+  row-wt xi y nxi = sumI-cong _ _ (λ _ → 1) (λ k nzp yz → nzp (trans (*-congˡ yz) (zeroʳ xi))) (λ k ny → mul-nz xi (y k) nxi ny)
+
+  row-zero : ∀ {r} (xi : Carrier) (y : Fin r → Carrier) → xi ≈ 0# → sumI (λ k → ¬? ((xi · y k) ≟0)) (λ _ → 1) P.≡ 0
+  row-zero {r} xi y z = sumI-empty {n = r} (λ k → ¬? ((xi · y k) ≟0)) (λ _ → 1) (λ k nzp → nzp (trans (*-congʳ z) (zeroˡ (y k))))
+
+  rows : ∀ {n r} (x : Fin n → Carrier) (y : Fin r → Carrier) →
+    sumI {Q = λ _ → ⊤} (λ _ → yes tt) (λ i → sumI (λ k → ¬? ((x i · y k) ≟0)) (λ _ → 1)) P.≡ wt x * wt y
+  rows {nz} x y = P.refl
+  rows {ns n} x y with x FB.zero ≟0
+  ... | yes z = P.trans (P.cong (_+ℕ sumI {Q = λ _ → ⊤} (λ _ → yes tt) (λ i → sumI (λ k → ¬? ((x (FB.suc i) · y k) ≟0)) (λ _ → 1))) (row-zero (x FB.zero) y z)) (rows (λ i → x (FB.suc i)) y)
+  ... | no nx = P.trans (P.cong₂ _+ℕ_ (row-wt (x FB.zero) y nx) (rows (λ i → x (FB.suc i)) y)) P.refl
+
+outer-wt : ∀ {n r} (x : Fin n → Carrier) (y : Fin r → Carrier) → wt (outer x y) P.≡ wt x * wt y
+outer-wt {n} {r} x y =
+  P.trans (sumI-cong (λ z → ¬? (outer x y z ≟0)) (λ z → ¬? ((x (quotient {n} r z) · y (remainder {n} r z)) ≟0)) (λ _ → 1) (λ _ p → p) (λ _ p → p))
+  (P.trans (sumI-prod n r (λ i k → ¬? ((x i · y k) ≟0))) (rows x y))
