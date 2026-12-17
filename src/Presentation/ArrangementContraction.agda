@@ -1,0 +1,120 @@
+{-# OPTIONS --safe --without-K #-}
+-- Explicit contraction of a distributive arrangement complex through adapted coordinates.
+--
+-- Coordinates are the block coefficients of the adapted basis of the top element (`Presentation.AdaptedBasis`),
+-- indexed by I = Σ (J join-irreducible) Fin (dim J − dim J⁻). φ sends coordinates to Fⁿ (Σ_J C_J y_J), ψ takes the
+-- block slices of G x for a left inverse G of B ⊤; φ ψ = 1 (`φψ`). In these coordinates Aᵢ is the coordinate
+-- subspace of the blocks J ≤ Aᵢ (`ψ-in`, `φ-in`, via `AdaptedBasis.adapted`), so `Algebra.CoordinateContraction`
+-- applies after transport.
+open import Algebra.Structures using (IsCommutativeRing)
+open import Data.Nat.Base using (ℕ)
+open import Data.Fin.Base using (Fin)
+open import Data.Product.Base using (∃)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_)
+import Presentation.Subspace
+import Presentation.SubspaceDistributivity
+module Presentation.ArrangementContraction {q : ℕ}
+  {_⊕_ _⊗_ : Fin q → Fin q → Fin q} {⊖_ : Fin q → Fin q} {𝟘 𝟙 : Fin q}
+  (isField : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙)
+  (inverse : ∀ x → x ≢ 𝟘 → ∃ λ y → x ⊗ y ≡ 𝟙)
+  (nontrivial : 𝟙 ≢ 𝟘) (n m : ℕ)
+  (A : Fin m → Presentation.Subspace.Sub isField inverse nontrivial n)
+  (dg : Presentation.SubspaceDistributivity.Arrangement.DistGen isField inverse nontrivial n A) where
+
+open import Presentation.AdaptedBasis isField inverse nontrivial n m A dg
+open import Presentation.Subspace isField inverse nontrivial n using (Sub; dim) renaming (_≤_ to _⊆_)
+open import Presentation.SubspaceDistributivity isField inverse nontrivial n using (⊥; ⊤; _≤D_)
+open import Data.Fin.Properties using (_≟_)
+open import Data.Product.Base using (Σ; Σ-syntax; _×_; _,_; proj₁; proj₂)
+open import Relation.Nullary using (Dec; yes; no; ¬_)
+open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong)
+open import Data.Empty using (⊥-elim)
+open import Algebra.Bundles using (CommutativeRing)
+open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; Kernel; dot; dot-cong; module Solve)
+open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_)
+open import LinearAlgebra.EncodeLinear isField _≟_ inverse using (dot-dot)
+open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; dot-row; dot-sym)
+open import LinearAlgebra.RowBasis isField inverse nontrivial using (left-inverse)
+open import Presentation.Image isField inverse nontrivial using (dot-zeroVec)
+import Presentation.RowComplement isField inverse nontrivial as RC
+import Presentation.ComplementBlock isField inverse nontrivial as CB
+import Lattice.Generated
+open CommutativeRing Field using (0#) renaming (_+_ to _⊞_)
+open import Presentation.BlockSpan isField inverse nontrivial {n} {N} r
+  using (Coeffs; image; vsum′; slice′; slice-sum; vsum-mono′; span⇒colspace; slice-outside)
+
+top : Fin N
+top = GE.index dg Lattice.Generated.gen-⊤
+
+private
+  Cs : (k : Fin N) → Σ ℕ (λ s → Matrix n s)
+  Cs k = r k , block k
+
+-- Coordinates.
+I : Set
+I = Σ[ k ∈ Fin N ] (Below top k × Fin (r k))
+
+private
+  dec-coeff : ∀ {k} → Dec (Below top k) → ((Below top k) → Row (r k)) → Row (r k)
+  dec-coeff (yes b) f = f b
+  dec-coeff (no _) f = λ _ → 0#
+
+coeffs : (I → Fin q) → Coeffs
+coeffs w k = dec-coeff (Below? top k) (λ b i → w (k , b , i))
+
+φ : (I → Fin q) → Row n
+φ w = vsum′ N (Below? top) (image block (coeffs w))
+
+d : ℕ
+d = sumI (Below? top) r
+  where open import Lattice.IndicatorSum using (sumI)
+
+-- A left inverse of the basis matrix of the top element.
+G : Matrix d n
+G = proj₁ (left-inverse (B top) (nullity-B top))
+
+private
+  GB : ∀ i j → (G ∙ B top) i j ≡ Id d i j
+  GB = proj₂ (left-inverse (B top) (nullity-B top))
+
+  GB-apply : ∀ z c → RC.apply G (RC.apply (B top) z) c ≡ z c
+  GB-apply z c = trans (dot-dot (G c) (B top) z) (trans (dot-congˡ z (GB c)) (dot-row c z))
+    where
+    dot-congˡ : ∀ {k} {u v : Row k} (x : Row k) → (∀ j → u j ≡ v j) → dot u x ≡ dot v x
+    dot-congˡ {u = u} {v} x e = trans (dot-sym u x) (trans (dot-cong x e) (dot-sym x v))
+
+ψ : Row n → (I → Fin q)
+ψ x (k , _ , i) = slice′ block N Cs (Below? top) (RC.apply G x) k i
+
+-- Every vector lies in the top element.
+private
+  in-top : ∀ x → Kernel (Rof top) x
+  in-top x = ⊆-apply ⊤ (elem top) (proj₂ (GE.index-ok dg Lattice.Generated.gen-⊤)) x (λ ())
+
+  coeffs-ψ : ∀ x k → Below top k → ∀ i → image block (coeffs (ψ x)) k i ≡ image block (λ k′ → slice′ block N Cs (Below? top) (RC.apply G x) k′) k i
+  coeffs-ψ x k b i = helper (Below? top k)
+    where
+    helper : (dd : Dec (Below top k)) → dot (block k i) (dec-coeff dd (λ b′ i′ → ψ x (k , b′ , i′))) ≡ dot (block k i) (slice′ block N Cs (Below? top) (RC.apply G x) k)
+    helper (yes _) = refl
+    helper (no nb) = ⊥-elim (nb b)
+
+  coeffs-off : ∀ (w : I → Fin q) k → ¬ Below top k → ∀ i → image block (coeffs w) k i ≡ 0#
+  coeffs-off w k nb i = helper (Below? top k)
+    where
+    helper : (dd : Dec (Below top k)) → dot (block k i) (dec-coeff dd (λ b′ i′ → w (k , b′ , i′))) ≡ 0#
+    helper (yes b) = ⊥-elim (nb b)
+    helper (no _) = dot-zeroVec (block k i)
+
+  slice-off : ∀ z k → ¬ Below top k → ∀ i → image block (λ k′ → slice′ block N Cs (Below? top) z k′) k i ≡ 0#
+  slice-off z k nb i = trans (dot-cong (block k i) (slice-zero k nb)) (dot-zeroVec (block k i))
+    where
+    slice-zero : ∀ k → ¬ Below top k → ∀ i′ → slice′ block N Cs (Below? top) z k i′ ≡ 0#
+    slice-zero k nb′ = slice-outside block N Cs (Below? top) z k nb′
+
+-- φ ψ = 1.
+φψ : ∀ x j → φ (ψ x) j ≡ x j
+φψ x j =
+  let (z₀ , e₀) = span⇒colspace block (Below? top) (span top x (in-top x)) in
+  trans (vsum-mono′ block N (Below? top) (Below? top) _ _ (λ _ b → b) (λ k b i → sym (coeffs-ψ x k b i)) (λ k nb i → slice-off _ k nb i) j)
+  (trans (sym (slice-sum block N Cs (Below? top) (RC.apply G x) j))
+  (trans (dot-cong (B top j) (λ c → trans (dot-cong (G c) e₀) (GB-apply z₀ c))) (sym (e₀ j))))
