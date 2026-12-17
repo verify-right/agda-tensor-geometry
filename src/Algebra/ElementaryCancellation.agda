@@ -158,3 +158,38 @@ module _ (d : AddMap (V (suc (suc k))) (V (suc (suc k))))
   -- The cancellation: (R^{k+2}, d) contracts onto (R^k, π d ι).
   contraction : SpecialContraction Vn (V k) d Splitting.dN
   contraction = Splitting.contraction
+
+  -- Linearity: the reduced differential π d ι is again R-linear.
+  private
+    open import Algebra.LinearMap R using (Linear; ∘-linear; _·v_)
+    open import Algebra.Properties.Ring ring using (-‿distribʳ-*)
+
+    h-lin : Linear hmap
+    h-lin a z i = trans (*-cong (*-assoc a (z y) u⁻) refl) (*-assoc a _ (eₓ i))
+
+    d-lin : Linear d
+    d-lin a z i = d-scale a z i
+
+    P-lin : ∀ a z i → P (a ·v z) i ≈ a * P z i
+    P-lin a z i = trans (+-cong (trans (AddMap.cong d (h-lin a z) i) (d-scale a (hmap ⟨$⟩ z) i)) (trans (AddMap.cong hmap (d-lin a z) i) (h-lin a (d ⟨$⟩ z) i)))
+                        (sym (distribˡ a _ _))
+
+    ψ-lin : Linear ψ
+    ψ-lin a z i = trans (+-cong refl (trans (-‿cong (P-lin a z i)) (-‿distribʳ-* a (P z i)))) (sym (distribˡ a _ _))
+
+    embed-lin : Linear embed
+    embed-lin a w fz = sym (zeroʳ a)
+    embed-lin a w (fs fz) = sym (zeroʳ a)
+    embed-lin a w (fs (fs j)) = refl
+
+    restrict-lin : Linear restrict
+    restrict-lin a z j = refl
+
+  ι-linear : Linear ιm
+  ι-linear = ∘-linear {g = ψ} {f = embed} ψ-lin embed-lin
+
+  π-linear : Linear πm
+  π-linear = ∘-linear {g = restrict} {f = ψ} restrict-lin ψ-lin
+
+  dN-linear : Linear Splitting.dN
+  dN-linear = ∘-linear {g = πm} {f = d ∘ₐ ιm} π-linear (∘-linear {g = d} {f = ιm} d-lin ι-linear)
