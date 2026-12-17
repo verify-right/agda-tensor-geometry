@@ -14,6 +14,9 @@ module Algebra.Perturbation {a ℓa b ℓb} {M : AbelianGroup a ℓa} {N : Abeli
 open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_; SpecialContraction; hom-ε; _∘ₐ_)
 import Algebra.EndomorphismRing as ER
 import Algebra.PerturbationAlgebra as PA
+import Algebra.GeometricInverse as GI
+import Data.Nat.Base
+import Data.Product.Base
 
 private
   module M = AbelianGroup M
@@ -115,3 +118,17 @@ module _ {d : AddMap M M} {dN : AddMap N N} (c : SpecialContraction M N d dN)
                          (M.identityˡ M.ε)
     ; πh = λ x → N.trans (AddMap.cong C.π (M.trans (AddMap.cong oneMinusXH (k≈ x)) (fix-h _))) (C.πh _)
     ; hh = λ x → M.trans (k≈ (h′ $ x)) (M.trans (AddMap.cong h (M.trans (AddMap.cong oneMinusXH (k≈ x)) (fix-h _))) (C.hh _)) }
+
+-- The finite perturbation lemma: a nilpotence bound (δh)ⁿ = 0 supplies the inverse of 1 + δh (geometric series).
+module Nilpotent {d : AddMap M M} {dN : AddMap N N} (c : SpecialContraction M N d dN) (δ : AddMap M M)
+    (pert : E._≈E_ (((d E.*E δ) E.+E (δ E.*E d)) E.+E (δ E.*E δ)) E.0E)
+    (n : Data.Nat.Base.ℕ) (nil : E._≈E_ (GI.q E.End (δ E.*E SpecialContraction.h c) n) E.0E) where
+  private
+    δh = δ E.*E SpecialContraction.h c
+    inv = GI.inverse E.End δh n nil
+
+  S : AddMap M M
+  S = GI.G E.End δh n
+
+  perturbed : SpecialContraction M N (d E.+E δ) (dN′ c δ S pert (Data.Product.Base.proj₂ inv) (Data.Product.Base.proj₁ inv))
+  perturbed = perturb c δ S pert (Data.Product.Base.proj₂ inv) (Data.Product.Base.proj₁ inv)
