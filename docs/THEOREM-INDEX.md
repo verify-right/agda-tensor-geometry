@@ -109,6 +109,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Algebra.FourPlaneHomology` | `refl` matrix presentation: four planes in 𝔽₂³ have homology dimensions (H⁰, H⁻¹, H⁻²) = (0, 0, 1); nonzero homology below degree −1. |
 | `Algebra.DistributiveAcyclic` | `acyclic`: under a recursive distributivity witness `Dist X As` (explicit decompositions A₀ ∩ ΣAᵢ = Σ(A₀∩Aᵢ) inside X, inherited by restriction and deletion), every arrangement cycle vanishing at ∅ is a boundary of an arrangement chain; also `∂-clear` (∂ never reads ∅), `∂-singletons`, subgroup intersection `_∩_`. |
 | `Arithmetic.WidthBuckets` | `buckets`: Σ_s F s = Σ_v Σ_s [key s = v]·F s for any bucket map on branch sequences (each sequence in exactly one width bucket); `svec-sum` exchanges sequence and bucket sums. |
+| `Arithmetic.LevelCount` | `count-binomial`: the first-coordinate recursion for exponent tuples of level ≤ d gives C(m + d, m) (count part of Camps Moreno et al., Lemma 5.3; graded-lex prefix not formalized). |
 | `QEC.CSSCleaning` | For a CSS code over 𝔽_q with erased block E: `cleaning` (ℓ_X(E) + ℓ_Z(Ē) + rank H_X + rank H_Z = n, i.e. ℓ_X(E) + ℓ_Z(Ē) = k), `erasure-criterion` (no X-logical on E ⇔ all k Z-logicals supported on Ē); `reindex-rank` (column reindexing preserves rank). |
 | `ZK.PerfectHiding` | `perfect-hiding`: for uniform X, AX leaks nothing beyond BX (|im (A·K_B)| = 1) ⇔ rank [A;B] = rank B. |
 | `Matrix.MinorSelection` | `rows` and `columns` prove injectivity of selections with nonzero determinant over a commutative ring. |
