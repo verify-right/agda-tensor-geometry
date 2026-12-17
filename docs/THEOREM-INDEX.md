@@ -100,6 +100,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `LinearAlgebra.ConditionalInformation` (agda-linear-algebra) | `observation-count`: q^(rank B)·|im (A·K_B)| = q^(rank [A;B]), the counting form of H_q(AX \| BX) = rank [A;B] − rank B for uniform X. |
 | `Algebra.UltrametricPartition` | For an ℕ-valued ultrametric, x ~ₜ y ⇔ d x y < t is an equivalence for t > 0 (`equivalence`) and nested in t (`nested`); closed under `relabel`, `scale` and max-`product`. `from-partitions`: nested decidable equivalences, total at some level, give d x y = least level joining x and y. Rational times are not formalized. |
 | `Lattice.NormalisedTable` | For an ℕ-table with total N > 0, the rational table m/N has nonnegative entries (`nonneg`) summing to 1 (`sums-to-one`); `embed`, `embed-+` give the additive embedding ℕ → ℚ. |
+| `Lattice.Independence` | Witness val (X ∧ Y) = 0 in a modular ℕ-valued lattice: `additive` (val (X∨Y) = val X + val Y), `relative`, `shrink`, `symmetric`, `additive₃`. |
 | `Matrix.MinorSelection` | `rows` and `columns` prove injectivity of selections with nonzero determinant over a commutative ring. |
 | `Arithmetic.PrimeBudget`, `Arithmetic.SmithPrimeBudget` | `combine` joins distinct prime powers. `For.minor-bound` bounds their product by a nonzero minor. |
 | `Arithmetic.SmithDefect` | `loss-balance` relates the truncated defect to the modular image exponent. `At.fibre-by-defect` separates this defect from the free columns. `loss-at-one` and `stable` recover the residue and full length formulas. |
