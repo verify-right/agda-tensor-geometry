@@ -308,7 +308,18 @@ Metric triangle inequalities, CAT(0) geometry and optimization libraries are not
 
 **Problem.** Over a discrete valuation ring with uniformizer π, a diagonal matrix `diag(π^a₁, …, π^aₙ)` is described up to Smith equivalence by its exponent list `a`. Which diagonal matrices can be obtained from copies of another one by deleting rows and scaling a leg, and how do these profiles behave under direct sum and tensor product?
 
-**Two numbers.** Modulo π^k the image of `diag(π^a)` is `⊕ π^min(aᵢ,k)R/π^kR`. It needs `C_a(k) = #{i | aᵢ < k}` generators (`Arithmetic.Profile.cum`) and has length `Σᵢ max(k−aᵢ,0)` (`excess`); for residue field size q the image has q^length elements (the module-theoretic statement is not formalised; only the arithmetic of the two numbers is). The length is the running sum of the counts: `excess a (k+1) = excess a k + C_a(k+1)` (`excess-suc`). Both numbers add under direct sum (list append; `cum-++`, `excess-++`).
+**Two numbers.** Modulo π^k the image of `diag(π^a)` is `⊕ π^min(aᵢ,k)R/π^kR`. It needs `C_a(k) = #{i | aᵢ < k}` generators (`Arithmetic.Profile.cum`) and has length `Σᵢ max(k−aᵢ,0)` (`excess`); for residue field size q the image has q^length elements (the general DVR statement remains open). The length is the running sum of the counts: `excess a (k+1) = excess a k + C_a(k+1)` (`excess-suc`). Both numbers add under direct sum (list append; `cum-++`, `excess-++`).
+
+<a id="counting-integer-matrix-images-checked"></a>
+
+**Counting integer matrix images [checked].** Consider (x,y) ↦ (x,4y). Modulo 4 the second output is always zero, so there are four outputs. Modulo 8 the second output is 0 or 4, giving sixteen outputs. Both pivots now contribute a factor of two to the growth.
+
+For any rectangular integer matrix A, fix a prime p and let a list the valuations of the nonzero Smith pivots. Then the image modulo p^k has exactly p^(`excess a k`) elements. [`smith-image`](../src/Arithmetic/SmithImage.agda) gives an input for each index, proves that every output occurs and proves that different indices give different outputs modulo p^k.
+
+Why does this count work? For a pivot d of valuation e, p^k divides d(x−y) precisely when p^max(k−e,0) divides x−y. Take the remainder of x modulo this smaller power as its index. Pair the indices across pivots. Zero rows and unused input coordinates introduce no new output choices. If UAV is the Smith form, multiply the chosen inputs by V. Invertibility of U preserves and reflects equality of outputs modulo p^k.
+
+Combining this count with `excess-suc`, `precision-step` gives the growth factor p^(`cum a (k+1)`) from precision k to k+1. This proves the arithmetic count behind [Feng, Corollary 17.2](https://arxiv.org/abs/2612.21913v1). The prediction interpretation also requires the model of Proposition 17.1.
+
 
 **Domination.** `a ⊴[r] b` means `C_a(k) ≤ r·C_b(k)` for all k (`Arithmetic.Domination`). It is reflexive (r=1), composes with cost `r·s` (`⊴-trans`), is monotone in r, and is preserved by direct sums (`⊴-++`).
 
