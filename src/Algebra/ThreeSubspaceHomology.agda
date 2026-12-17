@@ -1,8 +1,8 @@
 {-# OPTIONS --safe --without-K #-}
 -- Degree −1 homology of the arrangement complex of three subgroups A, B, C of an abelian group:
 --   H⁻¹ ≅ D = (A ∩ (B + C)) / ((A ∩ B) + (A ∩ C)).
--- The complex in degrees −2 → −1 → 0 (the signs of `Algebra.DeletionComplex`, computed by hand at
--- singletons; agreement with `∂` is not proved here):
+-- The complex in degrees −2 → −1 → 0 (the signs of `Algebra.DeletionComplex` at singletons,
+-- checked against `∂` in `Agreement`):
 --   d₂(x, y, z) = (−(x + y), x − z, y + z)   for x ∈ A∩B, y ∈ A∩C, z ∈ B∩C,
 --   d₁(a, b, c) = a + b + c.
 -- The map Z₁ → D, (a, b, c) ↦ a, is onto A ∩ (B + C) (`cycle-component`, `component-cycle`),
@@ -130,3 +130,25 @@ module _ {p} (A B C : Subgroup p) where
       second : b ≈ u ⁻¹ ∙ z ⁻¹
       second = sym (trans (∙-congˡ (trans (inv-∙ (b ⁻¹) (u ⁻¹))
         (trans (∙-cong (⁻¹-involutive b) (⁻¹-involutive u)) (comm b u)))) (cancel u b))
+
+-- Agreement with the recursive boundary of `Algebra.DeletionComplex` at the singletons.
+module Agreement where
+  open import Data.Bool.Base using (Bool; true; false)
+  open import Data.Vec.Base using (Vec; []; _∷_)
+  open import Algebra.DeletionComplex G using (Chain; ∂)
+  open import Algebra.Properties.Group group using (ε⁻¹≈ε)
+
+  pairs : X → X → X → Chain 3
+  pairs x y z (true ∷ true ∷ false ∷ []) = x
+  pairs x y z (true ∷ false ∷ true ∷ []) = y
+  pairs x y z (false ∷ true ∷ true ∷ []) = z
+  pairs x y z _ = ε
+
+  at-A : ∀ x y z → ∂ (pairs x y z) (true ∷ false ∷ false ∷ []) ≈ (x ∙ y) ⁻¹
+  at-A x y z = ⁻¹-cong (∙-congˡ (identityʳ y))
+
+  at-B : ∀ x y z → ∂ (pairs x y z) (false ∷ true ∷ false ∷ []) ≈ x ∙ z ⁻¹
+  at-B x y z = ∙-congˡ (⁻¹-cong (identityʳ z))
+
+  at-C : ∀ x y z → ∂ (pairs x y z) (false ∷ false ∷ true ∷ []) ≈ y ∙ z
+  at-C x y z = ∙-congˡ (trans (∙-congˡ ε⁻¹≈ε) (identityʳ z))
