@@ -70,3 +70,11 @@ sumI-empty {n = zero} Q? f nq = refl
 sumI-empty {n = suc n} Q? f nq with Q? f0
 ... | yes q′ = ⊥-elim (nq f0 q′)
 ... | no _ = sumI-empty (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → nq (fs k))
+
+sumI-ext : ∀ {n} {Q : Fin n → Set q} (Q? : ∀ k → Dec (Q k)) (f g : Fin n → ℕ) → (∀ k → f k ≡ g k) → sumI Q? f ≡ sumI Q? g
+sumI-ext {n = zero} Q? f g e = refl
+sumI-ext {n = suc n} Q? f g e with Q? f0
+... | yes _ = cong₂′ (e f0) (sumI-ext (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → g (fs k)) (λ k → e (fs k)))
+  where cong₂′ : ∀ {a b c d} → a ≡ b → c ≡ d → a + c ≡ b + d
+        cong₂′ refl refl = refl
+... | no _ = sumI-ext (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → g (fs k)) (λ k → e (fs k))
