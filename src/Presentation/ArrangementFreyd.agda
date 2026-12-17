@@ -26,6 +26,7 @@ open import Freyd.RingBridge R using (negM)
 open import Freyd.Kernel R using (WeakKernel; kernel; inclusion; hcat; hcat-product; colL; colL-hcat; module Lift)
 import Freyd.Kernel R as FK
 import Freyd.Homology R as FH
+import Freyd.HomologyPresentation
 open import Data.Product.Base using (proj₁; proj₂)
 open import Presentation.ArrangementComplex R m n using (N; δ; δ-square)
 open import Presentation.ArrangementConstraints R m n r Rs using (M; Q; δ-preserves)
@@ -108,3 +109,8 @@ module _ (WK : WeakKernel) where
 
   H : Obj
   H = Homology.homology
+
+  -- Alternative relations: impose the incoming boundaries after passing to cycle coordinates
+  -- (`Freyd.HomologyPresentation.Present`, agda-linear-algebra 266f33b); `homology-relations` shows both
+  -- presentations have the same relations on the cycle generators.
+  module Alternative = Freyd.HomologyPresentation.Present R WK d d d²
