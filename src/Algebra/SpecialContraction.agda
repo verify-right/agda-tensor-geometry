@@ -289,3 +289,7 @@ module Homology {a ℓa b ℓb} {M : AbelianGroup a ℓa} {N : AbelianGroup b �
 
   ι-faithful : ∀ y w → C.ι ⟨$⟩ y M.≈ d ⟨$⟩ w → y N.≈ N.ε
   ι-faithful y w e = N.trans (N.sym (C.πι y)) (N.trans (AddMap.cong C.π e) (π-boundary w))
+
+  -- π detects nontrivial classes: a cycle with π z = 0 is a boundary (of h z).
+  π-detects : ∀ z → d ⟨$⟩ z M.≈ M.ε → C.π ⟨$⟩ z N.≈ N.ε → z M.≈ d ⟨$⟩ (C.h ⟨$⟩ z)
+  π-detects z cyc πz = M.trans (M.sym (witness z cyc)) (M.trans (M.∙-congʳ (M.trans (AddMap.cong C.ι πz) (hom-ε C.ι))) (M.identityˡ _))
