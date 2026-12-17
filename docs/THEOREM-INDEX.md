@@ -217,3 +217,5 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Algebra.GeometricInverse` | In any ring: `left`, `right` ((1+a)Gₙ = 1 − (−a)ⁿ = Gₙ(1+a)), `p-zero`, `inverse` (aⁿ = 0 ⇒ 1 + a invertible). |
 | `Algebra.Perturbation` (finite form) | `Nilpotent.perturbed`: (δh)ⁿ = 0 supplies the inverse; finite perturbation lemma. |
 | `Algebra.TriangularNilpotent` | F₀ = 0, Fₙ = 1, a F_{k+1} = F_k a F_{k+1} ⇒ `lowers` (aᵏ F_k = 0), `nilpotent` (aⁿ = 0); triangular instances of the finite perturbation lemma. |
+| `Matrix.KroneckerRing` | Kronecker product additive in each factor: `⊗-+ˡ`, `⊗-+ʳ`, `⊗-negˡ`, `⊗-negʳ`, `⊗-0ˡ`, `⊗-0ʳ`. |
+| `Matrix.SquareRing` | `Mat n`: n × n matrices over a commutative ring as a ring. |
