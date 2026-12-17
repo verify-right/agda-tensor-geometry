@@ -142,3 +142,54 @@ module Bounded (⊥-min : ∀ x → ⊥ ≤ x) (⊤-max : ∀ x → x ≤ ⊤) w
       pairs F G , antisym (trans (∧-greatest (trans (x∧y≤x _ _) (reflexive eF)) (trans (x∧y≤y _ _) (reflexive eG))) (meet-normal F G))
                           (trans (meet-normal⁻ F G) (∧-greatest (trans (x∧y≤x _ _) (reflexive (Eq.sym eF))) (trans (x∧y≤y _ _) (reflexive (Eq.sym eG)))))
     normal (gen-≈ e gx) = let (F , eF) = normal gx in F , Eq.trans (Eq.sym e) eF
+
+  -- Every join of meets equals (≈) a candidate: index sets are replaced by their sorted, repetition-free versions.
+  module Canonical where
+    open import Data.List.Base using (filter)
+    open import Data.List.Membership.Propositional.Properties using (∈-map⁺; ∈-filter⁺; ∈-filter⁻; ∈-allFin)
+    open import Data.Fin.Properties using () renaming (_≟_ to _≟F_)
+    open import Data.List.Membership.DecPropositional (_≟F_ {m}) using (_∈?_)
+    open import Data.List.Properties using (≡-dec)
+    open import Data.List.Relation.Unary.Any using (any?; satisfied) renaming (Any to AnyL)
+    open import Relation.Nullary using (yes; no; Dec)
+    open import Relation.Unary using (Decidable)
+
+    sublists-filter : ∀ {a p} {X : Set a} {Q : X → Set p} (Q? : Decidable Q) xs → filter Q? xs ∈ sublists xs
+    sublists-filter Q? [] = here P.refl
+    sublists-filter Q? (x ∷ xs) with Q? x
+    ... | yes _ = ∈-++⁺ʳ (sublists xs) (∈-map⁺ (x ∷_) (sublists-filter Q? xs))
+    ... | no _ = ∈-++⁺ˡ (sublists-filter Q? xs)
+
+    canon : List (Fin m) → List (Fin m)
+    canon S = filter (_∈? S) allFin
+
+    canon-≈ : ∀ S → meets (canon S) ≈ meets S
+    canon-≈ S = antisym (meets-anti (canon S) S (λ {i} m → ∈-filter⁺ (_∈? S) (∈-allFin i) m))
+                        (meets-anti S (canon S) (λ m → proj₂ (∈-filter⁻ (_∈? S) {xs = allFin} m)))
+
+    _≟L_ : (S T : List (Fin m)) → Dec (S P.≡ T)
+    _≟L_ = ≡-dec (_≟F_ {m})
+
+    canonF : List (List (Fin m)) → List (List (Fin m))
+    canonF F = filter (λ T → any? (λ S → T ≟L canon S) F) (sublists allFin)
+
+    canonF-≈ : ∀ F → joinMeets (canonF F) ≈ joinMeets F
+    canonF-≈ F = antisym
+      (joinMeets-cover (canonF F) F (λ m → let (_ , a) = ∈-filter⁻ (λ T → any? (λ S → T ≟L canon S) F) {xs = sublists allFin} m ; (S , s , e) = find a in
+         S , s , trans (reflexive (Eq.reflexive (P.cong meets e))) (reflexive (canon-≈ S))))
+      (joinMeets-cover F (canonF F) (λ {S} s → canon S ,
+         ∈-filter⁺ _ (sublists-filter (_∈? S) allFin) (any-of s) , reflexive (Eq.sym (canon-≈ S))))
+      where
+      find : ∀ {T F} → AnyL (λ S → T P.≡ canon S) F → Σ[ S ∈ List (Fin m) ] (S ∈ F × T P.≡ canon S)
+      find (here e) = _ , here P.refl , e
+      find (there a) = let (S , s , e) = find a in S , there s , e
+      any-of : ∀ {S F} → S ∈ F → AnyL (λ S′ → canon S P.≡ canon S′) F
+      any-of (here P.refl) = here P.refl
+      any-of (there s) = there (any-of s)
+
+    canonical : ∀ F → Σ[ F′ ∈ List (List (Fin m)) ] (F′ ∈ sublists (sublists allFin) × joinMeets F′ ≈ joinMeets F)
+    canonical F = canonF F , sublists-filter _ (sublists allFin) , canonF-≈ F
+
+    -- Hence every join of meets is (≈) an element of `candidates`.
+    in-candidates : ∀ F → Σ[ x ∈ A ] (x ∈ candidates × x ≈ joinMeets F)
+    in-candidates F = let (F′ , m′ , e) = canonical F in joinMeets F′ , ∈-map⁺ joinMeets m′ , e
