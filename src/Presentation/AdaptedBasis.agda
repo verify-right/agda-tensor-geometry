@@ -235,3 +235,34 @@ nullity-B X = ℕP.+-cancelˡ-≡ (Solve.rank (B X)) _ _
 
 independent : ∀ X z → Kernel (B X) z → ∀ j → z j ≡ 0#
 independent X = kernel-trivial (B X) (nullity-B X)
+
+------------------------------------------------------------------------
+-- Adapted coordinates: block coefficients over X are unique, and a vector of Y has its X-coefficients supported on
+-- the join-irreducibles below Y.
+
+open import Presentation.BlockSpan isField inverse nontrivial {n} {N} r using (image; colspace′; colspace′-zero; vsum′; vsum-diff; span-mono-supp; Coeffs)
+
+block-independent : ∀ X (y : Coeffs) → (∀ j → vsum′ N (Below? X) (image block y) j ≡ 0#) → ∀ k → Below X k → ∀ i → y k i ≡ 0#
+block-independent X y z = colspace′-zero block N (λ k → r k , block k) (Below? X) y
+  (independent X _ (λ i → trans (sym (proj₂ (colspace′ block N (λ k → r k , block k) (Below? X) y) i)) (z i)))
+
+private
+  open CommutativeRing Field using (-_; -‿inverseʳ; +-comm; +-assoc; -‿cong)
+  open import Algebra.Properties.AbelianGroup (CommutativeRing.+-abelianGroup Field) using (⁻¹-injective; inverseʳ-unique)
+
+-- If y and y′ represent the same vector over X, they agree on the blocks below X.
+block-unique : ∀ X (y y′ : Coeffs) → (∀ j → vsum′ N (Below? X) (image block y) j ≡ vsum′ N (Below? X) (image block y′) j) →
+  ∀ k → Below X k → ∀ i → y k i ≡ y′ k i
+block-unique X y y′ e k bk i = sym (inverseʳ-unique′ (block-independent X (λ k i → y k i ⊞ - y′ k i)
+  (λ j → trans (vsum-diff block (Below? X) y y′ j) (trans (cong (_⊞ _) (e j)) (-‿inverseʳ _))) k bk i))
+  where
+  inverseʳ-unique′ : ∀ {a b} → a ⊞ - b ≡ 0# → b ≡ a
+  inverseʳ-unique′ {a} {b} h = ⁻¹-injective (inverseʳ-unique a (- b) h)
+
+-- Adapted coordinates (tag converse): for Y ⊆ X, a vector of Y written over the blocks of X has zero coefficients on
+-- every block J ≰ Y. So in the basis B X each lattice element below X is a coordinate subspace.
+adapted : ∀ X Y → elem Y ⊆ elem X → ∀ x → Kernel (Rof Y) x → ∀ (y : Coeffs) →
+  (∀ j → x j ≡ vsum′ N (Below? X) (image block y) j) → ∀ k → Below X k → ¬ (elem k ⊆ elem Y) → ∀ i → y k i ≡ 0#
+adapted X Y YX x kx y ey k bk k≰Y i =
+  let (y′ , ey′ , off) = span-mono-supp block (Below? Y) (Below? X) (below-mono YX) (span Y x kx) in
+  trans (block-unique X y y′ (λ j → trans (sym (ey j)) (ey′ j)) k bk i) (off k (λ (_ , kY) → k≰Y kY) i)
