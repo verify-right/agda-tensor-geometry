@@ -81,3 +81,22 @@ Supp⇒zero (false ∷ S) g (z , s) (true ∷ U) f0 a e = z U
 Supp⇒zero (false ∷ S) g (z , s) (false ∷ U) f0 () e
 Supp⇒zero (false ∷ S) g (z , s) (true ∷ U) (fs i) a e = z U
 Supp⇒zero (false ∷ S) g (z , s) (false ∷ U) (fs i) a e = Supp⇒zero S _ s U i a e
+
+-- Deciding nonemptiness; an empty S forces supported chains to vanish on every nonempty U.
+open import Relation.Nullary using (Dec; yes; no; ¬_)
+
+Nonempty? : ∀ {n} (S : Vec Bool n) → Dec (Nonempty S)
+Nonempty? [] = no (λ ())
+Nonempty? (true ∷ S) = yes U.tt
+Nonempty? (false ∷ S) = Nonempty? S
+
+-- U contains some index.
+Inhabited : ∀ {n} → Vec Bool n → Set
+Inhabited U = Nonempty U
+
+empty-supp : ∀ {n} (S : Vec Bool n) (g : Chain n) → ¬ Nonempty S → Supp S g → ∀ U → Inhabited U → g U ≈ ε
+empty-supp [] g ne s [] ()
+empty-supp (true ∷ S) g ne s U inh = Data.Empty.⊥-elim (ne U.tt)
+  where import Data.Empty
+empty-supp (false ∷ S) g ne (z , s) (true ∷ U) inh = z U
+empty-supp (false ∷ S) g ne (z , s) (false ∷ U) inh = empty-supp S (λ W → g (false ∷ W)) ne s U inh
