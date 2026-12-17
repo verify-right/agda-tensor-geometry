@@ -1,7 +1,6 @@
-# Pengbin Feng, *Arithmetic Tensor Geometry and the Cost of Sharing Information*, `arXiv:2612.21913v1`
+# Comparison to P. Feng, *Arithmetic Tensor Geometry and the Cost of Sharing Information*
 
-excerpt pp. 1–113 (Parts I–V and opening of Part VI; pp. 114–142 not included in attachment).
-
+* [Arithmetic Tensor Geometry and the Cost of Sharing Information](https://arxiv.org/abs/2612.21913) - Pengbin Feng, arXiv:2612.21913
 
 ---
 
@@ -108,14 +107,3 @@ excerpt pp. 1–113 (Parts I–V and opening of Part VI; pp. 114–142 not inclu
 * **Integer/rational adelic comparison:** Generalize `Arithmetic.AdelicComparison` from integer scale $\ell$ to rational exponents $\ell/m$ (still cleared of denominators and free of real $\log$).
 * **Discrete two-error bound:** Formulate a purely rational/integer version of Feng's determinant rank bound (§4.3) using `Matrix.IntegerHadamard` and explicit rational upper bounds on $\|L\|_F^2$.
 * **Multiplicity code reduction mod $G^r$:** Combine `Reduction.Footprint` with `Arithmetic.MultiplicityFootprint` to remove the per-variable degree restriction ($< D = rs$).
-
-### 4. Roadmap Changes Ranked by Usefulness & Implementation Effort (PQC, QEC, ZK)
-
-| Rank | Item | Domain | Usefulness | Effort | Rationale |
-| --- | --- | --- | --- | --- | --- |
-| **1** | **Unify `Reduction.Footprint` + `Arithmetic.MultiplicityFootprint`** | **PQC / ZK** | High | Low | Closes the gap noted in `THEOREM-INDEX_2.md` for polynomials of arbitrary per-variable degree; directly strengthens multivariate interpolation/proximity bounds used in polynomial commitment schemes and multiplicity codes. |
-| **2** | **Verify `.agda` signatures & add commit hashes to `THEOREM-INDEX_2.md`** | **All** | High | Low | Eliminates `Unverified correspondence` labels and enables reliable incremental diffs across publications. |
-| **3** | **Expand `QEC.CSSCleaning` + `LinearAlgebra.LogicalSupport` to full CSS X/Z & subsystem codes** | **QEC** | High | Medium | Builds directly on the already-checked Freyd homology and logical-support rank law; high payoff for constructive QEC verification. |
-| **4** | **Complete `Arithmetic.ConnectedSelector` bijection with `WidthBuckets` & `PayloadSplit`** | **ZK / PQC** | Medium | Low–Med | Finishes the combinatorial half of the width-bucket selector argument without requiring any real analysis or logarithms. |
-| **5** | **Rational-exponent `Arithmetic.AdelicComparison`** | **PQC** | Medium | Medium | Extends the existing Smith-valuation comparison to fractional scales while staying fully constructive over $\mathbb{Z}/\mathbb{Q}$. |
-| **6** | **Subset averaging for Feng §14.2 (`RestrictedKronecker`)** | **ZK / ML** | Low–Med | Medium | Advances the one explicit Feng §14.2 formalization; full Theorem 14.3 remains blocked on classical $\mathbb{R}$/SVD infrastructure. |
