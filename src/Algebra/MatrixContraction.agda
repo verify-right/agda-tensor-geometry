@@ -56,12 +56,12 @@ module _ {a p : ℕ} (d h : Matrix a a) (ι : Matrix a p) (π : Matrix p a)
          (hh : (h · h) ≋ (λ _ _ → 0#)) (hdh : ((h · d) · h) ≋ h) where
   private
     module S = FromSplitting (act d) (act ι) (act π) (act h)
-      (λ x i → trans (act-· d d x i) (trans (act-cong dd x i) (act-0 x i)))
-      (λ y i → trans (act-· π ι y i) (trans (act-cong πι y i) (act-I y i)))
+      (λ x i → trans (act-· d d x i) (trans (act-cong {A = d · d} {B = λ _ _ → 0#} dd x i) (act-0 {m = a} x i)))
+      (λ y i → trans (act-· π ι y i) (trans (act-cong {A = π · ι} {B = I} πι y i) (act-I y i)))
       (λ x i → trans (+-cong (act-· ι π x i) (+-cong (act-· d h x i) (act-· h d x i)))
-                 (trans (sym (trans (act-⊞ _ _ x i) (+-cong refl (act-⊞ _ _ x i)))) (trans (act-cong split x i) (act-I x i))))
-      (λ x i → trans (act-· h h x i) (trans (act-cong hh x i) (act-0 x i)))
-      (λ x i → trans (act-· h d (act h ⟨$⟩ x) i) (trans (act-· (h · d) h x i) (act-cong hdh x i)))
+                 (trans (sym (trans (act-⊞ (ι · π) ((d · h) ⊞ (h · d)) x i) (+-cong refl (act-⊞ (d · h) (h · d) x i)))) (trans (act-cong {A = (ι · π) ⊞ ((d · h) ⊞ (h · d))} {B = I} split x i) (act-I x i))))
+      (λ x i → trans (act-· h h x i) (trans (act-cong {A = h · h} {B = λ _ _ → 0#} hh x i) (act-0 {m = a} x i)))
+      (λ x i → trans (act-· h d (act h ⟨$⟩ x) i) (trans (act-· (h · d) h x i) (act-cong {A = (h · d) · h} {B = h} hdh x i)))
 
   contraction : SpecialContraction (V a) (V p) (act d) S.dN
   contraction = S.contraction
