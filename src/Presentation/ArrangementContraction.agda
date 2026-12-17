@@ -161,3 +161,37 @@ private
 ψ-in : ∀ i x → Kernel (Rof (gi i)) x → ∀ idx → lookup (S idx) i ≡ false → ψ x idx ≡ 0#
 ψ-in i x kx (k , b , i′) e = trans (ψ-coeff x k b i′)
   (adapted top (gi i) (gi⊆top i) x kx (coeffs (ψ x)) (λ j → sym (φψ x j)) k b (mask-false (k , b , i′) i e) i′)
+
+-- φ maps the coordinate subspace of blocks below Aᵢ into Aᵢ.
+private
+  open import Presentation.BlockSpan isField inverse nontrivial {n} {N} r using (vsum-in)
+  open import Presentation.Join isField inverse nontrivial using (dot-add-vec)
+  open CommutativeRing Field using (+-identityʳ)
+  open import Relation.Binary.PropositionalEquality using (cong₂)
+
+  coeff-zero : ∀ (w : I → Fin q) k → (∀ b i′ → w (k , b , i′) ≡ 0#) → ∀ i′ → coeffs w k i′ ≡ 0#
+  coeff-zero w k z i′ = helper (Below? top k)
+    where
+    helper : (dd : Dec (Below top k)) → dec-coeff dd (λ b′ i″ → w (k , b′ , i″)) i′ ≡ 0#
+    helper (yes b) = z b i′
+    helper (no _) = refl
+
+  block-in : ∀ i (w : I → Fin q) → (∀ idx → lookup (S idx) i ≡ false → w idx ≡ 0#) → ∀ k →
+    (dd : Dec (elem k ⊆ elem (gi i))) → Kernel (Rof (gi i)) (image block (coeffs w) k)
+  block-in i w mask k (yes k⊆) = ⊆-apply (elem k) (elem (gi i)) k⊆ _ (block-in-elem k (coeffs w k))
+  block-in i w mask k (no k⊈) j′ = trans (dot-cong (Rof (gi i) j′) (λ l → trans (dot-cong (block k l) (coeff-zero w k zero′)) (dot-zeroVec (block k l))))
+                                          (dot-zeroVec (Rof (gi i) j′))
+    where
+    zero′ : ∀ b i′ → w (k , b , i′) ≡ 0#
+    zero′ b i′ = mask (k , b , i′) (trans (lookup∘tabulate _ i) (does-no (elem k ≤D elem (gi i)) k⊈))
+      where
+      does-no : ∀ {P : Set} (dd : Dec P) → ¬ P → does dd ≡ false
+      does-no (yes p) np = ⊥-elim (np p)
+      does-no (no _) _ = refl
+
+φ-in : ∀ i (w : I → Fin q) → (∀ idx → lookup (S idx) i ≡ false → w idx ≡ 0#) → Kernel (Rof (gi i)) (φ w)
+φ-in i w mask = vsum-in block N (Below? top) (image block (coeffs w)) (Kernel (Rof (gi i)))
+  (λ e k j′ → trans (dot-cong (Rof (gi i) j′) e) (k j′))
+  (λ j′ → dot-zeroVec (Rof (gi i) j′))
+  (λ kx ky j′ → trans (dot-add-vec (Rof (gi i) j′) _ _) (trans (cong₂ _⊞_ (kx j′) (ky j′)) (+-identityʳ 0#)))
+  (λ k _ → block-in i w mask k (elem k ≤D elem (gi i)))
