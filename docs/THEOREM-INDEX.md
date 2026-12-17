@@ -111,6 +111,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Algebra.TopVanishing` | `top-vanish`: for n ≥ 2 subgroups with ⋂ Aᵢ = 0, every arrangement cycle supported on (n−1)-subsets is 0, so H^{−(n−1)} = 0. Direct argument, no long exact sequence. |
 | `Algebra.LinearCRT` | `glue`: pairwise compatible v₀,…,v_n (vᵢ − vⱼ ∈ Aᵢ + Aⱼ with decompositions) glue to w with w − vᵢ ∈ Aᵢ, under `DualDist` (⋂ᵢ(Aᵢ + A₀) = (⋂ᵢAᵢ) + A₀ with witnesses, recursively). |
 | `Algebra.ComaximalCRT` | `dual-dist`: pairwise comaximal ideals (explicit 1 = a + b) satisfy `LinearCRT.DualDist`; `crt`: compatible residues glue (classical CRT as an instance of `LinearCRT.glue`). |
+| `Arithmetic.WittCarry` | For c with p·c(x,y) = x^p + y^p − (x+y)^p over ℤ (p ≥ 1): `carry-cocycle`, `carry-symmetric`, `carry-unit` (p·c is the coboundary of x ↦ x^p; cancel p). |
 | `Arithmetic.WidthBuckets` | `buckets`: Σ_s F s = Σ_v Σ_s [key s = v]·F s for any bucket map on branch sequences (each sequence in exactly one width bucket); `svec-sum` exchanges sequence and bucket sums. |
 | `Arithmetic.LevelCount` | `count-binomial`: the first-coordinate recursion for exponent tuples of level ≤ d gives C(m + d, m) (count part of Camps Moreno et al., Lemma 5.3; graded-lex prefix not formalized). |
 | `Reduction.Univariate` | Canonical remainder modulo a monic H (lower coefficients h) over any commutative ring: `witness` (q·H + F̄ = F), `unique`, `idempotent`, `additive`, `homogeneous`; deg F̄ < deg H by type. |
