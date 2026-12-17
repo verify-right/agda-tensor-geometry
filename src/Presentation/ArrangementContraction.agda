@@ -266,3 +266,13 @@ private
   ; φ-⁻¹ = λ w j → trans (vsum-cong′ block N (Below? top) _ _
               (λ k i → trans (dot-cong (block k i) (coeffs-un w -_ -0#≈0# k)) (dot-neg (block k i) _)) j)
             (vsum-neg′ block N (Below? top) _ j) }
+
+ψ-hom : AT.Hom KI Vn
+ψ-hom = record
+  { φ = ψ
+  ; φ-cong = λ e (k , _ , i′) → slice-cong block N Cs (Below? top) (λ c → dot-cong (G c) e) k i′
+  ; φ-ε = λ (k , _ , i′) → slice-0 block N Cs (Below? top) (λ c → dot-zeroVec (G c)) k i′
+  ; φ-∙ = λ x y (k , _ , i′) → trans (slice-cong block N Cs (Below? top) (λ c → dot-add-vec (G c) x y) k i′)
+                                     (slice-+ block N Cs (Below? top) (RC.apply G x) (RC.apply G y) k i′)
+  ; φ-⁻¹ = λ x (k , _ , i′) → trans (slice-cong block N Cs (Below? top) (λ c → dot-neg (G c) x) k i′)
+                                   (slice-neg block N Cs (Below? top) (RC.apply G x) k i′) }
