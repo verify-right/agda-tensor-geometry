@@ -320,6 +320,11 @@ Why does this count work? For a pivot d of valuation e, p^k divides d(x−y) pre
 
 Combining this count with `excess-suc`, `precision-step` gives the growth factor p^(`cum a (k+1)`) from precision k to k+1. This proves the arithmetic count behind [Feng, Corollary 17.2](https://arxiv.org/abs/2612.21913v1). The prediction interpretation also requires the model of Proposition 17.1.
 
+**How many inputs give the same output?** Fix an input X to an n-column matrix A. Its fibre consists of all input classes Y with AY ≡ AX modulo p^k. For a pivot of valuation e, set h = p^max(k−e,0). The possible values of that input coordinate are x + ih, where x is the coordinate of X in the Smith basis and 0 ≤ i < p^min(e,k). These values are distinct modulo p^k because cancelling h reduces equality to congruence of the indices modulo p^min(e,k).
+
+An unused column allows all p^k residues. Multiplying the counts and changing coordinates back gives p^(nk − `excess a k`) inputs per inhabited fibre ([`smith-fibre`](../src/Arithmetic/SmithFibre.agda)). For example, (x,y,z) ↦ (2x + 4y,0) modulo 8 has four outputs. Each has 2 choices of x for each of the 64 pairs (y,z), hence 128 inputs. The product 4 × 128 equals 8³, as `image-times-fibre` predicts.
+
+
 
 **Domination.** `a ⊴[r] b` means `C_a(k) ≤ r·C_b(k)` for all k (`Arithmetic.Domination`). It is reflexive (r=1), composes with cost `r·s` (`⊴-trans`), is monotone in r, and is preserved by direct sums (`⊴-++`).
 

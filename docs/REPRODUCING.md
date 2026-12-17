@@ -48,7 +48,7 @@ The separate CSS consumer check used agda-qec `f19f4b8` and agda-coding-theory `
 
 ## Individual group and modular arithmetic checks
 
-At `e707d66`, the following modules had passed individual checks since the last aggregate. Use the same stdlib and probability exports as above, agda-linear-algebra `6ff495c` and agda-number-theory `d5c3dd27a2bfdd1c96dfde55f1f7d1925d45b953`. Run from agda-tensor-geometry with sibling checkouts.
+At `8fab718`, the following modules had passed individual checks since the last aggregate. Use the same stdlib and probability exports as above, agda-linear-algebra `6ff495c` and agda-number-theory `d5c3dd27a2bfdd1c96dfde55f1f7d1925d45b953`. Run from agda-tensor-geometry with sibling checkouts.
 
 ```sh
 for module in Group/SuccessiveObservationsExample Arithmetic/ModularFibre Arithmetic/PrimePowerImageExample Arithmetic/SmithImageExample

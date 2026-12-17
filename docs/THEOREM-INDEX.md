@@ -57,6 +57,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Arithmetic.ModularFibre` | For D = UAV with U and V invertible over ℤ, `Transport.to-diagonal` sends AX ≡ Y mod q to D(V⁻¹X) ≡ UY mod q. `from-diagonal` multiplies by V. Both round trips recover X entrywise. |
 | `Arithmetic.ScalarImage`, `Arithmetic.PrimePowerImage` | `period` classifies equal outputs of multiplication by d modulo p^k. For prime p and d of valuation a, `Nonzero.covers` and `Nonzero.unique` index the image by Fin (p^(k ∸ a)). `Zero` uses Fin 1. |
 | `Arithmetic.MatrixImage`, `Arithmetic.SmithImage` | `smith-image` enumerates exactly p^(excess a k) output classes for any rectangular integer matrix modulo p^k. `precision-step` gives the growth factor. See the [proof and example](ATG-TEXTBOOK.md#counting-integer-matrix-images-checked). |
+| `Arithmetic.ScalarFibre`, `Arithmetic.MatrixFibre`, `Arithmetic.SmithFibre` | `smith-fibre` enumerates p^(nk − excess a k) input classes in every inhabited fibre of an n-column matrix. `image-times-fibre` gives the total (p^k)^n. |
 | `Arithmetic.DeterminantBudget` | `Σ aᵢ ≤ Σ_{j<N} δⱼ` from residue-locus bounds. |
 | `Arithmetic.SmithDeterminant`, `SmithValuation`, `SmithBudget`, `SmithValuationExample` | `det A = ±∏ dᵢ`; for prime p and `det A ≠ 0`, `v_p(det A) = Σ v_p(dᵢ)`; `v_p(det A) ≤ Σ δⱼ`. Example: Smith diagonal (2, 6, 12), `v₂ = 4`. |
 | `Arithmetic.DeterminantRowPower` | `b^eᵢ` dividing row `i` gives `b^(Σeᵢ) ∣ det M`. |
