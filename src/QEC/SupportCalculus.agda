@@ -127,3 +127,46 @@ product-lower-bound : ∀ {n₁ n₂} (NT₁ : Row n₁ → Set) (NT : Matrix n�
   ∀ ψ → NT ψ → d₁ ≤ wtM ψ
 product-lower-bound NT₁ NT d₁ bound₁ witness ψ nt =
   let (h , nth) = witness ψ nt in ℕP.≤-trans (bound₁ _ nth) (contract-weight ψ h)
+
+-- Weight of an outer product: wtM (x yᵀ) = wt x · wt y (ingredient of the upper bound d ≤ d₁ d₂; that x yᵀ is a
+-- nontrivial product cycle for nontrivial x, y is the Künneth statement, not formalized here).
+private
+  open import Data.Nat.Base using (_*_) renaming (_+_ to _+ℕ_)
+  open CommutativeRing Field using () renaming (_*_ to _·_)
+  open import Lattice.IndicatorSum using (sumI-cong; sumI-ext)
+  open import Relation.Binary.PropositionalEquality using (cong)
+  open import Algebra.Properties.Ring (CommutativeRing.ring Field) using ()
+
+  -- In a field, a · y = 0 with a ≠ 0 forces y = 0.
+  cancel : ∀ a y → ¬ a ≡ 0# → a · y ≡ 0# → y ≡ 0#
+  cancel a y na e = let (b , ab) = inverse a na in
+    trans (sym (CommutativeRing.*-identityˡ Field y)) (trans (cong (_· y) (sym (trans (CommutativeRing.*-comm Field b a) ab)))
+      (trans (CommutativeRing.*-assoc Field b a y) (trans (cong (b ·_) e) (CommutativeRing.zeroʳ Field b))))
+
+  wt-scale : ∀ {n} a (y : Row n) → ¬ a ≡ 0# → wt (λ j → a · y j) ≡ wt y
+  wt-scale a y na = sumI-cong (λ j → ¬? ((a · y j) ≟ 0#)) (λ j → ¬? (y j ≟ 0#)) (λ _ → 1)
+    (λ j nz yz → nz (trans (cong (a ·_) yz) (CommutativeRing.zeroʳ Field a)))
+    (λ j ny az → ny (cancel a (y j) na az))
+
+  wt-zero-scale : ∀ {n} a (y : Row n) → a ≡ 0# → wt (λ j → a · y j) ≡ 0
+  wt-zero-scale {n} a y az = sumI-empty′ (λ j nz → nz (trans (cong (_· y j) az) (CommutativeRing.zeroˡ Field (y j))))
+    where
+    open import Lattice.IndicatorSum using (sumI-empty)
+    sumI-empty′ = sumI-empty (λ j → ¬? ((a · y j) ≟ 0#)) (λ _ → 1)
+
+  -- Σ over all i of [x i ≠ 0] c equals (number of i with x i ≠ 0) · c.
+  sum-const : ∀ {m} {P : Fin m → Set} (P? : ∀ i → Dec (P i)) c → sumI P? (λ _ → c) ≡ sumI P? (λ _ → 1) * c
+  sum-const {Data.Nat.Base.zero} P? c = refl
+  sum-const {Data.Nat.Base.suc m} P? c with P? Data.Fin.Base.zero
+  ... | yes _ = trans (cong (c +ℕ_) (sum-const (λ i → P? (Data.Fin.Base.suc i)) c)) refl
+  ... | no _ = sum-const (λ i → P? (Data.Fin.Base.suc i)) c
+
+outer-weight : ∀ {m n} (x : Row m) (y : Row n) → wtM (λ i j → x i · y j) ≡ wt x * wt y
+outer-weight x y = trans (split-sum x) (sum-const (λ i → ¬? (x i ≟ 0#)) (wt y))
+  where
+  -- Rows with x i = 0 contribute 0; the others contribute wt y.
+  split-sum : ∀ {m} (x : Row m) → wtM (λ i j → x i · y j) ≡ sumI (λ i → ¬? (x i ≟ 0#)) (λ _ → wt y)
+  split-sum {Data.Nat.Base.zero} x = refl
+  split-sum {Data.Nat.Base.suc m} x with x Data.Fin.Base.zero ≟ 0#
+  ... | yes z = trans (cong (_+ℕ wtM (λ i j → x (Data.Fin.Base.suc i) · y j)) (wt-zero-scale (x Data.Fin.Base.zero) y z)) (split-sum (λ i → x (Data.Fin.Base.suc i)))
+  ... | no nz = cong₂ _+ℕ_ (wt-scale (x Data.Fin.Base.zero) y nz) (split-sum (λ i → x (Data.Fin.Base.suc i)))
