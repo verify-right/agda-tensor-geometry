@@ -348,3 +348,12 @@ homotopy′ f f-in V j =
   ψf W = ψ (f W)
   ψf-in : CT.Chain-in KI (CC.whole Fadd I S) (CC.Coord Fadd I S) ψf
   ψf-in W = _ , λ i a idx e → ψ-in i (f W) (proj₂ (f-in W) i a) idx e
+
+-- H′ preserves arrangement chains.
+H′-in : ∀ f → CT.Chain-in Vn wholeV Asub f → CT.Chain-in Vn wholeV Asub (H′ f)
+H′-in f f-in U = _ , λ i a → φ-in i (CC.h′ Fadd I S ψf U) (λ idx e → proj₂ (CC.h′-in Fadd I S ψf ψf-in U) i a idx e)
+  where
+  ψf : DC.Chain KI m
+  ψf W = ψ (f W)
+  ψf-in : CT.Chain-in KI (CC.whole Fadd I S) (CC.Coord Fadd I S) ψf
+  ψf-in W = _ , λ i a idx e → ψ-in i (f W) (proj₂ (f-in W) i a) idx e
