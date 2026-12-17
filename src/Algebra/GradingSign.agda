@@ -72,3 +72,35 @@ e-supp δ j i ne = I-off i j (λ e′ → ne (P.cong δ e′))
   import Algebra.Properties.Ring
   z : matrixOf f i j ≈ 0#
   z = hf (δ j) (e j) (e-supp δ j) i ne
+
+-- The sign matrix Σ = diag(sgn (δ j)) and its products.
+open import Matrix.Base semiring using (Matrix; _·_; _≋_; delta-left; delta-right)
+open import Matrix.KroneckerRing R using (_⊞_)
+open import Algebra.Properties.Semiring.Sum semiring using (sum-cong-≋)
+open import Data.Fin.Properties using () renaming (_≟_ to _≟F_)
+
+Σ : ∀ {n} → Deg n → Matrix n n
+Σ δ i j = I i j * sgn (δ j)
+
+module _ {n} (δ : Deg n) where
+  Σ-left : ∀ {k} (M : Matrix n k) i j → (Σ δ · M) i j ≈ sgn (δ i) * M i j
+  Σ-left M i j = trans (sum-cong-≋ {n} (λ l → *-assoc (I i l) _ _)) (delta-left i (λ l → sgn (δ l) * M l j))
+
+  Σ-right : ∀ {k} (M : Matrix k n) i j → (M · Σ δ) i j ≈ M i j * sgn (δ j)
+  Σ-right M i j = trans (sum-cong-≋ {n} (λ l → trans (sym (*-assoc _ _ _)) (trans (*-assoc (M i l) _ _)
+                    (trans (*-congˡ (*-comm _ _)) (sym (*-assoc _ _ _))))))
+                  (delta-right j (λ l → M i l * sgn (δ j)))
+
+  ΣΣ : (Σ δ · Σ δ) ≋ I
+  ΣΣ i j = trans (Σ-left (Σ δ) i j) (trans (sym (*-assoc _ _ _)) (trans (*-congʳ (*-comm _ _)) (trans (*-assoc _ _ _) (anti i j))))
+    where
+    anti : ∀ i j → I i j * (sgn (δ i) * sgn (δ j)) ≈ I i j
+    anti i j with i ≟F j
+    ... | yes P.refl = trans (*-congˡ (sgn² (δ i))) (*-identityʳ _)
+    ... | no ne = trans (*-congʳ (I-off i j ne)) (trans (zeroˡ _) (sym (I-off i j ne)))
+
+-- A map of degree ±1 anticommutes with Σ: Σ F + F Σ = 0.
+Σ-anti : ∀ {n} (δ : Deg n) (s : ℤ → ℤ) → (∀ a → sgn (s a) ≈ - sgn a) → (f : AddMap (V n) (V n)) → Homog δ δ s f →
+  ((Σ δ · matrixOf f) ⊞ (matrixOf f · Σ δ)) ≋ (λ _ _ → 0#)
+Σ-anti δ s flip f hf i j = trans (+-cong (Σ-left δ (matrixOf f) i j) (Σ-right δ (matrixOf f) i j))
+  (trans (+-congʳ (σ-anti δ δ s flip f hf i j)) (-‿inverseˡ _))
