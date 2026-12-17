@@ -118,3 +118,46 @@ private
   trans (vsum-mono′ block N (Below? top) (Below? top) _ _ (λ _ b → b) (λ k b i → sym (coeffs-ψ x k b i)) (λ k nb i → slice-off _ k nb i) j)
   (trans (sym (slice-sum block N Cs (Below? top) (RC.apply G x) j))
   (trans (dot-cong (B top j) (λ c → trans (dot-cong (G c) e₀) (GB-apply z₀ c))) (sym (e₀ j))))
+
+------------------------------------------------------------------------
+-- Masks: coordinate (J, i′) belongs to Aᵢ exactly when J ≤ Aᵢ.
+
+open import Data.Vec.Base using (Vec; tabulate; lookup)
+open import Data.Vec.Properties using (lookup∘tabulate)
+open import Data.Bool.Base using (Bool; true; false)
+open import Relation.Nullary using (does)
+
+gi : Fin m → Fin N
+gi i = GE.index dg (Lattice.Generated.gen i)
+
+S : I → Vec Bool m
+S (k , _ , _) = tabulate (λ i → does (elem k ≤D elem (gi i)))
+
+private
+  not-below : ∀ {k} i → (dd : Dec (elem k ⊆ elem (gi i))) → does dd ≡ false → ¬ (elem k ⊆ elem (gi i))
+  not-below i (yes p) () 
+  not-below i (no np) _ = np
+
+  mask-false : ∀ idx i → lookup (S idx) i ≡ false → ¬ (elem (proj₁ idx) ⊆ elem (gi i))
+  mask-false (k , _ , _) i e = not-below i (elem k ≤D elem (gi i)) (trans (sym (lookup∘tabulate _ i)) e)
+
+  -- ψ x at (k, b, i′) is the k-th coefficient of ψ x.
+  ψ-coeff : ∀ x k (b : Below top k) i′ → ψ x (k , b , i′) ≡ coeffs (ψ x) k i′
+  ψ-coeff x k b i′ = helper (Below? top k)
+    where
+    helper : (dd : Dec (Below top k)) → ψ x (k , b , i′) ≡ dec-coeff dd (λ b′ i″ → ψ x (k , b′ , i″)) i′
+    helper (yes _) = refl
+    helper (no nb) = ⊥-elim (nb b)
+
+  gi⊆top : ∀ i → elem (gi i) ⊆ elem top
+  gi⊆top i = ⊆-intro′ (elem (gi i)) (elem top) (λ v _ → in-top′ v)
+    where
+    ⊆-intro′ : ∀ (Y Z : Sub) → (∀ v → Kernel (proj₂ Y) v → Kernel (proj₂ Z) v) → Y ⊆ Z
+    ⊆-intro′ (_ , _) (_ , _) h = h
+    in-top′ : ∀ v → Kernel (Rof top) v
+    in-top′ v = ⊆-apply ⊤ (elem top) (proj₂ (GE.index-ok dg Lattice.Generated.gen-⊤)) v (λ ())
+
+-- ψ maps Aᵢ into the coordinate subspace of blocks below Aᵢ.
+ψ-in : ∀ i x → Kernel (Rof (gi i)) x → ∀ idx → lookup (S idx) i ≡ false → ψ x idx ≡ 0#
+ψ-in i x kx (k , b , i′) e = trans (ψ-coeff x k b i′)
+  (adapted top (gi i) (gi⊆top i) x kx (coeffs (ψ x)) (λ j → sym (φψ x j)) k b (mask-false (k , b , i′) i e) i′)
