@@ -195,3 +195,74 @@ private
   (λ j′ → dot-zeroVec (Rof (gi i) j′))
   (λ kx ky j′ → trans (dot-add-vec (Rof (gi i) j′) _ _) (trans (cong₂ _⊞_ (kx j′) (ky j′)) (+-identityʳ 0#)))
   (λ k _ → block-in i w mask k (elem k ≤D elem (gi i)))
+
+------------------------------------------------------------------------
+-- φ and ψ are additive.
+
+open import Algebra.Bundles using (AbelianGroup)
+import Algebra.Construct.Pointwise as PW
+import Algebra.ArrangementTransport as AT
+import Algebra.CoordinateContraction as CC
+
+Fadd : AbelianGroup _ _
+Fadd = CommutativeRing.+-abelianGroup Field
+
+Vn : AbelianGroup _ _
+Vn = PW.abelianGroup (Fin n) Fadd
+
+KI : AbelianGroup _ _
+KI = CC.Kd Fadd I
+
+private
+  open CommutativeRing Field using (-_; -‿cong; +-identityˡ)
+  open import Presentation.BlockSpan isField inverse nontrivial {n} {N} r
+    using (vsum-cong′; vsum-+′; vsum-neg′; vsum-0′; slice-+; slice-cong; slice-neg; slice-0)
+  open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-‿distribʳ-*; -0#≈0#)
+  open import Algebra.Properties.AbelianGroup Fadd using () renaming (⁻¹-∙-comm to neg-+)
+  open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field) using (sum; sum-cong-≋)
+  import Data.Nat.Base as ℕ
+  import Data.Fin.Base as FinB
+
+  sum-neg : ∀ {k} (f : Fin k → Fin q) → sum (λ j → - f j) ≡ - sum f
+  sum-neg {ℕ.zero} f = sym -0#≈0#
+  sum-neg {ℕ.suc k} f = trans (cong (- f FinB.zero ⊞_) (sum-neg (λ j → f (FinB.suc j)))) (neg-+ _ _)
+
+  dot-neg : ∀ {k} (u x : Row k) → dot u (λ j → - x j) ≡ - dot u x
+  dot-neg {k} u x = trans (sum-cong-≋ {k} (λ j → sym (-‿distribʳ-* (u j) (x j)))) (sum-neg {k} (λ j → CommutativeRing._*_ Field (u j) (x j)))
+
+  -- Coefficients commute with the group operations.
+  coeffs-op : ∀ (w w′ : I → Fin q) (op : Fin q → Fin q → Fin q) (z : op 0# 0# ≡ 0#) k i′ →
+    coeffs (λ idx → op (w idx) (w′ idx)) k i′ ≡ op (coeffs w k i′) (coeffs w′ k i′)
+  coeffs-op w w′ op z k i′ = helper (Below? top k)
+    where
+    helper : (dd : Dec (Below top k)) → dec-coeff dd (λ b i″ → op (w (k , b , i″)) (w′ (k , b , i″))) i′
+                                        ≡ op (dec-coeff dd (λ b i″ → w (k , b , i″)) i′) (dec-coeff dd (λ b i″ → w′ (k , b , i″)) i′)
+    helper (yes _) = refl
+    helper (no _) = sym z
+
+  coeffs-un : ∀ (w : I → Fin q) (op : Fin q → Fin q) (z : op 0# ≡ 0#) k i′ → coeffs (λ idx → op (w idx)) k i′ ≡ op (coeffs w k i′)
+  coeffs-un w op z k i′ = helper (Below? top k)
+    where
+    helper : (dd : Dec (Below top k)) → dec-coeff dd (λ b i″ → op (w (k , b , i″))) i′ ≡ op (dec-coeff dd (λ b i″ → w (k , b , i″)) i′)
+    helper (yes _) = refl
+    helper (no _) = sym z
+
+  coeffs-cong : ∀ {w w′ : I → Fin q} → (∀ idx → w idx ≡ w′ idx) → ∀ k i′ → coeffs w k i′ ≡ coeffs w′ k i′
+  coeffs-cong {w} {w′} e k i′ = helper (Below? top k)
+    where
+    helper : (dd : Dec (Below top k)) → dec-coeff dd (λ b i″ → w (k , b , i″)) i′ ≡ dec-coeff dd (λ b i″ → w′ (k , b , i″)) i′
+    helper (yes b) = e _
+    helper (no _) = refl
+
+φ-hom : AT.Hom Vn KI
+φ-hom = record
+  { φ = φ
+  ; φ-cong = λ e j → vsum-cong′ block N (Below? top) _ _ (λ k i → dot-cong (block k i) (coeffs-cong e k)) j
+  ; φ-ε = λ j → trans (vsum-cong′ block N (Below? top) _ _ (λ k i → trans (dot-cong (block k i) (coeffs-un (λ _ → 0#) (λ _ → 0#) refl k)) (dot-zeroVec (block k i))) j)
+                     (vsum-0′ block N (Below? top) (λ _ _ → 0#) (λ _ _ → refl) j)
+  ; φ-∙ = λ w w′ j → trans (vsum-cong′ block N (Below? top) _ _
+              (λ k i → trans (dot-cong (block k i) (coeffs-op w w′ _⊞_ (+-identityʳ 0#) k)) (dot-add-vec (block k i) _ _)) j)
+            (vsum-+′ block N (Below? top) _ _ j)
+  ; φ-⁻¹ = λ w j → trans (vsum-cong′ block N (Below? top) _ _
+              (λ k i → trans (dot-cong (block k i) (coeffs-un w -_ -0#≈0# k)) (dot-neg (block k i) _)) j)
+            (vsum-neg′ block N (Below? top) _ j) }
