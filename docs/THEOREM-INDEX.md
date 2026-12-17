@@ -121,6 +121,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Algebra.Normalize` | `inside-dist` (X ⊆ all Aᵢ ⇒ Dist), `D-acyclic`; `normalize`: for D ⊆ X, Aᵢ, homology Z of (X/D; Aᵢ/D) gives homology Z of (X; A) with the same class map (Lemma 1.4, quotient-to-original direction). |
 | `Algebra.TopMemberContraction` | For X ⊆ A₀: `h` ((hf)(0∪V) = f(V), 0 elsewhere) with `homotopy` (∂h + h∂ = id), `h²` (h² = 0), `h-in`; sign-free, any coefficients (report Cor 2.3). |
 | `Algebra.BooleanContraction` | `hS S`: insert the least index of S; `homotopy`: for nonempty S and chains supported on subsets of S, ∂hS + hS∂ = id (no signs). One-coordinate case of report Thm 3.6. |
+| `Algebra.CoordinateContraction` | Coordinate arrangements in Kᵈ (K any abelian group; S j i ⇔ eⱼ ∈ Aᵢ, every eⱼ in some Aᵢ): `h` (coordinatewise `hS`), `homotopy`: ∂h + h∂ = id on arrangement chains. Report Thm 3.6, sign-free. |
 | `Algebra.LinearCRT` | `glue`: pairwise compatible v₀,…,v_n (vᵢ − vⱼ ∈ Aᵢ + Aⱼ with decompositions) glue to w with w − vᵢ ∈ Aᵢ, under `DualDist` (⋂ᵢ(Aᵢ + A₀) = (⋂ᵢAᵢ) + A₀ with witnesses, recursively). |
 | `Algebra.ComaximalCRT` | `dual-dist`: pairwise comaximal ideals (explicit 1 = a + b) satisfy `LinearCRT.DualDist`; `crt`: compatible residues glue (classical CRT as an instance of `LinearCRT.glue`). |
 | `Arithmetic.WittCarry` | For c with p·c(x,y) = x^p + y^p − (x+y)^p over ℤ (p ≥ 1): `carry-cocycle`, `carry-symmetric`, `carry-unit` (p·c is the coboundary of x ↦ x^p; cancel p). |
