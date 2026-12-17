@@ -12,8 +12,16 @@ open import Algebra.Bundles using (CommutativeRing; AbelianGroup)
 open import Data.Nat.Base using (ℕ; zero; suc)
 module Algebra.ElementaryCancellation {c ℓ} (R : CommutativeRing c ℓ) (k : ℕ) where
 
+open import Algebra.Graded R using (Homog; Supp; supp-+; supp-neg; supp-≡; homog-∘)
+
 open CommutativeRing R
 open import Data.Fin.Base using (Fin) renaming (zero to fz; suc to fs)
+open import Data.Integer.Base using (ℤ; pred) renaming (suc to sucℤ)
+import Data.Integer.Properties as ℤ
+open import Data.Integer.Properties using (suc-pred; pred-suc)
+open import Relation.Nullary using (yes; no)
+open import Data.Empty using (⊥-elim)
+import Relation.Binary.PropositionalEquality as P
 import Algebra.Construct.Pointwise as PW
 open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_; SpecialContraction; hom-ε; _∘ₐ_)
 import Algebra.SpecialContraction as SC
@@ -193,3 +201,39 @@ module _ (d : AddMap (V (suc (suc k))) (V (suc (suc k))))
 
   dN-linear : Linear Splitting.dN
   dN-linear = ∘-linear {g = πm} {f = d ∘ₐ ιm} π-linear (∘-linear {g = d} {f = ιm} d-lin ι-linear)
+
+  -- Graded form: if d raises degree by one and the pivot runs from degree δ x to δ y = δ x + 1, then the homotopy
+  -- lowers degree by one and ι, π, ψ preserve it; the reduced complex carries the grading δ (j + 2).
+  module Graded (δ : Fin (suc (suc k)) → ℤ) (d-hom : Homog δ δ sucℤ d) (deg-xy : δ y P.≡ sucℤ (δ fz)) where
+    δk : Fin k → ℤ
+    δk j = δ (fs (fs j))
+
+    h-hom : Homog δ δ pred hmap
+    h-hom a z sz fz ne with δ y ℤ.≟ a
+    ... | yes e = ⊥-elim (ne (P.trans (P.sym (pred-suc (δ fz))) (P.cong pred (P.trans (P.sym deg-xy) e))))
+    ... | no ne′ = trans (*-cong (trans (*-cong (sz y ne′) refl) (zeroˡ u⁻)) refl) (zeroˡ 1#)
+    h-hom a z sz (fs i) ne = zeroʳ _
+
+    private
+      P-supp : ∀ a z → Supp δ a z → Supp δ a (P z)
+      P-supp a z sz = supp-+ (supp-≡ (suc-pred a) (d-hom _ _ (h-hom a z sz))) (supp-≡ (pred-suc a) (h-hom _ _ (d-hom a z sz)))
+
+    ψ-hom : Homog δ δ (λ a → a) ψ
+    ψ-hom a z sz = supp-+ sz (supp-neg (P-supp a z sz))
+
+    embed-hom : Homog δk δ (λ a → a) embed
+    embed-hom a w sw fz ne = refl
+    embed-hom a w sw (fs fz) ne = refl
+    embed-hom a w sw (fs (fs j)) ne = sw j ne
+
+    restrict-hom : Homog δ δk (λ a → a) restrict
+    restrict-hom a z sz j ne = sz (fs (fs j)) ne
+
+    ι-hom : Homog δk δ (λ a → a) ιm
+    ι-hom = homog-∘ {g = ψ} {f = embed} ψ-hom embed-hom
+
+    π-hom : Homog δ δk (λ a → a) πm
+    π-hom = homog-∘ {g = restrict} {f = ψ} restrict-hom ψ-hom
+
+    dN-hom : Homog δk δk sucℤ Splitting.dN
+    dN-hom = homog-∘ {g = πm} {f = d ∘ₐ ιm} π-hom (homog-∘ {g = d} {f = ιm} d-hom ι-hom)
