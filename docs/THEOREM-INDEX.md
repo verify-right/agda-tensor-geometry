@@ -235,3 +235,4 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Algebra.GradingSign` | `sgn` (−1)^a on ℤ, `sgn-suc`, `sgn-pred`, `sgn²`, `e-supp`, `σ-anti`: degree ±1 maps anticommute with the grading sign entrywise. |
 | `Algebra.LinearMap` (contractions) | `LinearContraction`, `id-linear`, `zero-linear`, `+-linear`, `matrixOf-∘`, `matrixOf-cong`; `GradedReduced.linear` (reduce-graded returns linear ι, π, h). |
 | `Algebra.FieldKunneth` | Discrete field, graded square-zero d₁, d₂: `contraction` of d₁⊗1 + σ⊗d₂ on R^{a·b} onto R^{m₁·m₂} (ι = ι₁⊗ι₂, π = π₁⊗π₂, h = h₁⊗1 + e₁σ⊗h₂), `vanish`: reduced differential zero. H(C₁⊗C₂) ≅ H(C₁)⊗H(C₂), dims multiply. Weibel Thm 3.6.3. |
+| `Algebra.ProductGrading` | `HomogM` (entrywise homogeneity), `act-homog`, `matrixOf-homog`, product grading `_⊗δ_` (δ₁ i + δ₂ k), `⊗-homog` (A⊗B homogeneous with shift u when u(a+b) = s a + t b). |
