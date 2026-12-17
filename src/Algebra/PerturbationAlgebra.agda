@@ -19,7 +19,7 @@ open import Algebra.NoncommutativeSolver R using (Expr; var; 𝟎; 𝟏; _⊕_; 
 open import Data.Fin.Base using (Fin) renaming (zero to f0; suc to fs)
 open import Relation.Binary.Reasoning.Setoid setoid
 
-module _ (d δ h S : Carrier)
+module Laws (d δ h S : Carrier)
          (pert : (d * δ + δ * d) + δ * δ ≈ 0#)
          (Sl : S * (1# + δ * h) ≈ 1#) (Sr : (1# + δ * h) * S ≈ 1#) where
 
