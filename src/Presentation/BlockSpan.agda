@@ -196,3 +196,26 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
     (∀ {x y} → G x → G y → G (λ j → x j ⊞ y j)) → (∀ k → P k → ∀ y → G (RC.apply (C k) y)) →
     ∀ z → G (RC.apply (blocks P?) z)
   blocks-in P? = cat-in N (λ k → r k , C k) P?
+
+  -- Enlarging the index set with coefficients that vanish outside the original set.
+  span-mono-supp : ∀ {p q′} {P : Fin N → Set p} {Q : Fin N → Set q′} (P? : ∀ k → Dec (P k)) (Q? : ∀ k → Dec (Q k)) →
+    (∀ k → P k → Q k) → ∀ {x} → InSpan P? x →
+    Σ[ y ∈ Coeffs ] ((∀ j → x j ≡ vsum′ N Q? (image y) j) × (∀ k → ¬ P k → ∀ i → y k i ≡ 0#))
+  span-mono-supp P? Q? pq (y , e) = y′ , (λ j → trans (e j) (vsum-mono N P? Q? (image y) (image y′) pq on off j)) , zero-off
+    where
+    y′ : Coeffs
+    y′ k with P? k
+    ... | yes _ = y k
+    ... | no _ = λ _ → 0#
+    on : ∀ k → _ → ∀ i → image y′ k i ≡ image y k i
+    on k pk i with P? k
+    ... | yes _ = refl
+    ... | no np = ⊥-elim (np pk)
+    off : ∀ k → ¬ _ → ∀ i → image y′ k i ≡ 0#
+    off k npk i with P? k
+    ... | yes pk = ⊥-elim (npk pk)
+    ... | no _ = dot-zeroVec (C k i)
+    zero-off : ∀ k → ¬ _ → ∀ i → y′ k i ≡ 0#
+    zero-off k npk i with P? k
+    ... | yes pk = ⊥-elim (npk pk)
+    ... | no _ = refl
