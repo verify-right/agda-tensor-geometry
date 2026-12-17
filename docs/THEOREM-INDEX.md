@@ -231,3 +231,6 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Algebra.AdaptedDistributive` | Coordinate subspaces `Mem S`: `restrict`, `meet`, `meet-left`, `meet-right`, `distribute` (Span S ∩ (Span T + Span U) ⊆ (S∩T) + (S∩U), witness x|_{S∧T} + x|_{S∧¬T∧U}): adapted basis ⇒ distributive. |
 | `Algebra.GradedRecursiveCancellation` | `reduce-graded`: a degree-raising linear d with d² = 0 on Rⁿ (discrete field) has a special contraction onto (Rᵐ, 0) with degree-preserving ι, π and degree −1 homotopy h (`GradedReduced`: reduced grading δN). Bar-Natan §§3–5. |
 | `Presentation.NonDistributiveF2` | F₂³, A₁ = ker x₁, A₂ = ker x₂, L = ⟨e₁+e₂⟩: `in-meet-of-sum` (e₁+e₂ ∈ L ∩ (A₁+A₂)), `not-in-sum-of-meets` (not in (L∩A₁)+(L∩A₂)); no adapted basis. Acyclicity computed only (experiment). |
+| `Algebra.ContractionMatrices` | For a linear contraction: matrices D, Ι, Π, H with `DD`, `ΠΙ`, `split` (ΙΠ + DH + HD = 1), `HH`, `HDH` (via `hdh-map`: h d h = h). |
+| `Algebra.GradingSign` | `sgn` (−1)^a on ℤ, `sgn-suc`, `sgn-pred`, `sgn²`, `e-supp`, `σ-anti`: degree ±1 maps anticommute with the grading sign entrywise. |
+| `Algebra.LinearMap` (contractions) | `LinearContraction`, `id-linear`, `zero-linear`, `+-linear`, `matrixOf-∘`, `matrixOf-cong`; `GradedReduced.linear` (reduce-graded returns linear ι, π, h). |
