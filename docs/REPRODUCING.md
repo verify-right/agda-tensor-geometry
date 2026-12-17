@@ -60,3 +60,14 @@ do
   timeout 300 "$wrapper" --library-file="$LIBRARY_FILE" "src/$module.agda" +RTS -M8G -RTS || exit
 done
 ```
+
+## Saturation and matrix correction checks
+
+At `ce24c8e190278b67307415eb0168184040d4bc4e`, all ten source files changed since `2ae5408` and two downstream examples passed individually. Use the same dependencies and wrapper.
+
+```sh
+for f in $(git diff --name-only 2ae5408 ce24c8e -- src) src/Arithmetic/SmithImageExample.agda src/Arithmetic/PrimePowerImageExample.agda
+do
+  timeout 300 "$wrapper" --library-file="$LIBRARY_FILE" "$f" +RTS -M8G -RTS || exit
+done
+```
