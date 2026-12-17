@@ -159,3 +159,41 @@ from-result s = transport (Result.equivalent s) (diagonal (Result.normal s))
 
 saturate : ∀ {m n} (A : Matrix m n) → Split A (pivots (Result.normal (smith A)))
 saturate A = from-result (smith A)
+
+-- If every output row has a pivot, keep the ambient coordinates.
+-- This avoids applying an unnecessary change of basis to the next map.
+private
+  open import Data.Maybe.Base using (Maybe; just; nothing)
+
+  full-diagonal : ∀ {m n} {D : Matrix m n} → Smith D → Maybe (Full D)
+  full-diagonal (no-rows D) = just (λ _ → 0 , O , (λ ()))
+  full-diagonal (no-cols {m = N.zero} D) = just (λ _ → 0 , O , (λ ()))
+  full-diagonal (no-cols {m = suc _} D) = nothing
+  full-diagonal (zeros {m = N.zero} D _) = just (λ _ → 0 , O , (λ ()))
+  full-diagonal (zeros {m = suc _} D _) = nothing
+  full-diagonal (pivot d D e dv s) with full-diagonal s
+  ... | nothing = nothing
+  ... | just f = just λ Y → let c , X , w = grow d {D} f Y in
+    c , X , ≋-trans (·-cong {B = X} e ≋-refl) w
+
+  ambient : ∀ {m n} {A D : Matrix m n} → Equivalent A D → Full D → Split A m
+  ambient {A = A} s f = split I I A (·-identityˡ I) (·-identityˡ A) lift
+    where
+    U = left-factor s
+    V = right-factor s
+    u = left-invertible s
+    E = inverse u
+    lift : Full A
+    lift Y = let d , X , e = f (U · Y) in d , V · X ,
+      ≋-trans (≋-sym (cancel-left u (A · (V · X))))
+        (≋-trans (·-cong {A = E} ≋-refl
+          (≋-trans (≋-sym (·-assoc U A (V · X)))
+            (≋-trans (≋-sym (·-assoc (U · A) V X))
+              (≋-trans (·-cong {B = X} (certificate s) ≋-refl) e))))
+          (≋-trans (linear E (+ suc d) (U · Y))
+            (λ i j → cong (_* + suc d) (cancel-left u Y i j))))
+
+basis : ∀ {m n} {A : Matrix m n} → Result A → Σ ℕ (Split A)
+basis s with full-diagonal (Result.normal s)
+... | just f = _ , ambient (Result.equivalent s) f
+... | nothing = _ , from-result s
