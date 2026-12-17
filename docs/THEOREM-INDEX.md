@@ -210,3 +210,4 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Algebra.SpecialContraction` | `SpecialContraction` (πι = 1, ιπ = 1 − dh − hd, hι = πh = h² = 0), `refl`, `dN²`, `dN²-zero`; total-module form as in TauCeti Linear/Basic.lean. |
 | `Algebra.SpecialContraction` (additions) | `Compose.composite` (h = h₁ + ι₁h₂π₁), `FromSplitting.contraction` (from h² = 0, hdh = h and a splitting of 1 − dh − hd), `Idempotent.P-idem`. |
 | `Algebra.ElementaryCancellation` | Gaussian elimination: R-linear d with d² = 0 on R^{k+2}, u = (d eₓ)_y invertible: `contraction` onto R^k with differential π d ι (TauCeti Linear/GaussianElimination.lean; Bar-Natan Lemma 4.2). |
+| `Algebra.NoncommutativeSolver` | `solve`: identities in any ring by expansion into signed words and pairwise cancellation (`norm-sound`, `cancels-sound`); example `difference-of-squares`. Role of Lean `noncomm_ring` for operator identities. |
