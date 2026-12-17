@@ -5,7 +5,10 @@
 -- indexed by I = Σ (J join-irreducible) Fin (dim J − dim J⁻). φ sends coordinates to Fⁿ (Σ_J C_J y_J), ψ takes the
 -- block slices of G x for a left inverse G of B ⊤; φ ψ = 1 (`φψ`). In these coordinates Aᵢ is the coordinate
 -- subspace of the blocks J ≤ Aᵢ (`ψ-in`, `φ-in`, via `AdaptedBasis.adapted`), so `Algebra.CoordinateContraction`
--- applies after transport.
+-- applies after transport: `homotopy`: if every block lies below some Aᵢ (`BC.Nonempty` for every coordinate, a finite
+-- decidable condition; it holds when the Aᵢ cover), H = φ h ψ satisfies ∂H + H∂ = 1 on arrangement chains. Hence every
+-- arrangement cycle f equals ∂(H f). Not proved here: that H f is itself an arrangement chain (support preservation
+-- of h), and the uncovered case (contraction onto V/ΣAᵢ).
 open import Algebra.Structures using (IsCommutativeRing)
 open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin)
@@ -276,3 +279,42 @@ private
                                      (slice-+ block N Cs (Below? top) (RC.apply G x) (RC.apply G y) k i′)
   ; φ-⁻¹ = λ x (k , _ , i′) → trans (slice-cong block N Cs (Below? top) (λ c → dot-neg (G c) x) k i′)
                                    (slice-neg block N Cs (Below? top) (RC.apply G x) k i′) }
+
+------------------------------------------------------------------------
+-- The transported contraction.
+
+import Algebra.DeletionComplex as DC
+import Algebra.ConeTransfer as CT
+import Algebra.BooleanContraction as BC
+open import Level using (0ℓ)
+
+-- The arrangement subgroups Aᵢ of Fⁿ.
+Asub : Fin m → DC.Subgroup Vn 0ℓ
+Asub i = record
+  { member = Kernel (Rof (gi i))
+  ; ε-closed = λ j′ → dot-zeroVec (Rof (gi i) j′)
+  ; ∙-closed = λ kx ky j′ → trans (dot-add-vec (Rof (gi i) j′) _ _) (trans (cong₂ _⊞_ (kx j′) (ky j′)) (+-identityʳ 0#))
+  ; ⁻¹-closed = λ kx j′ → trans (dot-neg (Rof (gi i) j′) _) (trans (-‿cong (kx j′)) -0#≈0#)
+  ; resp = λ e kx j′ → trans (dot-cong (Rof (gi i) j′) (λ l → sym (e l))) (kx j′) }
+
+wholeV : DC.Subgroup Vn 0ℓ
+wholeV = record { member = λ _ → Data.Unit.⊤ ; ε-closed = _ ; ∙-closed = λ _ _ → _ ; ⁻¹-closed = λ _ → _ ; resp = λ _ _ → _ }
+  where import Data.Unit
+
+-- Contracting homotopy H = φ ∘ h ∘ ψ on arrangement chains.
+H : DC.Chain Vn m → DC.Chain Vn m
+H f U = φ (CC.h Fadd I S (λ V → ψ (f V)) U)
+
+-- If every block lies below some Aᵢ (every coordinate is covered), ∂H + H∂ = 1 on arrangement chains.
+homotopy : (∀ idx → BC.Nonempty Fadd (S idx)) → ∀ f → CT.Chain-in Vn wholeV Asub f →
+  DC._≋_ Vn (λ V → AbelianGroup._∙_ Vn (DC.∂ Vn (H f) V) (H (DC.∂ Vn f) V)) f
+homotopy cover f f-in V j =
+  trans (cong₂ _⊞_ (AT.∂-hom Vn KI φ-hom (CC.h Fadd I S ψf) V j)
+                   (AT.Hom.φ-cong φ-hom (λ idx → BC.hS-cong Fadd (S idx) (λ W → sym (AT.∂-hom KI Vn ψ-hom f W idx)) V) j))
+  (trans (sym (AT.Hom.φ-∙ φ-hom (DC.∂ KI (CC.h Fadd I S ψf) V) (CC.h Fadd I S (DC.∂ KI ψf) V) j))
+  (trans (AT.Hom.φ-cong φ-hom (CC.homotopy Fadd I S cover ψf ψf-in V) j) (φψ (f V) j)))
+  where
+  ψf : DC.Chain KI m
+  ψf W = ψ (f W)
+  ψf-in : CT.Chain-in KI (CC.whole Fadd I S) (CC.Coord Fadd I S) ψf
+  ψf-in W = _ , λ i a idx e → ψ-in i (f W) (proj₂ (f-in W) i a) idx e
