@@ -19,7 +19,7 @@ open import Data.Bool.Base using (Bool; true; false)
 open import Data.Vec.Base using (Vec; []; _∷_; _++_)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 import Relation.Binary.PropositionalEquality as P
-open import Presentation.DeletionMatrix R using (Subset; δ; D)
+open import Presentation.DeletionMatrix R using (Subset; δ; D; sumV; sumV-cong; apply)
 import Polynomial.IntegerSolver R as S
 open S using (_:=_; _:+_; _:*_; :-_)
 
@@ -77,3 +77,29 @@ D-++ (false ∷ A) (true ∷ A′) B B′ = trans (δ-++ A A′ B B′) (sym (tr
 D-++ (true ∷ A) (false ∷ A′) B B′ = sym (trans (+-cong (zeroˡ _) (zeroˡ _)) (+-identityʳ 0#))
 D-++ (true ∷ A) (true ∷ A′) B B′ = trans (-‿cong (D-++ A A′ B B′))
   (S.solve 4 (λ a b s e → :- (a :* b :+ s :* e) := (:- a) :* b :+ (:- s) :* e) refl (D A A′) (δ B B′) (σ A A′) (D B B′))
+
+-- Sums over product subsets split as double sums.
+sumV-++ : ∀ {m n} (g : Subset (m +ℕ n) → Carrier) → sumV {m +ℕ n} g ≈ sumV {m} (λ A → sumV {n} (λ B → g (A ++ B)))
+sumV-++ {zero} g = refl
+sumV-++ {suc m} {n} g = +-cong (sumV-++ {m} {n} (λ v → g (false ∷ v))) (sumV-++ {m} {n} (λ v → g (true ∷ v)))
+
+private
+  distrib-sum : ∀ {k} (f g : Subset k → Carrier) → sumV {k} (λ W → f W + g W) ≈ sumV {k} f + sumV {k} g
+  distrib-sum {zero} f g = refl
+  distrib-sum {suc k} f g = trans (+-cong (distrib-sum {k} (λ W → f (false ∷ W)) (λ W → g (false ∷ W))) (distrib-sum {k} (λ W → f (true ∷ W)) (λ W → g (true ∷ W))))
+    (S.solve 4 (λ a b c′ d → (a :+ b) :+ (c′ :+ d) := (a :+ c′) :+ (b :+ d)) refl _ _ _ _)
+
+  sumV-*ˡ : ∀ {k} a (f : Subset k → Carrier) → a * sumV {k} f ≈ sumV {k} (λ W → a * f W)
+  sumV-*ˡ {zero} a f = refl
+  sumV-*ˡ {suc k} a f = trans (distribˡ a _ _) (+-cong (sumV-*ˡ {k} a _) (sumV-*ˡ {k} a _))
+
+-- The product differential on a chain x of the product (values indexed by A ++ B):
+--   (D x)(A ++ B) = Σ_{A′} D(A, A′) x(A′ ++ B) + Σ_{A′} σ(A, A′) Σ_{B′} D(B, B′) x(A′ ++ B′).
+open import Presentation.DeletionMatrix R using (δ-apply)
+
+apply-++ : ∀ {m n} (x : Subset (m +ℕ n) → Carrier) (A : Subset m) (B : Subset n) →
+  apply D x (A ++ B) ≈ sumV {m} (λ A′ → D A A′ * x (A′ ++ B)) + sumV {m} (λ A′ → σ A A′ * sumV {n} (λ B′ → D B B′ * x (A′ ++ B′)))
+apply-++ {m} {n} x A B = trans (sumV-++ {m} {n} (λ v → D (A ++ B) v * x v))
+  (trans (sumV-cong {m} (λ A′ → trans (sumV-cong {n} (λ B′ → trans (*-congʳ (D-++ A A′ B B′)) (trans (distribʳ _ _ _) (+-cong (*-assoc _ _ _) (*-assoc _ _ _)))))
+                     (trans (distrib-sum {n} _ _) (+-cong (trans (sym (sumV-*ˡ {n} (D A A′) _)) (*-congˡ (δ-apply (λ B′ → x (A′ ++ B′)) B))) (sym (sumV-*ˡ {n} (σ A A′) _))))))
+    (distrib-sum {m} _ _))
