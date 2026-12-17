@@ -243,3 +243,27 @@ module Idempotent {a ℓa} {M : AbelianGroup a ℓa} (d h : AddMap M M)
   P-idem x = M.trans (P-hom _ _) (M.∙-cong
     (M.trans (M.∙-cong (AddMap.cong d (hdh x)) (M.trans (AddMap.cong h (dd _)) (hom-ε h))) (M.identityʳ _))
     (M.trans (M.∙-cong (M.trans (AddMap.cong d (hh (d $ x))) (hom-ε d)) (hdh (d $ x))) (M.identityˡ _)))
+
+-- An isomorphism is a special contraction with zero homotopy: (M, d) onto (N, ψ d φ) for φ : N → M, ψ : M → N
+-- mutually inverse (`Iso.contraction`). Used to move a pivot to the first coordinates.
+module Iso {a ℓa b ℓb} {M : AbelianGroup a ℓa} {N : AbelianGroup b ℓb}
+    (d : AddMap M M) (φ : AddMap N M) (ψ : AddMap M N)
+    (ψφ : ∀ y → AbelianGroup._≈_ N (ψ ⟨$⟩ (φ ⟨$⟩ y)) y)
+    (φψ : ∀ x → AbelianGroup._≈_ M (φ ⟨$⟩ (ψ ⟨$⟩ x)) x) where
+  private
+    module M = AbelianGroup M
+    module N = AbelianGroup N
+
+  dN : AddMap N N
+  dN = ψ ∘ₐ (d ∘ₐ φ)
+
+  contraction : SpecialContraction M N d dN
+  contraction = record
+    { ι = φ ; π = ψ ; h = zeroMap
+    ; ι-d = λ y → M.sym (φψ (d ⟨$⟩ (φ ⟨$⟩ y)))
+    ; π-d = λ x → AddMap.cong ψ (AddMap.cong d (M.sym (φψ x)))
+    ; πι = ψφ
+    ; ιπ = λ x → M.trans (M.∙-congˡ (M.trans (M.∙-congʳ (hom-ε d)) (M.identityˡ M.ε))) (M.trans (M.identityʳ _) (φψ x))
+    ; hι = λ _ → M.refl
+    ; πh = λ _ → hom-ε ψ
+    ; hh = λ _ → M.refl }
