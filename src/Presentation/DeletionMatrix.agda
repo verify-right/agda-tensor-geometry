@@ -84,3 +84,22 @@ apply-apply {m} c V = trans (sumV-cong {m} (λ W → *-congˡ (apply-∂ c W))) 
 
 DD : ∀ {m} (U W : Subset m) → sumV (λ V → D U V * D V W) ≈ 0#
 DD {m} U W = trans (sumV-cong {m} (λ V → *-congˡ (sym (δ-applyʳ (D V) W)))) (apply-apply (λ X → δ X W) U)
+
+-- Support: δ W V = 0 and D W V = 0 when i ∈ W, i ∉ V.
+open import Data.Fin.Base using (Fin) renaming (zero to fz; suc to fs)
+open import Data.Vec.Base using (lookup)
+import Relation.Binary.PropositionalEquality as P
+
+δ-sup : ∀ {m} (W V : Subset m) i → lookup W i P.≡ true → lookup V i P.≡ false → δ W V ≈ 0#
+δ-sup (true ∷ W) (false ∷ V) fz _ _ = refl
+δ-sup (false ∷ W) (false ∷ V) (fs i) a b = δ-sup W V i a b
+δ-sup (false ∷ W) (true ∷ V) (fs i) a b = refl
+δ-sup (true ∷ W) (false ∷ V) (fs i) a b = refl
+δ-sup (true ∷ W) (true ∷ V) (fs i) a b = δ-sup W V i a b
+
+D-sup : ∀ {m} (W V : Subset m) i → lookup W i P.≡ true → lookup V i P.≡ false → D W V ≈ 0#
+D-sup (true ∷ W) (false ∷ V) fz _ _ = refl
+D-sup (false ∷ W) (false ∷ V) (fs i) a b = D-sup W V i a b
+D-sup (false ∷ W) (true ∷ V) (fs i) a b = δ-sup W V i a b
+D-sup (true ∷ W) (false ∷ V) (fs i) a b = refl
+D-sup (true ∷ W) (true ∷ V) (fs i) a b = trans (-‿cong (D-sup W V i a b)) -0#≈0#
