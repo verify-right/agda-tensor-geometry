@@ -1,0 +1,149 @@
+{-# OPTIONS --safe --without-K #-}
+-- Spans of families of column blocks over decidable index sets.
+--
+-- Blocks C k : n × r k, k : Fin N. For a decidable P, `vsum P? v = Σ_{k ∈ P} v k` and `InSpan P? x`: x = Σ_{k ∈ P} C k y_k
+-- for some coefficients. Results: 0 ∈ span (`span-0`), closure under sums (`span-+`), single blocks (`span-block`),
+-- monotonicity in the index set (`span-mono`).
+open import Algebra.Structures using (IsCommutativeRing)
+open import Data.Nat.Base using (ℕ)
+open import Data.Fin.Base using (Fin)
+open import Data.Product.Base using (∃)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_)
+module Presentation.BlockSpan {q : ℕ}
+  {_⊕_ _⊗_ : Fin q → Fin q → Fin q} {⊖_ : Fin q → Fin q} {𝟘 𝟙 : Fin q}
+  (isField : IsCommutativeRing _≡_ _⊕_ _⊗_ ⊖_ 𝟘 𝟙)
+  (inverse : ∀ x → x ≢ 𝟘 → ∃ λ y → x ⊗ y ≡ 𝟙)
+  (nontrivial : 𝟙 ≢ 𝟘)
+  {n N : ℕ} (r : Fin N → ℕ) where
+
+open import Data.Fin.Properties using (_≟_)
+open import Data.Nat.Base using (zero; suc)
+open import Data.Fin.Base using () renaming (zero to f0; suc to fs)
+open import Data.Product.Base using (Σ-syntax; _×_; _,_; proj₁; proj₂)
+open import Relation.Nullary using (Dec; yes; no; ¬_)
+open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; cong₂; subst)
+open import Data.Empty using (⊥-elim)
+open import Algebra.Bundles using (CommutativeRing)
+open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong)
+open import Presentation.Image isField inverse nontrivial using (dot-zeroVec)
+open import Presentation.Join isField inverse nontrivial using (dot-add-vec)
+import Presentation.RowComplement isField inverse nontrivial as RC
+open CommutativeRing Field using (0#; +-identityʳ; +-identityˡ; +-assoc; +-comm) renaming (_+_ to _⊞_)
+open import Level using (Level)
+
+Coeffs : Set
+Coeffs = (k : Fin N) → Row (r k)
+
+-- Sums of vectors over decidable index subsets (generic in the index count).
+vsum′ : ∀ {p} M {P : Fin M → Set p} → (∀ k → Dec (P k)) → (Fin M → Row n) → Row n
+vsum′ zero P? v j = 0#
+vsum′ (suc M) P? v j with P? f0
+... | yes _ = v f0 j ⊞ vsum′ M (λ k → P? (fs k)) (λ k → v (fs k)) j
+... | no _ = vsum′ M (λ k → P? (fs k)) (λ k → v (fs k)) j
+
+module _ (C : (k : Fin N) → Matrix n (r k)) where
+  image : Coeffs → Fin N → Row n
+  image y k = RC.apply (C k) (y k)
+
+  InSpan : ∀ {p} {P : Fin N → Set p} → (∀ k → Dec (P k)) → Row n → Set
+  InSpan P? x = Σ[ y ∈ Coeffs ] (∀ j → x j ≡ vsum′ N P? (image y) j)
+
+  private
+    vsum-0 : ∀ {p} M {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) (v : Fin M → Row n) → (∀ k j → v k j ≡ 0#) → ∀ j → vsum′ M P? v j ≡ 0#
+    vsum-0 zero P? v z j = refl
+    vsum-0 (suc M) P? v z j with P? f0
+    ... | yes _ = trans (cong₂ _⊞_ (z f0 j) (vsum-0 M _ _ (λ k → z (fs k)) j)) (+-identityʳ 0#)
+    ... | no _ = vsum-0 M _ _ (λ k → z (fs k)) j
+
+    swap4 : ∀ a b c d → (a ⊞ b) ⊞ (c ⊞ d) ≡ (a ⊞ c) ⊞ (b ⊞ d)
+    swap4 a b c d = trans (+-assoc a b (c ⊞ d)) (trans (cong (a ⊞_) (trans (sym (+-assoc b c d)) (trans (cong (_⊞ d) (+-comm b c)) (+-assoc c b d))))
+      (sym (+-assoc a c (b ⊞ d))))
+
+    vsum-+ : ∀ {p} M {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) (v w : Fin M → Row n) j →
+      vsum′ M P? (λ k i → v k i ⊞ w k i) j ≡ vsum′ M P? v j ⊞ vsum′ M P? w j
+    vsum-+ zero P? v w j = sym (+-identityʳ 0#)
+    vsum-+ (suc M) P? v w j with P? f0
+    ... | yes _ = trans (cong (_ ⊞_) (vsum-+ M _ _ _ j)) (swap4 _ _ _ _)
+    ... | no _ = vsum-+ M _ _ _ j
+
+    vsum-cong : ∀ {p} M {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) (v w : Fin M → Row n) → (∀ k j → v k j ≡ w k j) →
+      ∀ j → vsum′ M P? v j ≡ vsum′ M P? w j
+    vsum-cong zero P? v w e j = refl
+    vsum-cong (suc M) P? v w e j with P? f0
+    ... | yes _ = cong₂ _⊞_ (e f0 j) (vsum-cong M _ _ _ (λ k → e (fs k)) j)
+    ... | no _ = vsum-cong M _ _ _ (λ k → e (fs k)) j
+
+    vsum-none : ∀ {p} M {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) (v : Fin M → Row n) → (∀ k → ¬ P k) → ∀ j → vsum′ M P? v j ≡ 0#
+    vsum-none zero P? v np j = refl
+    vsum-none (suc M) P? v np j with P? f0
+    ... | yes p = ⊥-elim (np f0 p)
+    ... | no _ = vsum-none M _ _ (λ k → np (fs k)) j
+
+    -- A sum over a singleton {k₀}.
+    vsum-single : ∀ {p} M {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) (v : Fin M → Row n) k₀ →
+      (∀ k → P k → k ≡ k₀) → P k₀ → ∀ j → vsum′ M P? v j ≡ v k₀ j
+    vsum-single (suc M) P? v f0 only p₀ j with P? f0
+    ... | yes _ = trans (cong (v f0 j ⊞_) (vsum-none M _ _ (λ k pk → absurd (only (fs k) pk)) j)) (+-identityʳ _)
+      where absurd : ∀ {k} → fs k ≡ f0 → _
+            absurd ()
+    ... | no np = ⊥-elim (np p₀)
+    vsum-single (suc M) P? v (fs k₁) only p₀ j with P? f0
+    ... | yes p = ⊥-elim (absurd (only f0 p))
+      where absurd : f0 ≡ fs k₁ → _
+            absurd ()
+    ... | no _ = vsum-single M _ _ k₁ (λ k pk → Data.Fin.Properties.suc-injective (only (fs k) pk)) p₀ j
+      where import Data.Fin.Properties
+
+    -- Restricting coefficients to a subset and summing over a superset.
+    vsum-mono : ∀ {p q′} M {P : Fin M → Set p} {Q : Fin M → Set q′} (P? : ∀ k → Dec (P k)) (Q? : ∀ k → Dec (Q k))
+      (v w : Fin M → Row n) → (∀ k → P k → Q k) → (∀ k → P k → ∀ j → w k j ≡ v k j) → (∀ k → ¬ P k → ∀ j → w k j ≡ 0#) →
+      ∀ j → vsum′ M P? v j ≡ vsum′ M Q? w j
+    vsum-mono zero P? Q? v w pq on off j = refl
+    vsum-mono (suc M) P? Q? v w pq on off j with P? f0 | Q? f0
+    ... | yes p | yes _ = cong₂ _⊞_ (sym (on f0 p j)) (vsum-mono M (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → v (fs k)) (λ k → w (fs k)) (λ k → pq (fs k)) (λ k → on (fs k)) (λ k → off (fs k)) j)
+    ... | yes p | no nq = ⊥-elim (nq (pq f0 p))
+    ... | no np | yes _ = trans (vsum-mono M (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → v (fs k)) (λ k → w (fs k)) (λ k → pq (fs k)) (λ k → on (fs k)) (λ k → off (fs k)) j)
+                            (trans (sym (+-identityˡ (vsum′ M (λ k → Q? (fs k)) (λ k → w (fs k)) j))) (cong (_⊞ vsum′ M (λ k → Q? (fs k)) (λ k → w (fs k)) j) (sym (off f0 np j))))
+    ... | no _ | no _ = vsum-mono M (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → v (fs k)) (λ k → w (fs k)) (λ k → pq (fs k)) (λ k → on (fs k)) (λ k → off (fs k)) j
+
+  span-0 : ∀ {p} {P : Fin N → Set p} (P? : ∀ k → Dec (P k)) → InSpan P? (λ _ → 0#)
+  span-0 P? = (λ k _ → 0#) , λ j → sym (vsum-0 N P? _ (λ k i → dot-zeroVec (C k i)) j)
+
+  span-+ : ∀ {p} {P : Fin N → Set p} (P? : ∀ k → Dec (P k)) {x x′} → InSpan P? x → InSpan P? x′ → InSpan P? (λ j → x j ⊞ x′ j)
+  span-+ P? (y , e) (y′ , e′) = (λ k i → y k i ⊞ y′ k i) , λ j →
+    trans (cong₂ _⊞_ (e j) (e′ j)) (trans (sym (vsum-+ N P? (image y) (image y′) j))
+      (vsum-cong N P? _ _ (λ k i → sym (dot-add-vec (C k i) (y k) (y′ k))) j))
+
+  span-mono : ∀ {p q′} {P : Fin N → Set p} {Q : Fin N → Set q′} (P? : ∀ k → Dec (P k)) (Q? : ∀ k → Dec (Q k)) →
+    (∀ k → P k → Q k) → ∀ {x} → InSpan P? x → InSpan Q? x
+  span-mono P? Q? pq (y , e) = y′ , λ j → trans (e j) (vsum-mono N P? Q? (image y) (image y′) pq on off j)
+    where
+    y′ : Coeffs
+    y′ k with P? k
+    ... | yes _ = y k
+    ... | no _ = λ _ → 0#
+    on : ∀ k → _ → ∀ i → image y′ k i ≡ image y k i
+    on k pk i with P? k
+    ... | yes _ = refl
+    ... | no np = ⊥-elim (np pk)
+    off : ∀ k → ¬ _ → ∀ i → image y′ k i ≡ 0#
+    off k npk i with P? k
+    ... | yes pk = ⊥-elim (npk pk)
+    ... | no _ = dot-zeroVec (C k i)
+
+  -- A single block lies in the span of any index set containing it.
+  span-block : ∀ {p} {P : Fin N → Set p} (P? : ∀ k → Dec (P k)) k₀ → P k₀ → ∀ y → InSpan P? (RC.apply (C k₀) y)
+  span-block P? k₀ pk₀ y = span-mono (λ k → k ≟ k₀) P? (λ { k refl → pk₀ }) single
+    where
+    y′ : Coeffs
+    y′ k with k ≟ k₀
+    ... | yes e = subst (λ z → Row (r z)) (sym e) y
+    ... | no _ = λ _ → 0#
+    single : InSpan (λ k → k ≟ k₀) (RC.apply (C k₀) y)
+    single = y′ , λ j → sym (trans (vsum-single N (λ k → k ≟ k₀) (image y′) k₀ (λ k e → e) refl j) (at j))
+      where
+      at : ∀ j → image y′ k₀ j ≡ RC.apply (C k₀) y j
+      at j with k₀ ≟ k₀
+      ... | yes e rewrite Data.Fin.Properties.≡-irrelevant e refl = refl
+        where import Data.Fin.Properties
+      ... | no ne = ⊥-elim (ne refl)
