@@ -57,3 +57,38 @@ homog-+ f g hf hg a x sx = supp-+ (hf a x sx) (hg a x sx)
 -- The zero vector is supported in every degree.
 supp-0 : ∀ {n} {δ : Deg n} {a} → Supp δ a (λ _ → 0#)
 supp-0 i _ = refl
+
+-- A special contraction is graded if ι and π preserve degree and h lowers it by one.
+open import Data.Integer.Base using (pred)
+open import Algebra.SpecialContraction using (SpecialContraction; idMap; zeroMap)
+import Algebra.SpecialContraction as SC
+
+record GradedContraction {m n} {d : AddMap (V m) (V m)} {dN : AddMap (V n) (V n)}
+    (K : SpecialContraction (V m) (V n) d dN) (δ : Deg m) (δN : Deg n) : Set (c ⊔ ℓ) where
+  field
+    ι-hom : Homog δN δ (λ a → a) (SpecialContraction.ι K)
+    π-hom : Homog δ δN (λ a → a) (SpecialContraction.π K)
+    h-hom : Homog δ δ pred (SpecialContraction.h K)
+
+zero-hom : ∀ {n} {δ δ′ : Deg n} {s} → Homog δ δ′ s (zeroMap {M = V n})
+zero-hom a x sx = supp-0
+
+refl-graded : ∀ {n} {d : AddMap (V n) (V n)} (δ : Deg n) → GradedContraction (SC.refl {M = V n} d) δ δ
+refl-graded δ = record { ι-hom = λ a x sx → sx ; π-hom = λ a x sx → sx ; h-hom = zero-hom }
+
+iso-graded : ∀ {n} {d : AddMap (V n) (V n)} {φ ψ : AddMap (V n) (V n)} {ψφ φψ} (δ δ′ : Deg n) →
+  Homog δ′ δ (λ a → a) φ → Homog δ δ′ (λ a → a) ψ → GradedContraction (SC.Iso.contraction d φ ψ ψφ φψ) δ δ′
+iso-graded δ δ′ hφ hψ = record { ι-hom = hφ ; π-hom = hψ ; h-hom = zero-hom }
+
+compose-graded : ∀ {m n p} {d : AddMap (V m) (V m)} {dN : AddMap (V n) (V n)} {dP : AddMap (V p) (V p)}
+  {c₁ : SpecialContraction (V m) (V n) d dN} {c₂ : SpecialContraction (V n) (V p) dN dP} {δ δN δP} →
+  GradedContraction c₁ δ δN → GradedContraction c₂ δN δP → GradedContraction (SC.Compose.composite c₁ c₂) δ δP
+compose-graded {c₁ = c₁} {c₂} g₁ g₂ = record
+  { ι-hom = homog-∘ {g = SpecialContraction.ι c₁} {f = SpecialContraction.ι c₂} G₁.ι-hom G₂.ι-hom
+  ; π-hom = homog-∘ {g = SpecialContraction.π c₂} {f = SpecialContraction.π c₁} G₂.π-hom G₁.π-hom
+  ; h-hom = λ a x sx → supp-+ (G₁.h-hom a x sx)
+      (homog-∘ {g = SpecialContraction.ι c₁} {f = SpecialContraction.h c₂ ∘ₐ SpecialContraction.π c₁} G₁.ι-hom
+        (homog-∘ {g = SpecialContraction.h c₂} {f = SpecialContraction.π c₁} G₂.h-hom G₁.π-hom) a x sx) }
+  where
+  module G₁ = GradedContraction g₁
+  module G₂ = GradedContraction g₂
