@@ -142,3 +142,17 @@ module _ (d δ h S : Carrier)
     (solve ρ (((((Δ − ((Xv ⊗ H) ⊗ Δ)) − ((Xv ⊗ H) ⊗ D)) ⊕ ((D ⊗ Xv) ⊗ H)) − (Xv ⊗ Ev)) ⊕ (((Xv ⊗ Ev) ⊗ Xv) ⊗ H))
              ((⊝ (Q′ ⊗ Δ)) ⊕ (Yv ⊗ H)) _)
     (sum0 (trans (-‿cong (L0 _ Q′≈0)) -0#≈0#) (L0 _ Y≈0))
+
+  open import Algebra.Properties.Group +-group using (x∙y⁻¹≈ε⇒x≈y)
+
+  incl-commute : d′ * (1# - h * X) ≈ (1# - h * X) * (d + e * X)
+  incl-commute = x∙y⁻¹≈ε⇒x≈y _ _ (trans
+    (solve ρ ((D′ ⊗ (𝟏 − (H ⊗ Xv))) − ((𝟏 − (H ⊗ Xv)) ⊗ (D ⊕ (Ev ⊗ Xv))))
+             (((D′ − ((D ⊗ H) ⊗ Xv)) − ((Δ ⊗ H) ⊗ Xv)) − (((D ⊕ (Ev ⊗ Xv)) − ((H ⊗ Xv) ⊗ D)) − (((H ⊗ Xv) ⊗ Ev) ⊗ Xv))) _)
+    incl-identity)
+
+  proj-commute : (1# - X * h) * d′ ≈ (d + X * e) * (1# - X * h)
+  proj-commute = x∙y⁻¹≈ε⇒x≈y _ _ (trans
+    (solve ρ (((𝟏 − (Xv ⊗ H)) ⊗ D′) − ((D ⊕ (Xv ⊗ Ev)) ⊗ (𝟏 − (Xv ⊗ H))))
+             (((((Δ − ((Xv ⊗ H) ⊗ Δ)) − ((Xv ⊗ H) ⊗ D)) ⊕ ((D ⊗ Xv) ⊗ H)) − (Xv ⊗ Ev)) ⊕ (((Xv ⊗ Ev) ⊗ Xv) ⊗ H)) _)
+    proj-identity)
