@@ -300,3 +300,53 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
                       (slice-at M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ i → z (proj₁ (Cs f0) ↑ʳ i)) c′)
     where import Data.Fin.Properties
   slice-at (suc M) Cs P? z c | no _ = slice-at M (λ k → Cs (fs k)) (λ k → P? (fs k)) z c
+
+  -- Public forms of the sum lemmas.
+  vsum-+′ = vsum-+
+  vsum-cong′ = vsum-cong
+  vsum-mono′ = vsum-mono
+  vsum-neg′ = vsum-neg
+  vsum-0′ = vsum-0
+
+  -- Sums over an index set stay in any additively closed set containing the summands.
+  vsum-in : ∀ {p g} M {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) (v : Fin M → Row n) (G : Row n → Set g) →
+    (∀ {x y} → (∀ j → x j ≡ y j) → G y → G x) → G (λ _ → 0#) → (∀ {x y} → G x → G y → G (λ j → x j ⊞ y j)) →
+    (∀ k → P k → G (v k)) → G (vsum′ M P? v)
+  vsum-in zero P? v G resp g0 g+ gv = resp (λ j → refl) g0
+  vsum-in (suc M) P? v G resp g0 g+ gv with P? f0
+  ... | yes p₀ = g+ (gv f0 p₀) (vsum-in M (λ k → P? (fs k)) (λ k → v (fs k)) G resp g0 g+ (λ k → gv (fs k)))
+  ... | no _ = vsum-in M (λ k → P? (fs k)) (λ k → v (fs k)) G resp g0 g+ (λ k → gv (fs k))
+
+  -- Slices are linear.
+  slice-+ : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) z z′ k i →
+    slice′ M Cs P? (λ c → z c ⊞ z′ c) k i ≡ slice′ M Cs P? z k i ⊞ slice′ M Cs P? z′ k i
+  slice-+ (suc M) Cs P? z z′ k i with P? f0
+  slice-+ (suc M) Cs P? z z′ f0 i | yes _ = refl
+  slice-+ (suc M) Cs P? z z′ (fs k) i | yes _ = slice-+ M (λ k → Cs (fs k)) (λ k → P? (fs k)) _ _ k i
+  slice-+ (suc M) Cs P? z z′ f0 i | no _ = sym (+-identityʳ 0#)
+  slice-+ (suc M) Cs P? z z′ (fs k) i | no _ = slice-+ M (λ k → Cs (fs k)) (λ k → P? (fs k)) z z′ k i
+
+  slice-cong : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) {z z′} →
+    (∀ c → z c ≡ z′ c) → ∀ k i → slice′ M Cs P? z k i ≡ slice′ M Cs P? z′ k i
+  slice-cong (suc M) Cs P? e k i with P? f0
+  slice-cong (suc M) Cs P? e f0 i | yes _ = e _
+  slice-cong (suc M) Cs P? e (fs k) i | yes _ = slice-cong M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ c → e _) k i
+  slice-cong (suc M) Cs P? e f0 i | no _ = refl
+  slice-cong (suc M) Cs P? e (fs k) i | no _ = slice-cong M (λ k → Cs (fs k)) (λ k → P? (fs k)) e k i
+
+  slice-0 : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) {z} →
+    (∀ c → z c ≡ 0#) → ∀ k i → slice′ M Cs P? z k i ≡ 0#
+  slice-0 (suc M) Cs P? e k i with P? f0
+  slice-0 (suc M) Cs P? e f0 i | yes _ = e _
+  slice-0 (suc M) Cs P? e (fs k) i | yes _ = slice-0 M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ c → e _) k i
+  slice-0 (suc M) Cs P? e f0 i | no _ = refl
+  slice-0 (suc M) Cs P? e (fs k) i | no _ = slice-0 M (λ k → Cs (fs k)) (λ k → P? (fs k)) e k i
+
+  slice-neg : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) z k i →
+    slice′ M Cs P? (λ c → CommutativeRing.-_ Field (z c)) k i ≡ CommutativeRing.-_ Field (slice′ M Cs P? z k i)
+  slice-neg (suc M) Cs P? z k i with P? f0
+  slice-neg (suc M) Cs P? z f0 i | yes _ = refl
+  slice-neg (suc M) Cs P? z (fs k) i | yes _ = slice-neg M (λ k → Cs (fs k)) (λ k → P? (fs k)) _ k i
+  slice-neg (suc M) Cs P? z f0 i | no _ = sym (Algebra.Properties.Ring.-0#≈0# (CommutativeRing.ring Field))
+    where import Algebra.Properties.Ring
+  slice-neg (suc M) Cs P? z (fs k) i | no _ = slice-neg M (λ k → Cs (fs k)) (λ k → P? (fs k)) z k i
