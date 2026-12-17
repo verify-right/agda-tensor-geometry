@@ -116,6 +116,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Reduction.MonicPower` | `Monic-mul` (degrees add), `Monic-pow` (G^r monic of degree r·d), `lower`/`lower-monic` (a monic P of degree D is `monic (lower D P)`), so G^r is a divisor for `Reduction.UnivariateIdeal`. |
 | `Reduction.PowerRemainder` | For G monic of degree d: `power-ideal` (F = Q·G^r + F̄) and `power-bounded` (F̄ has r·d coefficients). |
 | `Reduction.Multivariate` | In `Polynomial.Multivariate` (n variables), for G ∈ R[X] monic of degree d and any variable xᵢ: `idealAt` (F = Qᵢ·G(xᵢ)^r + F̄, explicit Qᵢ), `boundAt` (deg_{xᵢ} F̄ < r·d); `pow-embed` (embedding coefficients commutes with powers), `Monic-lift`. |
+| `Reduction.MonicCancel` | `cancel`: if H is monic of degree p and deg(D·H) < p then D = 0 (any commutative ring). Hence `remainder-unique` and `quotient-unique`: two decompositions F = Q·H + R with deg R < p agree. |
 | `QEC.CSSCleaning` | For a CSS code over 𝔽_q with erased block E: `cleaning` (ℓ_X(E) + ℓ_Z(Ē) + rank H_X + rank H_Z = n, i.e. ℓ_X(E) + ℓ_Z(Ē) = k), `erasure-criterion` (no X-logical on E ⇔ all k Z-logicals supported on Ē); `reindex-rank` (column reindexing preserves rank). |
 | `ZK.PerfectHiding` | `perfect-hiding`: for uniform X, AX leaks nothing beyond BX (|im (A·K_B)| = 1) ⇔ rank [A;B] = rank B. |
 | `Matrix.MinorSelection` | `rows` and `columns` prove injectivity of selections with nonzero determinant over a commutative ring. |
