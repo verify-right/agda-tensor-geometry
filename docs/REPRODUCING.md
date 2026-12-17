@@ -49,3 +49,14 @@ done
 ```
 
 The separate CSS consumer check used agda-qec `f19f4b8` and agda-coding-theory `e670509` with the same Agda, stdlib and probability revisions. Add the source paths for those libraries and the pinned polynomial, finite Fourier and number-theory libraries, then type-check `Coding/Vector/Examples/LogicalSupport.agda` in agda-qec with the same flags and limits.
+
+## Individual index checks
+
+The five modules added between the aggregate and `2ae54082154734bc403e38657bb582415a1be80d` passed separately with the same dependencies and wrapper.
+
+```sh
+for module in Group/ExactIndex Group/ImageQuotient Group/IndexSequence Arithmetic/IndexCorrection Arithmetic/IndexCorrectionExample
+do
+  timeout 300 "$wrapper" --library-file="$LIBRARY_FILE" "src/$module.agda" +RTS -M8G -RTS || exit
+done
+```

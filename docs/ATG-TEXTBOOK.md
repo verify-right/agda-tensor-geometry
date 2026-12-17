@@ -327,6 +327,25 @@ An unused column allows all p^k residues. Multiplying the counts and changing co
 **Which part of the fibre measures the defect?** Write r for the number of nonzero Smith pivots and D(k) for the sum of min(k,e) over their valuations. The previous example has r = 1 and D(3) = 1. Its 128 inputs per fibre split into a factor 2 from the pivot and a factor 64 from the two unused coordinates.
 
 In general, each nonzero pivot contributes min(k,e) + max(k−e,0) = k. Summing gives D(k) + `excess a k` = rk. Thus the fibre size is p^D(k) times (p^k)^(n−r). [`At.fibre-by-defect`](../src/Arithmetic/SmithDefect.agda) proves this for any integral Smith certificate. At k = 1 the defect counts pivots divisible by p. Once k bounds the valuations it equals their sum. Identifying that sum with the length of the lattice saturation quotient is a separate step.
+### Why lattice indices need a kernel correction
+
+Let A(x,y) = (2x,3y) and B(x,y) = 5y. The image of A has index 6 in ℤ². The images of B and BA have indices 5 and 15 in ℤ. Multiplying 6 by 5 overcounts by a factor of two. B forgets the first coordinate, so even and odd first coordinates become indistinguishable.
+
+For the general argument, take homomorphisms R → S → T with S and T abelian. Write I for the first image, B for the second map and K for its kernel in S. Suppose we have finite lists of representatives, exactly one per class, for S/I, T/B(I) and T/B(S). Then
+
+    [T : B(I)] · [K : K ∩ I] = [T : B(S)] · [S : I].
+
+[Group.IndexSequence](../src/Group/IndexSequence.agda) constructs the two exact sequences
+
+    0 → K/(K ∩ I) → S/I → B(S)/B(I) → 0
+    0 → B(S)/B(I) → T/B(I) → T/B(S) → 0.
+
+For the first kernel, Bx = B(Az) gives the representative x − Az in K. The second projection simply forgets the finer equivalence. To count the kernel, filter the middle representatives by whether their projection represents zero. Conversely, choose a lift for each class on the right. Each middle class is uniquely a kernel class times such a lift. Multiplying orders in both sequences gives the index identity.
+
+At a prime p, taking the valuation of each index turns the product identity into [`Indices.length-law`](../src/Arithmetic/IndexCorrection.agda). For the saturation application take S to be the saturation of I and T the saturation of B(S). Here saturation in a lattice means the elements with some positive multiple in the subgroup. These ambient groups and the three quotient enumerations are inputs. [The example](../src/Arithmetic/IndexCorrectionExample.agda) constructs the enumerations by Euclidean division and computes the correction index 2.
+
+This proof works with group orders. The related module result is [Stacks Project, Lemma 10.52.3, additivity of length](https://stacks.math.columbia.edu/tag/00IV). The formalization defines local length as the valuation of the index and does not identify it with module length over a local ring.
+
 
 
 
