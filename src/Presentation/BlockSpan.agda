@@ -147,3 +147,52 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
       ... | yes e rewrite Data.Fin.Properties.≡-irrelevant e refl = refl
         where import Data.Fin.Properties
       ... | no ne = ⊥-elim (ne refl)
+
+  -- Concatenating the blocks of an index set into one matrix.
+  open import Lattice.IndicatorSum using (sumI)
+  open import Presentation.Join isField inverse nontrivial using (catC; dot-cat)
+  open import Data.Vec.Functional using (_++_)
+  open import Data.Vec.Functional.Properties using (lookup-++ˡ; lookup-++ʳ)
+  import Data.Nat.Base as ℕ
+
+  cat′ : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) →
+    Matrix n (sumI P? (λ k → proj₁ (Cs k)))
+  cat′ zero Cs P? = λ _ ()
+  cat′ (suc M) Cs P? with P? f0
+  ... | yes _ = catC (proj₂ (Cs f0)) (cat′ M (λ k → Cs (fs k)) (λ k → P? (fs k)))
+  ... | no _ = cat′ M (λ k → Cs (fs k)) (λ k → P? (fs k))
+
+  blocks : ∀ {p} {P : Fin N → Set p} (P? : ∀ k → Dec (P k)) → Matrix n (sumI P? r)
+  blocks P? = cat′ N (λ k → r k , C k) P?
+
+  -- Every vector of the span is a combination of the concatenated columns.
+  colspace′ : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k))
+    (y : (k : Fin M) → Row (proj₁ (Cs k))) →
+    Σ[ z ∈ Row (sumI P? (λ k → proj₁ (Cs k))) ] (∀ j → vsum′ M P? (λ k → RC.apply (proj₂ (Cs k)) (y k)) j ≡ RC.apply (cat′ M Cs P?) z j)
+  colspace′ zero Cs P? y = (λ ()) , λ j → refl
+  colspace′ (suc M) Cs P? y with P? f0
+  ... | yes _ = let (z , e) = colspace′ M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ k → y (fs k)) in
+      (y f0 ++ z) , λ j → trans (cong₂ _⊞_ (dot-cong (proj₂ (Cs f0) j) (λ i → sym (lookup-++ˡ (y f0) z i))) (trans (e j) (dot-cong _ (λ i → sym (lookup-++ʳ (y f0) z i)))))
+                               (sym (dot-cat (proj₂ (Cs f0)) (cat′ M (λ k → Cs (fs k)) (λ k → P? (fs k))) j (y f0 ++ z)))
+  ... | no _ = colspace′ M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ k → y (fs k))
+
+  span⇒colspace : ∀ {p} {P : Fin N → Set p} (P? : ∀ k → Dec (P k)) {x} → InSpan P? x →
+    Σ[ z ∈ Row (sumI P? r) ] (∀ j → x j ≡ RC.apply (blocks P?) z j)
+  span⇒colspace P? (y , e) = let (z , e′) = colspace′ N (λ k → r k , C k) P? y in z , λ j → trans (e j) (e′ j)
+
+  -- Conversely, combinations of the concatenated columns stay in any additively closed set containing the blocks.
+  cat-in : ∀ {p g} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k))
+    (G : Row n → Set g) → (∀ {x y} → (∀ j → x j ≡ y j) → G y → G x) → G (λ _ → 0#) →
+    (∀ {x y} → G x → G y → G (λ j → x j ⊞ y j)) → (∀ k → P k → ∀ y → G (RC.apply (proj₂ (Cs k)) y)) →
+    ∀ z → G (RC.apply (cat′ M Cs P?) z)
+  cat-in zero Cs P? G resp g0 g+ gk z = resp (λ j → refl) g0
+  cat-in (suc M) Cs P? G resp g0 g+ gk z with P? f0
+  ... | yes p₀ = resp (λ j → dot-cat (proj₂ (Cs f0)) (cat′ M (λ k → Cs (fs k)) (λ k → P? (fs k))) j z)
+      (g+ (gk f0 p₀ _) (cat-in M (λ k → Cs (fs k)) (λ k → P? (fs k)) G resp g0 g+ (λ k → gk (fs k)) _))
+  ... | no _ = cat-in M (λ k → Cs (fs k)) (λ k → P? (fs k)) G resp g0 g+ (λ k → gk (fs k)) z
+
+  blocks-in : ∀ {p g} {P : Fin N → Set p} (P? : ∀ k → Dec (P k)) (G : Row n → Set g) →
+    (∀ {x y} → (∀ j → x j ≡ y j) → G y → G x) → G (λ _ → 0#) →
+    (∀ {x y} → G x → G y → G (λ j → x j ⊞ y j)) → (∀ k → P k → ∀ y → G (RC.apply (C k) y)) →
+    ∀ z → G (RC.apply (blocks P?) z)
+  blocks-in P? = cat-in N (λ k → r k , C k) P?
