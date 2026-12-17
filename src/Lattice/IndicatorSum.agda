@@ -78,3 +78,30 @@ sumI-ext {n = suc n} Q? f g e with Q? f0
   where cong₂′ : ∀ {a b c d} → a ≡ b → c ≡ d → a + c ≡ b + d
         cong₂′ refl refl = refl
 ... | no _ = sumI-ext (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → g (fs k)) (λ k → e (fs k))
+
+-- Monotonicity in the index set and in the summands.
+open import Data.Nat.Base using (_≤_; z≤n)
+import Data.Nat.Properties as ℕP′
+
+sumI-mono : ∀ {n} {P : Fin n → Set p} {Q : Fin n → Set q} (P? : ∀ k → Dec (P k)) (Q? : ∀ k → Dec (Q k)) (f : Fin n → ℕ) →
+  (∀ k → P k → Q k) → sumI P? f ≤ sumI Q? f
+sumI-mono {n = zero} P? Q? f pq = z≤n
+sumI-mono {n = suc n} P? Q? f pq with P? f0 | Q? f0
+... | yes _ | yes _ = ℕP′.+-monoʳ-≤ (f f0) (sumI-mono (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → pq (fs k)))
+... | yes p′ | no nq = ⊥-elim (nq (pq f0 p′))
+... | no _ | yes _ = ℕP′.≤-trans (sumI-mono (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → pq (fs k))) (ℕP′.m≤n+m _ (f f0))
+... | no _ | no _ = sumI-mono (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → pq (fs k))
+
+sumI-≤ : ∀ {n} {Q : Fin n → Set q} (Q? : ∀ k → Dec (Q k)) (f g : Fin n → ℕ) → (∀ k → Q k → f k ≤ g k) → sumI Q? f ≤ sumI Q? g
+sumI-≤ {n = zero} Q? f g le = z≤n
+sumI-≤ {n = suc n} Q? f g le with Q? f0
+... | yes q₀ = ℕP′.+-mono-≤ (le f0 q₀) (sumI-≤ (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → g (fs k)) (λ k → le (fs k)))
+... | no _ = sumI-≤ (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → g (fs k)) (λ k → le (fs k))
+
+sumI-point : ∀ {n} {Q : Fin n → Set q} (Q? : ∀ k → Dec (Q k)) (f : Fin n → ℕ) k → Q k → f k ≤ sumI Q? f
+sumI-point {n = suc n} Q? f f0 q₀ with Q? f0
+... | yes _ = ℕP′.m≤m+n (f f0) _
+... | no nq = ⊥-elim (nq q₀)
+sumI-point {n = suc n} Q? f (fs k) qk with Q? f0
+... | yes _ = ℕP′.≤-trans (sumI-point (λ k → Q? (fs k)) (λ k → f (fs k)) k qk) (ℕP′.m≤n+m _ (f f0))
+... | no _ = sumI-point (λ k → Q? (fs k)) (λ k → f (fs k)) k qk
