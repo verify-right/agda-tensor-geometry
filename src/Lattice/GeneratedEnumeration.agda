@@ -32,42 +32,44 @@ module _ (dg : DistGen) where
   private
     module D = Lattice.Dedup (record { Carrier = A ; _≈_ = _≈_ ; isEquivalence = isEquivalence }) _≈?_
 
-  list : List A
-  list = D.dedup E
+  -- The enumeration is opaque: clients use only the stated properties, never its computation.
+  opaque
+    list : List A
+    list = D.dedup E
 
-  N : ℕ
-  N = length list
+    N : ℕ
+    N = length list
 
-  elem : Fin N → A
-  elem = lookup list
+    elem : Fin N → A
+    elem = lookup list
 
-  elem-gen : ∀ k → Gen (elem k)
-  elem-gen k = E-gen (D.dedup-sub E (∈-lookup k))
+    elem-gen : ∀ k → Gen (elem k)
+    elem-gen k = E-gen (D.dedup-sub E (∈-lookup k))
 
-  distinct : ∀ i j → elem i ≈ elem j → i P.≡ j
-  distinct = D.dedup-distinct E
+    distinct : ∀ i j → elem i ≈ elem j → i P.≡ j
+    distinct = D.dedup-distinct E
 
-  -- Every generated element has an index.
-  private
-    found : ∀ {x} → Gen x → Any (_≈ x) list
-    found gx = let (z , mz , ez) = cover (closed dg) gx in
-      AnyM.map (λ e → Eq.trans e ez) (D.dedup-covers E mz)
+    -- Every generated element has an index.
+    private
+      found : ∀ {x} → Gen x → Any (_≈ x) list
+      found gx = let (z , mz , ez) = cover (closed dg) gx in
+        AnyM.map (λ e → Eq.trans e ez) (D.dedup-covers E mz)
 
-  index : ∀ {x} → Gen x → Fin N
-  index gx = anyIndex (found gx)
+    index : ∀ {x} → Gen x → Fin N
+    index gx = anyIndex (found gx)
 
-  index-ok : ∀ {x} (gx : Gen x) → elem (index gx) ≈ x
-  index-ok gx = lookup-index (found gx)
+    index-ok : ∀ {x} (gx : Gen x) → elem (index gx) ≈ x
+    index-ok gx = lookup-index (found gx)
 
-  jn mt : Fin N → Fin N → Fin N
-  jn i j = index (gen-∨ (elem-gen i) (elem-gen j))
-  mt i j = index (gen-∧ (elem-gen i) (elem-gen j))
+    jn mt : Fin N → Fin N → Fin N
+    jn i j = index (gen-∨ (elem-gen i) (elem-gen j))
+    mt i j = index (gen-∧ (elem-gen i) (elem-gen j))
 
-  jn-ok : ∀ i j → elem (jn i j) ≈ elem i ∨ elem j
-  jn-ok i j = index-ok (gen-∨ (elem-gen i) (elem-gen j))
+    jn-ok : ∀ i j → elem (jn i j) ≈ elem i ∨ elem j
+    jn-ok i j = index-ok (gen-∨ (elem-gen i) (elem-gen j))
 
-  mt-ok : ∀ i j → elem (mt i j) ≈ elem i ∧ elem j
-  mt-ok i j = index-ok (gen-∧ (elem-gen i) (elem-gen j))
+    mt-ok : ∀ i j → elem (mt i j) ≈ elem i ∧ elem j
+    mt-ok i j = index-ok (gen-∧ (elem-gen i) (elem-gen j))
 
   open import Lattice.FiniteSub L N elem jn mt jn-ok mt-ok public using (sub; valuation; strict)
 
