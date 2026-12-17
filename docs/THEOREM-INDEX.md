@@ -84,6 +84,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Arithmetic.SmithMinor` | `Certificate.minor`, `greatest` and `nonzero` characterize the determinantal divisor at the pivot count and find a nonzero minor. |
 | `Arithmetic.RationalRank` | `smith-rank` and `unique` characterize the pivot count by nonzero minors over ℚ. See Gantmacher, *The Theory of Matrices*, Vol. 1, Chapter I, §3. |
 | `Matrix.IntegerHadamard`, `Arithmetic.SmithHadamard` | `hadamard-ℤ` bounds the squared determinant. `Comparison.Selected.index-bound` and `prime-bound` apply it to a nonzero minor of pivot size. |
+| `Algebra.AMGM`, `Algebra.SelectedSum`, `Arithmetic.SmithAMGM` | `amgm`: r^r·∏x ≤ (∑x)^r over ℕ (tangent-line proof; Hardy–Littlewood–Pólya, *Inequalities*, §2.5). `selected-sum`: a sum of nonnegative integers over an injective selection is at most the full sum. `Smith.Selected.index-amgm` and `prime-amgm`: r^r·d² ≤ T^r and r^r·b² ≤ T^r with T the sum of squares of all entries. |
 | `Matrix.MinorSelection` | `rows` and `columns` prove injectivity of selections with nonzero determinant over a commutative ring. |
 | `Arithmetic.PrimeBudget`, `Arithmetic.SmithPrimeBudget` | `combine` joins distinct prime powers. `For.minor-bound` bounds their product by a nonzero minor. |
 | `Arithmetic.SmithDefect` | `loss-balance` relates the truncated defect to the modular image exponent. `At.fibre-by-defect` separates this defect from the free columns. `loss-at-one` and `stable` recover the residue and full length formulas. |
