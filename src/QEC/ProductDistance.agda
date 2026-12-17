@@ -41,25 +41,6 @@ open import Algebra.KroneckerApply R using (kron-apply; contract-cycle)
 wt : ∀ {n} → (Fin n → Carrier) → ℕ
 wt v = sumI (λ i → ¬? (v i ≟0)) (λ _ → 1)
 
-module _ (d₁ : AddMap (V a) (V a)) (l₁ : Linear d₁) (dd₁ : ∀ x i → (d₁ ⟨$⟩ (d₁ ⟨$⟩ x)) i ≈ 0#)
-         (d₂ : AddMap (V b) (V b)) (l₂ : Linear d₂) (dd₂ : ∀ x i → (d₂ ⟨$⟩ (d₂ ⟨$⟩ x)) i ≈ 0#) where
-  open import Algebra.Char2Kunneth R _≟0 inverse char2 a b using (module Product)
-  open Product d₁ l₁ dd₁ d₂ l₂ dd₂
-  open import Algebra.RecursiveCancellation R _≟0 inverse using (Reduced)
-  private
-    K₁ = Reduced.contraction r₁
-    K₂ = Reduced.contraction r₂
-    D = dT
-    m₁ = Reduced.m r₁
-    m₂ = Reduced.m r₂
-
-  -- Nontrivial cycles of the first factor and of the product.
-  NT₁ : (Fin a → Carrier) → Set _
-  NT₁ v = (∀ i → (d₁ ⟨$⟩ v) i ≈ 0#) × ¬ (Σ[ u ∈ (Fin a → Carrier) ] (∀ i → v i ≈ (d₁ ⟨$⟩ u) i))
-
-  NT : (Fin (a * b) → Carrier) → Set _
-  NT v = (∀ x → (act D ⟨$⟩ v) x ≈ 0#) × ¬ (Σ[ u ∈ (Fin (a * b) → Carrier) ] (∀ x → v x ≈ (act D ⟨$⟩ u) x))
-
 -- Contracting along the second factor does not increase weight.
 private
   row-nz : ∀ {n r} (v : Fin (n * r) → Carrier) (i : Fin n) → Set _
@@ -93,3 +74,43 @@ weight-contract {n} {r} v cv =
                         (λ x nz z → nz (trans (reflexive (P.cong v (P.sym (combine-remQuot {n} r x)))) z))
                         (λ x nz z → nz (trans (reflexive (P.cong v (combine-remQuot {n} r x))) z)))
                (sumI-prod n r (λ i k → ¬? (v (combine {n} {r} i k) ≟0)))
+
+module Bound (d₁ : AddMap (V a) (V a)) (l₁ : Linear d₁) (dd₁ : ∀ x i → (d₁ ⟨$⟩ (d₁ ⟨$⟩ x)) i ≈ 0#)
+             (d₂ : AddMap (V b) (V b)) (l₂ : Linear d₂) (dd₂ : ∀ x i → (d₂ ⟨$⟩ (d₂ ⟨$⟩ x)) i ≈ 0#) where
+  open import Algebra.Char2Kunneth R _≟0 inverse char2 a b using (module Product)
+  open Product d₁ l₁ dd₁ d₂ l₂ dd₂
+  open import Algebra.RecursiveCancellation R _≟0 inverse using (Reduced)
+  private
+    K₁ = Reduced.contraction r₁
+    module KK₁ = SpecialContraction K₁
+    module LL₁ = LinearContraction (Reduced.linear r₁)
+    module H = SC.Homology contraction (λ y i → vanish y i)
+
+  NT₁ : (Fin a → Carrier) → Set _
+  NT₁ v = (∀ i → (d₁ ⟨$⟩ v) i ≈ 0#) × ¬ (Σ[ u ∈ (Fin a → Carrier) ] (∀ i → v i ≈ (d₁ ⟨$⟩ u) i))
+
+  NT : (Fin (a * b) → Carrier) → Set _
+  NT v = (∀ x → (act dT ⟨$⟩ v) x ≈ 0#) × ¬ (Σ[ u ∈ (Fin (a * b) → Carrier) ] (∀ x → v x ≈ (act dT ⟨$⟩ u) x))
+
+  product-distance : ∀ (dist : ℕ) → (∀ v → NT₁ v → dist ≤ wt v) → ∀ v → NT v → dist ≤ wt v
+  product-distance dist bound₁ v (cyc , nb) with any? (λ x → ¬? ((act π ⟨$⟩ v) x ≟0))
+  ... | no none = ⊥-elim (nb (SpecialContraction.h contraction ⟨$⟩ v ,
+        H.π-detects v cyc (λ x → dec-zero ((act π ⟨$⟩ v) x) (λ ne → none (x , ne)))))
+  ... | yes (x , nz) = ℕP.≤-trans (bound₁ w (w-cycle , w-not-boundary)) (weight-contract {a} {b} v (λ k′ → C₂.Π k k′))
+    where
+    m₁ = Reduced.m r₁
+    m₂ = Reduced.m r₂
+    i = quotient {m₁} m₂ x
+    k = remainder {m₁} m₂ x
+    w : Fin a → Carrier
+    w a′ = sum {b} (λ k′ → C₂.Π k k′ · v (combine {a} {b} a′ k′))
+    x≡ : combine {m₁} {m₂} i k P.≡ x
+    x≡ = combine-remQuot {m₁} m₂ x
+    πv-at : (act π ⟨$⟩ v) x ≈ sum {a} (λ a′ → C₁.Π i a′ · w a′)
+    πv-at = P.subst (λ y → (act π ⟨$⟩ v) y ≈ sum {a} (λ a′ → C₁.Π i a′ · w a′)) x≡ (kron-apply C₁.Π C₂.Π v i k)
+    w-cycle : ∀ a′ → (d₁ ⟨$⟩ w) a′ ≈ 0#
+    w-cycle a′ = trans (sym (act-matrixOf d₁ l₁ w a′))
+      (contract-cycle C₁.D C₂.D C₂.Π v (C₂.ΠD (Reduced.vanish r₂)) cyc k a′)
+    w-not-boundary : ¬ (Σ[ u ∈ (Fin a → Carrier) ] (∀ a′ → w a′ ≈ (d₁ ⟨$⟩ u) a′))
+    w-not-boundary (u , wu) = nz (trans πv-at (trans (act-matrixOf KK₁.π LL₁.π-lin w i)
+      (trans (AddMap.cong KK₁.π wu i) (trans (KK₁.π-d u i) (Reduced.vanish r₁ (KK₁.π ⟨$⟩ u) i)))))
