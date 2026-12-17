@@ -75,3 +75,12 @@ apply-∂ {suc m} c (true ∷ V) = trans (+-cong (sum-0· {m} (λ W → c (false
 
 apply-apply : ∀ {m} (c : Subset m → Carrier) V → apply D (apply D c) V ≈ 0#
 apply-apply {m} c V = trans (sumV-cong {m} (λ W → *-congˡ (apply-∂ c W))) (trans (apply-∂ (DC.∂ c) V) (DC.square-zero c V))
+
+-- Right multiplication by the identity, and D·D = 0 entrywise.
+δ-applyʳ : ∀ {m} (g : Subset m → Carrier) W → sumV (λ X → g X * δ X W) ≈ g W
+δ-applyʳ g [] = *-identityʳ (g [])
+δ-applyʳ {suc m} g (false ∷ W) = trans (+-cong (δ-applyʳ (λ X → g (false ∷ X)) W) (trans (sumV-cong {m} (λ X → zeroʳ (g (true ∷ X)))) (sumV-0 {m}))) (+-identityʳ _)
+δ-applyʳ {suc m} g (true ∷ W) = trans (+-cong (trans (sumV-cong {m} (λ X → zeroʳ (g (false ∷ X)))) (sumV-0 {m})) (δ-applyʳ (λ X → g (true ∷ X)) W)) (+-identityˡ _)
+
+DD : ∀ {m} (U W : Subset m) → sumV (λ V → D U V * D V W) ≈ 0#
+DD {m} U W = trans (sumV-cong {m} (λ V → *-congˡ (sym (δ-applyʳ (D V) W)))) (apply-apply (λ X → δ X W) U)
