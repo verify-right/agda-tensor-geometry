@@ -7,7 +7,8 @@
 -- (`SpecialContraction.π-detects`); pick a coordinate (i, k) with (π v)(i, k) ≠ 0. Contracting v with row k of π₂ gives
 -- w = Σ_b π₂ k b · v(·, b), a cycle of d₁ (`Algebra.KroneckerApply.contract-cycle`, π₂ d₂ = 0) with (π₁ w)ᵢ ≠ 0, so not a
 -- boundary, and wt w ≤ wt v. This is the projection argument of Bravyi–Hastings (homological product codes),
--- with the dual witness built from the Künneth contraction.
+-- with the dual witness built from the Künneth contraction. Upper bound (`Upper.product-upper`): for nontrivial cycles
+-- x, y of the factors, x ⊗ y is a nontrivial product cycle of weight wt x · wt y, so d ≤ d₁ d₂.
 open import Algebra.Bundles using (CommutativeRing)
 open import Relation.Nullary using (Dec; yes; no; ¬_; ¬?)
 open import Data.Product.Base using (Σ-syntax; _×_; _,_; proj₁; proj₂)
@@ -162,3 +163,84 @@ outer-wt : ∀ {n r} (x : Fin n → Carrier) (y : Fin r → Carrier) → wt (out
 outer-wt {n} {r} x y =
   P.trans (sumI-cong (λ z → ¬? (outer x y z ≟0)) (λ z → ¬? ((x (quotient {n} r z) · y (remainder {n} r z)) ≟0)) (λ _ → 1) (λ _ p → p) (λ _ p → p))
   (P.trans (sumI-prod n r (λ i k → ¬? ((x i · y k) ≟0))) (rows x y))
+
+module Upper (d₁ : AddMap (V a) (V a)) (l₁ : Linear d₁) (dd₁ : ∀ x i → (d₁ ⟨$⟩ (d₁ ⟨$⟩ x)) i ≈ 0#)
+             (d₂ : AddMap (V b) (V b)) (l₂ : Linear d₂) (dd₂ : ∀ x i → (d₂ ⟨$⟩ (d₂ ⟨$⟩ x)) i ≈ 0#) where
+  open import Algebra.Char2Kunneth R _≟0 inverse char2 a b using (module Product)
+  open Product d₁ l₁ dd₁ d₂ l₂ dd₂
+  open import Algebra.RecursiveCancellation R _≟0 inverse using (Reduced)
+  open import Algebra.KroneckerApply R using (left-act; right-act)
+  open import Algebra.MatrixContraction R using (act-⊞)
+  open import Matrix.Base semiring using (I)
+  open import Matrix.Kronecker commutativeSemiring using (_⊗_)
+  open Bound d₁ l₁ dd₁ d₂ l₂ dd₂ using (NT₁; NT)
+  open import Algebra.Properties.Semiring.Sum semiring using (*-distribˡ-sum; *-distribʳ-sum)
+  private
+    module KK₁ = SpecialContraction (Reduced.contraction r₁)
+    module KK₂ = SpecialContraction (Reduced.contraction r₂)
+    module LL₁ = LinearContraction (Reduced.linear r₁)
+    module LL₂ = LinearContraction (Reduced.linear r₂)
+    module H₁ = SC.Homology (Reduced.contraction r₁) (λ y i → Reduced.vanish r₁ y i)
+    module H₂ = SC.Homology (Reduced.contraction r₂) (λ y i → Reduced.vanish r₂ y i)
+    module KP = SpecialContraction contraction
+
+  NT₂ : (Fin b → Carrier) → Set _
+  NT₂ v = (∀ i → (d₂ ⟨$⟩ v) i ≈ 0#) × ¬ (Σ[ u ∈ (Fin b → Carrier) ] (∀ i → v i ≈ (d₂ ⟨$⟩ u) i))
+
+  private
+    dec-zero′ : ∀ z → ¬ ¬ (z ≈ 0#) → z ≈ 0#
+    dec-zero′ z nn with z ≟0
+    ... | yes e = e
+    ... | no ne = ⊥-elim (nn ne)
+    -- A nontrivial cycle has a nonzero projection coordinate.
+    pick₁ : ∀ x → NT₁ x → Σ[ i ∈ Fin (Reduced.m r₁) ] ¬ ((KK₁.π ⟨$⟩ x) i ≈ 0#)
+    pick₁ x (cx , nb) with any? (λ i → ¬? ((KK₁.π ⟨$⟩ x) i ≟0))
+    ... | yes p = p
+    ... | no none = ⊥-elim (nb (KK₁.h ⟨$⟩ x , H₁.π-detects x cx (λ i → dec-zero′ _ (λ ne → none (i , ne)))))
+    pick₂ : ∀ y → NT₂ y → Σ[ k ∈ Fin (Reduced.m r₂) ] ¬ ((KK₂.π ⟨$⟩ y) k ≈ 0#)
+    pick₂ y (cy , nb) with any? (λ k → ¬? ((KK₂.π ⟨$⟩ y) k ≟0))
+    ... | yes p = p
+    ... | no none = ⊥-elim (nb (KK₂.h ⟨$⟩ y , H₂.π-detects y cy (λ k → dec-zero′ _ (λ ne → none (k , ne)))))
+
+    -- Σₐ M i a (xₐ · c) = (Σₐ M i a xₐ) · c and Σ_b M k b (c · y_b) = c · Σ_b M k b y_b.
+    pull-right : ∀ {t} (f : Fin t → Carrier) (g : Fin t → Carrier) c → sum {t} (λ j → f j · (g j · c)) ≈ sum {t} (λ j → f j · g j) · c
+    pull-right {t} f g c = trans (sum-cong-≋ {t} (λ j → sym (*-assoc _ _ _))) (sym (*-distribʳ-sum c (λ j → f j · g j)))
+    pull-left : ∀ {t} (f : Fin t → Carrier) (g : Fin t → Carrier) c → sum {t} (λ j → f j · (c · g j)) ≈ c · sum {t} (λ j → f j · g j)
+    pull-left {t} f g c = trans (sum-cong-≋ {t} (λ j → trans (sym (*-assoc _ _ _)) (trans (*-congʳ (*-comm _ _)) (*-assoc _ _ _))))
+      (sym (*-distribˡ-sum c (λ j → f j · g j)))
+
+  -- x ⊗ y is a cycle of ∂.
+  outer-cycle : ∀ x y → (∀ i → (d₁ ⟨$⟩ x) i ≈ 0#) → (∀ k → (d₂ ⟨$⟩ y) k ≈ 0#) → ∀ z → (act dT ⟨$⟩ outer x y) z ≈ 0#
+  outer-cycle x y cx cy z = P.subst (λ w → (act dT ⟨$⟩ outer x y) w ≈ 0#) (combine-remQuot {a} b z) (at (quotient {a} b z) (remainder {a} b z))
+    where
+    at : ∀ i k → (act dT ⟨$⟩ outer x y) (combine {a} {b} i k) ≈ 0#
+    at i k = trans (act-⊞ (C₁.D ⊗ I {b}) (I {a} ⊗ C₂.D) (outer x y) (combine {a} {b} i k))
+      (trans (+-cong
+        (trans (left-act C₁.D (outer x y) i k)
+          (trans (sum-cong-≋ {a} (λ a′ → *-congˡ (outer-at x y a′ k)))
+          (trans (pull-right (C₁.D i) x (y k))
+          (trans (*-congʳ (trans (act-matrixOf d₁ l₁ x i) (cx i))) (zeroˡ _)))))
+        (trans (right-act C₂.D (outer x y) i k)
+          (trans (sum-cong-≋ {b} (λ b′ → *-congˡ (outer-at x y i b′)))
+          (trans (pull-left (C₂.D k) y (x i))
+          (trans (*-congˡ (trans (act-matrixOf d₂ l₂ y k) (cy k))) (zeroʳ _))))))
+      (+-identityʳ 0#))
+
+  -- π (x ⊗ y) at (i, k) is (π₁ x)ᵢ (π₂ y)ₖ.
+  outer-π : ∀ x y i k → (act π ⟨$⟩ outer x y) (combine i k) ≈ (KK₁.π ⟨$⟩ x) i · (KK₂.π ⟨$⟩ y) k
+  outer-π x y i k = trans (kron-apply C₁.Π C₂.Π (outer x y) i k)
+    (trans (sum-cong-≋ {a} (λ a′ → *-congˡ (trans (sum-cong-≋ {b} (λ b′ → *-congˡ (outer-at x y a′ b′))) (pull-left (C₂.Π k) y (x a′)))))
+    (trans (sum-cong-≋ {a} (λ a′ → trans (sym (*-assoc _ _ _)) refl))
+    (trans (sym (*-distribʳ-sum _ (λ a′ → C₁.Π i a′ · x a′)))
+    (*-cong (act-matrixOf KK₁.π LL₁.π-lin x i) (act-matrixOf KK₂.π LL₂.π-lin y k)))))
+
+  -- d ≤ d₁ d₂: x ⊗ y is a nontrivial product cycle of weight wt x · wt y.
+  product-upper : ∀ x y → NT₁ x → NT₂ y → NT (outer x y) × wt (outer x y) P.≡ wt x * wt y
+  product-upper x y nx ny = (outer-cycle x y (proj₁ nx) (proj₁ ny) , not-boundary) , outer-wt x y
+    where
+    open import Data.Product.Base using (_×_)
+    i = proj₁ (pick₁ x nx)
+    k = proj₁ (pick₂ y ny)
+    not-boundary : ¬ (Σ[ u ∈ (Fin (a * b) → Carrier) ] (∀ z → outer x y z ≈ (act dT ⟨$⟩ u) z))
+    not-boundary (u , eu) = mul-nz _ _ (proj₂ (pick₁ x nx)) (proj₂ (pick₂ y ny))
+      (trans (sym (outer-π x y i k)) (trans (AddMap.cong KP.π eu (combine i k)) (trans (KP.π-d u (combine i k)) (vanish (KP.π ⟨$⟩ u) (combine i k)))))
