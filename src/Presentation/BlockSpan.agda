@@ -219,3 +219,14 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
     zero-off k npk i with P? k
     ... | yes pk = ⊥-elim (npk pk)
     ... | no _ = refl
+
+  -- The concatenated coefficient vector vanishes only if every block coefficient in the index set vanishes.
+  colspace′-zero : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k))
+    (y : (k : Fin M) → Row (proj₁ (Cs k))) → (∀ i → proj₁ (colspace′ M Cs P? y) i ≡ 0#) → ∀ k → P k → ∀ i → y k i ≡ 0#
+  colspace′-zero (suc M) Cs P? y z f0 p₀ i with P? f0
+  ... | yes _ = trans (sym (lookup-++ˡ (y f0) _ i)) (z _)
+  ... | no np = ⊥-elim (np p₀)
+  colspace′-zero (suc M) Cs P? y z (fs k) pk i with P? f0
+  ... | yes _ = colspace′-zero M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ k → y (fs k))
+                  (λ i′ → trans (sym (lookup-++ʳ (y f0) _ i′)) (z _)) k pk i
+  ... | no _ = colspace′-zero M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ k → y (fs k)) z k pk i
