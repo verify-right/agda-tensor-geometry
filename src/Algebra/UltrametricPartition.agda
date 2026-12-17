@@ -66,3 +66,86 @@ product U V = record
   ; strong = λ { (x , u) (y , v) (z , w) → ≤-trans (⊔-mono-≤ (U.strong x y z) (V.strong u v w))
       (⊔-four (U.d x y) (U.d y z) (V.d u v) (V.d v w)) } }
   where module U = Ultrametric U ; module V = Ultrametric V
+
+-- Converse: a nested family of decidable equivalences E₀ ⊆ E₁ ⊆ ⋯ that is total at level T gives the
+-- ultrametric d x y = least t with E_t x y (`from-partitions`).
+open import Data.Bool.Base using (Bool; true; false; if_then_else_)
+open import Relation.Nullary.Decidable.Core using (Dec; does; yes; no)
+open import Relation.Binary.PropositionalEquality using (refl)
+open import Data.Nat.Properties using (≤-refl; ≤-antisym; ≤⇒≤′; m≤m⊔n; m≤n⊔m)
+open import Data.Nat.Base using (_≤′_; ≤′-refl; ≤′-step)
+open import Data.Empty using (⊥; ⊥-elim)
+open import Level using () renaming (suc to lsuc)
+
+private
+  least : (ℕ → Bool) → ℕ → ℕ
+  least p zero = 0
+  least p (suc n) = if p 0 then 0 else suc (least (λ i → p (suc i)) n)
+
+  least-≤ : ∀ (p : ℕ → Bool) n m → m ≤ n → p m ≡ true → least p n ≤ m
+  least-≤ p zero m _ _ = z≤n
+  least-≤ p (suc n) m m≤ pm with p 0 in e
+  ... | true = z≤n
+  least-≤ p (suc n) zero _ pm | false = ⊥-elim (bad (trans (sym e) pm))
+    where bad : false ≡ true → ⊥
+          bad ()
+  least-≤ p (suc n) (suc m) (s≤s m≤) pm | false = s≤s (least-≤ (λ i → p (suc i)) n m m≤ pm)
+
+  least-hit : ∀ (p : ℕ → Bool) n m → m ≤ n → p m ≡ true → p (least p n) ≡ true
+  least-hit p zero zero _ pm = pm
+  least-hit p (suc n) m m≤ pm with p 0 in e
+  ... | true = e
+  least-hit p (suc n) zero _ pm | false = ⊥-elim (bad (trans (sym e) pm))
+    where bad : false ≡ true → ⊥
+          bad ()
+  least-hit p (suc n) (suc m) (s≤s m≤) pm | false = least-hit (λ i → p (suc i)) n m m≤ pm
+
+  least-bound : ∀ (p : ℕ → Bool) n → least p n ≤ n
+  least-bound p zero = z≤n
+  least-bound p (suc n) with p 0
+  ... | true = z≤n
+  ... | false = s≤s (least-bound (λ i → p (suc i)) n)
+
+record Partitions {a} (A : Set a) : Set (lsuc a) where
+  field
+    E : ℕ → A → A → Set a
+    E? : ∀ t x y → Dec (E t x y)
+    equiv : ∀ t → IsEquivalence (E t)
+    step : ∀ t {x y} → E t x y → E (suc t) x y
+    T : ℕ
+    total : ∀ x y → E T x y
+
+module _ {a} {A : Set a} (P : Partitions A) where
+  open Partitions P
+  private
+    p : A → A → ℕ → Bool
+    p x y t = does (E? t x y)
+    true⇒E : ∀ {t x y} → p x y t ≡ true → E t x y
+    true⇒E {t} {x} {y} h with E? t x y
+    ... | yes e = e
+    E⇒true : ∀ {t x y} → E t x y → p x y t ≡ true
+    E⇒true {t} {x} {y} e with E? t x y
+    ... | yes _ = refl
+    ... | no ¬e = ⊥-elim (¬e e)
+    up′ : ∀ {s t x y} → s ≤′ t → E s x y → E t x y
+    up′ ≤′-refl e = e
+    up′ (≤′-step h) e = step _ (up′ h e)
+    up : ∀ {s t x y} → s ≤ t → E s x y → E t x y
+    up h = up′ (≤⇒≤′ h)
+    D : A → A → ℕ
+    D x y = least (p x y) T
+    hit : ∀ x y → E (D x y) x y
+    hit x y = true⇒E (least-hit (p x y) T T ≤-refl (E⇒true (total x y)))
+
+  from-partitions : Ultrametric A
+  from-partitions = record
+    { d = D
+    ; d-self = λ x → n≤0 (least-≤ (p x x) T 0 z≤n (E⇒true (IsEquivalence.refl (equiv 0))))
+    ; d-sym = λ x y → ≤-antisym
+        (least-≤ (p x y) T (D y x) (least-bound _ T) (E⇒true (IsEquivalence.sym (equiv _) (hit y x))))
+        (least-≤ (p y x) T (D x y) (least-bound _ T) (E⇒true (IsEquivalence.sym (equiv _) (hit x y))))
+    ; strong = λ x y z → least-≤ (p x z) T (D x y ⊔ D y z) (⊔-lub (least-bound _ T) (least-bound _ T))
+        (E⇒true (IsEquivalence.trans (equiv _) (up (m≤m⊔n (D x y) (D y z)) (hit x y)) (up (m≤n⊔m (D x y) (D y z)) (hit y z)))) }
+    where
+    n≤0 : ∀ {n} → n ≤ 0 → n ≡ 0
+    n≤0 z≤n = refl
