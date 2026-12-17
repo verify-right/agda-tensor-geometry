@@ -219,4 +219,4 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Algebra.TriangularNilpotent` | F₀ = 0, Fₙ = 1, a F_{k+1} = F_k a F_{k+1} ⇒ `lowers` (aᵏ F_k = 0), `nilpotent` (aⁿ = 0); triangular instances of the finite perturbation lemma. |
 | `Matrix.KroneckerRing` | Kronecker product additive in each factor: `⊗-+ˡ`, `⊗-+ʳ`, `⊗-negˡ`, `⊗-negʳ`, `⊗-0ˡ`, `⊗-0ʳ`. |
 | `Matrix.SquareRing` | `Mat n`: n × n matrices over a commutative ring as a ring. |
-| `Algebra.TensorContraction` | Matrix tensor complexes: `d²` for d = d₁⊗1 + σ⊗d₂ (σ grading involution); homotopy identities pending. |
+| `Algebra.TensorContraction` | Tensor of normalized matrix contractions (grading involution σ on the first factor): `d²`, `Homotopy.tensor-homotopy` (1 − dh − hd = e₁⊗e₂), `Square.h²`, `Full.hdh`, `Kunneth` (splitting `πι`, `ιπ`, `reduced` = (π₁d₁ι₁)⊗1 + (π₁σι₁)⊗(π₂d₂ι₂), `kunneth`). TauCeti Linear/TensorProduct.lean. |
