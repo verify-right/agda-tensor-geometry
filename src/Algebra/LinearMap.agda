@@ -82,3 +82,13 @@ zero-linear a x i = sym (zeroʳ a)
 +-linear : ∀ {m n} (f g : AddMap (V n) (V m)) → Linear f → Linear g →
   ∀ a x i → (f ⟨$⟩ (a ·v x)) i + (g ⟨$⟩ (a ·v x)) i ≈ a * ((f ⟨$⟩ x) i + (g ⟨$⟩ x) i)
 +-linear f g lf lg a x i = trans (+-cong (lf a x i) (lg a x i)) (sym (distribˡ a _ _))
+
+-- Matrices of composites and of pointwise equal maps.
+open import Matrix.Base semiring using (_·_; _≋_)
+
+matrixOf-∘ : ∀ {k m n} (g : AddMap (V m) (V k)) (f : AddMap (V n) (V m)) → Linear g →
+  matrixOf (g ∘ₐ f) ≋ (matrixOf g · matrixOf f)
+matrixOf-∘ g f lg i j = sym (act-matrixOf g lg (f ⟨$⟩ e j) i)
+
+matrixOf-cong : ∀ {m n} {f g : AddMap (V n) (V m)} → (∀ x i → (f ⟨$⟩ x) i ≈ (g ⟨$⟩ x) i) → matrixOf f ≋ matrixOf g
+matrixOf-cong eq i j = eq (e j) i
