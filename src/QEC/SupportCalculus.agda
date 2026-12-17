@@ -116,3 +116,14 @@ contract-boundary D₁ E χ ψ h Eh e i = trans (dot-cong′ h) (contract-chain 
   open import LinearAlgebra.RankTranspose isField inverse nontrivial using (dot-sym)
   dot-cong′ : ∀ x → dot (ψ i) x ≡ dot (∂ D₁ E χ i) x
   dot-cong′ x = trans (dot-sym (ψ i) x) (trans (dot-cong x (e i)) (dot-sym x _))
+
+-- Product distance lower bound, conditional on dual witnesses: if every nontrivial product cycle ψ has a cocycle h̄
+-- of the second factor with ψ h̄ nontrivial in the first factor (`Witness`), and every nontrivial cycle of the first
+-- factor has weight ≥ d₁, then every nontrivial product cycle has weight ≥ d₁. The existence of witnesses (from a
+-- dual logical basis via Künneth) is not formalized here.
+product-lower-bound : ∀ {n₁ n₂} (NT₁ : Row n₁ → Set) (NT : Matrix n₁ n₂ → Set) (d₁ : ℕ) →
+  (∀ v → NT₁ v → d₁ ≤ wt v) →
+  (Witness : ∀ ψ → NT ψ → Σ[ h ∈ Row n₂ ] NT₁ (RC.apply ψ h)) →
+  ∀ ψ → NT ψ → d₁ ≤ wtM ψ
+product-lower-bound NT₁ NT d₁ bound₁ witness ψ nt =
+  let (h , nth) = witness ψ nt in ℕP.≤-trans (bound₁ _ nth) (contract-weight ψ h)
