@@ -7,7 +7,7 @@
 -- {σ a ≤ t}, take a primitive kernel vector of the restricted matrix (`Arithmetic.PrimitiveKernel`) and extend
 -- by zero. Every row c with τ c > t has M c a = 0 on the selected columns (a selected a has σ a ≤ t < τ c),
 -- so the extended vector is a kernel vector of M, with no common divisor other than ±1.
--- Combined with `Arithmetic.WeightedCutoff.cutoff` a scalar inequality Σ_c ω(τ c) < Σ_a ω(σ a)
+-- Combined with `Arithmetic.WeightedCutoff.Weighted.cutoff` a scalar inequality Σ_c ω(τ c) < Σ_a ω(σ a)
 -- produces the cutoff, the selected coordinates and the vector (`weighted-kernel`).
 -- Source: `exists_nonzero_kernel_of_weighted_lt` (RationalAbc/Weights/Kernel.lean, alpoge-lean-deobfuscated,
 -- blob 980cd246e612402480a9e1779434d60085be9aec), finite and constructive; the weighted inequality is a
@@ -34,7 +34,7 @@ import Finite.Partition as FP
 open import Arithmetic.PrimitiveKernel using (Primitive; primitive-kernel)
 open import Arithmetic.DiagonalNecessity using (sum-single)
 open import Arithmetic.DeterminantBudget using (sumN; enum-count)
-open import Arithmetic.WeightedCutoff using (count; at; cutoff; module Weighted)
+open import Arithmetic.WeightedCutoff using (count; at; module Weighted)
 
 -- c if x = y, else 0.
 when≡ : ∀ {n} → Fin n → Fin n → ℤ → ℤ
