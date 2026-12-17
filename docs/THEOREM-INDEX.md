@@ -124,6 +124,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Reduction.TotalDegree` | `TotLt n K F` (all monomials of total degree ≥ K vanish). `base-change`: the remainder commutes with R → R[x₁,…]; `reduceAt-tot`, `reduceAll-tot`: reduction keeps TotLt K (rem(a·x₀^s) = a·e(rem X^s) and deg rem X^s ≤ s). |
 | `Reduction.Basis` | Bounded monomials are a basis of R[x]/I: `spanning` (F ≡ reduceAll F, bounded), `independent` (bounded ∩ I = 0), `bounded-unique` (bounded and congruent ⇒ equal). |
 | `Reduction.GridJets` | G = Π_{a∈S}(X−a): `Bprod-monic`; `multiple-jet` (jets of order < r of Q·G^r vanish at nodes); `jet-preserved`: the remainder mod G^r has the same Hasse jets of order < r at every node (univariate; reuses `mrb-jet-below`, `low-prod`). |
+| `Reduction.GridJetsAll` | `Jet p ks F` (multivariate Hasse jet), `Jet-+`, `Jet-cong`, `Jet-0`; `jet-kill` (Q·Gᵢ(xᵢ)^rᵢ has zero jets when pᵢ ∈ Sᵢ, kᵢ < rᵢ); `jet-reduceAll`: Jet p ks (reduceAll F) = Jet p ks F for every admissible (p, ks). |
 | `QEC.CSSCleaning` | For a CSS code over 𝔽_q with erased block E: `cleaning` (ℓ_X(E) + ℓ_Z(Ē) + rank H_X + rank H_Z = n, i.e. ℓ_X(E) + ℓ_Z(Ē) = k), `erasure-criterion` (no X-logical on E ⇔ all k Z-logicals supported on Ē); `reindex-rank` (column reindexing preserves rank). |
 | `ZK.PerfectHiding` | `perfect-hiding`: for uniform X, AX leaks nothing beyond BX (|im (A·K_B)| = 1) ⇔ rank [A;B] = rank B. |
 | `Matrix.MinorSelection` | `rows` and `columns` prove injectivity of selections with nonzero determinant over a commutative ring. |
