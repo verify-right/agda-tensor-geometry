@@ -1,0 +1,86 @@
+{-# OPTIONS --safe --without-K #-}
+-- Recursive cancellation over a discrete field (in progress: pivot search and the no-pivot case are checked).
+-- Goal: every linear differential d (d² = 0) on Rⁿ has a special
+-- contraction onto (Rᵐ, 0); the inclusion's images of the basis are homology representatives.
+--
+-- Each step finds an off-diagonal coefficient D(q, p) ≠ 0 (`Pivot`), moves it to (1, 0) (`Algebra.Reindex`),
+-- cancels the pair (`Algebra.ElementaryCancellation`) and recurses on dimension n − 2, composing the contractions
+-- (`Algebra.SpecialContraction.Compose`). Without such a coefficient, d = 0 (`no-pivot`): off-diagonal entries
+-- vanish by assumption and diagonal ones because D(p,p)² = (D²)(p,p) = 0 in a field.
+-- Reference: D. Bar-Natan, Fast Khovanov homology computations, J. Knot Theory Ramifications 16 (2007), §§3–5.
+open import Algebra.Bundles using (CommutativeRing)
+open import Relation.Nullary using (Dec; yes; no; ¬_)
+open import Data.Product.Base using (Σ-syntax; _×_; _,_; proj₁; proj₂)
+module Algebra.RecursiveCancellation {c ℓ} (R : CommutativeRing c ℓ)
+  (_≟0 : ∀ a → Dec (CommutativeRing._≈_ R a (CommutativeRing.0# R)))
+  (inverse : ∀ a → ¬ CommutativeRing._≈_ R a (CommutativeRing.0# R) →
+             Σ[ b ∈ CommutativeRing.Carrier R ] CommutativeRing._≈_ R (CommutativeRing._*_ R a b) (CommutativeRing.1# R)) where
+
+open CommutativeRing R
+open import Data.Nat.Base using (ℕ; zero; suc)
+open import Data.Fin.Base using (Fin) renaming (zero to f0; suc to fs)
+open import Data.Fin.Properties using (_≟_; any?)
+open import Data.Empty using (⊥-elim)
+import Relation.Binary.PropositionalEquality as P
+open import Matrix.Base semiring using (Matrix; I; delta-right)
+open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋)
+open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_; SpecialContraction; _∘ₐ_)
+open import Algebra.MatrixContraction R using (V; act)
+open import Algebra.LinearMap R using (Linear; matrixOf; act-matrixOf; e)
+
+-- No zero divisors among squares: a² = 0 ⇒ a = 0.
+square-zero : ∀ a → a * a ≈ 0# → a ≈ 0#
+square-zero a z with a ≟0
+... | yes e′ = e′
+... | no ne = ⊥-elim (ne (trans (sym (*-identityʳ a)) (trans (*-congˡ (sym (proj₂ (inverse a ne))))
+                (trans (sym (*-assoc _ _ _)) (trans (*-congʳ z) (zeroˡ _))))))
+
+private
+  I-diag : ∀ {m} (i : Fin m) → I i i ≈ 1#
+  I-diag f0 = refl
+  I-diag (fs i) = I-diag i
+  I-off : ∀ {m} (i j : Fin m) → ¬ i P.≡ j → I i j ≈ 0#
+  I-off f0 f0 ne = ⊥-elim (ne P.refl)
+  I-off f0 (fs j) ne = refl
+  I-off (fs i) f0 ne = refl
+  I-off (fs i) (fs j) ne = I-off i j (λ e′ → ne (P.cong fs e′))
+
+-- A pivot: an off-diagonal nonzero coefficient.
+Pivot : ∀ {n} → Matrix n n → Set ℓ
+Pivot {n} D = Σ[ p ∈ Fin n ] Σ[ q ∈ Fin n ] ((¬ p P.≡ q) × (¬ D q p ≈ 0#))
+
+pivot? : ∀ {n} (D : Matrix n n) → Dec (Pivot D)
+pivot? D = any? (λ p → any? (λ q → dec p q))
+  where
+  dec : ∀ p q → Dec ((¬ p P.≡ q) × (¬ D q p ≈ 0#))
+  dec p q with p ≟ q | D q p ≟0
+  ... | yes e′ | _ = no (λ (ne , _) → ne e′)
+  ... | no ne | yes z = no (λ (_ , nz) → nz z)
+  ... | no ne | no nz = yes (ne , nz)
+
+-- Without a pivot, a square-zero linear differential vanishes.
+no-pivot : ∀ {n} (d : AddMap (V n) (V n)) → Linear d → (∀ x i → (d ⟨$⟩ (d ⟨$⟩ x)) i ≈ 0#) →
+  ¬ Pivot (matrixOf d) → ∀ x i → (d ⟨$⟩ x) i ≈ 0#
+no-pivot {n} d lin dd np x i = trans (sym (act-matrixOf d lin x i)) (trans (sum-cong-≋ {n} (λ j → trans (*-congʳ (D0 i j)) (zeroˡ _))) (Matrix.Base.sum-zero semiring n))
+  where
+  import Matrix.Base
+  D = matrixOf d
+  off : ∀ i j → ¬ j P.≡ i → D i j ≈ 0#
+  off i j ne with D i j ≟0
+  ... | yes z = z
+  ... | no nz = ⊥-elim (np (j , i , ne , nz))
+  -- (D²)(p,p) = D(p,p)², the other terms vanishing.
+  diag : ∀ p → D p p * D p p ≈ 0#
+  diag p = trans (sym (sum′))
+    (trans (act-matrixOf d lin (d ⟨$⟩ e p) p) (dd (e p) p))
+    where
+    term : ∀ l → D p l * (d ⟨$⟩ e p) l ≈ (D p p * D p p) * I l p
+    term l with l ≟ p
+    ... | yes P.refl = trans (*-congˡ refl) (sym (trans (*-congˡ (I-diag l)) (*-identityʳ _)))
+    ... | no ne = trans (*-congʳ (off p l ne)) (trans (zeroˡ _) (sym (trans (*-congˡ (I-off l p ne)) (zeroʳ _))))
+    sum′ : sum {n} (λ l → D p l * (d ⟨$⟩ e p) l) ≈ D p p * D p p
+    sum′ = trans (sum-cong-≋ {n} term) (delta-right p (λ _ → D p p * D p p))
+  D0 : ∀ i j → D i j ≈ 0#
+  D0 i j with j ≟ i
+  ... | yes P.refl = square-zero (D i i) (diag i)
+  ... | no ne = off i j ne
