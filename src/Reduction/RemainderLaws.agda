@@ -2,7 +2,8 @@
 -- Laws of the remainder modulo G^r (G ∈ R[X] monic of degree d), all derived from
 -- uniqueness of the bounded remainder (`Reduction.MonicCancel.remainder-unique`):
 --   `remainder-cong` (respects ≈ₚ), `remainder-+` and `remainder-·` (R-linear),
---   `remainder-idem` (fixes every F of degree < r·d), hence remainder ∘ remainder = remainder.
+--   `remainder-idem` (fixes every F of degree < r·d), hence remainder ∘ remainder = remainder,
+--   `remainder-kill` (multiples of G^r reduce to 0).
 open import Algebra.Bundles using (CommutativeRing)
 module Reduction.RemainderLaws {c ℓ} (R : CommutativeRing c ℓ) where
 
@@ -72,3 +73,8 @@ module _ {d : ℕ} (G : Poly) (monicG : Monic d G) (r : ℕ) where
 
   remainder-twice : ∀ F → rem (rem F) ≈ₚ rem F
   remainder-twice F = remainder-idem (lt F)
+
+  -- Multiples of G^r reduce to 0.
+  remainder-kill : ∀ Q → rem (Q *ₚ H) ≈ₚ []
+  remainder-kill Q = ≈-sym (remainder-unique mH {Q *ₚ H} {Q} {quo (Q *ₚ H)} {[]} {rem (Q *ₚ H)}
+    (λ i _ → refl) (lt (Q *ₚ H)) (≈-sym (+-identityʳₚ (Q *ₚ H))) (ideal (Q *ₚ H)))
