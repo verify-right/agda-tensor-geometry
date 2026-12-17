@@ -257,5 +257,5 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `QEC.ChainIsoDistance` | F₂⁴: δ_c = E₀₁ and J (all ones) square-zero, conjugate (`intertwine`, `Ui-U`, `U-Ui`); δ_c has a weight-1 nontrivial cycle, J has none and a weight-2 one: chain isomorphism does not preserve distance ([[4,2,1]] vs [[4,2,2]]). |
 | `Algebra.KunnethCore` | `Core`: from linear contractions Kᵢ onto zero differentials and σ (σσ = 1, anticommuting with d₁ and h₁): contraction of d₁⊗1 + σ⊗d₂ onto R^{m₁m₂} (`contraction`, `vanish`). Any commutative ring. |
 | `Algebra.Char2Kunneth` | 1 + 1 = 0, ungraded square-zero d₁, d₂: σ = 1 (`double`), contraction of d₁⊗1 + 1⊗d₂ onto R^{m₁m₂}: single-sector product k = H₁H₂ (Bravyi–Hastings). |
-| `Algebra.KroneckerApply` | `kron-apply`: ((A⊗B)v)(i,k) = Σₐ A i a Σ_b B k b v(a,b). |
+| `Algebra.KroneckerApply` | `kron-apply`: ((A⊗B)v)(i,k) = Σₐ A i a Σ_b B k b v(a,b); `contract-cycle`: ((D₁⊗I) ⊞ (I⊗D₂))v = 0 and K·D₂ = 0 ⇒ Σ_b K k b v(·,b) is a D₁-cycle. |
 | `Algebra.SpecialContraction` (π-detects) | For dN = 0: a cycle with π z = 0 equals d(h z). |
