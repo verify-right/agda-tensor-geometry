@@ -22,8 +22,8 @@ open Lattice L renaming (Carrier to A)
 open import Data.Nat.Base using (zero; suc) renaming (_≤_ to _≤ₙ_; _<_ to _<ₙ_)
 import Data.Nat.Properties as ℕP
 open import Data.Fin.Base using () renaming (zero to f0; suc to fs)
-open import Relation.Binary.Lattice.Properties.Lattice L using (∨-monotonic)
-open import Relation.Binary.Properties.Poset poset using (≤-respʳ-≈; ≤-respˡ-≈)
+
+
 open import Data.Empty using (⊥-elim)
 open import Lattice.Valued L using (Valuation; Strict)
 
@@ -75,8 +75,8 @@ JI? x with x ≤? lower x
 
 -- The join of the join-irreducibles below x.
 jiBelow : A → A
-jiBelow x = ⋁[ (λ k → JI? (elem k) ×-dec (elem k ≤? x)) ]
-  where open import Relation.Nullary using (_×-dec_)
+jiBelow x = ⋁[ (λ k → JI? (elem k) ×? (elem k ≤? x)) ]
+  where open import Relation.Nullary.Decidable.Core using (_×?_)
 
 -- Monotonicity of the lower part and of jiBelow.
 lower-mono : ∀ {x y} → x ≤ y → lower x ≤ lower y
