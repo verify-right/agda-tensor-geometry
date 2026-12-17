@@ -1,13 +1,13 @@
 {-# OPTIONS --safe --without-K #-}
 -- Canonical contracting homotopy for coordinate arrangements (report Thm 3.6, sign-free, any coefficients).
 --
--- Ambient Kᵈ = Fin d → K (pointwise, K any abelian group). The arrangement is given by S : Fin d → Vec Bool n,
+-- Ambient K^I = I → K (pointwise, K any abelian group, I any index type, e.g. Fin d). The arrangement is given by S : I → Vec Bool n,
 -- S j i = true meaning eⱼ ∈ Aᵢ, i.e. Aᵢ = {v : vⱼ = 0 whenever S j i = false} (`Coord`). If every eⱼ lies in some
 -- Aᵢ (`Nonempty (S j)`), then `h f` (coordinate j: `BooleanContraction.hS (S j)`, inserting the least index of S j)
 -- satisfies `homotopy`: ∂(h f) ∙ h(∂ f) = f for every arrangement chain f.
 open import Algebra.Bundles using (AbelianGroup)
 open import Data.Nat.Base using (ℕ; zero; suc)
-module Algebra.CoordinateContraction {c ℓ} (K : AbelianGroup c ℓ) (d : ℕ) where
+module Algebra.CoordinateContraction {c ℓ} (K : AbelianGroup c ℓ) (I : Set) where
 
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Vec.Base using (Vec; []; _∷_; lookup)
@@ -24,13 +24,13 @@ import Algebra.BooleanContraction as BC
 import Algebra.ArrangementTransport as AT
 
 Kd : AbelianGroup c ℓ
-Kd = PW.abelianGroup (Fin d) K
+Kd = PW.abelianGroup I K
 
 private
   module k = AbelianGroup K
   module g = AbelianGroup Kd
 
-module _ {n} (S : Fin d → Vec Bool n) where
+module _ {n} (S : I → Vec Bool n) where
   Coord : Fin n → DC.Subgroup Kd ℓ
   Coord i = record
     { member = λ v → ∀ j → lookup (S j) i P.≡ false → v j k.≈ k.ε
@@ -45,14 +45,14 @@ module _ {n} (S : Fin d → Vec Bool n) where
     where import Data.Unit.Polymorphic
 
   -- Coordinate j of a chain.
-  coord : DC.Chain Kd n → Fin d → DC.Chain K n
+  coord : DC.Chain Kd n → I → DC.Chain K n
   coord f j U = f U j
 
   h : DC.Chain Kd n → DC.Chain Kd n
   h f U j = BC.hS K (S j) (coord f j) U
 
   private
-    ev : Fin d → AT.Hom K Kd
+    ev : I → AT.Hom K Kd
     ev j = record { φ = λ v → v j ; φ-cong = λ e → e j ; φ-ε = k.refl ; φ-∙ = λ _ _ → k.refl ; φ-⁻¹ = λ _ → k.refl }
 
     -- Arrangement chains are supported on S j in coordinate j.
