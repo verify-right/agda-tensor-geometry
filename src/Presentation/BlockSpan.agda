@@ -259,3 +259,44 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
     term k i = trans (dot-add-vec (C k i) (y k) (λ l → - y′ k l))
       (cong (image y k i ⊞_) (trans (sum-cong-≋ {r k} (λ l → sym (-‿distribʳ-* (C k i l) (y′ k l))))
                                      (sum-neg (λ l → CommutativeRing._*_ Field (C k i l) (y′ k l)))))
+
+  -- Slicing a concatenated coefficient vector into blocks (zero outside the index set), and the block of a coordinate.
+  open import Data.Fin.Base using (_↑ˡ_; _↑ʳ_; splitAt)
+  open import Data.Sum.Base using (inj₁; inj₂)
+
+  slice′ : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) →
+    Row (sumI P? (λ k → proj₁ (Cs k))) → (k : Fin M) → Row (proj₁ (Cs k))
+  slice′ (suc M) Cs P? z k with P? f0
+  slice′ (suc M) Cs P? z f0 | yes _ = λ i → z (i ↑ˡ _)
+  slice′ (suc M) Cs P? z (fs k) | yes _ = slice′ M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ i → z (proj₁ (Cs f0) ↑ʳ i)) k
+  slice′ (suc M) Cs P? z f0 | no _ = λ _ → 0#
+  slice′ (suc M) Cs P? z (fs k) | no _ = slice′ M (λ k → Cs (fs k)) (λ k → P? (fs k)) z k
+
+  slice-sum : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) z j →
+    RC.apply (cat′ M Cs P?) z j ≡ vsum′ M P? (λ k → RC.apply (proj₂ (Cs k)) (slice′ M Cs P? z k)) j
+  slice-sum zero Cs P? z j = Presentation.Image.dot-zeroRow isField inverse nontrivial (cat′ zero Cs P? j) z (λ ())
+    where import Presentation.Image
+  slice-sum (suc M) Cs P? z j with P? f0
+  ... | yes _ = trans (dot-cat (proj₂ (Cs f0)) (cat′ M (λ k → Cs (fs k)) (λ k → P? (fs k))) j z)
+                  (cong (_ ⊞_) (slice-sum M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ i → z (proj₁ (Cs f0) ↑ʳ i)) j))
+  ... | no _ = slice-sum M (λ k → Cs (fs k)) (λ k → P? (fs k)) z j
+
+  -- The block containing a coordinate, and the coordinate's value as a slice entry.
+  blockOf′ : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) →
+    Fin (sumI P? (λ k → proj₁ (Cs k))) → Σ[ k ∈ Fin M ] (P k × Fin (proj₁ (Cs k)))
+  blockOf′ (suc M) Cs P? c with P? f0
+  ... | yes p₀ with splitAt (proj₁ (Cs f0)) c
+  ...   | inj₁ i = f0 , p₀ , i
+  ...   | inj₂ c′ = let (k , pk , i) = blockOf′ M (λ k → Cs (fs k)) (λ k → P? (fs k)) c′ in fs k , pk , i
+  blockOf′ (suc M) Cs P? c | no _ = let (k , pk , i) = blockOf′ M (λ k → Cs (fs k)) (λ k → P? (fs k)) c in fs k , pk , i
+
+  slice-at : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) z c →
+    let (k , _ , i) = blockOf′ M Cs P? c in z c ≡ slice′ M Cs P? z k i
+  slice-at (suc M) Cs P? z c with P? f0
+  ... | yes p₀ with splitAt (proj₁ (Cs f0)) c in eq
+  ...   | inj₁ i = cong z (sym (Data.Fin.Properties.splitAt⁻¹-↑ˡ eq))
+    where import Data.Fin.Properties
+  ...   | inj₂ c′ = trans (cong z (sym (Data.Fin.Properties.splitAt⁻¹-↑ʳ eq)))
+                      (slice-at M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ i → z (proj₁ (Cs f0) ↑ʳ i)) c′)
+    where import Data.Fin.Properties
+  slice-at (suc M) Cs P? z c | no _ = slice-at M (λ k → Cs (fs k)) (λ k → P? (fs k)) z c
