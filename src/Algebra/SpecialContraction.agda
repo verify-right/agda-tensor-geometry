@@ -267,3 +267,25 @@ module Iso {a ℓa b ℓb} {M : AbelianGroup a ℓa} {N : AbelianGroup b ℓb}
     ; hι = λ _ → M.refl
     ; πh = λ _ → hom-ε ψ
     ; hh = λ _ → M.refl }
+
+-- Homology through a contraction onto a zero differential: H(M, d) ≅ N explicitly.
+--   `rep-cycle`: ι y is a cycle;  `witness`: a cycle z equals ι (π z) plus the boundary d (h z);
+--   `π-boundary`: π kills boundaries;  `ι-faithful`: ι y is a boundary only if y = 0.
+module Homology {a ℓa b ℓb} {M : AbelianGroup a ℓa} {N : AbelianGroup b ℓb} {d : AddMap M M} {dN : AddMap N N}
+    (c : SpecialContraction M N d dN) (vanish : ∀ y → AbelianGroup._≈_ N (dN ⟨$⟩ y) (AbelianGroup.ε N)) where
+  private
+    module M = AbelianGroup M
+    module N = AbelianGroup N
+    module C = SpecialContraction c
+
+  rep-cycle : ∀ y → d ⟨$⟩ (C.ι ⟨$⟩ y) M.≈ M.ε
+  rep-cycle y = M.trans (C.ι-d y) (M.trans (AddMap.cong C.ι (vanish y)) (hom-ε C.ι))
+
+  witness : ∀ z → d ⟨$⟩ z M.≈ M.ε → (C.ι ⟨$⟩ (C.π ⟨$⟩ z)) M.∙ (d ⟨$⟩ (C.h ⟨$⟩ z)) M.≈ z
+  witness z cyc = M.trans (M.∙-congˡ (M.sym (M.trans (M.∙-congˡ (M.trans (AddMap.cong C.h cyc) (hom-ε C.h))) (M.identityʳ _)))) (C.ιπ z)
+
+  π-boundary : ∀ w → C.π ⟨$⟩ (d ⟨$⟩ w) N.≈ N.ε
+  π-boundary w = N.trans (C.π-d w) (vanish _)
+
+  ι-faithful : ∀ y w → C.ι ⟨$⟩ y M.≈ d ⟨$⟩ w → y N.≈ N.ε
+  ι-faithful y w e = N.trans (N.sym (C.πι y)) (N.trans (AddMap.cong C.π e) (π-boundary w))
