@@ -60,3 +60,25 @@ expand {n} x i = sym (trans (Σv-at (λ j → x j ·v e j) i) (trans (sum-cong-�
 act-matrixOf : ∀ {m n} (f : AddMap (V n) (V m)) → Linear f → ∀ x i → (act (matrixOf f) ⟨$⟩ x) i ≈ (f ⟨$⟩ x) i
 act-matrixOf {n = n} f lf x i = sym (trans (AddMap.cong f (expand x) i)
   (trans (hom-Σv f (λ j → x j ·v e j) i) (sum-cong-≋ {n} (λ j → trans (lf (x j) (e j) i) (*-comm _ _)))))
+
+-- Contractions with linear inclusion, projection and homotopy (`LinearContraction`): closed under identity,
+-- isomorphism and composition (h = h₁ + ι₁ h₂ π₁).
+open import Algebra.SpecialContraction using (SpecialContraction; idMap; zeroMap)
+import Algebra.SpecialContraction as SC
+
+record LinearContraction {m n} {d : AddMap (V m) (V m)} {dN : AddMap (V n) (V n)}
+    (K : SpecialContraction (V m) (V n) d dN) : Set (c ⊔ ℓ) where
+  field
+    ι-lin : Linear (SpecialContraction.ι K)
+    π-lin : Linear (SpecialContraction.π K)
+    h-lin : Linear (SpecialContraction.h K)
+
+id-linear : ∀ {n} → Linear (idMap {M = V n})
+id-linear a x i = refl
+
+zero-linear : ∀ {n} → Linear (zeroMap {M = V n})
+zero-linear a x i = sym (zeroʳ a)
+
++-linear : ∀ {m n} (f g : AddMap (V n) (V m)) → Linear f → Linear g →
+  ∀ a x i → (f ⟨$⟩ (a ·v x)) i + (g ⟨$⟩ (a ·v x)) i ≈ a * ((f ⟨$⟩ x) i + (g ⟨$⟩ x) i)
++-linear f g lf lg a x i = trans (+-cong (lf a x i) (lg a x i)) (sym (distribˡ a _ _))
