@@ -8,7 +8,8 @@
 -- applies after transport: `homotopy`: if every block lies below some Aᵢ (`BC.Nonempty` for every coordinate, a finite
 -- decidable condition; it holds when the Aᵢ cover), H = φ h ψ satisfies ∂H + H∂ = 1 on arrangement chains. Hence every
 -- arrangement cycle f equals ∂(H f), and H f is an arrangement chain (`H-in`): the covered complex is acyclic with an
--- explicit contracting homotopy. Not treated: the uncovered case (contraction onto V/ΣAᵢ).
+-- explicit contracting homotopy. Without the covering hypothesis, `homotopy′`: ∂H′ + H′∂ + P = 1, with P keeping the
+-- components of f(∅) along blocks below no Aᵢ (V / ΣAᵢ in adapted coordinates).
 open import Algebra.Structures using (IsCommutativeRing)
 open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin)
@@ -322,6 +323,26 @@ homotopy cover f f-in V j =
 -- H preserves arrangement chains, so arrangement cycles are boundaries of arrangement chains.
 H-in : ∀ f → CT.Chain-in Vn wholeV Asub f → CT.Chain-in Vn wholeV Asub (H f)
 H-in f f-in U = _ , λ i a → φ-in i (CC.h Fadd I S ψf U) (λ idx e → proj₂ (CC.h-in Fadd I S ψf ψf-in U) i a idx e)
+  where
+  ψf : DC.Chain KI m
+  ψf W = ψ (f W)
+  ψf-in : CT.Chain-in KI (CC.whole Fadd I S) (CC.Coord Fadd I S) ψf
+  ψf-in W = _ , λ i a idx e → ψ-in i (f W) (proj₂ (f-in W) i a) idx e
+
+-- General case: H′ = φ h′ ψ and P = φ p ψ with ∂H′ + H′∂ + P = 1 on arrangement chains (no covering hypothesis).
+-- P keeps, at U = ∅, the components of f(∅) along the blocks lying below no Aᵢ: the homology is V / ΣAᵢ.
+H′ P : DC.Chain Vn m → DC.Chain Vn m
+H′ f U = φ (CC.h′ Fadd I S (λ V → ψ (f V)) U)
+P f U = φ (CC.p Fadd I S (λ V → ψ (f V)) U)
+
+homotopy′ : ∀ f → CT.Chain-in Vn wholeV Asub f → ∀ V j →
+  (DC.∂ Vn (H′ f) V j ⊞ H′ (DC.∂ Vn f) V j) ⊞ P f V j ≡ f V j
+homotopy′ f f-in V j =
+  trans (cong₂ _⊞_ (cong₂ _⊞_ (AT.∂-hom Vn KI φ-hom (CC.h′ Fadd I S ψf) V j)
+                              (AT.Hom.φ-cong φ-hom (CC.h′-cong Fadd I S (λ W idx → sym (AT.∂-hom KI Vn ψ-hom f W idx)) V) j)) refl)
+  (trans (cong (_⊞ P f V j) (sym (AT.Hom.φ-∙ φ-hom (DC.∂ KI (CC.h′ Fadd I S ψf) V) (CC.h′ Fadd I S (DC.∂ KI ψf) V) j)))
+  (trans (sym (AT.Hom.φ-∙ φ-hom _ (CC.p Fadd I S ψf V) j))
+  (trans (AT.Hom.φ-cong φ-hom (λ idx → CC.homotopy′ Fadd I S ψf ψf-in V idx) j) (φψ (f V) j))))
   where
   ψf : DC.Chain KI m
   ψf W = ψ (f W)
