@@ -45,3 +45,16 @@ done
 ```
 
 The separate CSS consumer check used agda-qec `f19f4b8` and agda-coding-theory `e670509` with the same Agda, stdlib and probability revisions. Add the source paths for those libraries and the pinned polynomial, finite Fourier and number-theory libraries, then type-check `Coding/Vector/Examples/LogicalSupport.agda` in agda-qec with the same flags and limits.
+
+## Individual group and modular arithmetic checks
+
+At `460f9bc`, the following modules had passed individual checks since the last aggregate. Use the same stdlib and probability exports as above, agda-linear-algebra `6ff495c` and agda-number-theory `d5c3dd27a2bfdd1c96dfde55f1f7d1925d45b953`. Run from agda-tensor-geometry with sibling checkouts.
+
+```sh
+for module in Group/SuccessiveObservationsExample Arithmetic/ModularFibre Arithmetic/PrimePowerImageExample
+do
+  timeout 300 agda --no-libraries --safe --without-K \
+    -i "$ATG_STDLIB_SRC" -i "$ATG_PROBABILITY_SRC" -i ../agda-linear-algebra/src \
+    -i ../agda-number-theory/src -i src "src/$module.agda" +RTS -M8G -RTS || exit
+done
+```
