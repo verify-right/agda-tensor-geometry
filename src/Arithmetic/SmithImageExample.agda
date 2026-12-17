@@ -52,3 +52,28 @@ private
 
   no-columns : ∀ X → F.Fibre (+ 4) (O {2} {0}) X 1
   no-columns = S.smith-fibre 2 O
+
+open import Arithmetic.SmithDefect using (loss; module At)
+open import Arithmetic.SmithImage 0 (from-yes (prime? 2)) using (valuations)
+open import Integer.Smith using (Result; smith)
+import Integer.SaturationExample as E
+open import Relation.Binary.PropositionalEquality using (_≡_; refl)
+open import Data.Nat.Base using (_*_)
+
+private
+  module Mod8 = At 0 (from-yes (prime? 2)) 3
+
+  -- One factor of two from the pivot, two free residues modulo eight.
+  rectangular-split : ∀ X → F.Fibre (+ 8) B X (2 * (8 * 8))
+  rectangular-split = Mod8.fibre-by-defect (smith B)
+
+  -- Projecting away the first coordinate discards the factor of two.
+  projection : Matrix 1 2
+  projection _ zero = + 0
+  projection _ (suc zero) = + 5
+
+  before : loss (valuations (Result.normal (smith E.A))) 3 ≡ 1
+  before = refl
+
+  after : loss (valuations (Result.normal (smith (projection · E.A)))) 3 ≡ 0
+  after = refl
