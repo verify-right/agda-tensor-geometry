@@ -122,3 +122,8 @@ join-ind G g⊥ g∨ zero f Q? gf = g⊥
 join-ind G g⊥ g∨ (suc n) f Q? gf with Q? f0
 ... | yes q = g∨ _ _ (gf f0 q) (join-ind G g⊥ g∨ n (λ k → f (fs k)) (λ k → Q? (fs k)) (λ k → gf (fs k)))
 ... | no _ = join-ind G g⊥ g∨ n (λ k → f (fs k)) (λ k → Q? (fs k)) (λ k → gf (fs k))
+
+-- The same for the lower part x⁻, stated with `lower` so that instances need not unfold it.
+lower-ind : ∀ {p} (G : A → Set p) → G ⊥ → (∀ a b → G a → G b → G (a ∨ b)) →
+  ∀ x → (∀ k → elem k <L x → G (elem k)) → G (lower x)
+lower-ind G g⊥ g∨ x gk = join-ind G g⊥ g∨ N elem (λ k → elem k <? x) gk
