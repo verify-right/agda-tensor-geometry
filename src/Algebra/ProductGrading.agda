@@ -54,3 +54,44 @@ _⊗δ_ : ∀ {m p} → Deg m → Deg p → Deg (m * p)
 ...   | no ne₂ = trans (*-congˡ (hB _ _ ne₂)) (zeroʳ _)
 ...   | yes e₂ = Data.Empty.⊥-elim (ne (P.trans (P.cong₂ _+ℤ_ e₁ e₂) (P.sym (shift _ _))))
   where import Data.Empty
+
+-- Closure of homogeneous matrices under products, sums, scaling of shifts; identity and sign matrices.
+open import Matrix.Base semiring using (_·_; I)
+open import Matrix.KroneckerRing R using (_⊞_)
+open import Data.Fin.Base using () renaming (zero to f0; suc to fs)
+open import Data.Empty using (⊥-elim)
+
+homogM-shift : ∀ {m n} {δ : Deg n} {δ′ : Deg m} {s s′} {M : Matrix m n} → (∀ a → s a P.≡ s′ a) →
+  HomogM δ δ′ s M → HomogM δ δ′ s′ M
+homogM-shift {δ = δ} e hM i j ne = hM i j (λ e′ → ne (P.trans e′ (e (δ j))))
+
+·-homogM : ∀ {m k n} {δ : Deg n} {δ′ : Deg k} {δ″ : Deg m} {s t} (A : Matrix m k) (B : Matrix k n) →
+  HomogM δ′ δ″ s A → HomogM δ δ′ t B → HomogM δ δ″ (λ a → s (t a)) (A · B)
+·-homogM {k = k} {δ = δ} {δ′} {δ″} {s} {t} A B hA hB i l ne = trans (sum-cong-≋ {k} term) (Matrix.Base.sum-zero semiring k)
+  where
+  import Matrix.Base
+  term : ∀ j → A i j × B j l ≈ 0#
+  term j with δ′ j ℤP.≟ t (δ l)
+  ... | yes e′ = trans (*-congʳ (hA i j (λ e″ → ne (P.trans e″ (P.cong s e′))))) (zeroˡ _)
+  ... | no ne′ = trans (*-congˡ (hB j l ne′)) (zeroʳ _)
+
+⊞-homogM : ∀ {m n} {δ : Deg n} {δ′ : Deg m} {s} (A B : Matrix m n) → HomogM δ δ′ s A → HomogM δ δ′ s B → HomogM δ δ′ s (A ⊞ B)
+⊞-homogM A B hA hB i j ne = trans (+-cong (hA i j ne) (hB i j ne)) (+-identityʳ 0#)
+
+neg-homogM : ∀ {m n} {δ : Deg n} {δ′ : Deg m} {s} (A : Matrix m n) → HomogM δ δ′ s A → HomogM δ δ′ s (λ i j → - A i j)
+neg-homogM A hA i j ne = trans (-‿cong (hA i j ne)) (Algebra.Properties.Ring.-0#≈0# ring)
+  where import Algebra.Properties.Ring
+
+I-homogM : ∀ {n} (δ : Deg n) → HomogM δ δ (λ a → a) I
+I-homogM δ i j ne = I-off i j (λ e′ → ne (P.cong δ e′))
+  where
+  I-off : ∀ {m} (i j : Fin m) → ¬ i P.≡ j → I i j ≈ 0#
+  I-off f0 f0 ne = ⊥-elim (ne P.refl)
+  I-off f0 (fs j) ne = refl
+  I-off (fs i) f0 ne = refl
+  I-off (fs i) (fs j) ne = I-off i j (λ e″ → ne (P.cong fs e″))
+
+open import Algebra.GradingSign R using (Σ)
+
+Σ-homogM : ∀ {n} (δ : Deg n) → HomogM δ δ (λ a → a) (Σ δ)
+Σ-homogM δ i j ne = trans (*-congʳ (I-homogM δ i j ne)) (zeroˡ _)
