@@ -2,7 +2,7 @@
 -- Constraints of the arrangement complex: subspaces Aᵢ = ker Rᵢ ⊆ Rⁿ (Rᵢ : r × n, `Matrix.Base` convention),
 -- and the constraint matrix Q on flattened chains (`Presentation.ArrangementComplex`).
 --   `Q-at`: (x·Q)(V, i, j) = [i ∈ V] · (Rᵢ · chain x V)ⱼ;
---   `Q-zero⇔`: x·Q = 0 exactly when chain x is an arrangement chain (value at V in ⋂_{i∈V} Aᵢ);
+--   x·Q = 0 says that the value of chain x at V satisfies the constraints of every Aᵢ, i ∈ V;
 --   `δ-preserves`: x·Q = 0 ⇒ (x·δ)·Q = 0 (`Algebra.DeletionComplex.supported`).
 open import Algebra.Bundles using (CommutativeRing; AbelianGroup)
 open import Data.Nat.Base using (ℕ; zero; suc; _^_; _*_)
@@ -60,3 +60,54 @@ Q-at x u′ i j =
   (trans (sum-cong-≋ {2 ^ m} (λ u → trans (sum-cong-≋ {n} (λ k → trans (*-congˡ (≈-reflexive (Q-at′ u k u′ i j))) (sym (*-assoc _ _ _))))
                                           (sym (*-distribʳ-sum (I u u′) (λ k → x (combine {2 ^ m} {n} u k) ×R G u k i j)))))
          (delta-right u′ (λ u → sum {n} (λ k → x (combine {2 ^ m} {n} u k) ×R G u k i j))))
+
+open import Presentation.DeletionMatrix R using (D; D-sup; apply; sumV; sumV-cong; sumV-0)
+open Presentation.SubsetIndex.Sums R using (sum-dec)
+import Presentation.SubsetIndex
+open import Matrix.Base semiring using (sum-zero; ∑-comm; *-distribˡ-sum)
+
+private
+  sumV-as-sum : (f : Vec Bool m → Carrier) → sumV {m} f ≈ sum {2 ^ m} (λ u → f (dec {m} u))
+  sumV-as-sum f = sym (trans (sum-dec {m} (λ u → f (dec {m} u))) (sumV-cong {m} (λ V → ≈-reflexive (P.cong f (dec-enc V)))))
+
+  b-normal : ∀ b → combine {2 ^ m} {m * r} (proj₁ (remQuot {2 ^ m} (m * r) b))
+                     (combine {m} {r} (proj₁ (remQuot {m} r (proj₂ (remQuot {2 ^ m} (m * r) b))))
+                                      (proj₂ (remQuot {m} r (proj₂ (remQuot {2 ^ m} (m * r) b))))) P.≡ b
+  b-normal b = P.trans (P.cong (combine {2 ^ m} {m * r} (proj₁ (remQuot {2 ^ m} (m * r) b))) (combine-remQuot {m} r (proj₂ (remQuot {2 ^ m} (m * r) b))))
+                       (combine-remQuot {2 ^ m} (m * r) b)
+
+  sel-lookup : ∀ V i → sel (lookup (dec {m} (enc V)) i) P.≡ sel (lookup V i)
+  sel-lookup V i = P.cong (λ X → sel (lookup X i)) (dec-enc V)
+
+δ-preserves : ∀ x → (∀ b → (x ⊙ Q) b ≈ 0#) → ∀ b → ((x ⊙ δ) ⊙ Q) b ≈ 0#
+δ-preserves x h b = P.subst (λ t → ((x ⊙ δ) ⊙ Q) t ≈ 0#) (b-normal b) (step _ _ _)
+  where
+  step : ∀ u′ i j → ((x ⊙ δ) ⊙ Q) (combine {2 ^ m} {m * r} u′ (combine {m} {r} i j)) ≈ 0#
+  step u′ i j with lookup (dec {m} u′) i in eqW
+  ... | false = trans (Q-at (x ⊙ δ) u′ i j)
+        (trans (sum-cong-≋ {n} (λ k → trans (*-congˡ (trans (*-congʳ (≈-reflexive (P.cong sel eqW))) (zeroˡ _))) (zeroʳ _))) (sum-zero n))
+  ... | true = trans (Q-at (x ⊙ δ) u′ i j) (trans (sum-cong-≋ {n} term) total)
+    where
+    W = dec {m} u′
+    Rk : Fin n → Carrier
+    Rk k = 1# ×R Rs i j k
+    term : ∀ k → (x ⊙ δ) (combine {2 ^ m} {n} u′ k) ×R G u′ k i j ≈ sumV {m} (λ V → D W V ×R chain x V k) ×R Rk k
+    term k = *-cong (P.subst (λ t → (x ⊙ δ) (combine {2 ^ m} {n} t k) ≈ sumV {m} (λ V → D W V ×R chain x V k)) (enc-dec {m} u′) (δ-chain x W k))
+                    (*-congʳ (≈-reflexive (P.cong sel eqW)))
+    φ : Vec Bool m → Carrier
+    φ V = sum {n} (λ k → chain x V k ×R Rk k)
+    φ0 : ∀ V → lookup V i P.≡ true → φ V ≈ 0#
+    φ0 V e = trans (sum-cong-≋ {n} (λ k → *-congˡ (*-congʳ (≈-reflexive (P.sym (P.trans (sel-lookup V i) (P.cong sel e)))))))
+                   (trans (sym (Q-at x (enc V) i j)) (h _))
+    total : sum {n} (λ k → sumV {m} (λ V → D W V ×R chain x V k) ×R Rk k) ≈ 0#
+    total =
+      trans (sum-cong-≋ {n} (λ k → trans (*-congʳ (sumV-as-sum (λ V → D W V ×R chain x V k))) (*-distribʳ-sum {2 ^ m} (Rk k) (λ u → D W (dec {m} u) ×R chain x (dec {m} u) k))))
+      (trans (∑-comm {n} {2 ^ m} (λ k u → (D W (dec {m} u) ×R chain x (dec {m} u) k) ×R Rk k))
+      (trans (sym (sumV-as-sum (λ V → sum {n} (λ k → (D W V ×R chain x V k) ×R Rk k))))
+      (trans (sumV-cong {m} (λ V → trans (sum-cong-≋ {n} (λ k → *-assoc _ _ _)) (sym (*-distribˡ-sum {n} (D W V) (λ k → chain x V k ×R Rk k)))))
+      (trans (sumV-cong {m} each) (sumV-0 {m})))))
+      where
+      each : ∀ V → D W V ×R φ V ≈ 0#
+      each V with lookup V i in eqV
+      ... | true = trans (*-congˡ (φ0 V eqV)) (zeroʳ _)
+      ... | false = trans (*-congʳ (D-sup W V i eqW eqV)) (zeroˡ _)
