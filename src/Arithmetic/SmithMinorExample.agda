@@ -66,3 +66,12 @@ two-primes : 6 ≤ 6
 two-primes = For.minor-bound (smith B) {qs = 0 ∷ 1 ∷ []}
   (from-yes (prime? 2) ∷ from-yes (prime? 3) ∷ [])
   (((λ ()) ∷ []) ∷ [] ∷ []) (λ i → i) (λ i → i) (λ ())
+
+open import Arithmetic.SmithHadamard using (module Comparison)
+import Data.Integer.Base
+
+-- Orthogonal rows make Hadamard's inequality exact.
+private module H = Comparison.Selected (smith B) (λ i → i) (λ i → i)
+
+sharp : + 36 Data.Integer.Base.≤ + 36
+sharp = H.index-bound (λ ())
