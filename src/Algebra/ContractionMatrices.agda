@@ -49,6 +49,10 @@ module Of {a p} {d : AddMap (V a) (V a)} {dN : AddMap (V p) (V p)} (K : SpecialC
     (trans (AddMap.cong K.π (K.ι-d (e j)) i) (trans (K.πι (dN ⟨$⟩ e j) i) (z (e j) i)))
     where open import Algebra.Properties.Semiring.Sum semiring using (sum-cong-≋)
 
+  -- If the reduced differential vanishes, Π D = 0.
+  ΠD : (∀ y i → (dN ⟨$⟩ y) i ≈ 0#) → (Π · D) ≋ (λ _ _ → 0#)
+  ΠD z i j = trans (sym (matrixOf-∘ K.π d L.π-lin i j)) (trans (K.π-d (e j) i) (z (K.π ⟨$⟩ e j) i))
+
   -- h d h = h, pointwise and as matrices.
   hdh-map : ∀ x i → (K.h ⟨$⟩ (d ⟨$⟩ (K.h ⟨$⟩ x))) i ≈ (K.h ⟨$⟩ x) i
   hdh-map x i = sym (trans (AddMap.cong K.h (λ j → sym (K.ιπ x j)) i)
