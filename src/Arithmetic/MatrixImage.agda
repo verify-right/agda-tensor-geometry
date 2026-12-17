@@ -47,7 +47,7 @@ transport {h = h} {A} {D} s (count f cover uniq) = count (λ i → V · f i) hit
   separate : ∀ i j → A · (V · f i) ≈ A · (V · f j) → i ≡ j
   separate i j e = uniq i j (replace (≋-sym (square (f i))) (≋-sym (square (f j))) (multiply U e))
 
-private
+module Column where
   cons : ∀ {n} → ℤ → Matrix n 1 → Matrix (N.suc n) 1
   cons x X zero j = x
   cons x X (suc i) j = X i j
@@ -70,12 +70,14 @@ private
     drop : ∀ a b c → a + b * c - a ≡ c * b
     drop = solve-∀
 
-pivot-count : ∀ {m n h r} .{{nz : N.NonZero h}} {A : Matrix (N.suc m) (N.suc n)}
-  (d : ℤ) (D : Matrix m n) → A ≋ corner d D → Period q d h → Count D r → Count A (h N.* r)
-pivot-count {m} {n} {h} {r} {A = A} d D e period (count f cover uniq) =
-  count g hit separate
-  where
-  module S = Image {d = d} period
+  expand : ∀ {n} (X : Matrix (N.suc n) 1) → X ≋ cons (X zero zero) (tail X)
+  expand X zero zero = refl
+  expand X (suc i) j = refl
+
+open Column
+
+module Block {m n} {A : Matrix (N.suc m) (N.suc n)}
+  (d : ℤ) (D : Matrix m n) (e : A ≋ corner d D) where
   out : Matrix (N.suc n) 1 → Matrix (N.suc m) 1
   out X = cons (d * X zero zero) (D · tail X)
 
@@ -85,6 +87,14 @@ pivot-count {m} {n} {h} {r} {A = A} d D e period (count f cover uniq) =
       (sum-zero n))) (Z.+-identityʳ _))
   split X (suc i) j = trans (·-cong {B = X} e ≋-refl (suc i) j)
     (trans (cong (_+ (D · tail X) i j) (Z.*-zeroˡ (X zero j))) (Z.+-identityˡ _))
+
+pivot-count : ∀ {m n h r} .{{nz : N.NonZero h}} {A : Matrix (N.suc m) (N.suc n)}
+  (d : ℤ) (D : Matrix m n) → A ≋ corner d D → Period q d h → Count D r → Count A (h N.* r)
+pivot-count {m} {n} {h} {r} {A = A} d D e period (count f cover uniq) =
+  count g hit separate
+  where
+  module S = Image {d = d} period
+  open Block d D e
 
   pair : Fin h → Fin r → Matrix (N.suc n) 1
   pair i j = cons (rep i) (f j)
