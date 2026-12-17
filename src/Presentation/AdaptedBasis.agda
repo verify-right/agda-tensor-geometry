@@ -266,3 +266,7 @@ adapted : ∀ X Y → elem Y ⊆ elem X → ∀ x → Kernel (Rof Y) x → ∀ (
 adapted X Y YX x kx y ey k bk k≰Y i =
   let (y′ , ey′ , off) = span-mono-supp block (Below? Y) (Below? X) (below-mono YX) (span Y x kx) in
   trans (block-unique X y y′ (λ j → trans (sym (ey j)) (ey′ j)) k bk i) (off k (λ (_ , kY) → k≰Y kY) i)
+
+-- Columns of the block of k lie in k.
+block-in-elem : ∀ k y → Kernel (Rof k) (RC.apply (block k) y)
+block-in-elem k = CB.C-in-J (Rof (lower k)) (Rof k) (lower≤ k)
