@@ -97,3 +97,95 @@ module FirstFactor (d₁ h₁ σ : Matrix a a)
   σ-e = x∙y⁻¹≈ε⇒x≈y _ _ (Ma.trans (solve ρ ((S ⊛ E) ⊕ (⊝ (E ⊛ S)))
           ((((⊝ (((S ⊛ D) ⊕ (D ⊛ S)) ⊛ H)) ⊕ (D ⊛ ((S ⊛ H) ⊕ (H ⊛ S)))) ⊕ (⊝ (((S ⊛ H) ⊕ (H ⊛ S)) ⊛ D))) ⊕ (H ⊛ ((S ⊛ D) ⊕ (D ⊛ S)))) _)
     (s0 (s0 (s0 (n0 (z σd₁)) (z′ σh₁)) (n0 (z σh₁))) (z′ σd₁)))
+
+-- The tensor homotopy: 1 − (dh + hd) = e₁ ⊗ e₂.
+module Homotopy (d₁ h₁ σ : Matrix a a) (d₂ h₂ : Matrix b b)
+    (d₁d₁ : (d₁ · d₁) ≋ (λ _ _ → 0#)) (σσ : (σ · σ) ≋ I)
+    (σd₁ : (σ · d₁) ⊞ (d₁ · σ) ≋ (λ _ _ → 0#)) (σh₁ : (σ · h₁) ⊞ (h₁ · σ) ≋ (λ _ _ → 0#)) where
+  private
+    module Ma = Ring (SR.Mat R a)
+    module Mb = Ring (SR.Mat R b)
+    module F = FirstFactor d₁ h₁ σ d₁d₁ σd₁ σh₁
+    open import Relation.Binary.Reasoning.Setoid Big.setoid
+    open import Matrix.Kronecker (CommutativeRing.commutativeSemiring R) using (identity)
+    open import Matrix.KroneckerRing R using (⊗-+ʳ; ⊗-negʳ; ⊗-negˡ)
+
+  e₁ = F.e₁
+  e₂ : Matrix b b
+  e₂ = Mb._-_ (Mb._-_ Mb.1# (d₂ · h₂)) (h₂ · d₂)
+
+  dT hT : Matrix (a * b) (a * b)
+  dT = (d₁ ⊗ I) ⊞ (σ ⊗ d₂)
+  hT = (h₁ ⊗ I) ⊞ ((e₁ · σ) ⊗ h₂)
+
+  private
+    T : Matrix a a → Matrix b b → Matrix (a * b) (a * b)
+    T X Y = X ⊗ Y
+    mp : ∀ X Y Z W → (T X Y · T Z W) ≋ T (X · Z) (Y · W)
+    mp X Y Z W = mixed-product X Y Z W
+    tc : ∀ {X X′ Y Y′} → X ≋ X′ → Y ≋ Y′ → T X Y ≋ T X′ Y′
+    tc {X} {X′} {Y} {Y′} e f = ⊗-cong {a} {a} {b} {b} {X} {X′} {Y} {Y′} e f
+    +l : ∀ X X′ Y → Big._+_ (T X Y) (T X′ Y) Big.≈ T (Ma._+_ X X′) Y
+    +l X X′ Y = Big.sym (⊗-+ˡ X X′ Y)
+    +r : ∀ X Y Y′ → Big._+_ (T X Y) (T X Y′) Big.≈ T X (Mb._+_ Y Y′)
+    +r X Y Y′ = Big.sym (⊗-+ʳ X Y Y′)
+    T0 : ∀ {X} Y → X Ma.≈ Ma.0# → T X Y Big.≈ Big.0#
+    T0 {X} Y e = Big.trans (tc {X} {λ _ _ → 0#} {Y} {Y} e (Mb.refl {Y})) (⊗-0ˡ {m = a} {n = a} Y)
+
+    A₁ B₁ A₂ B₂ : Matrix (a * b) (a * b)
+    A₁ = T d₁ I
+    B₁ = T σ d₂
+    A₂ = T h₁ I
+    B₂ = T (e₁ · σ) h₂
+
+    ρ : Fin 4 → Matrix (a * b) (a * b)
+    ρ f0 = A₁
+    ρ (fs f0) = B₁
+    ρ (fs (fs f0)) = A₂
+    ρ (fs (fs (fs _))) = B₂
+    open NS (SR.Mat R (a * b)) using (var; _⊕_; solve) renaming (_⊗_ to _⊛_)
+    vA₁ vB₁ vA₂ vB₂ : NS.Expr (SR.Mat R (a * b)) 4
+    vA₁ = var f0
+    vB₁ = var (fs f0)
+    vA₂ = var (fs (fs f0))
+    vB₂ = var (fs (fs (fs f0)))
+
+    expand : Big._+_ (dT · hT) (hT · dT) Big.≈
+      Big._+_ (Big._+_ (A₁ · A₂) (A₂ · A₁)) (Big._+_ (Big._+_ (A₁ · B₂) (B₂ · A₁)) (Big._+_ (Big._+_ (B₁ · A₂) (A₂ · B₁)) (Big._+_ (B₁ · B₂) (B₂ · B₁))))
+    expand = solve ρ (((vA₁ ⊕ vB₁) ⊛ (vA₂ ⊕ vB₂)) ⊕ ((vA₂ ⊕ vB₂) ⊛ (vA₁ ⊕ vB₁)))
+      (((vA₁ ⊛ vA₂) ⊕ (vA₂ ⊛ vA₁)) ⊕ (((vA₁ ⊛ vB₂) ⊕ (vB₂ ⊛ vA₁)) ⊕ (((vB₁ ⊛ vA₂) ⊕ (vA₂ ⊛ vB₁)) ⊕ ((vB₁ ⊛ vB₂) ⊕ (vB₂ ⊛ vB₁))))) _
+
+    open import Matrix.Base (CommutativeRing.semiring R) using (·-assoc)
+    sumTL : ∀ X X′ Y Y₁ Y₂ → Y₁ Mb.≈ Y → Y₂ Mb.≈ Y → Big._+_ (T X Y₁) (T X′ Y₂) Big.≈ T (Ma._+_ X X′) Y
+    sumTL X X′ Y Y₁ Y₂ e₁′ e₂′ = Big.trans (Big.+-cong (tc {X} {X} {Y₁} {Y} Ma.refl e₁′) (tc {X′} {X′} {Y₂} {Y} Ma.refl e₂′)) (+l X X′ Y)
+
+    p1 : Big._+_ (A₁ · A₂) (A₂ · A₁) Big.≈ T (Ma._+_ (d₁ · h₁) (h₁ · d₁)) I
+    p1 = Big.trans (Big.+-cong (mp d₁ I h₁ I) (mp h₁ I d₁ I)) (sumTL (d₁ · h₁) (h₁ · d₁) I (I · I) (I · I) (·-identityˡ I) (·-identityˡ I))
+
+    -- d₁ (e₁ σ) + (e₁ σ) d₁ = e₁ (d₁ σ + σ d₁) = 0
+    first0 : Ma._+_ (d₁ · (e₁ · σ)) ((e₁ · σ) · d₁) Ma.≈ Ma.0#
+    first0 = Ma.trans (Ma.+-cong (Ma.trans (Ma.sym (·-assoc d₁ e₁ σ)) (Ma.trans (Ma.*-congʳ F.d-e) (·-assoc e₁ d₁ σ))) (·-assoc e₁ σ d₁))
+      (Ma.trans (Ma.sym (Ma.distribˡ e₁ (d₁ · σ) (σ · d₁))) (Ma.trans (Ma.*-congˡ (Ma.trans (Ma.+-comm _ _) σd₁)) (Ma.zeroʳ e₁)))
+
+    p2 : Big._+_ (A₁ · B₂) (B₂ · A₁) Big.≈ Big.0#
+    p2 = Big.trans (Big.+-cong (mp d₁ I (e₁ · σ) h₂) (mp (e₁ · σ) h₂ d₁ I))
+      (Big.trans (sumTL (d₁ · (e₁ · σ)) ((e₁ · σ) · d₁) h₂ (I · h₂) (h₂ · I) (·-identityˡ h₂) (·-identityʳ h₂)) (T0 h₂ first0))
+
+    p3 : Big._+_ (B₁ · A₂) (A₂ · B₁) Big.≈ Big.0#
+    p3 = Big.trans (Big.+-cong (mp σ d₂ h₁ I) (mp h₁ I σ d₂))
+      (Big.trans (sumTL (σ · h₁) (h₁ · σ) d₂ (d₂ · I) (I · d₂) (·-identityʳ d₂) (·-identityˡ d₂)) (T0 d₂ σh₁))
+
+    σeσ : (σ · (e₁ · σ)) Ma.≈ e₁
+    σeσ = Ma.trans (Ma.sym (·-assoc σ e₁ σ)) (Ma.trans (Ma.*-congʳ F.σ-e) (Ma.trans (·-assoc e₁ σ σ) (Ma.trans (Ma.*-congˡ σσ) (·-identityʳ e₁))))
+    eσσ : ((e₁ · σ) · σ) Ma.≈ e₁
+    eσσ = Ma.trans (·-assoc e₁ σ σ) (Ma.trans (Ma.*-congˡ σσ) (·-identityʳ e₁))
+
+    p4 : Big._+_ (B₁ · B₂) (B₂ · B₁) Big.≈ T e₁ (Mb._+_ (d₂ · h₂) (h₂ · d₂))
+    p4 = Big.trans (Big.+-cong (Big.trans (mp σ d₂ (e₁ · σ) h₂) (tc {σ · (e₁ · σ)} {e₁} {d₂ · h₂} {d₂ · h₂} σeσ Mb.refl)) (Big.trans (mp (e₁ · σ) h₂ σ d₂) (tc {(e₁ · σ) · σ} {e₁} {h₂ · d₂} {h₂ · d₂} eσσ Mb.refl)))
+      (+r e₁ (d₂ · h₂) (h₂ · d₂))
+
+  open import Algebra.Properties.Group Big.+-group using (x∙y⁻¹≈ε⇒x≈y)
+
+  -- dh + hd = (d₁h₁ + h₁d₁) ⊗ 1 + e₁ ⊗ (d₂h₂ + h₂d₂).
+  dh+hd : Big._+_ (dT · hT) (hT · dT) Big.≈ Big._+_ (T (Ma._+_ (d₁ · h₁) (h₁ · d₁)) I) (T e₁ (Mb._+_ (d₂ · h₂) (h₂ · d₂)))
+  dh+hd = Big.trans expand (Big.+-cong p1 (Big.trans (Big.+-cong p2 (Big.trans (Big.+-cong p3 p4) (Big.+-identityˡ _))) (Big.+-identityˡ _)))
