@@ -44,3 +44,25 @@ height = C.bound (λ i → i) first (λ ())
 
 witness : ∃ λ (i : Fin 2 → Fin 2) → ∃ λ (j : Fin 2 → Fin 3) → det (λ a b → A (i a) (j b)) ≢ + 0
 witness = C.nonzero
+
+open import Arithmetic.IntegerRational using (ι)
+open import Arithmetic.RationalRank using (Rank; smith-rank)
+open import Arithmetic.SmithPrimeBudget using (module For)
+open import Data.List.Base using ([]; _∷_)
+open import Data.List.Relation.Unary.All using ([]; _∷_)
+open import Data.List.Relation.Unary.Unique.Propositional using ([]; _∷_)
+open import Data.Nat.Primality using (prime?)
+open import Relation.Nullary.Decidable using (from-yes)
+
+rational-rank : Rank (λ i j → ι (A i j)) 2
+rational-rank = smith-rank (smith A)
+
+-- The first two columns give determinant 6. Both 2 and 3 contribute.
+private
+  B : Matrix 2 2
+  B i j = A i (first j)
+
+two-primes : 6 ≤ 6
+two-primes = For.minor-bound (smith B) {qs = 0 ∷ 1 ∷ []}
+  (from-yes (prime? 2) ∷ from-yes (prime? 3) ∷ [])
+  (((λ ()) ∷ []) ∷ [] ∷ []) (λ i → i) (λ i → i) (λ ())
