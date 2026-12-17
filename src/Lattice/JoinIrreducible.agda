@@ -114,3 +114,11 @@ module Span (V : Valuation) (strict : Strict V) where
 
   span : ∀ x → x ≤ jiBelow x
   span x = span′ (val x) x ℕP.≤-refl
+
+-- Induction over finite joins: a property of ⊥ closed under ∨ holds for every finite join of elements having it.
+join-ind : ∀ {p} (G : A → Set p) → G ⊥ → (∀ a b → G a → G b → G (a ∨ b)) →
+  ∀ n (f : Fin n → A) {q} {Q : Fin n → Set q} (Q? : ∀ k → Dec (Q k)) → (∀ k → Q k → G (f k)) → G (join n f Q?)
+join-ind G g⊥ g∨ zero f Q? gf = g⊥
+join-ind G g⊥ g∨ (suc n) f Q? gf with Q? f0
+... | yes q = g∨ _ _ (gf f0 q) (join-ind G g⊥ g∨ n (λ k → f (fs k)) (λ k → Q? (fs k)) (λ k → gf (fs k)))
+... | no _ = join-ind G g⊥ g∨ n (λ k → f (fs k)) (λ k → Q? (fs k)) (λ k → gf (fs k))
