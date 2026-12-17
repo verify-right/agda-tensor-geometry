@@ -248,3 +248,4 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Presentation.RelativeDimension` | ker R_L ⊆ ker R_J: M = R_L K_J, `ME`, `DE`, `span` (parametrization of ker M by E = S_J K_L, D = S_L K_J), `nullity-M` (= dim L), `rank-M` (= dim J − dim L). |
 | `Presentation.ComplementBlock` | ker R_L ⊆ ker R_J: block `C` = K_J S (n × r), `r-count` (r = dim J − dim L), `C-in-J`, `decompose` (x ∈ J ⇒ x = l + C y, l ∈ L). |
 | `Presentation.BlockSpan` | Blocks C k : n × r k: `vsum′`, `InSpan P? x`, `span-0`, `span-+`, `span-mono`, `span-block`. |
+| `Presentation.AdaptedBasis` | Distributive arrangement over F_q: lattice enumeration, `block k` (complement of k⁻ in k, `r k` = dim k − dim k⁻ columns), `Below?`, `span`: every x ∈ X is a combination of the blocks of the join-irreducibles below X. `⊆-apply`, `∨-split` (generic, avoid unfolding the enumeration). |
