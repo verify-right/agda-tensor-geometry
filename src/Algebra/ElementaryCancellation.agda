@@ -1,0 +1,160 @@
+{-# OPTIONS --safe --without-K #-}
+-- Elementary cancellation (Gaussian elimination) of a pair of generators joined by an invertible coefficient.
+--
+-- On R^{k+2} with coordinates x = 0, y = 1 and the rest, let d be R-linear with d² = 0 and u = (d eₓ)_y invertible
+-- (u · u⁻ = 1). The homotopy h z = (z_y u⁻) · eₓ satisfies h² = 0 (x ≠ y) and h d h = h (u invertible).
+-- With ψ = 1 − (dh + hd), ι w = ψ(0, 0, w) and π z = the last k coordinates of ψ z, `Algebra.SpecialContraction.
+-- FromSplitting` gives `contraction`: a special contraction of (R^{k+2}, d) onto R^k with reduced differential π d ι.
+-- (Its coefficients are the Schur complements ⟨d i, j⟩ − ⟨d i, y⟩ u⁻ ⟨d x, j⟩, TauCeti Linear/GaussianElimination.lean
+-- `gaussianElimination_single_apply`; that coefficient formula is not formalized here.)
+-- Reference: D. Bar-Natan, Fast Khovanov homology computations, J. Knot Theory Ramifications 16 (2007), Lemma 4.2.
+open import Algebra.Bundles using (CommutativeRing; AbelianGroup)
+open import Data.Nat.Base using (ℕ; zero; suc)
+module Algebra.ElementaryCancellation {c ℓ} (R : CommutativeRing c ℓ) (k : ℕ) where
+
+open CommutativeRing R
+open import Data.Fin.Base using (Fin) renaming (zero to fz; suc to fs)
+import Algebra.Construct.Pointwise as PW
+open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_; SpecialContraction; hom-ε; _∘ₐ_)
+import Algebra.SpecialContraction as SC
+import Polynomial.IntegerSolver R as S
+open S using (_:=_; _:+_; _:*_; :-_)
+
+V : ℕ → AbelianGroup c ℓ
+V n = PW.abelianGroup (Fin n) +-abelianGroup
+
+private
+  module G = AbelianGroup (V (suc (suc k)))
+  module Gk = AbelianGroup (V k)
+  y : Fin (suc (suc k))
+  y = fs fz
+
+_⊙_ : ∀ {n} → Carrier → (Fin n → Carrier) → Fin n → Carrier
+(a ⊙ v) i = a * v i
+
+eₓ : Fin (suc (suc k)) → Carrier
+eₓ fz = 1#
+eₓ (fs i) = 0#
+
+module _ (d : AddMap (V (suc (suc k))) (V (suc (suc k))))
+         (d-scale : ∀ a v i → (d ⟨$⟩ (a ⊙ v)) i ≈ a * (d ⟨$⟩ v) i)
+         (dd : ∀ v i → (d ⟨$⟩ (d ⟨$⟩ v)) i ≈ 0#)
+         (u⁻ : Carrier) (unit : (d ⟨$⟩ eₓ) y * u⁻ ≈ 1#) where
+
+  private
+    _$_ : AddMap (V (suc (suc k))) (V (suc (suc k))) → (Fin (suc (suc k)) → Carrier) → Fin (suc (suc k)) → Carrier
+    f $ v = f ⟨$⟩ v
+    infixr 20 _$_
+
+    ⊙-cong : ∀ {a b} {v w : Fin (suc (suc k)) → Carrier} → a ≈ b → (∀ i → v i ≈ w i) → ∀ i → (a ⊙ v) i ≈ (b ⊙ w) i
+    ⊙-cong e f i = *-cong e (f i)
+
+  hmap : AddMap (V (suc (suc k))) (V (suc (suc k)))
+  hmap = record
+    { _⟨$⟩_ = λ z → (z y * u⁻) ⊙ eₓ
+    ; cong = λ e → ⊙-cong (*-cong (e y) refl) (λ _ → refl)
+    ; hom = λ z w i → trans (*-cong (distribʳ u⁻ (z y) (w y)) refl) (distribʳ (eₓ i) _ _) }
+
+  private
+    hh : ∀ z i → (hmap ⟨$⟩ (hmap ⟨$⟩ z)) i ≈ 0#
+    hh z i = trans (*-cong (trans (*-cong (zeroʳ _) refl) (zeroˡ u⁻)) refl) (zeroˡ (eₓ i))
+
+    hdh : ∀ z i → (hmap ⟨$⟩ (d ⟨$⟩ (hmap ⟨$⟩ z))) i ≈ (hmap ⟨$⟩ z) i
+    hdh z i = *-cong (trans (*-cong (d-scale (z y * u⁻) eₓ y) refl)
+                (trans (*-assoc _ _ _) (trans (*-cong refl unit) (*-identityʳ _)))) refl
+
+  private
+    module I = SC.Idempotent d hmap dd hh hdh
+    P = I.P
+    open import Algebra.Properties.Group (AbelianGroup.group +-abelianGroup) using (inverseʳ-unique)
+    Vn = V (suc (suc k))
+
+    hε : ∀ i → (hmap ⟨$⟩ (λ _ → 0#)) i ≈ 0#
+    hε = hom-ε {M = Vn} {N = Vn} hmap
+    dε : ∀ i → (d ⟨$⟩ (λ _ → 0#)) i ≈ 0#
+    dε = hom-ε {M = Vn} {N = Vn} d
+
+    P-ε : ∀ i → P (λ _ → 0#) i ≈ 0#
+    P-ε i = trans (+-cong (trans (AddMap.cong d hε i) (dε i)) (trans (AddMap.cong hmap dε i) (hε i))) (+-identityʳ 0#)
+
+    Pneg : ∀ z i → P (λ j → - z j) i ≈ - P z i
+    Pneg z i = inverseʳ-unique (P z i) (P (λ j → - z j) i)
+      (trans (sym (I.P-hom z (λ j → - z j) i)) (trans (I.P-cong (λ j → -‿inverseʳ (z j)) i) (P-ε i)))
+
+  ψ : AddMap Vn Vn
+  ψ = record
+    { _⟨$⟩_ = λ z i → z i + - P z i
+    ; cong = λ e i → +-cong (e i) (-‿cong (I.P-cong e i))
+    ; hom = λ z w i → trans (+-cong refl (trans (-‿cong (I.P-hom z w i)) (sym (-‿+-comm′ _ _))))
+                         (S.solve 4 (λ a b x y′ → (a :+ b) :+ ((:- x) :+ (:- y′)) := (a :+ (:- x)) :+ (b :+ (:- y′))) refl (z i) (w i) (P z i) (P w i)) }
+    where open import Algebra.Properties.AbelianGroup +-abelianGroup using () renaming (⁻¹-∙-comm to -‿+-comm′)
+
+  private
+    ψψ : ∀ z i → (ψ ⟨$⟩ (ψ ⟨$⟩ z)) i ≈ (ψ ⟨$⟩ z) i
+    ψψ z i = trans (+-cong refl (-‿cong (trans (I.P-hom z (λ j → - P z j) i) (+-cong refl (trans (Pneg (P z) i) (-‿cong (I.P-idem z i)))))))
+      (S.solve 2 (λ a p → (a :+ (:- p)) :+ (:- (p :+ (:- p))) := a :+ (:- p)) refl (z i) (P z i))
+
+    -- P (c eₓ) = c eₓ and P vanishes off the y-line as needed.
+    hcx : ∀ a i → (hmap ⟨$⟩ (a ⊙ eₓ)) i ≈ 0#
+    hcx a i = trans (*-cong (trans (*-cong (zeroʳ a) refl) (zeroˡ u⁻)) refl) (zeroˡ (eₓ i))
+
+    P-cx : ∀ a i → P (a ⊙ eₓ) i ≈ (a ⊙ eₓ) i
+    P-cx a i = trans (+-cong (trans (AddMap.cong d (hcx a) i) (dε i))
+                             (*-cong (trans (*-cong (d-scale a eₓ y) refl) (trans (*-assoc _ _ _) (trans (*-cong refl unit) (*-identityʳ a)))) refl))
+               (+-identityˡ _)
+
+    ψ-cx : ∀ a i → (ψ ⟨$⟩ (a ⊙ eₓ)) i ≈ 0#
+    ψ-cx a i = trans (+-cong refl (-‿cong (P-cx a i))) (-‿inverseʳ _)
+
+    ψ-y : ∀ z → (ψ ⟨$⟩ z) y ≈ 0#
+    ψ-y z = trans (+-cong refl (-‿cong (+-cong
+              (trans (d-scale (z y * u⁻) eₓ y) (trans (*-assoc _ _ _) (trans (*-cong refl (trans (*-comm _ _) unit)) (*-identityʳ _))))
+              (zeroʳ _))))
+            (trans (+-cong refl (-‿cong (+-identityʳ _))) (-‿inverseʳ _))
+              ▸ λ e → e
+      where
+      _▸_ : ∀ {p q} → p ≈ q → (p ≈ q → p ≈ q) → p ≈ q
+      e ▸ f = f e
+
+  embed : AddMap (V k) Vn
+  embed = record { _⟨$⟩_ = λ { w fz → 0# ; w (fs fz) → 0# ; w (fs (fs j)) → w j }
+                 ; cong = λ { e fz → refl ; e (fs fz) → refl ; e (fs (fs j)) → e j }
+                 ; hom = λ { w v fz → sym (+-identityʳ 0#) ; w v (fs fz) → sym (+-identityʳ 0#) ; w v (fs (fs j)) → refl } }
+
+  restrict : AddMap Vn (V k)
+  restrict = record { _⟨$⟩_ = λ z j → z (fs (fs j)) ; cong = λ e j → e (fs (fs j)) ; hom = λ _ _ _ → refl }
+
+  ιm : AddMap (V k) Vn
+  ιm = ψ ∘ₐ embed
+
+  πm : AddMap Vn (V k)
+  πm = restrict ∘ₐ ψ
+
+  private
+    P-embed : ∀ w j → P (embed ⟨$⟩ w) (fs (fs j)) ≈ 0#
+    P-embed w j = trans (+-cong (trans (AddMap.cong d (λ i → trans (*-cong (zeroˡ u⁻) refl) (zeroˡ (eₓ i))) (fs (fs j))) (dε _)) (zeroʳ _)) (+-identityʳ 0#)
+
+    πι : ∀ w j → (πm ⟨$⟩ (ιm ⟨$⟩ w)) j ≈ w j
+    πι w j = trans (ψψ (embed ⟨$⟩ w) (fs (fs j)))
+      (trans (+-cong refl (trans (-‿cong (P-embed w j)) (Algebra.Properties.Group.ε⁻¹≈ε (AbelianGroup.group +-abelianGroup)))) (+-identityʳ _))
+      where import Algebra.Properties.Group
+
+    -- embed (restrict z) = z − z₀ eₓ when z_y = 0.
+    er : ∀ z → z y ≈ 0# → ∀ i → (embed ⟨$⟩ (restrict ⟨$⟩ z)) i ≈ z i + ((- z fz) ⊙ eₓ) i
+    er z zy fz = sym (trans (+-cong refl (*-identityʳ _)) (-‿inverseʳ _))
+    er z zy (fs fz) = sym (trans (+-cong zy (zeroʳ _)) (+-identityʳ 0#))
+    er z zy (fs (fs j)) = sym (trans (+-cong refl (zeroʳ _)) (+-identityʳ _))
+
+    ιπψ : ∀ x i → (ιm ⟨$⟩ (πm ⟨$⟩ x)) i ≈ (ψ ⟨$⟩ x) i
+    ιπψ x i = trans (AddMap.cong ψ (er (ψ ⟨$⟩ x) (ψ-y x)) i)
+      (trans (AddMap.hom ψ (ψ ⟨$⟩ x) ((- (ψ ⟨$⟩ x) fz) ⊙ eₓ) i)
+      (trans (+-cong (ψψ x i) (ψ-cx _ i)) (+-identityʳ _)))
+
+    ιπ : ∀ x i → (ιm ⟨$⟩ (πm ⟨$⟩ x)) i + P x i ≈ x i
+    ιπ x i = trans (+-cong (ιπψ x i) refl) (trans (+-assoc _ _ _) (trans (+-cong refl (-‿inverseˡ _)) (+-identityʳ _)))
+
+  module Splitting = SC.FromSplitting d ιm πm hmap dd πι ιπ hh hdh
+
+  -- The cancellation: (R^{k+2}, d) contracts onto (R^k, π d ι).
+  contraction : SpecialContraction Vn (V k) d Splitting.dN
+  contraction = Splitting.contraction
