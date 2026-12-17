@@ -324,6 +324,11 @@ Combining this count with `excess-suc`, `precision-step` gives the growth factor
 
 An unused column allows all p^k residues. Multiplying the counts and changing coordinates back gives p^(nk − `excess a k`) inputs per inhabited fibre ([`smith-fibre`](../src/Arithmetic/SmithFibre.agda)). For example, (x,y,z) ↦ (2x + 4y,0) modulo 8 has four outputs. Each has 2 choices of x for each of the 64 pairs (y,z), hence 128 inputs. The product 4 × 128 equals 8³, as `image-times-fibre` predicts.
 
+**Which part of the fibre measures the defect?** Write r for the number of nonzero Smith pivots and D(k) for the sum of min(k,e) over their valuations. The previous example has r = 1 and D(3) = 1. Its 128 inputs per fibre split into a factor 2 from the pivot and a factor 64 from the two unused coordinates.
+
+In general, each nonzero pivot contributes min(k,e) + max(k−e,0) = k. Summing gives D(k) + `excess a k` = rk. Thus the fibre size is p^D(k) times (p^k)^(n−r). [`At.fibre-by-defect`](../src/Arithmetic/SmithDefect.agda) proves this for any integral Smith certificate. At k = 1 the defect counts pivots divisible by p. Once k bounds the valuations it equals their sum. Identifying that sum with the length of the lattice saturation quotient is a separate step.
+
+
 
 
 **Domination.** `a ⊴[r] b` means `C_a(k) ≤ r·C_b(k)` for all k (`Arithmetic.Domination`). It is reflexive (r=1), composes with cost `r·s` (`⊴-trans`), is monotone in r, and is preserved by direct sums (`⊴-++`).
