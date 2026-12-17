@@ -180,3 +180,35 @@ from-result s f = transport (diagonal-index (Result.normal s) (full f))
 
 matrix-index : ∀ {m n} (A : Matrix m n) → Full A → Index A (index (Result.normal (smith A)))
 matrix-index A = from-result (smith A)
+
+-- Keep only the pivot rows before enumerating, so a zero block
+-- contributes one class even when the ambient quotient is infinite.
+import Arithmetic.Saturation as Sat
+
+diagonal-saturation : ∀ {m n} {D : Matrix m n} (s : Smith D) →
+  Index (Sat.Split.F (Sat.diagonal s)) (index s)
+diagonal-saturation (no-rows _) = order (λ _ → O) (λ _ → zero , O , (λ ())) (λ { zero zero _ → refl })
+diagonal-saturation (no-cols _) = order (λ _ → O) (λ _ → zero , O , (λ ())) (λ { zero zero _ → refl })
+diagonal-saturation (zeros _ _) = order (λ _ → O) (λ _ → zero , O , (λ ())) (λ { zero zero _ → refl })
+diagonal-saturation (pivot d D e dv s) = pivot-index d (Sat.Split.F (Sat.diagonal s)) ≋-refl (diagonal-saturation s)
+
+smith-order : ∀ {m n} {A : Matrix m n} (r : Result A) →
+  Index (Sat.Split.F (Sat.from-result r)) (index (Result.normal r))
+smith-order r = Change.transport eq (diagonal-saturation s)
+  where
+  open import Matrix.Equivalence Z.+-*-commutativeRing using (invertible-I)
+  s = Result.normal r
+  F = Sat.Split.F (Sat.diagonal s)
+  V = right-factor (Result.equivalent r)
+  v = right-invertible (Result.equivalent r)
+  W = inverse v
+  eq : Equivalent (F · W) F
+  eq = record
+    { left-factor = I
+    ; right-factor = V
+    ; left-invertible = invertible-I
+    ; right-invertible = v
+    ; certificate = ≋-trans (·-cong {B = V} (·-identityˡ (F · W)) ≋-refl)
+        (≋-trans (·-assoc F W V)
+          (≋-trans (·-cong {A = F} ≋-refl (left v)) (·-identityʳ F)))
+    }
