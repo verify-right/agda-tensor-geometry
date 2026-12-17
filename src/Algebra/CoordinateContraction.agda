@@ -114,3 +114,10 @@ module _ {n} (S : I → Vec Bool n) where
       pu-ok : (du : Dec (BC.Nonempty K V)) → pu j f V du k.≈ f V j
       pu-ok (yes inh) = k.sym (BC.empty-supp K (S j) (coord f j) ne sj V inh)
       pu-ok (no _) = k.refl
+
+  h′-cong : ∀ {f g} → DC._≋_ Kd f g → DC._≋_ Kd (h′ f) (h′ g)
+  h′-cong {f} {g} e U j = go (BC.Nonempty? K (S j))
+    where
+    go : (dd : Dec (BC.Nonempty K (S j))) → hc dd f U k.≈ hc dd g U
+    go (yes _) = BC.hS-cong K (S j) (λ W → e W j) U
+    go (no _) = k.refl
