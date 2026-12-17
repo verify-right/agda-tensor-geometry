@@ -99,8 +99,9 @@ private
   import Algebra.ElementaryCancellation as EC
   open import Algebra.LinearMap R using (∘-linear)
 
-  done : ∀ {n} (d : AddMap (V n) (V n)) → (∀ x i → (d ⟨$⟩ x) i ≈ 0#) → Reduced n d
-  done {n} d z = record { m = n ; dN = d ; contraction = SC.refl {M = V n} d ; vanish = z }
+-- A complex with zero differential is already reduced.
+done : ∀ {n} (d : AddMap (V n) (V n)) → (∀ x i → (d ⟨$⟩ x) i ≈ 0#) → Reduced n d
+done {n} d z = record { m = n ; dN = d ; contraction = SC.refl {M = V n} d ; vanish = z }
 
 reduce : ∀ n (d : AddMap (V n) (V n)) → Linear d → (∀ x i → (d ⟨$⟩ (d ⟨$⟩ x)) i ≈ 0#) → Reduced n d
 reduce zero d lin dd = done d (λ x ())
@@ -132,3 +133,52 @@ reduce (suc (suc k)) d lin dd with pivot? (matrixOf d)
   dN₂ = EC.Splitting.dN R k d′ d′-lin dd′ u⁻ unit
   rec : Reduced k dN₂
   rec = reduce k dN₂ (EC.dN-linear R k d′ d′-lin dd′ u⁻ unit) (SpecialContraction.dN²-zero c₂ dd′)
+
+------------------------------------------------------------------------
+-- Graded recursive cancellation.
+--
+-- If d raises a grading δ by one, every nonzero coefficient D(q, p) has δ q = δ p + 1, so a pivot is searched only
+-- among such pairs (`GPivot`); diagonal coefficients vanish by degree, without the square argument. Each step and
+-- each reindexing is graded (`Algebra.Graded`), so `reduce-graded` returns a graded contraction: ι and π preserve
+-- degree, h lowers it by one, and the reduced basis carries the grading δN (reduced graded dimensions).
+
+open import Data.Integer.Base using (ℤ; pred) renaming (suc to sucℤ)
+import Data.Integer.Properties as ℤP
+open import Algebra.Graded R using (Deg; Supp; Homog; GradedContraction; refl-graded; iso-graded; compose-graded)
+
+record GradedReduced (n : ℕ) (d : AddMap (V n) (V n)) (δ : Deg n) : Set (c ⊔ ℓ) where
+  field
+    reduced : Reduced n d
+  open Reduced reduced public
+  field
+    δN : Deg m
+    graded : GradedContraction contraction δ δN
+
+GPivot : ∀ {n} → Deg n → Matrix n n → Set ℓ
+GPivot {n} δ D = Σ[ p ∈ Fin n ] Σ[ q ∈ Fin n ] ((δ q P.≡ sucℤ (δ p)) × (¬ D q p ≈ 0#))
+
+gpivot? : ∀ {n} (δ : Deg n) (D : Matrix n n) → Dec (GPivot δ D)
+gpivot? δ D = any? (λ p → any? (λ q → dec p q))
+  where
+  dec : ∀ p q → Dec ((δ q P.≡ sucℤ (δ p)) × (¬ D q p ≈ 0#))
+  dec p q with δ q ℤP.≟ sucℤ (δ p) | D q p ≟0
+  ... | no ne | _ = no (λ (e′ , _) → ne e′)
+  ... | yes e′ | yes z = no (λ (_ , nz) → nz z)
+  ... | yes e′ | no nz = yes (e′ , nz)
+
+private
+  e-supp : ∀ {n} (δ : Deg n) j → Supp δ (δ j) (e j)
+  e-supp δ j i ne = I-off i j (λ e′ → ne (P.cong δ e′))
+
+graded-no-pivot : ∀ {n} (δ : Deg n) (d : AddMap (V n) (V n)) → Linear d → Homog δ δ sucℤ d →
+  ¬ GPivot δ (matrixOf d) → ∀ x i → (d ⟨$⟩ x) i ≈ 0#
+graded-no-pivot {n} δ d lin hd np x i = trans (sym (act-matrixOf d lin x i)) (trans (sum-cong-≋ {n} (λ j → trans (*-congʳ (D0 i j)) (zeroˡ _))) (Matrix.Base.sum-zero semiring n))
+  where
+  import Matrix.Base
+  D0 : ∀ i j → matrixOf d i j ≈ 0#
+  D0 i j with δ i ℤP.≟ sucℤ (δ j)
+  ... | no ne = hd (δ j) (e j) (e-supp δ j) i ne
+  ... | yes e′ with matrixOf d i j ≟0
+  ...   | yes z = z
+  ...   | no nz = ⊥-elim (np (j , i , e′ , nz))
+
