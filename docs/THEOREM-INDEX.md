@@ -259,3 +259,4 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Algebra.Char2Kunneth` | 1 + 1 = 0, ungraded square-zero d₁, d₂: σ = 1 (`double`), contraction of d₁⊗1 + 1⊗d₂ onto R^{m₁m₂}: single-sector product k = H₁H₂ (Bravyi–Hastings). |
 | `Algebra.KroneckerApply` | `kron-apply`: ((A⊗B)v)(i,k) = Σₐ A i a Σ_b B k b v(a,b); `contract-cycle`: ((D₁⊗I) ⊞ (I⊗D₂))v = 0 and K·D₂ = 0 ⇒ Σ_b K k b v(·,b) is a D₁-cycle. |
 | `Algebra.SpecialContraction` (π-detects) | For dN = 0: a cycle with π z = 0 equals d(h z). |
+| `QEC.ProductDistance` | Discrete field, 1+1 = 0, square-zero d₁, d₂: `weight-contract` (contraction along the second factor does not increase weight); `Bound.product-distance`: if every nontrivial d₁-cycle has weight ≥ d, so does every nontrivial cycle of d₁⊗1 + 1⊗d₂ (dual witness from the Künneth contraction). Bravyi–Hastings. |
