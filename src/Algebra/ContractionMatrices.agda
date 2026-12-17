@@ -16,7 +16,7 @@ open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_; SpecialContract
 open import Algebra.MatrixContraction R using (V)
 open import Algebra.LinearMap R using (Linear; matrixOf; matrixOf-∘; e; LinearContraction)
 
-module _ {a p} {d : AddMap (V a) (V a)} {dN : AddMap (V p) (V p)} (K : SpecialContraction (V a) (V p) d dN)
+module Of {a p} {d : AddMap (V a) (V a)} {dN : AddMap (V p) (V p)} (K : SpecialContraction (V a) (V p) d dN)
          (d-lin : Linear d) (L : LinearContraction K) where
   private
     module K = SpecialContraction K
