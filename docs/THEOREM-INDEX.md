@@ -103,6 +103,8 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Lattice.Independence` | Witness val (X ∧ Y) = 0 in a modular ℕ-valued lattice: `additive` (val (X∨Y) = val X + val Y), `relative`, `shrink`, `symmetric`, `additive₃`. |
 | `Lattice.IntersectionDefect` | `defect`: for W ≤ U ∧ V, val U + val V = val (U ∨ V) + val W + rel (U ∧ V) W, the base-change intersection defect as a quotient size. |
 | `Arithmetic.BaseChangeIntrinsic` | `refl` example: 2ℤ ⊆ ℤ modulo 2 has intrinsic dimension 1 (`intrinsic`) but realised image dimension 0 (`realised`). |
+| `Algebra.EulerCharacteristic` | `euler`: from c_s = h_s + r_s + r_{s+1} with r₀ = r_{n+1} = 0, Σ (−1)^s c_s = Σ (−1)^s h_s (corrected inclusion–exclusion for arrangement complexes). |
+| `Algebra.FourPlaneHomology` | `refl` matrix presentation: four planes in 𝔽₂³ have homology dimensions (H⁰, H⁻¹, H⁻²) = (0, 0, 1); nonzero homology below degree −1. |
 | `Matrix.MinorSelection` | `rows` and `columns` prove injectivity of selections with nonzero determinant over a commutative ring. |
 | `Arithmetic.PrimeBudget`, `Arithmetic.SmithPrimeBudget` | `combine` joins distinct prime powers. `For.minor-bound` bounds their product by a nonzero minor. |
 | `Arithmetic.SmithDefect` | `loss-balance` relates the truncated defect to the modular image exponent. `At.fibre-by-defect` separates this defect from the free columns. `loss-at-one` and `stable` recover the residue and full length formulas. |
