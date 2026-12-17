@@ -350,3 +350,12 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
   slice-neg (suc M) Cs P? z f0 i | no _ = sym (Algebra.Properties.Ring.-0#≈0# (CommutativeRing.ring Field))
     where import Algebra.Properties.Ring
   slice-neg (suc M) Cs P? z (fs k) i | no _ = slice-neg M (λ k → Cs (fs k)) (λ k → P? (fs k)) z k i
+
+  -- Slices outside the index set vanish.
+  slice-outside : ∀ {p} M (Cs : (k : Fin M) → Σ[ s ∈ ℕ ] Matrix n s) {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) z k →
+    ¬ P k → ∀ i → slice′ M Cs P? z k i ≡ 0#
+  slice-outside (suc M) Cs P? z k np i with P? f0
+  slice-outside (suc M) Cs P? z f0 np i | yes p₀ = ⊥-elim (np p₀)
+  slice-outside (suc M) Cs P? z (fs k) np i | yes _ = slice-outside M (λ k → Cs (fs k)) (λ k → P? (fs k)) _ k np i
+  slice-outside (suc M) Cs P? z f0 np i | no _ = refl
+  slice-outside (suc M) Cs P? z (fs k) np i | no _ = slice-outside M (λ k → Cs (fs k)) (λ k → P? (fs k)) z k np i
