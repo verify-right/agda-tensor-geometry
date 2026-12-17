@@ -121,7 +121,12 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Algebra.GradedVanishing` | `Acyc≥` (homology vanishes in degrees ≥ L), `∂-agree` (∂ is homogeneous), `mono≥`, `zero≥`, `top≥`, `cone≥` (graded cone transfer); `vanishing`: given a `Length` (len Y = 0 ⇒ Y = 0; Y ⊆ A or len(Y∩A) < len Y), homology vanishes in degrees ≥ max(1, len X) (report Thm 4.2). |
 | `Algebra.CodedVanishing` | `Coded` (codes with ⟦_⟧, meet, length, zero and split laws), `Acyc≥-resp`; `vanishing`: homology vanishes in degrees ≥ max(1, len X) for coded arrangements. |
 | `Algebra.SubspaceVanishing` | Over 𝔽_q, subspaces ker R (`Presentation.Subspace`): `⟦_⟧`, `coded` (meet = stacked constraints, len = dim; split from decidable inclusion and `strict`); `vanishing`: report Thm 4.2 with dim. |
-| `Presentation.DeletionMatrix` | Block-recursive incidence matrix D_{m+1} = [[D_m, I],[0, −D_m]] on subsets, `sumV`, `apply`; `apply-∂`: D·c = ∂c (`DeletionComplex`); `apply-apply`: D² = 0. Any commutative ring. |
+| `Presentation.DeletionMatrix` | Block-recursive incidence matrix D_{m+1} = [[D_m, I],[0, −D_m]] on subsets, `sumV`, `apply`; `apply-∂`: D·c = ∂c (`DeletionComplex`); `apply-apply`: D² = 0. Any commutative ring.; `DD` (D² = 0 entrywise), `δ-sup`, `D-sup` (support). |
+| `Presentation.SubsetIndex` | Subsets ↔ Fin 2^m (`enc`, `dec`, `dec-enc`, `enc-dec`); `Sums.sum-split`, `Sums.sum-dec`. |
+| `Presentation.DeletionMatrixFin` | `Dfin` (deletion matrix over Fin 2^m), `Dfin-square`. |
+| `Presentation.ArrangementComplex` | Flattened chains R^{2^m·n}: `δ` (Dᵀ ⊗ I), `δ-chain` (δ computes ∂), `δ-square`, `sum-combine`. |
+| `Presentation.ArrangementConstraints` | Constraint matrix `Q` for Aᵢ = ker Rᵢ, `Q-at`, `δ-preserves` (∂ keeps arrangement chains). |
+| `Presentation.ArrangementFreyd` | Q5: chain module `C` (Freyd kernel of Q), boundary `d` (lift of δ), `d²`, cycles and homology `H` via `Freyd.Homology.CyclesAndBoundaries`, for any `WeakKernel` (fields, ℤ). |
 | `Algebra.QuotientGroup` | `_/_`: G/D as the same carrier with x ≈ y ⇔ x∙y⁻¹ ∈ D; `lift`; `sub/` (subgroups ⊇ D descend). |
 | `Algebra.Normalize` | `inside-dist` (X ⊆ all Aᵢ ⇒ Dist), `D-acyclic`; `normalize`: for D ⊆ X, Aᵢ, homology Z of (X/D; Aᵢ/D) gives homology Z of (X; A) with the same class map (Lemma 1.4, quotient-to-original direction). |
 | `Algebra.NormalizeConverse` | `HomologyOnCycles` (class map on cycles). `descend`: for D ⊆ X, Aᵢ and an additive class map of (X; A) onto an abelian group Z, the quotient (X/D; A/D) has homology Z via λ(f − g), g a D-valued correction (Lemma 1.4, original-to-quotient direction). |
