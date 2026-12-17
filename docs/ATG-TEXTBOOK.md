@@ -537,3 +537,62 @@ For any finite set S of primes, [SmithPrimeBudget](../src/Arithmetic/SmithPrimeB
 for each nonzero r × r minor det N. The first product divides D by Euclid’s lemma. This proves an arithmetic step of *Arithmetic Tensor Geometry Done Right*, Theorem 13.3, “Adelic comparison for integer matrices”, pp. 78–79. Why is r the rational rank? For k > r, the saturation factorization passes through r coordinates. In the determinant expansion of a k × k minor, every choice of k intermediate indices repeats one. Each term therefore vanishes. The embedding ℤ → ℚ preserves determinants and reflects zero. Hence the largest size of a nonzero rational minor is exactly r. [RationalRank.smith-rank](../src/Arithmetic/RationalRank.agda) uses this determinantal definition of rank.
 
 Squaring the inequalities avoids square roots. By [Hadamard’s inequality](../src/Matrix/IntegerHadamard.agda), D² ≤ det(N)² ≤ ∏ᵢ ∑ⱼ Nᵢⱼ². The same upper bound holds for the squared finite prime product. For diag(2,3) it equals 4 × 9 = 36. [SmithHadamard](../src/Arithmetic/SmithHadamard.agda) stops at the row product. The full comparison still needs the Frobenius estimate, local means and logarithms.
+
+## 23. Contractions and recursive cancellation
+
+A chain complex (C, d) over a field often has much smaller homology than chains. A *special contraction* onto
+(N, dN) consists of maps ι : N → C, π : C → N and a homotopy h with πι = 1 and ιπ + dh + hd = 1, plus side
+conditions (`Algebra.SpecialContraction`). If dN = 0, then N is the homology: ι picks representatives, π reads
+coordinates of classes, and h writes any cycle z as ι(πz) + d(hz) (`SpecialContraction.Homology`).
+
+Gaussian elimination produces such contractions. If the coefficient of y in d x is invertible, the pair x, y can be
+removed (`Algebra.ElementaryCancellation`). Repeating this while a nonzero coefficient remains reduces any square-zero
+differential over a discrete field to one that is zero (`Algebra.RecursiveCancellation.reduce`). For a graded complex the
+search uses only pivots between adjacent degrees, and ι, π keep degree while h lowers it by one
+(`Algebra.GradedRecursiveCancellation.reduce-graded`). Example: on F₂² with d e₀ = e₁, one step cancels the pair and
+leaves N = 0, so the complex is acyclic.
+
+## 24. Künneth by contracting tensor products
+
+Given contractions of C₁ and C₂ onto their homology, the tensor differential d₁ ⊗ 1 + σ ⊗ d₂ contracts onto
+H(C₁) ⊗ H(C₂), with ι₁ ⊗ ι₂, π₁ ⊗ π₂ and homotopy h₁ ⊗ 1 + e₁σ ⊗ h₂ (`Algebra.KunnethCore`). Here σ is a sign matrix
+with σσ = 1 that anticommutes with d₁ and h₁. For graded complexes σ = (−1)^deg (`Algebra.FieldKunneth`; degreewise
+counts in `Algebra.ProductGrading.product-dimension`: βₙ = Σ_{p+q=n} β_p β_q). In characteristic two σ = 1 works without
+a grading (`Algebra.Char2Kunneth`): the single-sector product of codes has k = H₁ H₂. For arrangements, the chains of a
+product arrangement are chains of pairs and the deletion differential is d_A ⊗ 1 + σ_A ⊗ d_B
+(`Presentation.ProductSubsets.differential`).
+
+## 25. Distributive arrangements and adapted bases
+
+A family of subspaces has an *adapted basis* if every subspace in the lattice it generates is spanned by the basis
+vectors it contains. Distributivity is necessary (`Algebra.AdaptedDistributive`) and it can be decided by finitely many
+checks on joins of meets of the generators (`Lattice.DistributivityDecision`, `Presentation.SubspaceDistributivity`).
+It is also sufficient: for each join-irreducible J pick a complement of J⁻ (the join of the elements below J) inside J;
+the union of these blocks is an adapted basis (`Presentation.AdaptedBasis`). Spanning follows by induction on
+dimension; independence follows from the count v(X) = v(⊥) + Σ_{J ≤ X} (v(J) − v(J⁻)), proved by removing a maximal
+join-irreducible (`Lattice.BirkhoffValuation`). Counterexample: in F₂³ the planes x₁ = 0, x₂ = 0 and the line ⟨e₁ + e₂⟩ are
+not distributive (`Presentation.NonDistributiveF2`), yet the arrangement complex with x₃ = 0 added is acyclic, so
+acyclicity does not give an adapted basis.
+
+## 26. Explicit contraction of distributive arrangement complexes
+
+In adapted coordinates every Aᵢ is a coordinate subspace, so the arrangement complex splits into one complex per
+coordinate. Covered coordinates are contracted by inserting the least index of their support; uncovered coordinates
+survive only at the empty set (`Algebra.CoordinateContraction`). Transporting back gives H′ with ∂H′ + H′∂ + P = 1,
+where P projects onto V / ΣAᵢ (`Presentation.ArrangementContraction.homotopy′`, `H′-in`).
+
+## 27. Border rank is at least flattening rank
+
+A polynomial degeneration of a tensor T with r terms is a sum of r products of polynomial vectors whose coefficients
+below degree h vanish and whose degree-h coefficient is T (Codex `Tensor.Degeneration.Approx`). If T has an r′ × r′
+identity block across a cut of its legs, then r′ ≤ r (`Tensor.BorderFlattening.border-cut`). Proof: collect the left and
+right factors into matrices X, Y; det(XY) starts with X^{hr′} (`Tensor.LeadDeterminant`), but vanishes if r < r′ by
+Cauchy–Binet (`Tensor.RectangularDeterminant`).
+
+## 28. Product codes: support calculus
+
+Contracting a product-code vector ψ (an n₁ × n₂ matrix) with a cocycle h̄ of the second factor gives a chain map that
+never increases Hamming weight (`QEC.SupportCalculus.contract-chain`, `contract-weight`). Product coordinates
+⟨ψ, h̄₁ ⊗ h̄₂⟩ vanish on boundaries (`coord-boundary`), checks of the product have weight at most w₁ + w₂
+(`check-weight`), and outer products have multiplicative weight (`outer-weight`). Chain isomorphism alone does not
+preserve distance: two conjugate square-zero operators on F₂⁴ give distances 1 and 2 (`QEC.ChainIsoDistance`).
