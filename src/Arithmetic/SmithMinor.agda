@@ -90,6 +90,9 @@ private
     swap : (R ᵀ) · (A ᵀ) ≋ (A · R) ᵀ
     swap i j = sum-cong-≋ (λ l → Z.*-comm (R l i) (A j l))
 
+open import Data.Fin.Properties using (pigeonhole; <⇒≢)
+open import Matrix.MinorSelection Z.+-*-commutativeRing using (rows)
+
 module Certificate {m n} {A : Matrix m n} (s : Result A) where
   r = pivots (Result.normal s)
   d = index (Result.normal s)
@@ -178,3 +181,19 @@ module Certificate {m n} {A : Matrix m n} (s : Result A) where
 
   bound : ∀ i j → det (M i j) ≢ + 0 → d N.≤ Data.Integer.Base.∣ det (M i j) ∣
   bound i j ne = ND.∣⇒≤ {{N.≢-nonZero (λ e → ne (Z.∣i∣≡0⇒i≡0 e))}} (unsigned (minor i j))
+
+  larger-zero : ∀ {k} → r N.< k → (i : Fin k → Fin m) (j : Fin k → Fin n) →
+    det (λ a b → A (i a) (j b)) ≡ + 0
+  larger-zero {k} lt i j = trans
+    (det-cong {M = λ a b → A (i a) (j b)} {N = L · B} (λ a b → sym (S.factor (i a) (j b))))
+    (0∣⇒≡0 (rows-div (+ 0) L B vanish))
+    where
+    L : Matrix k r
+    L a t = S.J (i a) t
+    B : Matrix r k
+    B t b = S.F t (j b)
+    vanish : ∀ (u : Fin k → Fin r) → + 0 ∣ det (λ a → B (u a))
+    vanish u with det (λ a → B (u a)) Z.≟ + 0
+    ... | yes eq = subst (+ 0 ∣_) (sym eq) ∣-refl
+    ... | no ne with pigeonhole lt u
+    ...   | a , b , ab , eq = ⊥-elim (<⇒≢ ab (rows B u ne {a} {b} eq))
