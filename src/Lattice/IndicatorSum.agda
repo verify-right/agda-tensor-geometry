@@ -1,0 +1,66 @@
+{-# OPTIONS --safe --without-K #-}
+-- Sums of natural numbers over decidable subsets of Fin n.
+--
+-- `sumI Q? f = Σ_{k : Q k} f k`. `sumI-cong`: equal for pointwise equivalent predicates. `sumI-split`: if
+-- P k ⇔ (k = k₀ or Q k) and Q k₀ fails, then Σ_P f = f k₀ + Σ_Q f.
+module Lattice.IndicatorSum where
+
+open import Data.Nat.Base using (ℕ; zero; suc; _+_)
+import Data.Nat.Properties as ℕP
+open import Data.Fin.Base using (Fin) renaming (zero to f0; suc to fs)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_]′)
+open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
+open import Data.Empty using (⊥-elim)
+open import Relation.Nullary using (Dec; yes; no; ¬_)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; sym; trans)
+open import Level using (Level)
+
+private variable p q : Level
+
+sumI : ∀ {n} {Q : Fin n → Set q} → (∀ k → Dec (Q k)) → (Fin n → ℕ) → ℕ
+sumI {n = zero} Q? f = 0
+sumI {n = suc n} Q? f with Q? f0
+... | yes _ = f f0 + sumI (λ k → Q? (fs k)) (λ k → f (fs k))
+... | no _ = sumI (λ k → Q? (fs k)) (λ k → f (fs k))
+
+sumI-cong : ∀ {n} {P : Fin n → Set p} {Q : Fin n → Set q} (P? : ∀ k → Dec (P k)) (Q? : ∀ k → Dec (Q k)) f →
+  (∀ k → P k → Q k) → (∀ k → Q k → P k) → sumI P? f ≡ sumI Q? f
+sumI-cong {n = zero} P? Q? f pq qp = refl
+sumI-cong {n = suc n} P? Q? f pq qp with P? f0 | Q? f0
+... | yes _ | yes _ = cong (f f0 +_) (sumI-cong (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → pq (fs k)) (λ k → qp (fs k)))
+... | yes p′ | no nq = ⊥-elim (nq (pq f0 p′))
+... | no np | yes q′ = ⊥-elim (np (qp f0 q′))
+... | no _ | no _ = sumI-cong (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → pq (fs k)) (λ k → qp (fs k))
+
+private
+  shift : ∀ {n} {Q : Fin (suc n) → Set q} {k k₀ : Fin n} → fs k ≡ fs k₀ ⊎ Q (fs k) → k ≡ k₀ ⊎ Q (fs k)
+  shift (inj₁ refl) = inj₁ refl
+  shift (inj₂ q′) = inj₂ q′
+
+  unshift : ∀ {n} {Q : Fin (suc n) → Set q} {k k₀ : Fin n} {A : Set p} → (fs k ≡ fs k₀ ⊎ Q (fs k) → A) → k ≡ k₀ ⊎ Q (fs k) → A
+  unshift g (inj₁ refl) = g (inj₁ refl)
+  unshift g (inj₂ q′) = g (inj₂ q′)
+
+  case : ∀ {n} {A : Set q} {k : Fin n} → fs k ≡ f0 ⊎ A → A
+  case (inj₁ ())
+  case (inj₂ q′) = q′
+
+sumI-split : ∀ {n} {P : Fin n → Set p} {Q : Fin n → Set q} (P? : ∀ k → Dec (P k)) (Q? : ∀ k → Dec (Q k)) f k₀ →
+  (∀ k → P k → k ≡ k₀ ⊎ Q k) → (∀ k → k ≡ k₀ ⊎ Q k → P k) → ¬ Q k₀ → sumI P? f ≡ f k₀ + sumI Q? f
+sumI-split {n = suc n} P? Q? f f0 to from nq₀ with P? f0 | Q? f0
+... | yes _ | yes q₀ = ⊥-elim (nq₀ q₀)
+... | no np | _ = ⊥-elim (np (from f0 (inj₁ refl)))
+... | yes _ | no _ = cong (f f0 +_) (sumI-cong (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → f (fs k))
+      (λ k pk → case (to (fs k) pk)) (λ k qk → from (fs k) (inj₂ qk)))
+sumI-split {n = suc n} {Q = Q} P? Q? f (fs k₀) to from nq₀ with P? f0 | Q? f0
+... | yes _ | yes _ = trans (cong (f f0 +_) rec)
+      (trans (sym (ℕP.+-assoc (f f0) (f (fs k₀)) S)) (trans (cong (_+ S) (ℕP.+-comm (f f0) (f (fs k₀)))) (ℕP.+-assoc (f (fs k₀)) (f f0) S)))
+  where
+  S = sumI (λ k → Q? (fs k)) (λ k → f (fs k))
+  rec : sumI (λ k → P? (fs k)) (λ k → f (fs k)) ≡ f (fs k₀) + S
+  rec = sumI-split (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → f (fs k)) k₀
+          (λ k pk → shift {Q = Q} {k = k} {k₀ = k₀} (to (fs k) pk)) (λ k → unshift {Q = Q} {k = k} {k₀ = k₀} (from (fs k))) nq₀
+... | yes p₀ | no nq = ⊥-elim ([ (λ ()) , nq ]′ (to f0 p₀))
+... | no np | yes q′ = ⊥-elim (np (from f0 (inj₂ q′)))
+... | no _ | no _ = sumI-split (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → f (fs k)) k₀
+                (λ k pk → shift {Q = Q} {k = k} {k₀ = k₀} (to (fs k) pk)) (λ k → unshift {Q = Q} {k = k} {k₀ = k₀} (from (fs k))) nq₀
