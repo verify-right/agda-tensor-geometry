@@ -11,7 +11,9 @@
 -- `square-zero`: ∂∂c = 0, by induction: on true ∷ V it is ∂∂ of a smaller chain; on false ∷ V the
 -- two copies of ∂(c(true ∷ −)) cancel. This is the cone (Koszul) form of the simplicial identity
 -- d² = 0 (Weibel, *An Introduction to Homological Algebra*, §1.1 and §4.5). For an arrangement
--- A₁,…,A_n ⊆ X, the subspace complex C^{−s} = ⊕_{|U|=s} ∩_{i∈U} A_i uses the same signs.
+-- A₁,…,A_n ⊆ X, the subspace complex C^{−s} = ⊕_{|U|=s} ∩_{i∈U} A_i uses the same signs
+-- (`supported`). In degree 0, `bottom` and `hit` show that the image of C^{−1} → C⁰ is
+-- exactly ∑ A_i (with `singletons-within`), so H⁰ = X / ∑ A_i.
 open import Algebra.Bundles using (AbelianGroup)
 module Algebra.DeletionComplex {c ℓ} (G : AbelianGroup c ℓ) where
 
@@ -135,3 +137,72 @@ supported {n = suc n} As f m (true ∷ V) zero _ =
   ⁻¹-closed (As zero) (closed (As zero) (λ W → f (true ∷ W)) (λ W → m (true ∷ W) zero _≡_.refl) V)
 supported {n = suc n} As f m (true ∷ V) (suc i) e =
   ⁻¹-closed (As (suc i)) (supported (λ j → As (suc j)) (λ W → f (true ∷ W)) (λ W j → m (true ∷ W) (suc j)) V i e)
+
+-- Degree 0. The boundary C^{−1} → C⁰ evaluated at the empty set is the plain sum of the
+-- singleton values, so its image is ∑ A_i and H⁰ = X / ∑ A_i.
+open import Data.Vec.Base using (replicate)
+open import Data.Bool.Base using (if_then_else_)
+open import Data.Empty using (⊥; ⊥-elim)
+
+none : ∀ {n} → Vec Bool n
+none = replicate _ false
+
+single : ∀ {n} → Fin n → Vec Bool n
+single zero = true ∷ none
+single (suc i) = false ∷ single i
+
+Σ : ∀ {n} → (Fin n → A) → A
+Σ {zero} a = ε
+Σ {suc n} a = a zero ∙ Σ (λ i → a (suc i))
+
+bottom : ∀ {n} (f : Chain n) → ∂ f none ≈ Σ (λ i → f (single i))
+bottom {zero} f = refl
+bottom {suc n} f = ∙-congˡ (bottom (λ W → f (false ∷ W)))
+
+-- Every element of ∑ A_i is a boundary at the empty set: place a i at {i} and ε elsewhere.
+isNone : ∀ {n} → Vec Bool n → Bool
+isNone [] = true
+isNone (false ∷ V) = isNone V
+isNone (true ∷ V) = false
+
+isNone-none : ∀ n → isNone (none {n}) ≡ true
+isNone-none zero = _≡_.refl
+isNone-none (suc n) = isNone-none n
+
+singletons : ∀ {n} → (Fin n → A) → Chain n
+singletons {zero} a V = ε
+singletons {suc n} a (true ∷ V) = if isNone V then a zero else ε
+singletons {suc n} a (false ∷ V) = singletons (λ i → a (suc i)) V
+
+private
+  if-true : ∀ {b} {x y : A} → b ≡ true → (if b then x else y) ≈ x
+  if-true _≡_.refl = refl
+
+singletons-single : ∀ {n} (a : Fin n → A) i → singletons a (single i) ≈ a i
+singletons-single {suc n} a zero = if-true (isNone-none n)
+singletons-single {suc n} a (suc i) = singletons-single (λ j → a (suc j)) i
+
+Σ-cong : ∀ {n} {x y : Fin n → A} → (∀ i → x i ≈ y i) → Σ x ≈ Σ y
+Σ-cong {zero} e = refl
+Σ-cong {suc n} e = ∙-cong (e zero) (Σ-cong (λ i → e (suc i)))
+
+hit : ∀ {n} (a : Fin n → A) → ∂ (singletons a) none ≈ Σ a
+hit a = trans (bottom (singletons a)) (Σ-cong (singletons-single a))
+
+none-lookup : ∀ {n} (V : Vec Bool n) i → isNone V ≡ true → lookup V i ≡ true → ⊥
+none-lookup (false ∷ V) zero _ ()
+none-lookup (false ∷ V) (suc i) n e = none-lookup V i n e
+none-lookup (true ∷ V) _ () _
+
+-- With a i ∈ A_i, this chain is an arrangement chain.
+singletons-within : ∀ {p n} (As : Fin n → Subgroup p) (a : Fin n → A) → (∀ i → member (As i) (a i)) →
+  ∀ U → Within As U (singletons a U)
+singletons-within {n = suc n} As a m (true ∷ V) zero _ with isNone V
+... | true = m zero
+... | false = ε-closed (As zero)
+singletons-within {n = suc n} As a m (true ∷ V) (suc i) e with isNone V in eq
+... | true = ⊥-elim (none-lookup V i eq e)
+... | false = ε-closed (As (suc i))
+singletons-within {n = suc n} As a m (false ∷ V) zero ()
+singletons-within {n = suc n} As a m (false ∷ V) (suc i) e =
+  singletons-within (λ j → As (suc j)) (λ j → a (suc j)) (λ j → m (suc j)) V i e
