@@ -5,7 +5,8 @@
 -- second factor: b × b matrices d₂, h₂. With e₁ = 1 − d₁h₁ − h₁d₁ the total data on (a·b) × (a·b) are
 --   d = d₁ ⊗ 1 + σ ⊗ d₂,   h = h₁ ⊗ 1 + e₁σ ⊗ h₂.
 -- `d²`: d d = 0; `Homotopy.tensor-homotopy`: 1 − (dh + hd) = e₁ ⊗ e₂ (via `dh+hd`, first-factor `FirstFactor.d-e`,
--- `σ-e`); `Square.h²`: h h = 0. (Remaining: h d h = h, then the contraction via `SpecialContraction.FromSplitting`.)
+-- `σ-e`); `Square.h²`: h h = 0; `Full.hdh`: h d h = h. With ι₁⊗ι₂, π₁⊗π₂ splitting e₁ ⊗ e₂ these are the hypotheses of
+-- `SpecialContraction.FromSplitting` (bridge from matrices to additive maps still to be written).
 open import Algebra.Bundles using (CommutativeRing; Ring)
 open import Data.Nat.Base using (ℕ)
 module Algebra.TensorContraction {c ℓ} (R : CommutativeRing c ℓ) (a b : ℕ) where
@@ -301,3 +302,62 @@ module Square (d₁ h₁ σ : Matrix a a) (h₂ : Matrix b b)
                            (Big.+-cong (Big.trans (mixed-product (e₁ · σ) h₂ h₁ I) (T0ˡ (h₂ · I) eσh))
                                        (Big.trans (mixed-product (e₁ · σ) h₂ (e₁ · σ) h₂) (T0ʳ ((e₁ · σ) · (e₁ · σ)) h₂h₂))))
       (Big.trans (Big.+-cong (Big.+-identityʳ Big.0#) (Big.+-identityʳ Big.0#)) (Big.+-identityʳ Big.0#)))
+
+-- For a normalized homotopy (h² = 0, h d h = h) in any size: h e = 0, e = 1 − dh − hd.
+module Normalized {n} (d h : Matrix n n) (hh : (h · h) ≋ (λ _ _ → 0#)) (hdh : ((h · d) · h) ≋ h) where
+  private
+    module Mn = Ring (SR.Mat R n)
+    open NS (SR.Mat R n) using (var; 𝟏; _⊕_; ⊝_; solve) renaming (_⊗_ to _⊛_)
+    open import Algebra.Properties.Ring (SR.Mat R n) using (-0#≈0#)
+    ρ : Fin 2 → Matrix n n
+    ρ f0 = d
+    ρ (fs _) = h
+    D H : NS.Expr (SR.Mat R n) 2
+    D = var f0
+    H = var (fs f0)
+
+  e : Matrix n n
+  e = Mn._-_ (Mn._-_ Mn.1# (d · h)) (h · d)
+
+  he : (h · e) Mn.≈ Mn.0#
+  he = Mn.trans (solve ρ (H ⊛ ((𝟏 ⊕ (⊝ (D ⊛ H))) ⊕ (⊝ (H ⊛ D)))) ((H ⊕ (⊝ ((H ⊛ D) ⊛ H))) ⊕ (⊝ ((H ⊛ H) ⊛ D))) _)
+    (Mn.trans (Mn.+-cong (Mn.trans (Mn.+-congˡ (Mn.-‿cong hdh)) (Mn.-‿inverseʳ h))
+                         (Mn.trans (Mn.-‿cong (Mn.trans (Mn.*-congʳ hh) (Mn.zeroˡ d))) -0#≈0#)) (Mn.+-identityʳ Mn.0#))
+
+-- All hypotheses together: h d h = h follows from h e = 0, e = e₁ ⊗ e₂.
+module Full (d₁ h₁ σ : Matrix a a) (d₂ h₂ : Matrix b b)
+    (d₁d₁ : (d₁ · d₁) ≋ (λ _ _ → 0#)) (h₁h₁ : (h₁ · h₁) ≋ (λ _ _ → 0#)) (hdh₁ : ((h₁ · d₁) · h₁) ≋ h₁)
+    (h₂h₂ : (h₂ · h₂) ≋ (λ _ _ → 0#)) (hdh₂ : ((h₂ · d₂) · h₂) ≋ h₂)
+    (σσ : (σ · σ) ≋ I) (σd₁ : (σ · d₁) ⊞ (d₁ · σ) ≋ (λ _ _ → 0#)) (σh₁ : (σ · h₁) ⊞ (h₁ · σ) ≋ (λ _ _ → 0#)) where
+  private
+    module Ma = Ring (SR.Mat R a)
+    module Mb = Ring (SR.Mat R b)
+    module H = Homotopy d₁ h₁ σ d₂ h₂ d₁d₁ σσ σd₁ σh₁
+    module Q = Square d₁ h₁ σ h₂ h₁h₁ hdh₁ h₂h₂ σh₁
+    module N₁ = Normalized d₁ h₁ h₁h₁ hdh₁
+    module N₂ = Normalized d₂ h₂ h₂h₂ hdh₂
+    open import Matrix.Base (CommutativeRing.semiring R) using (·-assoc)
+    T : Matrix a a → Matrix b b → Matrix (a * b) (a * b)
+    T X Y = X ⊗ Y
+
+    -- h (e₁ ⊗ e₂) = (h₁e₁) ⊗ e₂ + (e₁σe₁) ⊗ (h₂e₂) = 0.
+    he : (H.hT · T H.e₁ H.e₂) Big.≈ Big.0#
+    he = Big.trans (Big.distribʳ (T H.e₁ H.e₂) (T h₁ I) (T (H.e₁ · σ) h₂))
+      (Big.trans (Big.+-cong
+        (Big.trans (mixed-product h₁ I H.e₁ H.e₂) (Big.trans (⊗-cong {a} {a} {b} {b} {h₁ · H.e₁} {λ _ _ → 0#} {I · H.e₂} {I · H.e₂} N₁.he Mb.refl) (⊗-0ˡ {m = a} {n = a} (I · H.e₂))))
+        (Big.trans (mixed-product (H.e₁ · σ) h₂ H.e₁ H.e₂) (Big.trans (⊗-cong {a} {a} {b} {b} {(H.e₁ · σ) · H.e₁} {(H.e₁ · σ) · H.e₁} {h₂ · H.e₂} {λ _ _ → 0#} Ma.refl N₂.he) (⊗-0ʳ {p = b} {q = b} ((H.e₁ · σ) · H.e₁)))))
+        (Big.+-identityʳ Big.0#))
+
+    ρ : Fin 2 → Matrix (a * b) (a * b)
+    ρ f0 = H.dT
+    ρ (fs _) = H.hT
+
+  hdh : ((H.hT · H.dT) · H.hT) Big.≈ H.hT
+  hdh = Big.trans (NS.solve (SR.Mat R (a * b)) ρ
+                     (NS._⊗_ (NS._⊗_ (NS.var (fs f0)) (NS.var f0)) (NS.var (fs f0)))
+                     (NS._⊕_ (NS._⊕_ (NS.var (fs f0)) (NS.⊝_ (NS._⊗_ (NS.var (fs f0)) (NS._⊕_ NS.𝟏 (NS.⊝_ (NS._⊕_ (NS._⊗_ (NS.var f0) (NS.var (fs f0))) (NS._⊗_ (NS.var (fs f0)) (NS.var f0))))))))
+                             (NS.⊝_ (NS._⊗_ (NS._⊗_ (NS.var (fs f0)) (NS.var (fs f0))) (NS.var f0)))) _)
+    (Big.trans (Big.+-cong (Big.+-congˡ (Big.-‿cong (Big.trans (Big.*-congˡ H.tensor-homotopy) he)))
+                           (Big.-‿cong (Big.trans (Big.*-congʳ Q.h²) (Big.zeroˡ H.dT))))
+      (Big.trans (Big.+-cong (Big.trans (Big.+-congˡ -0#≈0#′) (Big.+-identityʳ H.hT)) -0#≈0#′) (Big.+-identityʳ H.hT)))
+    where open import Algebra.Properties.Ring (SR.Mat R (a * b)) using () renaming (-0#≈0# to -0#≈0#′)
