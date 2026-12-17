@@ -116,6 +116,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Algebra.ArrangementTransport` | `∂-hom`: an additive map commutes with ∂; `cycle→`, `boundary→`: cycles and boundary equations transport along it. |
 | `Algebra.HomologyIs` | `HomologyIs X As Z 0`: a class map λ with cycle boundary ⇔ λ = 0 and λ onto Z. `step`: acyclic deletion + restriction homology Z ⇒ full homology Z. `zero-base`: all Aᵢ = 0 ⇒ homology X via the value at ∅. |
 | `Algebra.HomologyTransport` | `transport`: additive φ, ψ, inverse on X and matching the subgroups, carry `HomologyIs` from (X′; A′) to (X; A) via f ↦ λ′(ψ ∘ f). |
+| `Algebra.HeightTower` | `tower`: over any commutative ring, B = {Σv = 0} and the coordinate hyperplanes in Rⁿ (n ≥ 1) have arrangement homology R¹ (class map onto R¹; degree not tracked). Induction: `zero-base`, then `step` with `coordinate-acyclic` and `transport` along y ↦ (−Σy, y). |
 | `Algebra.LinearCRT` | `glue`: pairwise compatible v₀,…,v_n (vᵢ − vⱼ ∈ Aᵢ + Aⱼ with decompositions) glue to w with w − vᵢ ∈ Aᵢ, under `DualDist` (⋂ᵢ(Aᵢ + A₀) = (⋂ᵢAᵢ) + A₀ with witnesses, recursively). |
 | `Algebra.ComaximalCRT` | `dual-dist`: pairwise comaximal ideals (explicit 1 = a + b) satisfy `LinearCRT.DualDist`; `crt`: compatible residues glue (classical CRT as an instance of `LinearCRT.glue`). |
 | `Arithmetic.WittCarry` | For c with p·c(x,y) = x^p + y^p − (x+y)^p over ℤ (p ≥ 1): `carry-cocycle`, `carry-symmetric`, `carry-unit` (p·c is the coboundary of x ↦ x^p; cancel p). |
