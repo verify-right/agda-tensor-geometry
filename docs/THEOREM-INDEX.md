@@ -221,3 +221,4 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Matrix.SquareRing` | `Mat n`: n × n matrices over a commutative ring as a ring. |
 | `Algebra.TensorContraction` | Tensor of normalized matrix contractions (grading involution σ on the first factor): `d²`, `Homotopy.tensor-homotopy` (1 − dh − hd = e₁⊗e₂), `Square.h²`, `Full.hdh`, `Kunneth` (splitting `πι`, `ιπ`, `reduced` = (π₁d₁ι₁)⊗1 + (π₁σι₁)⊗(π₂d₂ι₂), `kunneth`). TauCeti Linear/TensorProduct.lean. |
 | `Algebra.MatrixContraction` | `act` (matrices as additive maps on column vectors), `act-·`, `contraction`: matrix data with dd = 0, πι = 1, ιπ + dh + hd = 1, hh = 0, hdh = h give a `SpecialContraction` (via `FromSplitting`). |
+| `Algebra.LinearMap` | `Linear` (additive + scalar compatible), `act-linear`, `∘-linear`, `matrixOf` (column j = f eⱼ), `act-matrixOf` (act (matrixOf f) = f for linear f), `Σv`, `hom-Σv`, `expand`. |
