@@ -1,6 +1,5 @@
 {-# OPTIONS --safe --without-K #-}
--- Recursive cancellation over a discrete field (in progress: pivot search and the no-pivot case are checked).
--- Goal: every linear differential d (d² = 0) on Rⁿ has a special
+-- Recursive cancellation over a discrete field (`reduce`): every linear differential d (d² = 0) on Rⁿ has a special
 -- contraction onto (Rᵐ, 0); the inclusion's images of the basis are homology representatives.
 --
 -- Each step finds an off-diagonal coefficient D(q, p) ≠ 0 (`Pivot`), moves it to (1, 0) (`Algebra.Reindex`),
@@ -18,6 +17,7 @@ module Algebra.RecursiveCancellation {c ℓ} (R : CommutativeRing c ℓ)
 
 open CommutativeRing R
 open import Data.Nat.Base using (ℕ; zero; suc)
+open import Level using (_⊔_)
 open import Data.Fin.Base using (Fin) renaming (zero to f0; suc to fs)
 open import Data.Fin.Properties using (_≟_; any?)
 open import Data.Empty using (⊥-elim)
@@ -84,3 +84,51 @@ no-pivot {n} d lin dd np x i = trans (sym (act-matrixOf d lin x i)) (trans (sum-
   D0 i j with j ≟ i
   ... | yes P.refl = square-zero (D i i) (diag i)
   ... | no ne = off i j ne
+
+-- The result: a special contraction onto a complex with zero differential.
+record Reduced (n : ℕ) (d : AddMap (V n) (V n)) : Set (c ⊔ ℓ) where
+  field
+    m : ℕ
+    dN : AddMap (V m) (V m)
+    contraction : SpecialContraction (V n) (V m) d dN
+    vanish : ∀ y i → (dN ⟨$⟩ y) i ≈ 0#
+
+private
+  import Algebra.SpecialContraction as SC
+  import Algebra.Reindex as RI
+  import Algebra.ElementaryCancellation as EC
+  open import Algebra.LinearMap R using (∘-linear)
+
+  done : ∀ {n} (d : AddMap (V n) (V n)) → (∀ x i → (d ⟨$⟩ x) i ≈ 0#) → Reduced n d
+  done {n} d z = record { m = n ; dN = d ; contraction = SC.refl {M = V n} d ; vanish = z }
+
+reduce : ∀ n (d : AddMap (V n) (V n)) → Linear d → (∀ x i → (d ⟨$⟩ (d ⟨$⟩ x)) i ≈ 0#) → Reduced n d
+reduce zero d lin dd = done d (λ x ())
+reduce (suc zero) d lin dd = done d (no-pivot d lin dd (λ { (f0 , f0 , ne , _) → ne P.refl }))
+reduce (suc (suc k)) d lin dd with pivot? (matrixOf d)
+... | no np = done d (no-pivot d lin dd np)
+... | yes (p , q , ne , nz) = record
+  { m = Reduced.m rec
+  ; dN = Reduced.dN rec
+  ; contraction = SC.Compose.composite (SC.Compose.composite c₁ c₂) (Reduced.contraction rec)
+  ; vanish = Reduced.vanish rec }
+  where
+  module Pv = RI.Pivot R k p q ne
+  c₁ = SC.Iso.contraction d Pv.φ Pv.ψ Pv.ψφ Pv.φψ
+  d′ : AddMap (V (suc (suc k))) (V (suc (suc k)))
+  d′ = SC.Iso.dN d Pv.φ Pv.ψ Pv.ψφ Pv.φψ
+  d′-lin : Linear d′
+  d′-lin = ∘-linear {g = Pv.ψ} {f = d ∘ₐ Pv.φ} (λ _ _ _ → refl) (∘-linear {g = d} {f = Pv.φ} lin (λ _ _ _ → refl))
+  dd′ : ∀ x i → (d′ ⟨$⟩ (d′ ⟨$⟩ x)) i ≈ 0#
+  dd′ x i = trans (AddMap.cong Pv.ψ (AddMap.cong d (Pv.φψ (d ⟨$⟩ (Pv.φ ⟨$⟩ x)))) i) (dd (Pv.φ ⟨$⟩ x) _)
+  inv = inverse (matrixOf d q p) nz
+  u⁻ = proj₁ inv
+  eₓ≈ : ∀ i → EC.eₓ R k i ≈ e f0 i
+  eₓ≈ f0 = refl
+  eₓ≈ (fs i) = refl
+  unit : (d′ ⟨$⟩ EC.eₓ R k) (fs f0) * u⁻ ≈ 1#
+  unit = trans (*-congʳ (trans (AddMap.cong d′ eₓ≈ (fs f0)) (Pv.pivot d))) (proj₂ inv)
+  c₂ = EC.contraction R k d′ d′-lin dd′ u⁻ unit
+  dN₂ = EC.Splitting.dN R k d′ d′-lin dd′ u⁻ unit
+  rec : Reduced k dN₂
+  rec = reduce k dN₂ (EC.dN-linear R k d′ d′-lin dd′ u⁻ unit) (SpecialContraction.dN²-zero c₂ dd′)
