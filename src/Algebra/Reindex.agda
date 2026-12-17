@@ -16,6 +16,7 @@ open import Data.Fin.Permutation.Components using (transpose; transpose-inverse;
 open import Relation.Nullary using (yes; no; ¬_)
 open import Data.Empty using (⊥-elim)
 import Relation.Binary.PropositionalEquality as P
+import Relation.Nullary
 open import Matrix.Base semiring using (I)
 open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_)
 open import Algebra.MatrixContraction R using (V)
@@ -56,3 +57,43 @@ module Pivot (p q : Fin n) (p≢q : ¬ p P.≡ q) where
 
   t1 : t f1 P.≡ q
   t1 = P.trans (P.cong (transpose f0 p) (transpose[i,j,i]≡j f1 q₁)) (transpose-inverse f0 p {q})
+
+  -- Coordinate characterization of the identity matrix.
+  private
+    I-diag : ∀ {m} (i : Fin m) → I i i ≈ 1#
+    I-diag f0 = refl
+    I-diag (fs i) = I-diag i
+    I-off : ∀ {m} (i j : Fin m) → ¬ i P.≡ j → I i j ≈ 0#
+    I-off f0 f0 ne = ⊥-elim (ne P.refl)
+    I-off f0 (fs j) ne = refl
+    I-off (fs i) f0 ne = refl
+    I-off (fs i) (fs j) ne = I-off i j (λ e → ne (P.cong fs e))
+
+    sp : s p P.≡ f0
+    sp = P.trans (P.cong s (P.sym t0)) (st f0)
+
+    base : I (s p) f0 ≈ I p p
+    base = P.subst (λ z → I (s p) z ≈ I p p) sp (trans (I-diag (s p)) (sym (I-diag p)))
+
+    I-s-dec : ∀ i → Relation.Nullary.Dec (i P.≡ p) → I (s i) f0 ≈ I i p
+    I-s-dec i (yes e) = P.subst (λ w → I (s w) f0 ≈ I w p) (P.sym e) base
+    I-s-dec i (no ne) = trans (I-off (s i) f0 (λ e → ne (P.trans (P.sym (ts i)) (P.trans (P.cong t e) t0)))) (sym (I-off i p ne))
+
+    I-s : ∀ i → I (s i) f0 ≈ I i p
+    I-s i = I-s-dec i (i ≟ p)
+
+  φ ψ : AddMap (V n) (V n)
+  φ = record { _⟨$⟩_ = λ y i → y (s i) ; cong = λ e i → e (s i) ; hom = λ _ _ _ → refl }
+  ψ = record { _⟨$⟩_ = λ x i → x (t i) ; cong = λ e i → e (t i) ; hom = λ _ _ _ → refl }
+
+  ψφ : ∀ y i → (ψ ⟨$⟩ (φ ⟨$⟩ y)) i ≈ y i
+  ψφ y i = P.subst (λ z → y (s (t i)) ≈ y z) (st i) refl
+
+  φψ : ∀ x i → (φ ⟨$⟩ (ψ ⟨$⟩ x)) i ≈ x i
+  φψ x i = P.subst (λ z → x (t (s i)) ≈ x z) (ts i) refl
+
+  -- The reindexed differential ψ d φ has the coefficient D(q, p) at (1, 0).
+  module _ (d : AddMap (V n) (V n)) where
+    open import Algebra.LinearMap R using (e; matrixOf)
+    pivot : ((ψ ⟨$⟩ (d ⟨$⟩ (φ ⟨$⟩ e f0))) f1) ≈ matrixOf d q p
+    pivot = P.subst (λ z → (d ⟨$⟩ (φ ⟨$⟩ e f0)) (t f1) ≈ (d ⟨$⟩ e p) z) t1 (AddMap.cong d (λ i → I-s i) (t f1))
