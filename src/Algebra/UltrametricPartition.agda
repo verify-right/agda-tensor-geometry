@@ -36,3 +36,33 @@ module _ {a} {A : Set a} (U : Ultrametric A) where
 
   nested : ∀ {s t x y} → s ≤ t → x ~[ s ] y → x ~[ t ] y
   nested s≤t h = ≤-trans h s≤t
+
+-- Operations: relabelling along any map, scaling by k, and products with the maximum.
+open import Data.Nat.Base using (_*_)
+open import Data.Nat.Properties using (*-monoʳ-≤; *-distribˡ-⊔; *-zeroʳ; ⊔-mono-≤; ⊔-assoc; ⊔-comm; m≤m⊔n; m≤n⊔m)
+open import Data.Product.Base using (_×_; _,_)
+open import Relation.Binary.PropositionalEquality using (cong₂; trans; cong)
+
+relabel : ∀ {a b} {A : Set a} {B : Set b} → (B → A) → Ultrametric A → Ultrametric B
+relabel g U = record { d = λ x y → d (g x) (g y) ; d-self = λ x → d-self (g x)
+  ; d-sym = λ x y → d-sym (g x) (g y) ; strong = λ x y z → strong (g x) (g y) (g z) }
+  where open Ultrametric U
+
+scale : ∀ {a} {A : Set a} → ℕ → Ultrametric A → Ultrametric A
+scale k U = record { d = λ x y → k * d x y ; d-self = λ x → trans (cong (k *_) (d-self x)) (*-zeroʳ k)
+  ; d-sym = λ x y → cong (k *_) (d-sym x y)
+  ; strong = λ x y z → ≤-trans (*-monoʳ-≤ k (strong x y z)) (≤-reflexive (*-distribˡ-⊔ k (d x y) (d y z))) }
+  where open Ultrametric U
+
+private
+  ⊔-four : ∀ a b c e → (a ⊔ b) ⊔ (c ⊔ e) ≤ (a ⊔ c) ⊔ (b ⊔ e)
+  ⊔-four a b c e = ⊔-lub (⊔-mono-≤ (m≤m⊔n a c) (m≤m⊔n b e)) (⊔-mono-≤ (m≤n⊔m a c) (m≤n⊔m b e))
+
+product : ∀ {a b} {A : Set a} {B : Set b} → Ultrametric A → Ultrametric B → Ultrametric (A × B)
+product U V = record
+  { d = λ { (x , u) (y , v) → U.d x y ⊔ V.d u v }
+  ; d-self = λ { (x , u) → cong₂ _⊔_ (U.d-self x) (V.d-self u) }
+  ; d-sym = λ { (x , u) (y , v) → cong₂ _⊔_ (U.d-sym x y) (V.d-sym u v) }
+  ; strong = λ { (x , u) (y , v) (z , w) → ≤-trans (⊔-mono-≤ (U.strong x y z) (V.strong u v w))
+      (⊔-four (U.d x y) (U.d y z) (V.d u v) (V.d v w)) } }
+  where module U = Ultrametric U ; module V = Ultrametric V
