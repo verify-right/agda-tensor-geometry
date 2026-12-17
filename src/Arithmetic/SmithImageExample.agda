@@ -32,3 +32,23 @@ private
 
   even : M.Count (+ 8) B 4
   even = smith-image 3 B
+
+import Arithmetic.MatrixFibre as F
+import Arithmetic.SmithFibre 0 (from-yes (prime? 2)) as S
+
+private
+  -- In each case the result holds for every choice of input.
+  mod-four : ∀ X → F.Fibre (+ 4) A X 4
+  mod-four = S.smith-fibre 2 A
+
+  mod-eight : ∀ X → F.Fibre (+ 8) A X 4
+  mod-eight = S.smith-fibre 3 A
+
+  rectangular : ∀ X → F.Fibre (+ 8) B X 128
+  rectangular = S.smith-fibre 3 B
+
+  no-rows : ∀ X → F.Fibre (+ 4) (O {0} {2}) X 16
+  no-rows = S.smith-fibre 2 O
+
+  no-columns : ∀ X → F.Fibre (+ 4) (O {2} {0}) X 1
+  no-columns = S.smith-fibre 2 O
