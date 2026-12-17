@@ -20,6 +20,7 @@ import Relation.Nullary
 open import Matrix.Base semiring using (I)
 open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_)
 open import Algebra.MatrixContraction R using (V)
+open import Data.Integer.Base using (ℤ)
 
 private
   n = suc (suc k)
@@ -97,3 +98,12 @@ module Pivot (p q : Fin n) (p≢q : ¬ p P.≡ q) where
     open import Algebra.LinearMap R using (e; matrixOf)
     pivot : ((ψ ⟨$⟩ (d ⟨$⟩ (φ ⟨$⟩ e f0))) f1) ≈ matrixOf d q p
     pivot = P.subst (λ z → (d ⟨$⟩ (φ ⟨$⟩ e f0)) (t f1) ≈ (d ⟨$⟩ e p) z) t1 (AddMap.cong d (λ i → I-s i) (t f1))
+
+  -- Grading: with δ on the target, the reindexed coordinates carry δ ∘ t, and φ, ψ preserve degree.
+  module _ (δ : Fin n → ℤ) where
+    open import Algebra.Graded R using (Homog)
+    φ-hom : Homog (λ i → δ (t i)) δ (λ a → a) φ
+    φ-hom a y sy i ne = sy (s i) (λ e′ → ne (P.trans (P.sym (P.cong δ (ts i))) e′))
+
+    ψ-hom : Homog δ (λ i → δ (t i)) (λ a → a) ψ
+    ψ-hom a x sx i ne = sx (t i) ne
