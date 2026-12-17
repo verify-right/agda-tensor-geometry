@@ -34,7 +34,7 @@ private
   anti : ∀ {n} (M : Matrix n n) → ((I · M) ⊞ (M · I)) ≋ (λ _ _ → 0#)
   anti M i j = trans (+-cong (·-identityˡ M i j) (·-identityʳ M i j)) (double (M i j))
 
-module _ (d₁ : AddMap (V a) (V a)) (l₁ : Linear d₁) (dd₁ : ∀ x i → (d₁ ⟨$⟩ (d₁ ⟨$⟩ x)) i ≈ 0#)
+module Product (d₁ : AddMap (V a) (V a)) (l₁ : Linear d₁) (dd₁ : ∀ x i → (d₁ ⟨$⟩ (d₁ ⟨$⟩ x)) i ≈ 0#)
          (d₂ : AddMap (V b) (V b)) (l₂ : Linear d₂) (dd₂ : ∀ x i → (d₂ ⟨$⟩ (d₂ ⟨$⟩ x)) i ≈ 0#) where
   r₁ : Reduced a d₁
   r₁ = reduce a d₁ l₁ dd₁
