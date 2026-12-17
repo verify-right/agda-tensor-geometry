@@ -70,3 +70,26 @@ injective : ∀ {x y} → ι x ≡ ι y → x ≡ y
 injective {x} {y} e = ℤP.≤-antisym
   (reflect-≤ {x} {y} (QP.≤-reflexive e))
   (reflect-≤ {y} {x} (QP.≤-reflexive (sym e)))
+------------------------------------------------------------------------
+-- ℤ as an ordered ring
+
+open import Data.Integer.Base using (_≤_; 0ℤ; nonNegative)
+open import Probability.Order (CommutativeRing.commutativeSemiring ℤP.+-*-commutativeRing) using (Ordered)
+open import Level using (0ℓ)
+
+ordered : Ordered 0ℓ
+ordered = record
+  { _≤_ = _≤_
+  ; ≤-reflexive = ℤP.≤-reflexive
+  ; ≤-trans = ℤP.≤-trans
+  ; +-mono = ℤP.+-mono-≤
+  ; *-mono-nonneg = λ {w} 0≤w x≤y → ℤP.*-monoˡ-≤-nonNeg w {{nonNegative 0≤w}} x≤y
+  ; 0≤1 = ℤP.nonNegative⁻¹ (ℤ.+ 1)
+  }
+
+-- Squares are nonnegative: reflect the statement from ℚ.
+square-nonneg : ∀ x → 0ℤ ≤ x ℤ.* x
+square-nonneg x = reflect-≤ (subst (ℚ._≤_ ℚ.0ℚ) (sym (*-homo x x)) (Algebra.RationalOrder.square-nonneg (ι x)))
+  where
+  open import Relation.Binary.PropositionalEquality using (subst)
+  import Algebra.RationalOrder
