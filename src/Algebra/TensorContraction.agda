@@ -7,6 +7,7 @@
 -- `d²`: d d = 0; `Homotopy.tensor-homotopy`: 1 − (dh + hd) = e₁ ⊗ e₂ (via `dh+hd`, first-factor `FirstFactor.d-e`,
 -- `σ-e`); `Square.h²`: h h = 0; `Full.hdh`: h d h = h. With ι₁⊗ι₂, π₁⊗π₂ splitting e₁ ⊗ e₂ these are the hypotheses of
 -- `SpecialContraction.FromSplitting` (bridge from matrices to additive maps still to be written).
+-- `Kunneth`: the splitting (π₁⊗π₂)(ι₁⊗ι₂) = 1, (ι₁⊗ι₂)(π₁⊗π₂) = e₁⊗e₂, the reduced differential, and `kunneth`.
 open import Algebra.Bundles using (CommutativeRing; Ring)
 open import Data.Nat.Base using (ℕ)
 module Algebra.TensorContraction {c ℓ} (R : CommutativeRing c ℓ) (a b : ℕ) where
@@ -361,3 +362,55 @@ module Full (d₁ h₁ σ : Matrix a a) (d₂ h₂ : Matrix b b)
                            (Big.-‿cong (Big.trans (Big.*-congʳ Q.h²) (Big.zeroˡ H.dT))))
       (Big.trans (Big.+-cong (Big.trans (Big.+-congˡ -0#≈0#′) (Big.+-identityʳ H.hT)) -0#≈0#′) (Big.+-identityʳ H.hT)))
     where open import Algebra.Properties.Ring (SR.Mat R (a * b)) using () renaming (-0#≈0# to -0#≈0#′)
+
+-- Künneth (matrix form). ιᵢ : aᵢ × pᵢ, πᵢ : pᵢ × aᵢ with πᵢιᵢ = 1 and ιᵢπᵢ = eᵢ split the tensor idempotent, and the
+-- reduced differential is π d ι = (π₁d₁ι₁) ⊗ 1 + (π₁σι₁) ⊗ (π₂d₂ι₂); it vanishes when both reduced differentials do.
+module Kunneth {p₁ p₂ : ℕ} (d₁ σ : Matrix a a) (d₂ : Matrix b b)
+    (ι₁ : Matrix a p₁) (π₁ : Matrix p₁ a) (ι₂ : Matrix b p₂) (π₂ : Matrix p₂ b)
+    (πι₁ : (π₁ · ι₁) ≋ I) (πι₂ : (π₂ · ι₂) ≋ I) where
+  private
+    open import Matrix.Base (CommutativeRing.semiring R) using (·-assoc; ·-cong)
+    open import Matrix.Kronecker (CommutativeRing.commutativeSemiring R) using (identity)
+    module R′ = CommutativeRing R
+
+  πι : ((π₁ ⊗ π₂) · (ι₁ ⊗ ι₂)) ≋ I
+  πι = ≋-trans {p₁ * p₂} {p₁ * p₂} (mixed-product π₁ π₂ ι₁ ι₂)
+         (≋-trans {p₁ * p₂} {p₁ * p₂} (⊗-cong {p₁} {p₁} {p₂} {p₂} {π₁ · ι₁} {I} {π₂ · ι₂} {I} πι₁ πι₂) (identity {p₁} {p₂}))
+
+  ιπ : ((ι₁ ⊗ ι₂) · (π₁ ⊗ π₂)) ≋ ((ι₁ · π₁) ⊗ (ι₂ · π₂))
+  ιπ = mixed-product ι₁ ι₂ π₁ π₂
+
+  private
+    open import Algebra.Properties.Semiring.Sum (CommutativeRing.semiring R) using (sum-cong-≋)
+    open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid R) using (∑-distrib-+)
+    ·-⊞ʳ : ∀ {m k n} (A B : Matrix m k) (C : Matrix k n) → ((A ⊞ B) · C) ≋ ((A · C) ⊞ (B · C))
+    ·-⊞ʳ {k = k} A B C i j = R′.trans (sum-cong-≋ {k} (λ l → R′.distribʳ (C l j) (A i l) (B i l))) (∑-distrib-+ {k} _ _)
+    ·-⊞ˡ : ∀ {m k n} (A : Matrix m k) (B C : Matrix k n) → (A · (B ⊞ C)) ≋ ((A · B) ⊞ (A · C))
+    ·-⊞ˡ {k = k} A B C i j = R′.trans (sum-cong-≋ {k} (λ l → R′.distribˡ (A i l) (B l j) (C l j))) (∑-distrib-+ {k} _ _)
+
+    D₁ D₂ : Matrix (a * b) (a * b)
+    D₁ = d₁ ⊗ I
+    D₂ = σ ⊗ d₂
+    ι = ι₁ ⊗ ι₂
+    π = π₁ ⊗ π₂
+
+    t₁ : (π · (D₁ · ι)) ≋ ((π₁ · (d₁ · ι₁)) ⊗ I)
+    t₁ = ≋-trans {p₁ * p₂} {p₁ * p₂} (·-cong {A = π} {A′ = π} (λ _ _ → R′.refl) (mixed-product d₁ I ι₁ ι₂))
+         (≋-trans {p₁ * p₂} {p₁ * p₂} (mixed-product π₁ π₂ (d₁ · ι₁) (I · ι₂))
+           (⊗-cong {p₁} {p₁} {p₂} {p₂} {π₁ · (d₁ · ι₁)} {π₁ · (d₁ · ι₁)} {π₂ · (I · ι₂)} {I} (λ _ _ → R′.refl)
+             (≋-trans {p₂} {p₂} (·-cong {A = π₂} {A′ = π₂} (λ _ _ → R′.refl) (·-identityˡ ι₂)) πι₂)))
+
+    t₂ : (π · (D₂ · ι)) ≋ ((π₁ · (σ · ι₁)) ⊗ (π₂ · (d₂ · ι₂)))
+    t₂ = ≋-trans {p₁ * p₂} {p₁ * p₂} (·-cong {A = π} {A′ = π} (λ _ _ → R′.refl) (mixed-product σ d₂ ι₁ ι₂))
+         (mixed-product π₁ π₂ (σ · ι₁) (d₂ · ι₂))
+
+  reduced : ((π₁ ⊗ π₂) · (((d₁ ⊗ I) ⊞ (σ ⊗ d₂)) · (ι₁ ⊗ ι₂)))
+            ≋ (((π₁ · (d₁ · ι₁)) ⊗ I) ⊞ ((π₁ · (σ · ι₁)) ⊗ (π₂ · (d₂ · ι₂))))
+  reduced = ≋-trans {p₁ * p₂} {p₁ * p₂} (·-cong {A = π} {A′ = π} (λ _ _ → R′.refl) (·-⊞ʳ D₁ D₂ ι))
+    (≋-trans {p₁ * p₂} {p₁ * p₂} (·-⊞ˡ π (D₁ · ι) (D₂ · ι)) (λ i j → R′.+-cong (t₁ i j) (t₂ i j)))
+
+  -- Künneth: if both reduced differentials vanish, so does the reduced differential of the tensor product.
+  kunneth : (π₁ · (d₁ · ι₁)) ≋ (λ _ _ → 0#) → (π₂ · (d₂ · ι₂)) ≋ (λ _ _ → 0#) →
+    ((π₁ ⊗ π₂) · (((d₁ ⊗ I) ⊞ (σ ⊗ d₂)) · (ι₁ ⊗ ι₂))) ≋ (λ _ _ → 0#)
+  kunneth z₁ z₂ i j = R′.trans (reduced i j)
+    (R′.trans (R′.+-cong (R′.trans (R′.*-congʳ (z₁ _ _)) (R′.zeroˡ _)) (R′.trans (R′.*-congˡ (z₂ _ _)) (R′.zeroʳ _))) (R′.+-identityʳ 0#))
