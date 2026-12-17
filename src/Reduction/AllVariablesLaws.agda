@@ -19,7 +19,7 @@ open import Polynomial.Multivariate R using (Multi; Poly; embed)
 import Polynomial.ListRing as LR
 import Polynomial.UnitNodeVanishing as UV
 import Reduction.RemainderLaws as RL
-open import Reduction.Multivariate R using (liftAt; reduceAt; Monic-lift; pow-embed)
+open import Reduction.Multivariate R using (liftAt; reduceAt; quotientAt; idealAt; Monic-lift; pow-embed)
 open import Reduction.AllVariables R
 
 private
@@ -138,3 +138,14 @@ reduceAll-unique {n} Ds {F} {F′} Qs e b =
   N.trans n (reduceAll-cong Ds e)
   (N.trans n (reduceAll-+ Ds (combo Ds Qs) F′)
   (N.trans n (N.+-cong n (reduceAll-combo Ds Qs) (reduceAll-idem Ds b)) (N.+-identityˡ n F′)))
+
+-- Reducing first in any one variable xᵢ does not change the canonical form.
+reduceAll-reduceAt : ∀ {n} (Ds : Vec Divisor n) (i : Fin n) F →
+  let D = lookup Ds i in
+  N._≈_ n (reduceAll Ds (reduceAt (Divisor.G D) (Divisor.monic D) (Divisor.r D) i F)) (reduceAll Ds F)
+reduceAll-reduceAt {n} Ds i F =
+  N.sym n (N.trans n (reduceAll-cong Ds (idealAt (Divisor.G D) (Divisor.monic D) (Divisor.r D) i F))
+    (N.trans n (reduceAll-+ Ds _ _)
+    (N.trans n (N.+-cong n (reduceAll-kill Ds i (quotientAt (Divisor.G D) (Divisor.monic D) (Divisor.r D) i F)) (N.refl n))
+      (N.+-identityˡ n _))))
+  where D = lookup Ds i
