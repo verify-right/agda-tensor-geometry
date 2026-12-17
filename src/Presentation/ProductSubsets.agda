@@ -103,3 +103,32 @@ apply-++ {m} {n} x A B = trans (sumV-++ {m} {n} (λ v → D (A ++ B) v * x v))
   (trans (sumV-cong {m} (λ A′ → trans (sumV-cong {n} (λ B′ → trans (*-congʳ (D-++ A A′ B B′)) (trans (distribʳ _ _ _) (+-cong (*-assoc _ _ _) (*-assoc _ _ _)))))
                      (trans (distrib-sum {n} _ _) (+-cong (trans (sym (sumV-*ˡ {n} (D A A′) _)) (*-congˡ (δ-apply (λ B′ → x (A′ ++ B′)) B))) (sym (sumV-*ˡ {n} (σ A A′) _))))))
     (distrib-sum {m} _ _))
+
+------------------------------------------------------------------------
+-- The chain isomorphism Ĉ(𝒜 ⊠ ℬ) ≅ Ĉ(𝒜) ⊗ Ĉ(ℬ) on chains with values in any set of coefficients.
+--
+-- A chain of the product is a function on subsets of m + n; a chain of the tensor product a function on pairs.
+-- `toPair` and `fromPair` are mutually inverse reindexings (`from-to`, `to-from`). Constraints transport unchanged:
+-- the value at A ++ B is the value at (A, B), so f(A ++ B) ∈ A_A ⊗ B_B (`Presentation.TensorIntersection`) is the
+-- same condition on both sides. The deletion differential of the product corresponds to d_A ⊗ 1 + σ_A ⊗ d_B
+-- (`apply-++`, coordinatewise for vector values).
+module Chains {a} (X : Set a) {m n : ℕ} where
+  toPair : (Subset (m +ℕ n) → X) → Subset m → Subset n → X
+  toPair f A B = f (A ++ B)
+
+  fromPair : (Subset m → Subset n → X) → Subset (m +ℕ n) → X
+  fromPair g v = g (proj₁ (split m v)) (proj₂ (split m v))
+
+  to-from : ∀ g A B → toPair (fromPair g) A B P.≡ g A B
+  to-from g A B = P.cong (λ p → g (proj₁ p) (proj₂ p)) (split-++ A B)
+
+  from-to : ∀ f v → fromPair (toPair f) v P.≡ f v
+  from-to f v = P.cong f (++-split m v)
+
+-- The product differential on a chain of pairs is the graded tensor differential d_A ⊗ 1 + σ_A ⊗ d_B.
+differential : ∀ {m n} (g : Subset m → Subset n → Carrier) (A : Subset m) (B : Subset n) →
+  apply D (Chains.fromPair Carrier g) (A ++ B) ≈
+  sumV {m} (λ A′ → D A A′ * g A′ B) + sumV {m} (λ A′ → σ A A′ * sumV {n} (λ B′ → D B B′ * g A′ B′))
+differential {m} {n} g A B = trans (apply-++ (Chains.fromPair Carrier g) A B)
+  (+-cong (sumV-cong {m} (λ A′ → *-congˡ (reflexive (Chains.to-from Carrier g A′ B))))
+          (sumV-cong {m} (λ A′ → *-congˡ (sumV-cong {n} (λ B′ → *-congˡ (reflexive (Chains.to-from Carrier g A′ B′)))))))
