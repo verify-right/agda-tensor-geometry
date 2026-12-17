@@ -103,7 +103,7 @@
 
 ### 3. Opportunities for Generalization
 
-* **Exact algebraic core of §14.2:** Lift `LinearAlgebra.RankSum` / `RestrictedKronecker` (`m + v·r²`) from finite fields $\mathbb{F}_q$ to arbitrary commutative rings using `Freyd.WeakKernel` / Smith certificates.
-* **Integer/rational adelic comparison:** Generalize `Arithmetic.AdelicComparison` from integer scale $\ell$ to rational exponents $\ell/m$ (still cleared of denominators and free of real $\log$).
+* **Exact algebraic core of §14.2:** Investigate generalizations of `LinearAlgebra.RankSum` / `RestrictedKronecker` (`m + v·r²`) from finite fields $\mathbb{F}_q$ to explicitly specified ring classes. Smith normal form requires additional hypotheses; field rank does not generalize unchanged to arbitrary commutative rings.
+* **Integer/rational adelic comparison:** Generalize `Arithmetic.AdelicComparison` from integer scale $\ell$ to rational exponents $\ell/m$ (requires a separate proof controlling fractional powers and their interaction with sums).
 * **Discrete two-error bound:** Formulate a purely rational/integer version of Feng's determinant rank bound (§4.3) using `Matrix.IntegerHadamard` and explicit rational upper bounds on $\|L\|_F^2$.
-* **Multiplicity code reduction mod $G^r$:** Combine `Reduction.Footprint` with `Arithmetic.MultiplicityFootprint` to remove the per-variable degree restriction ($< D = rs$).
+* **Multiplicity code reduction mod $G^r$:** Combine `Reduction.Footprint` with `Arithmetic.MultiplicityFootprint` to remove the per-variable degree restriction ($\lt  D = rs$).
