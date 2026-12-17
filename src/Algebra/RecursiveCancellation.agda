@@ -26,7 +26,7 @@ open import Matrix.Base semiring using (Matrix; I; delta-right)
 open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋)
 open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_; SpecialContraction; _∘ₐ_)
 open import Algebra.MatrixContraction R using (V; act)
-open import Algebra.LinearMap R using (Linear; matrixOf; act-matrixOf; e)
+open import Algebra.LinearMap R using (Linear; matrixOf; act-matrixOf; e; LinearContraction)
 
 -- No zero divisors among squares: a² = 0 ⇒ a = 0.
 square-zero : ∀ a → a * a ≈ 0# → a ≈ 0#
@@ -153,6 +153,7 @@ record GradedReduced (n : ℕ) (d : AddMap (V n) (V n)) (δ : Deg n) : Set (c �
   field
     δN : Deg m
     graded : GradedContraction contraction δ δN
+    linear : LinearContraction contraction
 
 GPivot : ∀ {n} → Deg n → Matrix n n → Set ℓ
 GPivot {n} δ D = Σ[ p ∈ Fin n ] Σ[ q ∈ Fin n ] ((δ q P.≡ sucℤ (δ p)) × (¬ D q p ≈ 0#))
