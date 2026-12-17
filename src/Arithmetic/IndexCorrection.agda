@@ -6,7 +6,7 @@ open import Data.Nat.Primality using (Prime)
 module Arithmetic.IndexCorrection (q : ℕ) (prime : Prime (suc (suc q))) where
 
 open import Algebra.Bundles using (Group; AbelianGroup)
-open import Group.ExactIndex using (Order; Extension; positive; correction; kernel-order)
+open import Group.ExactIndex using (Order; Extension; positive; correction)
 open import NumberTheory.Valuation q using (exponent; factorize; valuation; Factorization; multiply; exponent-unique)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
@@ -35,7 +35,7 @@ kernel-correction left right ko so ho to uo =
     (factorize _ {{positive uo}}) (factorize _ {{positive so}})
 
 open import Algebra.Morphism.Bundles using (GroupHomomorphism)
-open import Data.Product.Base using (proj₁; proj₂)
+open import Data.Product.Base using (proj₂)
 import Group.IndexSequence
 
 -- I = im A. For saturation indices choose S = sat I and T = sat B(S).
@@ -44,22 +44,11 @@ module Indices {r s t ρ σ τ} (R : Group r ρ)
   (S : AbelianGroup s σ) (T : AbelianGroup t τ)
   (A : GroupHomomorphism (Group.rawGroup R) (AbelianGroup.rawGroup S))
   (B : GroupHomomorphism (AbelianGroup.rawGroup S) (AbelianGroup.rawGroup T)) where
-  open Group.IndexSequence R S T A B
+  private module Seq = Group.IndexSequence R S T A B
+  open Seq using (module Source; module Target; module Outer; source-sequence; target-sequence)
 
   module _ {i j l} (source : Order Source.quotient i)
     (target : Order Target.quotient j) (outer : Order Outer.quotient l) where
-    private
-      middle = kernel-order target-sequence target outer
-      kernel = kernel-order source-sequence source (proj₂ middle)
-
-    correction-index : ℕ
-    correction-index = proj₁ kernel
-
-    representatives : Order Kernel correction-index
-    representatives = proj₂ kernel
-
-    index-law : j * correction-index ≡ l * i
-    index-law = correction source-sequence target-sequence representatives source (proj₂ middle) target outer
-
+    open Seq.Indices source target outer public
     length-law : local-length target + local-length representatives ≡ local-length outer + local-length source
     length-law = kernel-correction source-sequence target-sequence representatives source (proj₂ middle) target outer

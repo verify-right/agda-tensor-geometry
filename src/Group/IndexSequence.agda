@@ -11,7 +11,7 @@ module Group.IndexSequence {r s t ρ σ τ} (R : Group r ρ)
 open import Data.Product.Base using (∃; Σ; _,_; proj₁)
 open import Agda.Primitive using (_⊔_)
 open import Algebra.Morphism.Construct.Composition using (groupHomomorphism)
-open import Group.ExactIndex using (Extension)
+open import Group.ExactIndex using (Extension; Order; kernel-order; positive; correction)
 import Group.ImageQuotient
 private
   module S = AbelianGroup S
@@ -129,3 +129,33 @@ target-sequence = record
   ; exact = λ y e → (y , Outer.class-zero e) , L.refl
   ; onto = λ y → y , O.refl
   }
+
+open import Data.Nat.Base using (ℕ; _*_)
+open import Data.Nat.DivMod using (_/_; m*n/n≡m)
+import Data.Nat.Properties as N
+open import Data.Product.Base using (proj₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; trans; sym; cong)
+
+module Indices {i j l} (source : Order Source.quotient i)
+  (target : Order Target.quotient j) (outer : Order Outer.quotient l) where
+  middle = kernel-order target-sequence target outer
+  private
+    kernel = kernel-order source-sequence source (proj₂ middle)
+
+  correction-index : ℕ
+  correction-index = proj₁ kernel
+
+  representatives : Order Kernel correction-index
+  representatives = proj₂ kernel
+
+  index-law : j * correction-index ≡ l * i
+  index-law = correction source-sequence target-sequence representatives source (proj₂ middle) target outer
+
+  -- A numerical consumer can avoid evaluating either filtered enumeration.
+  ratio : ℕ
+  ratio = _/_ (l * i) j {{positive target}}
+
+  ratio-correct : ratio ≡ correction-index
+  ratio-correct = trans (cong (λ n → _/_ n j {{positive target}})
+    (trans (sym index-law) (N.*-comm j correction-index)))
+    (m*n/n≡m correction-index j {{positive target}})
