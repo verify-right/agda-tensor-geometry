@@ -107,13 +107,14 @@ open import Data.Vec.Base using (lookup)
 open import Relation.Binary.PropositionalEquality using (_≡_)
 open import Level using (_⊔_) renaming (suc to lsuc)
 
-record Subgroup p : Set (c ⊔ lsuc p) where
+record Subgroup p : Set (c ⊔ ℓ ⊔ lsuc p) where
   field
     member : A → Set p
     ε-closed : member ε
     ∙-closed : ∀ {x y} → member x → member y → member (x ∙ y)
     ⁻¹-closed : ∀ {x} → member x → member (x ⁻¹)
-open Subgroup
+    resp : ∀ {x y} → x ≈ y → member x → member y
+open Subgroup public
 
 -- ∂ maps S-valued chains to S-valued chains.
 closed : ∀ {p n} (S : Subgroup p) (f : Chain n) → (∀ U → member S (f U)) → ∀ V → member S (∂ f V)
