@@ -92,16 +92,18 @@ record Reduced (n : ℕ) (d : AddMap (V n) (V n)) : Set (c ⊔ ℓ) where
     dN : AddMap (V m) (V m)
     contraction : SpecialContraction (V n) (V m) d dN
     vanish : ∀ y i → (dN ⟨$⟩ y) i ≈ 0#
+    linear : LinearContraction contraction
 
 private
   import Algebra.SpecialContraction as SC
   import Algebra.Reindex as RI
   import Algebra.ElementaryCancellation as EC
-  open import Algebra.LinearMap R using (∘-linear)
+  open import Algebra.LinearMap R using (∘-linear; id-linear; zero-linear; +-linear)
 
 -- A complex with zero differential is already reduced.
 done : ∀ {n} (d : AddMap (V n) (V n)) → (∀ x i → (d ⟨$⟩ x) i ≈ 0#) → Reduced n d
-done {n} d z = record { m = n ; dN = d ; contraction = SC.refl {M = V n} d ; vanish = z }
+done {n} d z = record { m = n ; dN = d ; contraction = SC.refl {M = V n} d ; vanish = z
+                      ; linear = record { ι-lin = id-linear ; π-lin = id-linear ; h-lin = zero-linear } }
 
 reduce : ∀ n (d : AddMap (V n) (V n)) → Linear d → (∀ x i → (d ⟨$⟩ (d ⟨$⟩ x)) i ≈ 0#) → Reduced n d
 reduce zero d lin dd = done d (λ x ())
@@ -112,7 +114,14 @@ reduce (suc (suc k)) d lin dd with pivot? (matrixOf d)
   { m = Reduced.m rec
   ; dN = Reduced.dN rec
   ; contraction = SC.Compose.composite (SC.Compose.composite c₁ c₂) (Reduced.contraction rec)
-  ; vanish = Reduced.vanish rec }
+  ; vanish = Reduced.vanish rec
+  ; linear = record
+    { ι-lin = ∘-linear {g = SpecialContraction.ι (SC.Compose.composite c₁ c₂)} {f = SpecialContraction.ι (Reduced.contraction rec)} (LinearContraction.ι-lin li) (LinearContraction.ι-lin (Reduced.linear rec))
+    ; π-lin = ∘-linear {g = SpecialContraction.π (Reduced.contraction rec)} {f = SpecialContraction.π (SC.Compose.composite c₁ c₂)} (LinearContraction.π-lin (Reduced.linear rec)) (LinearContraction.π-lin li)
+    ; h-lin = +-linear (SpecialContraction.h (SC.Compose.composite c₁ c₂)) (SpecialContraction.ι (SC.Compose.composite c₁ c₂) ∘ₐ (SpecialContraction.h (Reduced.contraction rec) ∘ₐ SpecialContraction.π (SC.Compose.composite c₁ c₂)))
+        (LinearContraction.h-lin li)
+        (∘-linear {g = SpecialContraction.ι (SC.Compose.composite c₁ c₂)} {f = SpecialContraction.h (Reduced.contraction rec) ∘ₐ SpecialContraction.π (SC.Compose.composite c₁ c₂)} (LinearContraction.ι-lin li)
+          (∘-linear {g = SpecialContraction.h (Reduced.contraction rec)} {f = SpecialContraction.π (SC.Compose.composite c₁ c₂)} (LinearContraction.h-lin (Reduced.linear rec)) (LinearContraction.π-lin li))) } }
   where
   module Pv = RI.Pivot R k p q ne
   c₁ = SC.Iso.contraction d Pv.φ Pv.ψ Pv.ψφ Pv.φψ
@@ -131,6 +140,14 @@ reduce (suc (suc k)) d lin dd with pivot? (matrixOf d)
   unit = trans (*-congʳ (trans (AddMap.cong d′ eₓ≈ (fs f0)) (Pv.pivot d))) (proj₂ inv)
   c₂ = EC.contraction R k d′ d′-lin dd′ u⁻ unit
   dN₂ = EC.Splitting.dN R k d′ d′-lin dd′ u⁻ unit
+  li : LinearContraction (SC.Compose.composite c₁ c₂)
+  li = record
+    { ι-lin = ∘-linear {g = SpecialContraction.ι c₁} {f = SpecialContraction.ι c₂} (λ _ _ _ → refl) (EC.ι-linear R k d′ d′-lin dd′ u⁻ unit)
+    ; π-lin = ∘-linear {g = SpecialContraction.π c₂} {f = SpecialContraction.π c₁} (EC.π-linear R k d′ d′-lin dd′ u⁻ unit) (λ _ _ _ → refl)
+    ; h-lin = +-linear (SpecialContraction.h c₁) (SpecialContraction.ι c₁ ∘ₐ (SpecialContraction.h c₂ ∘ₐ SpecialContraction.π c₁))
+        zero-linear
+        (∘-linear {g = SpecialContraction.ι c₁} {f = SpecialContraction.h c₂ ∘ₐ SpecialContraction.π c₁} (λ _ _ _ → refl)
+          (∘-linear {g = SpecialContraction.h c₂} {f = SpecialContraction.π c₁} (EC.h-linear R k d′ d′-lin dd′ u⁻ unit) (λ _ _ _ → refl))) }
   rec : Reduced k dN₂
   rec = reduce k dN₂ (EC.dN-linear R k d′ d′-lin dd′ u⁻ unit) (SpecialContraction.dN²-zero c₂ dd′)
 
@@ -153,7 +170,6 @@ record GradedReduced (n : ℕ) (d : AddMap (V n) (V n)) (δ : Deg n) : Set (c �
   field
     δN : Deg m
     graded : GradedContraction contraction δ δN
-    linear : LinearContraction contraction
 
 GPivot : ∀ {n} → Deg n → Matrix n n → Set ℓ
 GPivot {n} δ D = Σ[ p ∈ Fin n ] Σ[ q ∈ Fin n ] ((δ q P.≡ sucℤ (δ p)) × (¬ D q p ≈ 0#))

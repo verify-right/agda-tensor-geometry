@@ -35,8 +35,7 @@ open import Algebra.RecursiveCancellation R _≟0 inverse using (Reduced; done; 
 
 
 gdone : ∀ {n} (δ : Deg n) (d : AddMap (V n) (V n)) → (∀ x i → (d ⟨$⟩ x) i ≈ 0#) → GradedReduced n d δ
-gdone δ d z = record { reduced = done d z ; δN = δ ; graded = refl-graded δ
-                     ; linear = record { ι-lin = id-linear ; π-lin = id-linear ; h-lin = zero-linear } }
+gdone δ d z = record { reduced = done d z ; δN = δ ; graded = refl-graded δ }
 
 reduce-graded : ∀ n (δ : Deg n) (d : AddMap (V n) (V n)) → Linear d → Homog δ δ sucℤ d →
   (∀ x i → (d ⟨$⟩ (d ⟨$⟩ x)) i ≈ 0#) → GradedReduced n d δ
@@ -49,21 +48,21 @@ reduce-graded (suc (suc k)) δ d lin hd dd with gpivot? δ (matrixOf d)
     { m = GradedReduced.m rec
     ; dN = GradedReduced.dN rec
     ; contraction = SC.Compose.composite (SC.Compose.composite c₁ c₂) (GradedReduced.contraction rec)
-    ; vanish = GradedReduced.vanish rec }
+    ; vanish = GradedReduced.vanish rec
+    ; linear = record
+        { ι-lin = ∘-linear {g = SpecialContraction.ι (SC.Compose.composite c₁ c₂)} {f = SpecialContraction.ι (GradedReduced.contraction rec)} (LinearContraction.ι-lin li) (LinearContraction.ι-lin (Reduced.linear (GradedReduced.reduced rec)))
+        ; π-lin = ∘-linear {g = SpecialContraction.π (GradedReduced.contraction rec)} {f = SpecialContraction.π (SC.Compose.composite c₁ c₂)} (LinearContraction.π-lin (Reduced.linear (GradedReduced.reduced rec))) (LinearContraction.π-lin li)
+        ; h-lin = +-linear (SpecialContraction.h (SC.Compose.composite c₁ c₂)) (SpecialContraction.ι (SC.Compose.composite c₁ c₂) ∘ₐ (SpecialContraction.h (GradedReduced.contraction rec) ∘ₐ SpecialContraction.π (SC.Compose.composite c₁ c₂)))
+            (LinearContraction.h-lin li)
+            (∘-linear {g = SpecialContraction.ι (SC.Compose.composite c₁ c₂)} {f = SpecialContraction.h (GradedReduced.contraction rec) ∘ₐ SpecialContraction.π (SC.Compose.composite c₁ c₂)} (LinearContraction.ι-lin li)
+              (∘-linear {g = SpecialContraction.h (GradedReduced.contraction rec)} {f = SpecialContraction.π (SC.Compose.composite c₁ c₂)} (LinearContraction.h-lin (Reduced.linear (GradedReduced.reduced rec))) (LinearContraction.π-lin li))) } }
   ; δN = GradedReduced.δN rec
   ; graded = record
     { ι-hom = homog-∘ {g = SpecialContraction.ι (SC.Compose.composite c₁ c₂)} {f = SpecialContraction.ι (GradedReduced.contraction rec)} (GradedContraction.ι-hom gi) (GradedContraction.ι-hom (GradedReduced.graded rec))
     ; π-hom = homog-∘ {g = SpecialContraction.π (GradedReduced.contraction rec)} {f = SpecialContraction.π (SC.Compose.composite c₁ c₂)} (GradedContraction.π-hom (GradedReduced.graded rec)) (GradedContraction.π-hom gi)
     ; h-hom = λ a x sx → supp-+ (GradedContraction.h-hom gi a x sx)
         (homog-∘ {g = SpecialContraction.ι (SC.Compose.composite c₁ c₂)} {f = SpecialContraction.h (GradedReduced.contraction rec) ∘ₐ SpecialContraction.π (SC.Compose.composite c₁ c₂)} (GradedContraction.ι-hom gi)
-          (homog-∘ {g = SpecialContraction.h (GradedReduced.contraction rec)} {f = SpecialContraction.π (SC.Compose.composite c₁ c₂)} (GradedContraction.h-hom (GradedReduced.graded rec)) (GradedContraction.π-hom gi)) a x sx) }
-  ; linear = record
-    { ι-lin = ∘-linear {g = SpecialContraction.ι (SC.Compose.composite c₁ c₂)} {f = SpecialContraction.ι (GradedReduced.contraction rec)} (LinearContraction.ι-lin li) (LinearContraction.ι-lin (GradedReduced.linear rec))
-    ; π-lin = ∘-linear {g = SpecialContraction.π (GradedReduced.contraction rec)} {f = SpecialContraction.π (SC.Compose.composite c₁ c₂)} (LinearContraction.π-lin (GradedReduced.linear rec)) (LinearContraction.π-lin li)
-    ; h-lin = +-linear (SpecialContraction.h (SC.Compose.composite c₁ c₂)) (SpecialContraction.ι (SC.Compose.composite c₁ c₂) ∘ₐ (SpecialContraction.h (GradedReduced.contraction rec) ∘ₐ SpecialContraction.π (SC.Compose.composite c₁ c₂)))
-        (LinearContraction.h-lin li)
-        (∘-linear {g = SpecialContraction.ι (SC.Compose.composite c₁ c₂)} {f = SpecialContraction.h (GradedReduced.contraction rec) ∘ₐ SpecialContraction.π (SC.Compose.composite c₁ c₂)} (LinearContraction.ι-lin li)
-          (∘-linear {g = SpecialContraction.h (GradedReduced.contraction rec)} {f = SpecialContraction.π (SC.Compose.composite c₁ c₂)} (LinearContraction.h-lin (GradedReduced.linear rec)) (LinearContraction.π-lin li))) } }
+          (homog-∘ {g = SpecialContraction.h (GradedReduced.contraction rec)} {f = SpecialContraction.π (SC.Compose.composite c₁ c₂)} (GradedContraction.h-hom (GradedReduced.graded rec)) (GradedContraction.π-hom gi)) a x sx) } }
   where
   ne : ¬ p P.≡ q
   ne p≡q = ℤP.i≢suc[i] (P.trans (P.cong δ p≡q) e′)
