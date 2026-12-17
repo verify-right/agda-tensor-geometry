@@ -61,3 +61,22 @@ module Image {m d : ℤ} {h : ℕ} .{{nz : NonZero h}} (period : Period m d h) w
 
   unique : ∀ (i j : Fin h) → m ∣ (d * rep i - d * rep j) → i ≡ j
   unique i j dv = distinct i j (Equivalence.to (period _ _) dv)
+
+-- Integer cosets of nℤ, with the quotient as a witness.
+open import Data.Product.Base using (∃; _,_)
+module Residue (n : ℕ) .{{nz : NonZero n}} where
+  open Residues n
+  cover : ∀ x → ∃ λ (i : Fin n) → ∃ λ z → x ≡ + n * z + rep i
+  cover x with reduce x
+  ... | divides z e = index x , z , trans (restore x (rep (index x)))
+    (cong (_+ rep (index x)) (trans e (Z.*-comm z (+ n))))
+    where
+    restore : ∀ a b → a ≡ a - b + b
+    restore = solve-∀
+
+  unique : ∀ (i j : Fin n) z → rep i ≡ + n * z + rep j → i ≡ j
+  unique i j z e = distinct i j (divides z (trans (cong (_- rep j) e)
+    (trans (drop (+ n * z) (rep j)) (Z.*-comm (+ n) z))))
+    where
+    drop : ∀ a b → a + b - b ≡ a
+    drop = solve-∀

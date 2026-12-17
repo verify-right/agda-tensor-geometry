@@ -8,16 +8,14 @@ open import Algebra.Morphism.Bundles using (GroupHomomorphism)
 open import Algebra.Construct.DirectProduct using (abelianGroup)
 open import Data.Integer.Base using (ℤ; +_; _+_; _-_; _*_)
 import Data.Integer.Properties as Z
-open import Data.Integer.Divisibility.Signed using (divides)
-open import Data.Integer.Tactic.RingSolver using (solve-∀)
 open import Data.Product.Base using (∃; _,_; proj₁; proj₂; uncurry)
 open import Data.Fin.Base using (Fin; combine; remQuot)
 open import Data.Fin.Properties using (combine-remQuot; remQuot-combine)
-open import Data.Nat.Base using (ℕ; NonZero)
+open import Data.Nat.Base using (ℕ)
 open import Data.Nat.Primality using (prime?)
 open import Relation.Nullary.Decidable using (from-yes)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
-open import Arithmetic.ScalarImage using (rep; distinct; module Residues)
+open import Arithmetic.ScalarImage using (rep; module Residue)
 open import Group.ExactIndex using (Order; order)
 import Group.IndexSequence
 open import Arithmetic.IndexCorrection 0 (from-yes (prime? 2)) using (module Indices; local-length)
@@ -54,23 +52,6 @@ private
 
   module Seq = Group.IndexSequence P.group P G A B
   module Law = Indices P.group P G A B
-
-  module Residue (n : ℕ) .{{nz : NonZero n}} where
-    open Residues n
-    cover : ∀ x → ∃ λ (i : Fin n) → ∃ λ z → x ≡ + n * z + rep i
-    cover x with reduce x
-    ... | divides z e = index x , z , trans (restore x (rep (index x)))
-      (cong (_+ rep (index x)) (trans e (Z.*-comm z (+ n))))
-      where
-      restore : ∀ a b → a ≡ a - b + b
-      restore = solve-∀
-
-    unique : ∀ (i j : Fin n) z → rep i ≡ + n * z + rep j → i ≡ j
-    unique i j z e = distinct i j (divides z (trans (cong (_- rep j) e)
-      (trans (drop (+ n * z) (rep j)) (Z.*-comm (+ n) z))))
-      where
-      drop : ∀ a b → a + b - b ≡ a
-      drop = solve-∀
 
   source : Order Seq.Source.quotient 6
   source = order pair cover unique
