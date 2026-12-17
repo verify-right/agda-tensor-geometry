@@ -95,3 +95,50 @@ module Bounded (⊥-min : ∀ x → ⊥ ≤ x) (⊤-max : ∀ x → x ≤ ⊤) w
     (joinMeets-least (F ++ G) (λ m → [ (λ f → trans (joinMeets-upper F f) (x≤x∨y _ _)) , (λ g′ → trans (joinMeets-upper G g′) (y≤x∨y _ _)) ]′ (∈-++⁻ F m)))
     (∨-least (joinMeets-least F (λ f → joinMeets-upper (F ++ G) (∈-++⁺ˡ f))) (joinMeets-least G (λ g′ → joinMeets-upper (F ++ G) (∈-++⁺ʳ F g′))))
     where open import Data.Sum.Base using ([_,_]′)
+
+  -- Normal form: if the distributive law holds on generated elements, every generated element is a join of meets.
+  pairs : List (List (Fin m)) → List (List (Fin m)) → List (List (Fin m))
+  pairs [] G = []
+  pairs (S ∷ F) G = map (S ++_) G ++ pairs F G
+
+  module Normal (dist : ∀ {x y z} → Gen x → Gen y → Gen z → x ∧ (y ∨ z) ≤ (x ∧ y) ∨ (x ∧ z)) where
+    private
+      comm∧ : ∀ x y → x ∧ y ≤ y ∧ x
+      comm∧ x y = ∧-greatest (x∧y≤y x y) (x∧y≤x x y)
+
+      left : ∀ S G → meets S ∧ joinMeets G ≤ joinMeets (map (S ++_) G)
+      left S [] = trans (x∧y≤y _ _) (⊥-min _)
+      left S (T ∷ G) = trans (dist (meets-gen S) (meets-gen T) (candidate-gen G))
+        (∨-least (trans (reflexive (Eq.sym (meets-++ S T))) (x≤x∨y _ _)) (trans (left S G) (y≤x∨y _ _)))
+
+    meet-normal : ∀ F G → joinMeets F ∧ joinMeets G ≤ joinMeets (pairs F G)
+    meet-normal [] G = trans (x∧y≤x _ _) (⊥-min _)
+    meet-normal (S ∷ F) G =
+      trans (comm∧ _ _) (trans (dist (candidate-gen G) (meets-gen S) (candidate-gen F))
+        (trans (∨-least (trans (comm∧ _ _) (trans (left S G) (x≤x∨y _ _))) (trans (comm∧ _ _) (trans (meet-normal F G) (y≤x∨y _ _))))
+          (reflexive (Eq.sym (joinMeets-++ (map (S ++_) G) (pairs F G))))))
+
+    meet-normal⁻ : ∀ F G → joinMeets (pairs F G) ≤ joinMeets F ∧ joinMeets G
+    meet-normal⁻ [] G = ⊥-min _
+    meet-normal⁻ (S ∷ F) G = trans (reflexive (joinMeets-++ (map (S ++_) G) (pairs F G)))
+      (∨-least (lmap G) (trans (meet-normal⁻ F G) (∧-greatest (trans (x∧y≤x _ _) (y≤x∨y _ _)) (x∧y≤y _ _))))
+      where
+      lmap : ∀ G → joinMeets (map (S ++_) G) ≤ joinMeets (S ∷ F) ∧ joinMeets G
+      lmap [] = ⊥-min _
+      lmap (T ∷ G) = ∨-least (trans (reflexive (meets-++ S T)) (∧-greatest (trans (x∧y≤x _ _) (x≤x∨y _ _)) (trans (x∧y≤y _ _) (x≤x∨y _ _))))
+                             (trans (lmap G) (∧-greatest (x∧y≤x _ _) (trans (x∧y≤y _ _) (y≤x∨y _ _))))
+
+    normal : ∀ {x} → Gen x → Σ[ F ∈ List (List (Fin m)) ] x ≈ joinMeets F
+    normal (gen i) = ((i ∷ []) ∷ []) , antisym
+      (trans (∧-greatest refl (⊤-max _)) (x≤x∨y _ _)) (∨-least (x∧y≤x _ _) (⊥-min _))
+    normal gen-⊥ = [] , Eq.refl
+    normal gen-⊤ = ([] ∷ []) , antisym (x≤x∨y _ _) (∨-least refl (⊤-max _))
+    normal (gen-∨ gx gy) = let (F , eF) = normal gx ; (G , eG) = normal gy in
+      (F ++ G) , Eq.trans (antisym (∨-monotonic′ (reflexive eF) (reflexive eG)) (∨-monotonic′ (reflexive (Eq.sym eF)) (reflexive (Eq.sym eG))))
+                          (Eq.sym (joinMeets-++ F G))
+      where ∨-monotonic′ : ∀ {a b c d} → a ≤ b → c ≤ d → a ∨ c ≤ b ∨ d
+            ∨-monotonic′ ab cd = ∨-least (trans ab (x≤x∨y _ _)) (trans cd (y≤x∨y _ _))
+    normal (gen-∧ gx gy) = let (F , eF) = normal gx ; (G , eG) = normal gy in
+      pairs F G , antisym (trans (∧-greatest (trans (x∧y≤x _ _) (reflexive eF)) (trans (x∧y≤y _ _) (reflexive eG))) (meet-normal F G))
+                          (trans (meet-normal⁻ F G) (∧-greatest (trans (x∧y≤x _ _) (reflexive (Eq.sym eF))) (trans (x∧y≤y _ _) (reflexive (Eq.sym eG)))))
+    normal (gen-≈ e gx) = let (F , eF) = normal gx in F , Eq.trans (Eq.sym e) eF
