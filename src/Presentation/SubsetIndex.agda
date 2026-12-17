@@ -1,20 +1,20 @@
 {-# OPTIONS --safe --without-K #-}
 -- Subsets of {0,…,m−1} as indices Fin (2^m), matching the first-index split of `Presentation.DeletionMatrix`:
 -- the first half of Fin (2^{m+1}) holds sets without index 0, the second half sets with it.
--- `dec` inverts `enc` (`dec-enc`), and a sum over Fin (2^m) is the sum over subsets
+-- `enc` and `dec` are mutually inverse (`dec-enc`, `enc-dec`), and a sum over Fin (2^m) is the sum over subsets
 -- (`Sums.sum-dec`), so matrices indexed by Fin (2^m) are the subset-indexed matrices of `DeletionMatrix`.
 module Presentation.SubsetIndex where
 
 import Algebra.Bundles
 
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _^_)
-open import Data.Fin.Base using (Fin; _↑ˡ_; _↑ʳ_; splitAt) renaming (zero to fz)
+open import Data.Fin.Base using (Fin; _↑ˡ_; _↑ʳ_; splitAt; join) renaming (zero to fz)
 open import Data.Fin.Properties using (splitAt-↑ˡ; splitAt-↑ʳ; join-splitAt)
 open import Data.Vec.Base using (Vec; []; _∷_)
 open import Data.Bool.Base using (Bool; true; false)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; cong)
-open import Relation.Binary.PropositionalEquality using () renaming (refl to ≡-refl)
+open import Relation.Binary.PropositionalEquality using () renaming (refl to ≡-refl; trans to trans′; sym to sym′)
 
 -- 2^{m+1} = 2^m + 2^m (definitionally 2^m + (2^m + 0)).
 half : ℕ → ℕ
@@ -37,6 +37,15 @@ dec-enc [] = ≡-refl
 dec-enc {suc m} (false ∷ V) rewrite splitAt-↑ˡ (2 ^ m) (enc V) (2 ^ m + 0) = cong (false ∷_) (dec-enc V)
 dec-enc {suc m} (true ∷ V) rewrite splitAt-↑ʳ (2 ^ m) (2 ^ m + 0) (enc V ↑ˡ 0) | splitAt-↑ˡ (2 ^ m) (enc V) 0 =
   cong (true ∷_) (dec-enc V)
+
+enc-dec : ∀ {m} (i : Fin (2 ^ m)) → enc (dec {m} i) ≡ i
+enc-dec {zero} fz = ≡-refl
+enc-dec {suc m} i with splitAt (2 ^ m) i in eq
+... | inj₁ j = trans′ (cong (_↑ˡ (2 ^ m + 0)) (enc-dec {m} j)) (trans′ (cong (join (2 ^ m) (2 ^ m + 0)) (sym′ eq)) (join-splitAt (2 ^ m) (2 ^ m + 0) i))
+... | inj₂ k with splitAt (2 ^ m) {0} k in eq₂
+...   | inj₁ j = trans′ (cong (λ t → (2 ^ m) ↑ʳ (t ↑ˡ 0)) (enc-dec {m} j))
+                   (trans′ (cong ((2 ^ m) ↑ʳ_) (trans′ (cong (join (2 ^ m) 0) (sym′ eq₂)) (join-splitAt (2 ^ m) 0 k)))
+                           (trans′ (cong (join (2 ^ m) (2 ^ m + 0)) (sym′ eq)) (join-splitAt (2 ^ m) (2 ^ m + 0) i)))
 
 module Sums {c ℓ} (R : Algebra.Bundles.CommutativeRing c ℓ) where
   open Algebra.Bundles.CommutativeRing R hiding (_+_; zero)
