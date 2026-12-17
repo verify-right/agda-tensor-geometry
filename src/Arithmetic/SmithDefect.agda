@@ -98,3 +98,44 @@ module At (q : ℕ) (prime : Prime (suc (suc q))) (k : ℕ) where
     s = Result.normal r
     a = valuations s
     b = n ∸ length a
+
+-- The stabilized defect is the prime valuation of the actual index.
+module LocalIndex (q : ℕ) (prime : Prime (suc (suc q))) where
+  open NumberTheory.Valuation q using (Factorization; factorization; factorize; exponent; exponent-unique; multiply)
+  open Arithmetic.SmithImage q prime using (valuations)
+  open import Arithmetic.MatrixIndex using (index; smith-order)
+  open import Arithmetic.IndexCorrection q prime using (local-length)
+  open import Data.Nat.Divisibility using (∣1⇒≡1)
+  open import Data.Empty using (⊥)
+  open import Group.ExactIndex using (positive)
+
+  private
+    one : Factorization 1
+    one = factorization 0 1 refl λ h → impossible (∣1⇒≡1 h)
+      where
+      impossible : suc (suc q) ≡ 1 → ⊥
+      impossible ()
+
+    factors : ∀ {m n} {D : Matrix m n} (s : Smith D) → Factorization (index s)
+    factors (no-rows _) = one
+    factors (no-cols _) = one
+    factors (zeros _ _) = one
+    factors (pivot d D e dv s) = multiply prime (factorize (suc d)) (factors s)
+
+  exponent-sum : ∀ {m n} {D : Matrix m n} (s : Smith D) →
+    let a = valuations s in length-defect (length a) (entry a) ≡ exponent (factors s)
+  exponent-sum (no-rows _) = refl
+  exponent-sum (no-cols _) = refl
+  exponent-sum (zeros _ _) = refl
+  exponent-sum (pivot d D e dv s) =
+    trans (shift (length (valuations s)) (entry (x ∷ valuations s)))
+      (cong (λ y → x + y) (exponent-sum s))
+    where x = exponent (factorize (suc d))
+
+  stable-index : ∀ {m n} {A : Matrix m n} (r : Result A) k →
+    let a = valuations (Result.normal r) in
+    (∀ i → entry a i ≤ k) → loss a k ≡ local-length (smith-order r)
+  stable-index r k bound = trans (stable (valuations s) k bound)
+    (trans (exponent-sum s)
+      (exponent-unique (factors s) (factorize (index s) {{positive (smith-order r)}})))
+    where s = Result.normal r
