@@ -5,7 +5,7 @@
 -- second factor: b × b matrices d₂, h₂. With e₁ = 1 − d₁h₁ − h₁d₁ the total data on (a·b) × (a·b) are
 --   d = d₁ ⊗ 1 + σ ⊗ d₂,   h = h₁ ⊗ 1 + e₁σ ⊗ h₂.
 -- `d²`: d d = 0; `Homotopy.tensor-homotopy`: 1 − (dh + hd) = e₁ ⊗ e₂ (via `dh+hd`, first-factor `FirstFactor.d-e`,
--- `σ-e`). (Remaining: h² = 0 and h d h = h, then the contraction via `SpecialContraction.FromSplitting`.)
+-- `σ-e`); `Square.h²`: h h = 0. (Remaining: h d h = h, then the contraction via `SpecialContraction.FromSplitting`.)
 open import Algebra.Bundles using (CommutativeRing; Ring)
 open import Data.Nat.Base using (ℕ)
 module Algebra.TensorContraction {c ℓ} (R : CommutativeRing c ℓ) (a b : ℕ) where
@@ -228,3 +228,76 @@ module Homotopy (d₁ h₁ σ : Matrix a a) (d₂ h₂ : Matrix b b)
     (NS.solve (SR.Mat R (a * b)) ρu
       (NS._⊕_ (NS.var f0) (NS.⊝_ (NS._⊕_ (NS._⊕_ (NS.var f0) (NS.⊝_ (NS.var (fs f0)))) (NS._⊕_ (NS.var (fs f0)) (NS.⊝_ (NS.var (fs (fs f0))))))))
       (NS.var (fs (fs f0))) _)
+
+-- h² = 0 for h = h₁ ⊗ 1 + e₁σ ⊗ h₂, given h₁² = 0, h₁ d₁ h₁ = h₁, h₂² = 0.
+module Square (d₁ h₁ σ : Matrix a a) (h₂ : Matrix b b)
+    (h₁h₁ : (h₁ · h₁) ≋ (λ _ _ → 0#)) (hdh₁ : ((h₁ · d₁) · h₁) ≋ h₁) (h₂h₂ : (h₂ · h₂) ≋ (λ _ _ → 0#))
+    (σh₁ : (σ · h₁) ⊞ (h₁ · σ) ≋ (λ _ _ → 0#)) where
+  private
+    module Ma = Ring (SR.Mat R a)
+    module Mb = Ring (SR.Mat R b)
+    open import Matrix.Base (CommutativeRing.semiring R) using (·-assoc)
+    e₁ : Matrix a a
+    e₁ = Ma._-_ (Ma._-_ Ma.1# (d₁ · h₁)) (h₁ · d₁)
+    ρa : Fin 3 → Matrix a a
+    ρa f0 = d₁
+    ρa (fs f0) = h₁
+    ρa (fs (fs _)) = σ
+    open NS (SR.Mat R a) using (var; 𝟏; _⊕_; ⊝_; solve) renaming (_⊗_ to _⊛_)
+    D H S E : NS.Expr (SR.Mat R a) 3
+    D = var f0
+    H = var (fs f0)
+    S = var (fs (fs f0))
+    E = (𝟏 ⊕ (⊝ (D ⊛ H))) ⊕ (⊝ (H ⊛ D))
+    z : ∀ {x y : Matrix a a} → x Ma.≈ Ma.0# → Ma._*_ x y Ma.≈ Ma.0#
+    z {y = y} e = Ma.trans (Ma.*-congʳ e) (Ma.zeroˡ y)
+    z′ : ∀ {x y : Matrix a a} → x Ma.≈ Ma.0# → Ma._*_ y x Ma.≈ Ma.0#
+    z′ {y = y} e = Ma.trans (Ma.*-congˡ e) (Ma.zeroʳ y)
+    open import Algebra.Properties.Ring (SR.Mat R a) using (-0#≈0#)
+    open import Algebra.Properties.Group Ma.+-group using (x∙y⁻¹≈ε⇒x≈y; inverseˡ-unique)
+
+    -- h₁ e₁ = (h₁ − h₁d₁h₁) − h₁h₁d₁ = 0 and e₁ h₁ = (h₁ − d₁h₁h₁) − h₁d₁h₁ = 0.
+    he : (h₁ · e₁) Ma.≈ Ma.0#
+    he = Ma.trans (solve ρa (H ⊛ E) ((H ⊕ (⊝ ((H ⊛ D) ⊛ H))) ⊕ (⊝ ((H ⊛ H) ⊛ D))) _)
+      (Ma.trans (Ma.+-cong (Ma.trans (Ma.+-congˡ (Ma.-‿cong hdh₁)) (Ma.-‿inverseʳ h₁)) (Ma.trans (Ma.-‿cong (z h₁h₁)) -0#≈0#)) (Ma.+-identityʳ Ma.0#))
+    eh : (e₁ · h₁) Ma.≈ Ma.0#
+    eh = Ma.trans (solve ρa (E ⊛ H) ((H ⊕ (⊝ (D ⊛ (H ⊛ H)))) ⊕ (⊝ ((H ⊛ D) ⊛ H))) _)
+      (Ma.trans (Ma.+-cong (Ma.trans (Ma.+-congˡ (Ma.trans (Ma.-‿cong (z′ h₁h₁)) -0#≈0#)) (Ma.+-identityʳ h₁)) (Ma.-‿cong hdh₁)) (Ma.-‿inverseʳ h₁))
+
+    -- (e₁σ) h₁ = e₁ (σ h₁) = − e₁ (h₁ σ) = − (e₁ h₁) σ = 0.
+    eσh : ((e₁ · σ) · h₁) Ma.≈ Ma.0#
+    eσh = Ma.trans (·-assoc e₁ σ h₁) (Ma.trans (Ma.*-congˡ σh₁′) (Ma.trans (Ma.sym (Algebra.Properties.Ring.-‿distribʳ-* (SR.Mat R a) e₁ (h₁ · σ)))
+           (Ma.trans (Ma.-‿cong (Ma.trans (Ma.sym (·-assoc e₁ h₁ σ)) (z eh))) -0#≈0#)))
+      where
+      import Algebra.Properties.Ring
+      σh₁′ : (σ · h₁) Ma.≈ Ma.-_ (h₁ · σ)
+      σh₁′ = inverseˡ-unique (σ · h₁) (h₁ · σ) σh₁
+    heσ : (h₁ · (e₁ · σ)) Ma.≈ Ma.0#
+    heσ = Ma.trans (Ma.sym (·-assoc h₁ e₁ σ)) (z he)
+
+    T : Matrix a a → Matrix b b → Matrix (a * b) (a * b)
+    T X Y = X ⊗ Y
+    T0ˡ : ∀ {X} Y → X Ma.≈ Ma.0# → T X Y Big.≈ Big.0#
+    T0ˡ {X} Y e = Big.trans (⊗-cong {a} {a} {b} {b} {X} {λ _ _ → 0#} {Y} {Y} e (Mb.refl {Y})) (⊗-0ˡ {m = a} {n = a} Y)
+    T0ʳ : ∀ X {Y} → Y Mb.≈ Mb.0# → T X Y Big.≈ Big.0#
+    T0ʳ X {Y} e = Big.trans (⊗-cong {a} {a} {b} {b} {X} {X} {Y} {λ _ _ → 0#} (Ma.refl {X}) e) (⊗-0ʳ {p = b} {q = b} X)
+
+    A₂ B₂ : Matrix (a * b) (a * b)
+    A₂ = T h₁ I
+    B₂ = T (e₁ · σ) h₂
+    ρ : Fin 2 → Matrix (a * b) (a * b)
+    ρ f0 = A₂
+    ρ (fs _) = B₂
+
+  hT : Matrix (a * b) (a * b)
+  hT = (h₁ ⊗ I) ⊞ ((e₁ · σ) ⊗ h₂)
+
+  h² : (hT · hT) ≋ (λ _ _ → 0#)
+  h² = Big.trans (NS.solve (SR.Mat R (a * b)) ρ (NS._⊗_ (NS._⊕_ (NS.var f0) (NS.var (fs f0))) (NS._⊕_ (NS.var f0) (NS.var (fs f0))))
+                   (NS._⊕_ (NS._⊕_ (NS._⊗_ (NS.var f0) (NS.var f0)) (NS._⊗_ (NS.var f0) (NS.var (fs f0))))
+                           (NS._⊕_ (NS._⊗_ (NS.var (fs f0)) (NS.var f0)) (NS._⊗_ (NS.var (fs f0)) (NS.var (fs f0))))) _)
+    (Big.trans (Big.+-cong (Big.+-cong (Big.trans (mixed-product h₁ I h₁ I) (T0ˡ (I · I) h₁h₁))
+                                       (Big.trans (mixed-product h₁ I (e₁ · σ) h₂) (T0ˡ (I · h₂) heσ)))
+                           (Big.+-cong (Big.trans (mixed-product (e₁ · σ) h₂ h₁ I) (T0ˡ (h₂ · I) eσh))
+                                       (Big.trans (mixed-product (e₁ · σ) h₂ (e₁ · σ) h₂) (T0ʳ ((e₁ · σ) · (e₁ · σ)) h₂h₂))))
+      (Big.trans (Big.+-cong (Big.+-identityʳ Big.0#) (Big.+-identityʳ Big.0#)) (Big.+-identityʳ Big.0#)))
