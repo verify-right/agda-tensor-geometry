@@ -214,3 +214,5 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Algebra.EndomorphismRing` | `End`: additive endomorphisms of an abelian group as a ring (pointwise sum, composition), for `NoncommutativeSolver`. |
 | `Algebra.PerturbationAlgebra` | In any ring, with (d+δ)² = d² and S a two-sided inverse of 1 + δh, X = Sδ: `T-inverse` ((1+hδ)(1 − hSδ) = 1), `maurer-cartan` (dX + Xd + XeX = 0, e = 1 − dh − hd). TauCeti `perturbationSeries_maurerCartan`; proofs by `NoncommutativeSolver`. |
 | `Algebra.Perturbation` | Basic perturbation lemma: special contraction of (M,d) onto (N,dN), δ with (d+δ)² = d², S two-sided inverse of 1 + δh, X = Sδ ⇒ `perturb`: special contraction of (M, d+δ) onto (N, dN + πXι) with ι − hXι, π − πXh, h − hXh. TauCeti `perturb`; Crainic arXiv:math/0403266. |
+| `Algebra.GeometricInverse` | In any ring: `left`, `right` ((1+a)Gₙ = 1 − (−a)ⁿ = Gₙ(1+a)), `p-zero`, `inverse` (aⁿ = 0 ⇒ 1 + a invertible). |
+| `Algebra.Perturbation` (finite form) | `Nilpotent.perturbed`: (δh)ⁿ = 0 supplies the inverse; finite perturbation lemma. |
