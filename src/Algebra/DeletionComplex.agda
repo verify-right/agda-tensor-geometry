@@ -98,3 +98,40 @@ square-zero {suc n} f (false ∷ V) = begin
   where
   ft = λ W → f (true ∷ W)
   ff = λ W → f (false ∷ W)
+
+-- Arrangement complexes: chains whose value at U lies in ∩_{i∈U} A_i for subgroups A_i.
+open import Data.Fin.Base using (Fin; zero; suc)
+open import Data.Vec.Base using (lookup)
+open import Relation.Binary.PropositionalEquality using (_≡_)
+open import Level using (_⊔_) renaming (suc to lsuc)
+
+record Subgroup p : Set (c ⊔ lsuc p) where
+  field
+    member : A → Set p
+    ε-closed : member ε
+    ∙-closed : ∀ {x y} → member x → member y → member (x ∙ y)
+    ⁻¹-closed : ∀ {x} → member x → member (x ⁻¹)
+open Subgroup
+
+-- ∂ maps S-valued chains to S-valued chains.
+closed : ∀ {p n} (S : Subgroup p) (f : Chain n) → (∀ U → member S (f U)) → ∀ V → member S (∂ f V)
+closed {n = zero} S f m [] = ε-closed S
+closed {n = suc n} S f m (false ∷ V) = ∙-closed S (m (true ∷ V)) (closed S (λ W → f (false ∷ W)) (λ W → m (false ∷ W)) V)
+closed {n = suc n} S f m (true ∷ V) = ⁻¹-closed S (closed S (λ W → f (true ∷ W)) (λ W → m (true ∷ W)) V)
+
+-- x lies in ∩_{i∈U} A_i.
+Within : ∀ {p n} → (Fin n → Subgroup p) → Vec Bool n → A → Set p
+Within {n = n} As U x = ∀ i → lookup U i ≡ true → member (As i) x
+
+-- The boundary of an arrangement chain is an arrangement chain: C^{−s} → C^{−(s−1)}.
+supported : ∀ {p n} (As : Fin n → Subgroup p) (f : Chain n) → (∀ U → Within As U (f U)) →
+  ∀ V → Within As V (∂ f V)
+supported {n = zero} As f m [] ()
+supported {n = suc n} As f m (false ∷ V) zero ()
+supported {n = suc n} As f m (false ∷ V) (suc i) e =
+  ∙-closed (As (suc i)) (m (true ∷ V) (suc i) e)
+    (supported (λ j → As (suc j)) (λ W → f (false ∷ W)) (λ W j → m (false ∷ W) (suc j)) V i e)
+supported {n = suc n} As f m (true ∷ V) zero _ =
+  ⁻¹-closed (As zero) (closed (As zero) (λ W → f (true ∷ W)) (λ W → m (true ∷ W) zero _≡_.refl) V)
+supported {n = suc n} As f m (true ∷ V) (suc i) e =
+  ⁻¹-closed (As (suc i)) (supported (λ j → As (suc j)) (λ W → f (true ∷ W)) (λ W j → m (true ∷ W) (suc j)) V i e)
