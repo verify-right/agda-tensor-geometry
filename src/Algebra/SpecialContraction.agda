@@ -153,3 +153,65 @@ module Compose {a ℓa b ℓb c ℓc} {M : AbelianGroup a ℓa} {N : AbelianGrou
            (N.trans (AddMap.hom S₁.π _ _) (N.trans (N.∙-cong (S₁.πh x) (S₁.πι _)) (N.identityˡ _)))))
            (M.trans (AddMap.cong S₁.ι (S₂.hh (y x))) (hom-ε S₁.ι))))
       (M.identityˡ M.ε)
+
+-- Normalization: a homotopy with h² = 0 and h d h = h, and a splitting ι π of 1 − (dh + hd) with π ι = 1, give a
+-- special contraction onto N with the compressed differential π d ι (`FromSplitting.contraction`). This is the
+-- algebra behind TauCeti's Gaussian elimination (Linear/GaussianElimination.lean).
+module FromSplitting {a ℓa b ℓb} {M : AbelianGroup a ℓa} {N : AbelianGroup b ℓb}
+    (d : AddMap M M) (ι : AddMap N M) (π : AddMap M N) (h : AddMap M M)
+    (dd : ∀ x → AbelianGroup._≈_ M (d ⟨$⟩ (d ⟨$⟩ x)) (AbelianGroup.ε M))
+    (πι : ∀ y → AbelianGroup._≈_ N (π ⟨$⟩ (ι ⟨$⟩ y)) y)
+    (ιπ : ∀ x → AbelianGroup._≈_ M (AbelianGroup._∙_ M (ι ⟨$⟩ (π ⟨$⟩ x)) (AbelianGroup._∙_ M (d ⟨$⟩ (h ⟨$⟩ x)) (h ⟨$⟩ (d ⟨$⟩ x)))) x)
+    (hh : ∀ x → AbelianGroup._≈_ M (h ⟨$⟩ (h ⟨$⟩ x)) (AbelianGroup.ε M))
+    (hdh : ∀ x → AbelianGroup._≈_ M (h ⟨$⟩ (d ⟨$⟩ (h ⟨$⟩ x))) (h ⟨$⟩ x)) where
+  private
+    module M = AbelianGroup M
+    module N = AbelianGroup N
+    open import Algebra.Properties.Group M.group using () renaming (identityʳ-unique to uniqʳM; identityˡ-unique to uniqˡM)
+    open import Algebra.Properties.Group N.group using () renaming (identityʳ-unique to uniqʳN)
+    _$_ : ∀ {x y ℓx ℓy} {X : AbelianGroup x ℓx} {Y : AbelianGroup y ℓy} → AddMap X Y → AbelianGroup.Carrier X → AbelianGroup.Carrier Y
+    f $ x = f ⟨$⟩ x
+    infixr 20 _$_
+
+    hψ : ∀ x → h $ ι $ π $ x M.≈ M.ε
+    hψ x = uniqˡM (h $ ι $ π $ x) (h $ x)
+      (M.trans (M.∙-congˡ (M.sym (M.trans (AddMap.hom h _ _) (M.trans (M.∙-cong (hdh x) (hh _)) (M.identityʳ _)))))
+               (M.trans (M.sym (AddMap.hom h _ _)) (AddMap.cong h (ιπ x))))
+
+    hι : ∀ y → h $ ι $ y M.≈ M.ε
+    hι y = M.trans (AddMap.cong h (AddMap.cong ι (N.sym (πι y)))) (hψ (ι $ y))
+
+    hdι : ∀ y → h $ d $ ι $ y M.≈ M.ε
+    hdι y = M.trans (M.sym (M.identityˡ _)) (uniqʳM (ι $ y) (M.ε M.∙ (h $ d $ ι $ y))
+      (M.trans (M.∙-cong (AddMap.cong ι (N.sym (πι y))) (M.∙-congʳ (M.sym (M.trans (AddMap.cong d (hι y)) (hom-ε d))))) (ιπ (ι $ y))))
+
+    ψd : ∀ y → ι $ π $ d $ ι $ y M.≈ d $ ι $ y
+    ψd y = M.trans (M.sym (M.identityʳ _)) (M.trans (M.∙-congˡ (M.sym (M.trans (M.∙-cong (M.trans (AddMap.cong d (hdι y)) (hom-ε d))
+              (M.trans (AddMap.cong h (dd _)) (hom-ε h))) (M.identityˡ M.ε)))) (ιπ (d $ ι $ y)))
+
+    -- π applied to the splitting identity.
+    πid : ∀ z → (π $ z) N.∙ ((π $ d $ h $ z) N.∙ (π $ h $ d $ z)) N.≈ π $ z
+    πid z = N.trans (N.∙-cong (N.sym (πι (π $ z))) (N.sym (AddMap.hom π _ _))) (N.trans (N.sym (AddMap.hom π _ _)) (AddMap.cong π (ιπ z)))
+
+    πh : ∀ x → π $ h $ x N.≈ N.ε
+    πh x = uniqʳN (π $ h $ x) (π $ h $ x)
+      (N.trans (N.∙-congˡ (N.sym (N.trans (N.∙-cong (N.trans (AddMap.cong π (M.trans (AddMap.cong d (hh x)) (hom-ε d))) (hom-ε π)) (AddMap.cong π (hdh x))) (N.identityˡ _))))
+               (πid (h $ x)))
+
+    πdh : ∀ z → π $ d $ h $ z N.≈ N.ε
+    πdh z = N.trans (N.sym (N.identityʳ _)) (N.trans (N.∙-congˡ (N.sym (πh (d $ z)))) (uniqʳN (π $ z) _ (πid z)))
+
+    πdψ : ∀ x → π $ d $ ι $ π $ x N.≈ π $ d $ x
+    πdψ x = N.trans (N.sym (N.identityʳ _)) (N.trans (N.∙-congˡ (N.sym (N.trans (AddMap.cong π (AddMap.hom d _ _))
+              (N.trans (AddMap.hom π _ _) (N.trans (N.∙-cong (N.trans (AddMap.cong π (dd _)) (hom-ε π)) (πdh (d $ x))) (N.identityˡ N.ε))))))
+              (N.trans (N.sym (AddMap.hom π _ _)) (AddMap.cong π (M.trans (M.sym (AddMap.hom d _ _)) (AddMap.cong d (ιπ x))))))
+
+  dN : AddMap N N
+  dN = π ∘ₐ (d ∘ₐ ι)
+
+  contraction : SpecialContraction M N d dN
+  contraction = record
+    { ι = ι ; π = π ; h = h
+    ; ι-d = λ y → M.sym (ψd y)
+    ; π-d = λ x → N.sym (πdψ x)
+    ; πι = πι ; ιπ = ιπ ; hι = hι ; πh = πh ; hh = hh }
