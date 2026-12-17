@@ -193,6 +193,9 @@ module _ (d : AddMap (V (suc (suc k))) (V (suc (suc k))))
     restrict-lin : Linear restrict
     restrict-lin a z j = refl
 
+  h-linear : Linear hmap
+  h-linear = h-lin
+
   ι-linear : Linear ιm
   ι-linear = ∘-linear {g = ψ} {f = embed} ψ-lin embed-lin
 
