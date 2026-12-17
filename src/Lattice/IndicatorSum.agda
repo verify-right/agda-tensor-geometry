@@ -64,3 +64,9 @@ sumI-split {n = suc n} {Q = Q} P? Q? f (fs k₀) to from nq₀ with P? f0 | Q? f
 ... | no np | yes q′ = ⊥-elim (np (from f0 (inj₂ q′)))
 ... | no _ | no _ = sumI-split (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → f (fs k)) k₀
                 (λ k pk → shift {Q = Q} {k = k} {k₀ = k₀} (to (fs k) pk)) (λ k → unshift {Q = Q} {k = k} {k₀ = k₀} (from (fs k))) nq₀
+
+sumI-empty : ∀ {n} {Q : Fin n → Set q} (Q? : ∀ k → Dec (Q k)) f → (∀ k → ¬ Q k) → sumI Q? f ≡ 0
+sumI-empty {n = zero} Q? f nq = refl
+sumI-empty {n = suc n} Q? f nq with Q? f0
+... | yes q′ = ⊥-elim (nq f0 q′)
+... | no _ = sumI-empty (λ k → Q? (fs k)) (λ k → f (fs k)) (λ k → nq (fs k))
