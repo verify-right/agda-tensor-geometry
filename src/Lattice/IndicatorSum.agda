@@ -136,3 +136,46 @@ sumI-union {n = suc n} P? Q? T? f u with T? f0 | P? f0 | Q? f0
 ... | yes _ | yes _ | yes _ = Arith.A5 (f f0) (sumI (λ k → P? (fs k)) (λ k → f (fs k))) (sumI (λ k → Q? (fs k)) (λ k → f (fs k))) (sumI (λ k → T? (fs k)) (λ k → f (fs k))) (sumI-union (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → T? (fs k)) (λ k → f (fs k)) (λ k → u (fs k)))
 ... | yes _ | no _ | yes _ = Arith.A6 (f f0) (sumI (λ k → P? (fs k)) (λ k → f (fs k))) (sumI (λ k → Q? (fs k)) (λ k → f (fs k))) (sumI (λ k → T? (fs k)) (λ k → f (fs k))) (sumI-union (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → T? (fs k)) (λ k → f (fs k)) (λ k → u (fs k)))
 ... | yes t₀ | no np | no nq = ⊥-elim ([ np , nq ]′ (u f0 t₀))
+
+-- Sums over Fin (a + b) and over Fin (m₁ · m₂).
+open import Data.Fin.Base using (_↑ˡ_; _↑ʳ_; quotient; remainder; splitAt)
+open import Data.Fin.Properties using (splitAt-↑ˡ; splitAt-↑ʳ)
+open import Data.Nat.Base using (_*_)
+open import Data.Unit.Base using (⊤; tt)
+open import Relation.Binary.PropositionalEquality using (subst)
+
+sumI-++ : ∀ a b {P : Fin (a + b) → Set q} (P? : ∀ k → Dec (P k)) (f : Fin (a + b) → ℕ) →
+  sumI P? f ≡ sumI (λ i → P? (i ↑ˡ b)) (λ i → f (i ↑ˡ b)) + sumI (λ j → P? (a ↑ʳ j)) (λ j → f (a ↑ʳ j))
+sumI-++ zero b P? f = refl
+sumI-++ (suc a) b P? f with P? f0
+... | yes _ = trans (cong (f f0 +_) (sumI-++ a b (λ k → P? (fs k)) (λ k → f (fs k)))) (sym (ℕP′.+-assoc (f f0) _ _))
+... | no _ = sumI-++ a b (λ k → P? (fs k)) (λ k → f (fs k))
+
+-- Counting pairs: #{x : Fin (m₁ m₂) | R (quotient x) (remainder x)} = Σ_i #{k | R i k}.
+private
+  quot-↑ˡ : ∀ m₁ m₂ (k : Fin m₂) → quotient {suc m₁} m₂ (k ↑ˡ (m₁ * m₂)) ≡ f0
+  quot-↑ˡ m₁ m₂ k = cong (λ s → proj₂ ([ (λ x → x , f0) , (λ y → proj₁ (Data.Fin.Base.quotRem {m₁} m₂ y) , fs (proj₂ (Data.Fin.Base.quotRem {m₁} m₂ y))) ]′ s)) (splitAt-↑ˡ m₂ k (m₁ * m₂))
+    where import Data.Fin.Base
+  rem-↑ˡ : ∀ m₁ m₂ (k : Fin m₂) → remainder {suc m₁} m₂ (k ↑ˡ (m₁ * m₂)) ≡ k
+  rem-↑ˡ m₁ m₂ k = cong (λ s → proj₁ ([ (λ x → x , f0) , (λ y → proj₁ (Data.Fin.Base.quotRem {m₁} m₂ y) , fs (proj₂ (Data.Fin.Base.quotRem {m₁} m₂ y))) ]′ s)) (splitAt-↑ˡ m₂ k (m₁ * m₂))
+    where import Data.Fin.Base
+  quot-↑ʳ : ∀ m₁ m₂ (y : Fin (m₁ * m₂)) → quotient {suc m₁} m₂ (m₂ ↑ʳ y) ≡ fs (quotient {m₁} m₂ y)
+  quot-↑ʳ m₁ m₂ y = cong (λ s → proj₂ ([ (λ x → x , f0) , (λ y′ → proj₁ (Data.Fin.Base.quotRem {m₁} m₂ y′) , fs (proj₂ (Data.Fin.Base.quotRem {m₁} m₂ y′))) ]′ s)) (splitAt-↑ʳ m₂ (m₁ * m₂) y)
+    where import Data.Fin.Base
+  rem-↑ʳ : ∀ m₁ m₂ (y : Fin (m₁ * m₂)) → remainder {suc m₁} m₂ (m₂ ↑ʳ y) ≡ remainder {m₁} m₂ y
+  rem-↑ʳ m₁ m₂ y = cong (λ s → proj₁ ([ (λ x → x , f0) , (λ y′ → proj₁ (Data.Fin.Base.quotRem {m₁} m₂ y′) , fs (proj₂ (Data.Fin.Base.quotRem {m₁} m₂ y′))) ]′ s)) (splitAt-↑ʳ m₂ (m₁ * m₂) y)
+    where import Data.Fin.Base
+
+sumI-prod : ∀ m₁ m₂ {R : Fin m₁ → Fin m₂ → Set q} (R? : ∀ i k → Dec (R i k)) →
+  sumI (λ x → R? (quotient m₂ x) (remainder {m₁} m₂ x)) (λ _ → 1) ≡ sumI {Q = λ _ → ⊤} (λ _ → yes tt) (λ i → sumI (R? i) (λ _ → 1))
+sumI-prod zero m₂ R? = refl
+sumI-prod (suc m₁) m₂ {R} R? =
+  trans (sumI-++ m₂ (m₁ * m₂) (λ x → R? (quotient m₂ x) (remainder {suc m₁} m₂ x)) (λ _ → 1))
+    (cong₂ _+_
+      (sumI-cong _ (R? f0) (λ _ → 1) (λ k r → subst₂ R (quot-↑ˡ m₁ m₂ k) (rem-↑ˡ m₁ m₂ k) r)
+                                      (λ k r → subst₂ R (sym (quot-↑ˡ m₁ m₂ k)) (sym (rem-↑ˡ m₁ m₂ k)) r))
+      (trans (sumI-cong _ (λ y → R? (fs (quotient m₂ y)) (remainder {m₁} m₂ y)) (λ _ → 1)
+                (λ y r → subst₂ R (quot-↑ʳ m₁ m₂ y) (rem-↑ʳ m₁ m₂ y) r)
+                (λ y r → subst₂ R (sym (quot-↑ʳ m₁ m₂ y)) (sym (rem-↑ʳ m₁ m₂ y)) r))
+             (sumI-prod m₁ m₂ (λ i k → R? (fs i) k))))
+  where open import Relation.Binary.PropositionalEquality using (cong₂; subst₂)
