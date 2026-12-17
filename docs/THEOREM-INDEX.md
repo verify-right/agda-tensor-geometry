@@ -216,3 +216,4 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Algebra.Perturbation` | Basic perturbation lemma: special contraction of (M,d) onto (N,dN), δ with (d+δ)² = d², S two-sided inverse of 1 + δh, X = Sδ ⇒ `perturb`: special contraction of (M, d+δ) onto (N, dN + πXι) with ι − hXι, π − πXh, h − hXh. TauCeti `perturb`; Crainic arXiv:math/0403266. |
 | `Algebra.GeometricInverse` | In any ring: `left`, `right` ((1+a)Gₙ = 1 − (−a)ⁿ = Gₙ(1+a)), `p-zero`, `inverse` (aⁿ = 0 ⇒ 1 + a invertible). |
 | `Algebra.Perturbation` (finite form) | `Nilpotent.perturbed`: (δh)ⁿ = 0 supplies the inverse; finite perturbation lemma. |
+| `Algebra.TriangularNilpotent` | F₀ = 0, Fₙ = 1, a F_{k+1} = F_k a F_{k+1} ⇒ `lowers` (aᵏ F_k = 0), `nilpotent` (aⁿ = 0); triangular instances of the finite perturbation lemma. |
