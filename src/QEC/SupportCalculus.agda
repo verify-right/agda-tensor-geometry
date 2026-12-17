@@ -80,3 +80,39 @@ distance-transport : ∀ {a b} {A : Set a} {B : Set b} (wtA : A → ℕ) (wtB : 
   (f : A → B) → (∀ x → NA x → NB (f x)) → (∀ x → wtB (f x) ≤ wtA x) →
   ∀ d → (∀ y → NB y → d ≤ wtB y) → ∀ x → NA x → d ≤ wtA x
 distance-transport wtA wtB NA NB f pres mono d bound x nx = ℕP.≤-trans (bound (f x) (pres x nx)) (mono x)
+
+------------------------------------------------------------------------
+-- P_h̄ is a chain map: for ∂ψ = δ₁ ψ + ψ E (E = δ₂ᵀ, product differential on n₁ × n₂ matrices) and E h̄ = 0,
+-- (∂ψ) h̄ = δ₁ (ψ h̄) (`contract-chain`). Hence cycles map to cycles (`contract-cycle`) and boundaries to boundaries
+-- (`contract-boundary`).
+
+open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_)
+open import LinearAlgebra.EncodeLinear isField _≟_ inverse using (dot-dot)
+open import Presentation.Join isField inverse nontrivial using (dot-add-vec)
+open import Presentation.Image isField inverse nontrivial using (dot-zeroVec)
+open CommutativeRing Field using (_+_; +-identityʳ)
+open import Relation.Binary.PropositionalEquality using (cong₂)
+
+∂ : ∀ {n₁ n₂} → Matrix n₁ n₁ → Matrix n₂ n₂ → Matrix n₁ n₂ → Matrix n₁ n₂
+∂ D₁ E ψ i j = (D₁ ∙ ψ) i j + (ψ ∙ E) i j
+
+contract-chain : ∀ {n₁ n₂} (D₁ : Matrix n₁ n₁) (E : Matrix n₂ n₂) (ψ : Matrix n₁ n₂) (h : Row n₂) →
+  (∀ j → RC.apply E h j ≡ 0#) → ∀ i → RC.apply (∂ D₁ E ψ) h i ≡ RC.apply D₁ (RC.apply ψ h) i
+contract-chain D₁ E ψ h Eh i = trans (dot-add-vec′ ((D₁ ∙ ψ) i) ((ψ ∙ E) i) h)
+  (trans (cong₂ _+_ (sym (dot-dot (D₁ i) ψ h)) (trans (sym (dot-dot (ψ i) E h)) (trans (dot-cong (ψ i) Eh) (dot-zeroVec (ψ i))))) (+-identityʳ _))
+  where
+  open import LinearAlgebra.RankTranspose isField inverse nontrivial using (dot-sym)
+  dot-add-vec′ : ∀ {k} (u v x : Row k) → dot (λ j → u j + v j) x ≡ dot u x + dot v x
+  dot-add-vec′ u v x = trans (dot-sym _ x) (trans (dot-add-vec x u v) (cong₂ _+_ (dot-sym x u) (dot-sym x v)))
+
+contract-cycle : ∀ {n₁ n₂} (D₁ : Matrix n₁ n₁) (E : Matrix n₂ n₂) (ψ : Matrix n₁ n₂) (h : Row n₂) →
+  (∀ j → RC.apply E h j ≡ 0#) → (∀ i j → ∂ D₁ E ψ i j ≡ 0#) → ∀ i → RC.apply D₁ (RC.apply ψ h) i ≡ 0#
+contract-cycle D₁ E ψ h Eh cyc i = trans (sym (contract-chain D₁ E ψ h Eh i)) (trans (dot-cong (∂ D₁ E ψ i) (λ _ → refl)) (dot-zeroRow (∂ D₁ E ψ i) h (cyc i)))
+
+contract-boundary : ∀ {n₁ n₂} (D₁ : Matrix n₁ n₁) (E : Matrix n₂ n₂) (χ ψ : Matrix n₁ n₂) (h : Row n₂) →
+  (∀ j → RC.apply E h j ≡ 0#) → (∀ i j → ψ i j ≡ ∂ D₁ E χ i j) → ∀ i → RC.apply ψ h i ≡ RC.apply D₁ (RC.apply χ h) i
+contract-boundary D₁ E χ ψ h Eh e i = trans (dot-cong′ h) (contract-chain D₁ E χ h Eh i)
+  where
+  open import LinearAlgebra.RankTranspose isField inverse nontrivial using (dot-sym)
+  dot-cong′ : ∀ x → dot (ψ i) x ≡ dot (∂ D₁ E χ i) x
+  dot-cong′ x = trans (dot-sym (ψ i) x) (trans (dot-cong x (e i)) (dot-sym x _))
