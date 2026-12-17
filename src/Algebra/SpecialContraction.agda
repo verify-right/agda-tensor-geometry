@@ -293,3 +293,57 @@ module Homology {a ℓa b ℓb} {M : AbelianGroup a ℓa} {N : AbelianGroup b �
   -- π detects nontrivial classes: a cycle with π z = 0 is a boundary (of h z).
   π-detects : ∀ z → d ⟨$⟩ z M.≈ M.ε → C.π ⟨$⟩ z N.≈ N.ε → z M.≈ d ⟨$⟩ (C.h ⟨$⟩ z)
   π-detects z cyc πz = M.trans (M.sym (witness z cyc)) (M.trans (M.∙-congʳ (M.trans (AddMap.cong C.ι πz) (hom-ε C.ι))) (M.identityˡ _))
+
+-- Canonical form of a square-zero differential through a contraction onto a zero differential (atg_11 §1,
+-- coordinate-free): with P_H = ιπ, P_A = hd, P_B = dh,
+--   P_H + P_B + P_A = 1 (`C.ιπ`), d h d = d (`dhd`), h d h = h (`hdh`), each P idempotent and P_X P_Y = 0 for X ≠ Y,
+--   d vanishes on im P_H and im P_B, and d : im P_A → im P_B is inverse to h : im P_B → im P_A (`dhd`, `hdh`).
+-- So C = im P_H ⊕ im P_A ⊕ im P_B with d = [[0,0,0],[0,0,1],[0,0,0]] in these summands (Bravyi–Hastings §1.1).
+module Canonical {a ℓa b ℓb} {M : AbelianGroup a ℓa} {N : AbelianGroup b ℓb} {d : AddMap M M} {dN : AddMap N N}
+    (c : SpecialContraction M N d dN) (vanish : ∀ y → AbelianGroup._≈_ N (dN ⟨$⟩ y) (AbelianGroup.ε N))
+    (dd : ∀ x → AbelianGroup._≈_ M (d ⟨$⟩ (d ⟨$⟩ x)) (AbelianGroup.ε M)) where
+  private
+    module M = AbelianGroup M
+    module N = AbelianGroup N
+    module C = SpecialContraction c
+    _$_ : AddMap M M → M.Carrier → M.Carrier
+    f $ x = f ⟨$⟩ x
+    dι : ∀ y → d ⟨$⟩ (C.ι ⟨$⟩ y) M.≈ M.ε
+    dι y = M.trans (C.ι-d y) (M.trans (AddMap.cong C.ι (vanish y)) (hom-ε C.ι))
+    πd : ∀ x → C.π ⟨$⟩ (d ⟨$⟩ x) N.≈ N.ε
+    πd x = N.trans (C.π-d x) (vanish _)
+    -- x = ι(πx) + (d(hx) + h(dx)).
+    split : ∀ x → x M.≈ (C.ι ⟨$⟩ (C.π ⟨$⟩ x)) M.∙ ((d $ (C.h $ x)) M.∙ (C.h $ (d $ x)))
+    split x = M.sym (C.ιπ x)
+
+  dhd : ∀ x → d $ (C.h $ (d $ x)) M.≈ d $ x
+  dhd x = M.sym (M.trans (AddMap.cong d (split x))
+    (M.trans (AddMap.hom d _ _) (M.trans (M.∙-cong (dι _) (M.trans (AddMap.hom d _ _) (M.∙-congʳ (dd _))))
+      (M.trans (M.identityˡ _) (M.identityˡ _)))))
+
+  hdh : ∀ x → C.h $ (d $ (C.h $ x)) M.≈ C.h $ x
+  hdh x = M.sym (M.trans (AddMap.cong C.h (split x))
+    (M.trans (AddMap.hom C.h _ _) (M.trans (M.∙-cong (C.hι _) (M.trans (AddMap.hom C.h _ _) (M.∙-congˡ (C.hh _))))
+      (M.trans (M.identityˡ _) (M.identityʳ _)))))
+
+  -- Orthogonality of the projectors (the remaining products vanish by hι, πh, hh and d²).
+  PH-PB : ∀ x → C.ι ⟨$⟩ (C.π ⟨$⟩ (d $ (C.h $ x))) M.≈ M.ε
+  PH-PB x = M.trans (AddMap.cong C.ι (πd _)) (hom-ε C.ι)
+  PH-PA : ∀ x → C.ι ⟨$⟩ (C.π ⟨$⟩ (C.h $ (d $ x))) M.≈ M.ε
+  PH-PA x = M.trans (AddMap.cong C.ι (C.πh _)) (hom-ε C.ι)
+  PB-PH : ∀ y → d $ (C.h $ (C.ι ⟨$⟩ y)) M.≈ M.ε
+  PB-PH y = M.trans (AddMap.cong d (C.hι y)) (hom-ε d)
+  PA-PH : ∀ y → C.h $ (d $ (C.ι ⟨$⟩ y)) M.≈ M.ε
+  PA-PH y = M.trans (AddMap.cong C.h (dι y)) (hom-ε C.h)
+  PB-PA : ∀ x → d $ (C.h $ (C.h $ (d $ x))) M.≈ M.ε
+  PB-PA x = M.trans (AddMap.cong d (C.hh _)) (hom-ε d)
+  PA-PB : ∀ x → C.h $ (d $ (d $ (C.h $ x))) M.≈ M.ε
+  PA-PB x = M.trans (AddMap.cong C.h (dd _)) (hom-ε C.h)
+
+  -- Idempotence.
+  PB-idem : ∀ x → d $ (C.h $ (d $ (C.h $ x))) M.≈ d $ (C.h $ x)
+  PB-idem x = dhd (C.h $ x)
+  PA-idem : ∀ x → C.h $ (d $ (C.h $ (d $ x))) M.≈ C.h $ (d $ x)
+  PA-idem x = hdh (d $ x)
+  PH-idem : ∀ x → C.ι ⟨$⟩ (C.π ⟨$⟩ (C.ι ⟨$⟩ (C.π ⟨$⟩ x))) M.≈ C.ι ⟨$⟩ (C.π ⟨$⟩ x)
+  PH-idem x = AddMap.cong C.ι (C.πι _)
