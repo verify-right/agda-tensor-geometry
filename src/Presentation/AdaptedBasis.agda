@@ -153,3 +153,85 @@ span′ fuel X b x kx = byJI (JI? X)
 
 span : ∀ X x → Kernel (Rof X) x → SpanOf X x
 span X = span′ (dim (elem X)) X ℕP.≤-refl
+
+------------------------------------------------------------------------
+-- Independence: the blocks below X form a basis of X.
+
+open import Presentation.BlockSpan isField inverse nontrivial {n} {N} r using (blocks; span⇒colspace; blocks-in)
+open import Lattice.IndicatorSum using (sumI; sumI-cong)
+import Presentation.Image isField inverse nontrivial as Img
+open import LinearAlgebra.RowBasis isField inverse nontrivial using (kernel-trivial)
+open import LinearAlgebra.RankTranspose isField inverse nontrivial using (rank-identity)
+open import LinearAlgebra.Elimination isField _≟_ inverse using (module Solve; dot-cong)
+open import Presentation.Join isField inverse nontrivial using (dot-add-vec)
+
+-- The basis matrix of X: blocks of the join-irreducibles below X.
+B : (X : Fin N) → Matrix n (sumI (Below? X) r)
+B X = blocks block (Below? X)
+
+private
+  ⊆-intro : ∀ (Y Z : Sub) → (∀ v → Kernel (proj₂ Y) v → Kernel (proj₂ Z) v) → Y ⊆ Z
+  ⊆-intro (_ , _) (_ , _) h = h
+
+  dim-def : ∀ Y → dim Y ≡ Solve.nullity (proj₂ Y)
+  dim-def (_ , _) = refl
+
+  dim-≈ : ∀ Y Z → Y ⊆ Z → Z ⊆ Y → dim Y ≡ dim Z
+  dim-≈ Y Z a b = ℕP.≤-antisym (Valuation.val-mono dimension a) (Valuation.val-mono dimension b)
+    where open import Lattice.Valued subspaces using (Valuation)
+
+  open CommutativeRing Field using (+-identityʳ)
+
+-- Columns of B X lie in X.
+B-in : ∀ X z → Kernel (Rof X) (RC.apply (B X) z)
+B-in X = blocks-in block (Below? X) (Kernel (Rof X))
+  (λ e k i → trans (dot-cong (Rof X i) e) (k i))
+  (λ i → Img.dot-zeroVec (Rof X i))
+  (λ kx ky i → trans (dot-add-vec (Rof X i) _ _) (trans (cong₂ _⊞_ (kx i) (ky i)) (+-identityʳ 0#)))
+  (λ k bk y → ⊆-apply (elem k) (elem X) (proj₂ bk) _ (CB.C-in-J (Rof (lower k)) (Rof k) (lower≤ k) y))
+  where open import Relation.Binary.PropositionalEquality using (cong₂)
+
+-- The column space of B X is X, so rank (B X) = dim X.
+private
+  Ann : Fin N → Sub
+  Ann X = _ , Img.annihilator (B X)
+
+  X⊆Ann : ∀ X → elem X ⊆ Ann X
+  X⊆Ann X = ⊆-intro (elem X) (Ann X) (λ v kv → let (z , e) = span⇒colspace block (Below? X) (span X v kv) in
+    Img.colspace⇒annihilated (B X) v (z , λ i → sym (e i)))
+
+  Ann⊆X : ∀ X → Ann X ⊆ elem X
+  Ann⊆X X = ⊆-intro (Ann X) (elem X) (λ v kv → let (y , e) = Img.annihilated⇒colspace (B X) v kv in
+    λ i → trans (dot-cong (Rof X i) (λ j → sym (e j))) (B-in X y i))
+
+rank-B : ∀ X → Solve.rank (B X) ≡ dim (elem X)
+rank-B X = trans (sym (Img.nullity-annihilator (B X))) (trans (sym (dim-def (Ann X))) (dim-≈ (Ann X) (elem X) (Ann⊆X X) (X⊆Ann X)))
+
+-- The number of columns is dim X (valuation identity, dim ⊥ = 0).
+private
+  open GE.Birkhoff dg dimension strict using (valuation-identity; inc) renaming (Below? to BelowB?)
+  open import Lattice.IndicatorSum using (sumI-ext)
+
+  dim-bot : dim (elem bot) ≡ 0
+  dim-bot = trans (dim-≈ (elem bot) ⊥ (proj₁ (GE.index-ok dg Lattice.Generated.gen-⊥)) (proj₂ (GE.index-ok dg Lattice.Generated.gen-⊥)))
+    (ℕP.+-cancelˡ-≡ n _ _ (trans (cong (_ℕ+ Solve.nullity (Id n)) (sym (rank-identity n))) (trans (Solve.rank-nullity (Id n)) (sym (ℕP.+-identityʳ n)))))
+    where open import Data.Nat.Base using () renaming (_+_ to _ℕ+_)
+
+  r≡inc : ∀ k → r k ≡ inc k
+  r≡inc k = trans (CB.r-count (Rof (lower k)) (Rof k) (lower≤ k)) (sym (cong₂ _∸_ (dim-def (elem k)) (dim-def (elem (lower k)))))
+    where open import Relation.Binary.PropositionalEquality using (cong₂)
+          open import Data.Nat.Base using (_∸_)
+
+count : ∀ X → sumI (Below? X) r ≡ dim (elem X)
+count X = trans (sumI-ext (Below? X) r inc r≡inc)
+  (trans (sumI-cong (Below? X) (BelowB? X) inc (λ k b → b) (λ k b → b))
+    (sym (trans (valuation-identity X) (cong (_ℕ+ sumI (BelowB? X) inc) dim-bot))))
+  where open import Data.Nat.Base using () renaming (_+_ to _ℕ+_)
+
+-- Independence: B X has trivial kernel.
+nullity-B : ∀ X → Solve.nullity (B X) ≡ 0
+nullity-B X = ℕP.+-cancelˡ-≡ (Solve.rank (B X)) _ _
+  (trans (Solve.rank-nullity (B X)) (trans (count X) (trans (sym (rank-B X)) (sym (ℕP.+-identityʳ _)))))
+
+independent : ∀ X z → Kernel (B X) z → ∀ j → z j ≡ 0#
+independent X = kernel-trivial (B X) (nullity-B X)
