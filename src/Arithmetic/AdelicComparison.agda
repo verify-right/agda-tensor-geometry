@@ -12,13 +12,15 @@
 -- Proof as in the book: `Algebra.LocalMean.local-mean` at each prime, the product formula
 -- in the form ∏_p p^(v_p d) = `budget`, and `Arithmetic.SmithAMGM` (Hadamard + AM–GM) for
 -- q^q·b² ≤ F^q. The per-pivot exponents e are a parameter: the hypothesis `splits` asks that
--- they sum to v_p(d) for d = d₁⋯d_q. A prime dividing no dⱼ has E_p = 0 and S_p = q, so its
+-- they sum to v_p(d) for d = d₁⋯d_q at every prime p. A prime dividing no dⱼ has E_p = 0 and S_p = q, so its
 -- factor is 1; taking qs to contain the prime divisors of d gives the full theorem.
 module Arithmetic.AdelicComparison where
 
 open import Data.Nat.Base as N using (ℕ; zero; suc; _+_; _*_; _^_; _∸_; _≤_)
 import Data.Nat.Properties as NP
 open import Data.List.Base using (List; []; _∷_)
+open import Data.List.Relation.Unary.All using ([]; _∷_)
+open import Data.Nat.Primality using (Prime)
 open import Data.List.Relation.Unary.Unique.Propositional using (Unique)
 open import Data.Fin.Base using (Fin)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst; subst₂)
@@ -88,18 +90,18 @@ module Smith {m n} {A} (s : Result {m} {n} A) where
   open For s using (weight)
 
   private
-    budget-cong : ∀ {f g} → (∀ p → f p ≡ g p) → ∀ ps → budget f ps ≡ budget g ps
+    budget-cong : ∀ {f g} → (∀ p → Prime (base p) → f p ≡ g p) → ∀ {ps} → Primes ps → budget f ps ≡ budget g ps
     budget-cong eq [] = refl
-    budget-cong eq (p ∷ ps) = cong₂ (λ x y → base p ^ x * y) (eq p) (budget-cong eq ps)
+    budget-cong eq {p ∷ ps} (pp ∷ pr) = cong₂ (λ x y → base p ^ x * y) (eq p pp) (budget-cong eq pr)
 
   module _ (i : Fin r → Fin m) (j : Fin r → Fin n) (inj-i : Injective i) (inj-j : Injective j)
     (ne : det (λ a b → A (i a) (j b)) ≢ + 0)
     (ℓ : ℕ) (E : ℕ → ℕ) (e : ℕ → Fin r → ℕ) (bounded : ∀ p k → e p k ≤ E p)
-    (splits : ∀ p → sum (e p) ≡ weight p) where
+    (splits : ∀ p → Prime (base p) → sum (e p) ≡ weight p) where
     open Local r ℓ E e bounded public using (L; S)
     open SmithAMGM.Smith.Selected s i j inj-i inj-j using (T; prime-amgm)
 
     adelic-comparison : ∀ {ps} → Primes ps → Unique ps →
       (∏ L ps * ∏ L ps) * r ^ (r * ℓ) ≤ (∏ S ps * ∏ S ps) * T ^ (r * ℓ)
     adelic-comparison {ps} pr us = Local.comparison r ℓ E e bounded ps T
-      (subst (λ b → r ^ r * (b * b) ≤ T ^ r) (sym (budget-cong splits ps)) (prime-amgm pr us ne))
+      (subst (λ b → r ^ r * (b * b) ≤ T ^ r) (sym (budget-cong splits pr)) (prime-amgm pr us ne))
