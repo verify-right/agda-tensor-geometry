@@ -215,3 +215,31 @@ module FromSplitting {a ℓa b ℓb} {M : AbelianGroup a ℓa} {N : AbelianGroup
     ; ι-d = λ y → M.sym (ψd y)
     ; π-d = λ x → N.sym (πdψ x)
     ; πι = πι ; ιπ = ιπ ; hι = hι ; πh = πh ; hh = hh }
+
+-- With d² = 0, h² = 0 and h d h = h, P = d h + h d is idempotent (`P-idem`).
+module Idempotent {a ℓa} {M : AbelianGroup a ℓa} (d h : AddMap M M)
+    (dd : ∀ x → AbelianGroup._≈_ M (d ⟨$⟩ (d ⟨$⟩ x)) (AbelianGroup.ε M))
+    (hh : ∀ x → AbelianGroup._≈_ M (h ⟨$⟩ (h ⟨$⟩ x)) (AbelianGroup.ε M))
+    (hdh : ∀ x → AbelianGroup._≈_ M (h ⟨$⟩ (d ⟨$⟩ (h ⟨$⟩ x))) (h ⟨$⟩ x)) where
+  private
+    module M = AbelianGroup M
+    _$_ : AddMap M M → M.Carrier → M.Carrier
+    f $ x = f ⟨$⟩ x
+    infixr 20 _$_
+
+  P : M.Carrier → M.Carrier
+  P x = (d $ h $ x) M.∙ (h $ d $ x)
+
+  P-cong : ∀ {x y} → x M.≈ y → P x M.≈ P y
+  P-cong e = M.∙-cong (AddMap.cong d (AddMap.cong h e)) (AddMap.cong h (AddMap.cong d e))
+
+  P-hom : ∀ x y → P (x M.∙ y) M.≈ P x M.∙ P y
+  P-hom x y = M.trans (M.∙-cong (M.trans (AddMap.cong d (AddMap.hom h x y)) (AddMap.hom d _ _))
+                                (M.trans (AddMap.cong h (AddMap.hom d x y)) (AddMap.hom h _ _)))
+                      (M.trans (M.assoc _ _ _) (M.trans (M.∙-congˡ (M.trans (M.sym (M.assoc _ _ _))
+                        (M.trans (M.∙-congʳ (M.comm _ _)) (M.assoc _ _ _)))) (M.sym (M.assoc _ _ _))))
+
+  P-idem : ∀ x → P (P x) M.≈ P x
+  P-idem x = M.trans (P-hom _ _) (M.∙-cong
+    (M.trans (M.∙-cong (AddMap.cong d (hdh x)) (M.trans (AddMap.cong h (dd _)) (hom-ε h))) (M.identityʳ _))
+    (M.trans (M.∙-cong (M.trans (AddMap.cong d (hh (d $ x))) (hom-ε d)) (hdh (d $ x))) (M.identityˡ _)))
