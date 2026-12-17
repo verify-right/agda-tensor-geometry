@@ -60,3 +60,6 @@ line-target = refl
 
 line-kernel : L.kernel-index ≡ 2
 line-kernel = sym L.ratio-correct
+
+smith-corrected : 15 * 2 ≡ 5 * 6
+smith-corrected = trans (cong (15 *_) (sym kernel)) E.smith-law

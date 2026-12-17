@@ -7,7 +7,7 @@ open import Data.Nat.Base using (ℕ; suc; _*_; _+_)
 open import Data.Nat.Primality using (Prime)
 import Data.Integer.Properties as Z
 open import Data.Product.Base using (proj₂)
-open import Relation.Binary.PropositionalEquality using (_≡_; trans; sym)
+open import Relation.Binary.PropositionalEquality using (_≡_; trans; sym; cong₂)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring Z.+-*-commutativeRing)
 open import Integer.Smith using (Result; smith)
@@ -16,6 +16,7 @@ open import Arithmetic.MatrixIndex using (columns; module C; action; Index; inde
 open import Group.ExactIndex using (Order; order)
 import Group.IndexSequence
 import Arithmetic.IndexCorrection
+open import Arithmetic.SaturationIndex using (index-invariant)
 
 size : ∀ {m n} → Matrix m n → ℕ
 size F = index (Result.normal (smith F))
@@ -70,6 +71,12 @@ module Coordinates {l m n r t} {A : Matrix m n} (B : Matrix l m)
 
   open Counts public using (representatives; index-law; ratio; ratio-correct)
     renaming (correction-index to kernel-index)
+
+  -- The product of nonzero pivots is independent of the chosen bases.
+  smith-law : size (B · A) * kernel-index ≡ size (B · S.J) * size A
+  smith-law = trans (cong₂ _*_ (sym (index-invariant composite (smith (B · A)))) refl)
+    (trans index-law (cong₂ _*_ (index-invariant u (smith (B · S.J))) (index-invariant s (smith A))))
+    where open import Relation.Binary.PropositionalEquality using (refl)
 
   module Local (q : ℕ) (prime : Prime (suc (suc q))) where
     open Arithmetic.IndexCorrection q prime using (local-length; kernel-correction)
