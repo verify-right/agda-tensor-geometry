@@ -113,6 +113,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Algebra.FullAcyclic` | `full-acyclic`: `Dist X As` and `Spanning` (X = Σ Aᵢ with witnesses) give `ConeTransfer.Acyclic` (every cycle, degree 0 included, is a boundary). |
 | `Algebra.ProjectiveDist` | `proj-dist`: a compatible family of additive projections Pᵢ onto Aᵢ (each preserving X and all Aⱼ) gives `Dist X As`; covers coordinate arrangements over any ring. |
 | `Algebra.CoordinateHyperplanes` | Over any commutative ring, d ≥ 2: `proj` (zeroing a coordinate), `spanning` (v = P₀v + v₀e₀), `coordinate-acyclic`: the coordinate hyperplane arrangement in Rᵈ is acyclic in all degrees. |
+| `Algebra.ArrangementTransport` | `∂-hom`: an additive map commutes with ∂; `cycle→`, `boundary→`: cycles and boundary equations transport along it. |
 | `Algebra.LinearCRT` | `glue`: pairwise compatible v₀,…,v_n (vᵢ − vⱼ ∈ Aᵢ + Aⱼ with decompositions) glue to w with w − vᵢ ∈ Aᵢ, under `DualDist` (⋂ᵢ(Aᵢ + A₀) = (⋂ᵢAᵢ) + A₀ with witnesses, recursively). |
 | `Algebra.ComaximalCRT` | `dual-dist`: pairwise comaximal ideals (explicit 1 = a + b) satisfy `LinearCRT.DualDist`; `crt`: compatible residues glue (classical CRT as an instance of `LinearCRT.glue`). |
 | `Arithmetic.WittCarry` | For c with p·c(x,y) = x^p + y^p − (x+y)^p over ℤ (p ≥ 1): `carry-cocycle`, `carry-symmetric`, `carry-unit` (p·c is the coboundary of x ↦ x^p; cancel p). |
