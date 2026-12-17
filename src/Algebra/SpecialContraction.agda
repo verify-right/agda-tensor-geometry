@@ -4,7 +4,7 @@
 -- A special contraction of (M, dM) onto (N, dN): additive maps ι : N → M, π : M → N, h : M → M with
 --   dM ι = ι dN,   π dM = dN π,   π ι = 1,   ι π = 1 − (dM h + h dM),   h ι = 0,   π h = 0,   h h = 0.
 -- `refl`: the identity contraction (h = 0). `dN²`: dN dN = π dM dM ι, so dM² = 0 ⇒ dN² = 0.
--- (Composition, h = h₁ + ι₁ h₂ π₁, is the next step; not yet formalized.)
+-- `Compose.composite`: contractions of M onto N and of N onto P give one of M onto P with h = h₁ + ι₁ h₂ π₁.
 -- Same notion as `LinearSpecialContraction` in TauCeti (TauCeti/Algebra/Homology/Contraction/Linear/Basic.lean,
 -- revision 46e44f31436); here stated for setoid abelian groups and proved directly.
 open import Algebra.Bundles using (AbelianGroup)
@@ -73,3 +73,83 @@ module _ {a ℓa} {M : AbelianGroup a ℓa} where
     ; ι-d = λ _ → M.refl ; π-d = λ _ → M.refl ; πι = λ _ → M.refl
     ; ιπ = λ x → M.trans (M.∙-congˡ (M.trans (M.∙-congʳ (hom-ε dM)) (M.identityˡ M.ε))) (M.identityʳ x)
     ; hι = λ _ → M.refl ; πh = λ _ → hom-ε {M = M} {N = M} idMap ; hh = λ _ → M.refl }
+
+-- Composition of maps.
+module _ {a ℓa b ℓb c ℓc} {A : AbelianGroup a ℓa} {B : AbelianGroup b ℓb} {C : AbelianGroup c ℓc} where
+  private
+    module C = AbelianGroup C
+  _∘ₐ_ : AddMap B C → AddMap A B → AddMap A C
+  g ∘ₐ f = record { _⟨$⟩_ = λ x → g ⟨$⟩ (f ⟨$⟩ x) ; cong = λ e → AddMap.cong g (AddMap.cong f e)
+                  ; hom = λ x y → C.trans (AddMap.cong g (AddMap.hom f x y)) (AddMap.hom g _ _) }
+
+module Compose {a ℓa b ℓb c ℓc} {M : AbelianGroup a ℓa} {N : AbelianGroup b ℓb} {P : AbelianGroup c ℓc}
+    {dM : AddMap M M} {dN : AddMap N N} {dP : AddMap P P}
+    (c₁ : SpecialContraction M N dM dN) (c₂ : SpecialContraction N P dN dP) where
+  private
+    module M = AbelianGroup M
+    module N = AbelianGroup N
+    module P = AbelianGroup P
+    module S₁ = SpecialContraction c₁
+    module S₂ = SpecialContraction c₂
+    open import Relation.Binary.Reasoning.Setoid M.setoid
+    _$_ : ∀ {x y ℓx ℓy} {X : AbelianGroup x ℓx} {Y : AbelianGroup y ℓy} → AddMap X Y → AbelianGroup.Carrier X → AbelianGroup.Carrier Y
+    f $ x = f ⟨$⟩ x
+    infixr 20 _$_
+
+    -- (a ∙ b) ∙ (c ∙ d) ≈ (a ∙ c) ∙ (b ∙ d)
+    swap : ∀ p q r s → (p M.∙ q) M.∙ (r M.∙ s) M.≈ (p M.∙ r) M.∙ (q M.∙ s)
+    swap p q r s = M.trans (M.assoc p q (r M.∙ s)) (M.trans (M.∙-congˡ (M.trans (M.sym (M.assoc q r s))
+      (M.trans (M.∙-congʳ (M.comm q r)) (M.assoc r q s)))) (M.sym (M.assoc p r (q M.∙ s))))
+
+  hmap : AddMap M M
+  hmap = record
+    { _⟨$⟩_ = λ x → S₁.h $ x M.∙ (S₁.ι $ S₂.h $ S₁.π $ x)
+    ; cong = λ e → M.∙-cong (AddMap.cong S₁.h e) (AddMap.cong S₁.ι (AddMap.cong S₂.h (AddMap.cong S₁.π e)))
+    ; hom = λ x y → M.trans (M.∙-cong (AddMap.hom S₁.h x y)
+                      (M.trans (AddMap.cong S₁.ι (M′.trans′ (AddMap.cong S₂.h (AddMap.hom S₁.π x y)) (AddMap.hom S₂.h _ _))) (AddMap.hom S₁.ι _ _)))
+                    (swap _ _ _ _) }
+    where module M′ where trans′ = N.trans
+
+  composite : SpecialContraction M P dM dP
+  composite = record
+    { ι = S₁.ι ∘ₐ S₂.ι
+    ; π = S₂.π ∘ₐ S₁.π
+    ; h = hmap
+    ; ι-d = λ y → M.trans (S₁.ι-d (S₂.ι $ y)) (AddMap.cong S₁.ι (S₂.ι-d y))
+    ; π-d = λ x → P.trans (AddMap.cong S₂.π (S₁.π-d x)) (S₂.π-d (S₁.π $ x))
+    ; πι = λ y → P.trans (AddMap.cong S₂.π (S₁.πι (S₂.ι $ y))) (S₂.πι y)
+    ; ιπ = ιπ
+    ; hι = λ y → M.trans (M.∙-cong (S₁.hι (S₂.ι $ y)) (M.trans (AddMap.cong S₁.ι (N.trans (AddMap.cong S₂.h (S₁.πι (S₂.ι $ y))) (S₂.hι y))) (hom-ε S₁.ι)))
+                        (M.identityˡ M.ε)
+    ; πh = λ x → P.trans (AddMap.hom (S₂.π ∘ₐ S₁.π) _ _)
+                 (P.trans (P.∙-cong (P.trans (AddMap.cong S₂.π (S₁.πh x)) (hom-ε S₂.π))
+                                     (P.trans (AddMap.cong S₂.π (S₁.πι _)) (S₂.πh (S₁.π $ x))))
+                          (P.identityˡ P.ε))
+    ; hh = hh }
+    where
+    y : M.Carrier → N.Carrier
+    y x = S₁.π $ x
+    ιπ : ∀ x → (S₁.ι $ S₂.ι $ S₂.π $ S₁.π $ x) M.∙ ((dM $ hmap $ x) M.∙ (hmap $ dM $ x)) M.≈ x
+    ιπ x = begin
+      (S₁.ι $ S₂.ι $ S₂.π $ y x) M.∙ ((dM $ hmap $ x) M.∙ (hmap $ dM $ x))
+        ≈⟨ M.∙-congˡ (M.∙-cong (AddMap.hom dM _ _) (M.∙-congˡ (AddMap.cong S₁.ι (AddMap.cong S₂.h (S₁.π-d x))))) ⟩
+      (S₁.ι $ S₂.ι $ S₂.π $ y x) M.∙ (((dM $ S₁.h $ x) M.∙ (dM $ S₁.ι $ S₂.h $ y x)) M.∙ ((S₁.h $ dM $ x) M.∙ (S₁.ι $ S₂.h $ dN $ y x)))
+        ≈⟨ M.∙-congˡ (M.trans (M.∙-congʳ (M.∙-congˡ (S₁.ι-d _))) (swap _ _ _ _)) ⟩
+      (S₁.ι $ S₂.ι $ S₂.π $ y x) M.∙ (((dM $ S₁.h $ x) M.∙ (S₁.h $ dM $ x)) M.∙ ((S₁.ι $ dN $ S₂.h $ y x) M.∙ (S₁.ι $ S₂.h $ dN $ y x)))
+        ≈⟨ M.∙-congˡ (M.comm _ _) ⟩
+      (S₁.ι $ S₂.ι $ S₂.π $ y x) M.∙ (((S₁.ι $ dN $ S₂.h $ y x) M.∙ (S₁.ι $ S₂.h $ dN $ y x)) M.∙ ((dM $ S₁.h $ x) M.∙ (S₁.h $ dM $ x)))
+        ≈⟨ M.sym (M.assoc _ _ _) ⟩
+      ((S₁.ι $ S₂.ι $ S₂.π $ y x) M.∙ ((S₁.ι $ dN $ S₂.h $ y x) M.∙ (S₁.ι $ S₂.h $ dN $ y x))) M.∙ ((dM $ S₁.h $ x) M.∙ (S₁.h $ dM $ x))
+        ≈⟨ M.∙-congʳ (M.trans (M.∙-congˡ (M.sym (AddMap.hom S₁.ι _ _))) (M.sym (AddMap.hom S₁.ι _ _))) ⟩
+      (S₁.ι $ ((S₂.ι $ S₂.π $ y x) N.∙ ((dN $ S₂.h $ y x) N.∙ (S₂.h $ dN $ y x)))) M.∙ ((dM $ S₁.h $ x) M.∙ (S₁.h $ dM $ x))
+        ≈⟨ M.∙-congʳ (AddMap.cong S₁.ι (S₂.ιπ (y x))) ⟩
+      (S₁.ι $ y x) M.∙ ((dM $ S₁.h $ x) M.∙ (S₁.h $ dM $ x))
+        ≈⟨ S₁.ιπ x ⟩
+      x ∎
+    hh : ∀ x → hmap $ hmap $ x M.≈ M.ε
+    hh x = M.trans (M.∙-cong
+        (M.trans (AddMap.hom S₁.h _ _) (M.trans (M.∙-cong (S₁.hh x) (S₁.hι _)) (M.identityˡ M.ε)))
+        (M.trans (AddMap.cong S₁.ι (AddMap.cong S₂.h
+           (N.trans (AddMap.hom S₁.π _ _) (N.trans (N.∙-cong (S₁.πh x) (S₁.πι _)) (N.identityˡ _)))))
+           (M.trans (AddMap.cong S₁.ι (S₂.hh (y x))) (hom-ε S₁.ι))))
+      (M.identityˡ M.ε)
