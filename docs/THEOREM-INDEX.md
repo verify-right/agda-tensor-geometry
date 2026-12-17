@@ -206,3 +206,5 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 ## Sources
 
 On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`Matrix` come from agda-linear-algebra and agda-probability, `NumberTheory.Valuation` from agda-number-theory, and `Polynomial.ListRing`, `ListTaylor`, `ListTruncated` from agda-polynomial-algebra; agda-math is not needed. Source theorems for each result are cited in the module headers and in the textbook section for that result.
+| `Arithmetic.ShtukaBudget` | `Budget.budget`: δ_p(vu,S) ≤ δ_p(v,uS) + δ_p(u,S) for integral matrices via saturation splits (drops the kernel correction of `MatrixCorrection.Coordinates.Local.length-law`). Standard lattice ℤⁿ; first stated in the Codex integration client. |
+| `Algebra.SpecialContraction` | `SpecialContraction` (πι = 1, ιπ = 1 − dh − hd, hι = πh = h² = 0), `refl`, `dN²`, `dN²-zero`; total-module form as in TauCeti Linear/Basic.lean. |
