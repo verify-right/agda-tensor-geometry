@@ -1,9 +1,7 @@
 # Constructive arithmetic tensor geometry: working textbook
 
 Chapters are ordered by mathematical dependency. Status markers: **[checked]** type-checked Agda declaration; **[sketch]** derived proof sketch, not formalized; **[source]** claim read in a source, not verified here; **[open]**. Each chapter is updated in place when a development changes.
-Agda results live in `agda-linear-algebra` (branch `atg-finite-tensor`, tip `f0ff79c`, based on `a9d52d3`) and
-`agda-tensor-geometry` (branch `main`). All modules cited here type-check under Agda 2.9.0 with `--safe --without-K`;
-no postulates. Nothing is published. "Checked" means type-checked by Agda; Lean sources are cited for provenance, not trusted.
+See [Reproducing the build](REPRODUCING.md) for checked revisions and dependencies. The Agda proofs use `--safe --without-K`. Lean sources document mathematical provenance.
 
 ---
 
