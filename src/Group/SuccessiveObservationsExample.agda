@@ -35,3 +35,20 @@ kernel-constid = refl
 
 pairs-constid : ConstId.|im-fg| ≡ 2
 pairs-constid = refl
+
+open import Data.Nat.Base using (_≤_)
+open import Group.ImageInequality using (module Composition)
+
+private
+  module ConstantComposite = Composition Z2 Z2 Z2 bool bool bool
+    (λ _ → false) (λ _ → refl) (λ _ _ → refl)
+    (λ _ → false) (λ _ → refl) (λ _ _ → refl)
+  module SurjectiveFirst = Composition Z2 Z2 Z2 bool bool bool
+    (λ x → x) (λ e → e) (λ _ _ → refl)
+    (λ _ → false) (λ _ → refl) (λ _ _ → refl)
+
+strict-image-bound : 1 ≤ 2
+strict-image-bound = ConstantComposite.image-inequality
+
+surjective-image-bound : 2 ≤ 2
+surjective-image-bound = SurjectiveFirst.image-inequality
