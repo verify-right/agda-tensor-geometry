@@ -230,3 +230,32 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
   ... | yes _ = colspace′-zero M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ k → y (fs k))
                   (λ i′ → trans (sym (lookup-++ʳ (y f0) _ i′)) (z _)) k pk i
   ... | no _ = colspace′-zero M (λ k → Cs (fs k)) (λ k → P? (fs k)) (λ k → y (fs k)) z k pk i
+
+  -- Differences of combinations.
+  private
+    open CommutativeRing Field using (-_; -‿inverseʳ; -‿cong)
+    open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-‿distribʳ-*; -0#≈0#)
+    open import Algebra.Properties.AbelianGroup (CommutativeRing.+-abelianGroup Field) using () renaming (⁻¹-∙-comm to neg-+)
+    open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field) using (sum; sum-cong-≋)
+    import Data.Fin.Base as FinB
+
+    sum-neg : ∀ {k} (f : Fin k → Fin q) → sum (λ j → - f j) ≡ - sum f
+    sum-neg {zero} f = sym -0#≈0#
+    sum-neg {suc k} f = trans (cong (- f FinB.zero ⊞_) (sum-neg (λ j → f (FinB.suc j)))) (neg-+ _ _)
+
+    vsum-neg : ∀ {p} M {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) (v : Fin M → Row n) j →
+      vsum′ M P? (λ k i → - v k i) j ≡ - vsum′ M P? v j
+    vsum-neg zero P? v j = sym -0#≈0#
+    vsum-neg (suc M) P? v j with P? f0
+    ... | yes _ = trans (cong (_ ⊞_) (vsum-neg M _ _ j)) (neg-+ _ _)
+    ... | no _ = vsum-neg M _ _ j
+
+  vsum-diff : ∀ {p} {P : Fin N → Set p} (P? : ∀ k → Dec (P k)) (y y′ : Coeffs) j →
+    vsum′ N P? (image (λ k i → y k i ⊞ - y′ k i)) j ≡ vsum′ N P? (image y) j ⊞ - vsum′ N P? (image y′) j
+  vsum-diff P? y y′ j = trans (vsum-cong N P? _ _ term j)
+    (trans (vsum-+ N P? (image y) (λ k i → - image y′ k i) j) (cong (vsum′ N P? (image y) j ⊞_) (vsum-neg N P? (image y′) j)))
+    where
+    term : ∀ k i → image (λ k i → y k i ⊞ - y′ k i) k i ≡ image y k i ⊞ - image y′ k i
+    term k i = trans (dot-add-vec (C k i) (y k) (λ l → - y′ k l))
+      (cong (image y k i ⊞_) (trans (sum-cong-≋ {r k} (λ l → sym (-‿distribʳ-* (C k i l) (y′ k l))))
+                                     (sum-neg (λ l → CommutativeRing._*_ Field (C k i l) (y′ k l)))))
