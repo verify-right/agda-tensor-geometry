@@ -105,3 +105,34 @@ sumI-point {n = suc n} Q? f f0 q₀ with Q? f0
 sumI-point {n = suc n} Q? f (fs k) qk with Q? f0
 ... | yes _ = ℕP′.≤-trans (sumI-point (λ k → Q? (fs k)) (λ k → f (fs k)) k qk) (ℕP′.m≤n+m _ (f f0))
 ... | no _ = sumI-point (λ k → Q? (fs k)) (λ k → f (fs k)) k qk
+
+-- Union bound.
+private
+  open import Data.Nat.Base using (_+_)
+  module Arith where
+    A1 : ∀ a p q t → t ≤ p + q → t ≤ (a + p) + (a + q)
+    A1 a p q t le = ℕP′.≤-trans le (ℕP′.+-mono-≤ (ℕP′.m≤n+m p a) (ℕP′.m≤n+m q a))
+    A2 : ∀ a p q t → t ≤ p + q → t ≤ (a + p) + q
+    A2 a p q t le = ℕP′.≤-trans le (ℕP′.+-monoˡ-≤ q (ℕP′.m≤n+m p a))
+    A3 : ∀ a p q t → t ≤ p + q → t ≤ p + (a + q)
+    A3 a p q t le = ℕP′.≤-trans le (ℕP′.+-monoʳ-≤ p (ℕP′.m≤n+m q a))
+    A4 : ∀ a p q t → t ≤ p + q → a + t ≤ (a + p) + q
+    A4 a p q t le = ℕP′.≤-trans (ℕP′.+-monoʳ-≤ a le) (ℕP′.≤-reflexive (sym (ℕP′.+-assoc a p q)))
+    A5 : ∀ a p q t → t ≤ p + q → a + t ≤ (a + p) + (a + q)
+    A5 a p q t le = ℕP′.≤-trans (A4 a p q t le) (ℕP′.+-monoʳ-≤ (a + p) (ℕP′.m≤n+m q a))
+    A6 : ∀ a p q t → t ≤ p + q → a + t ≤ p + (a + q)
+    A6 a p q t le = ℕP′.≤-trans (ℕP′.+-monoʳ-≤ a le)
+      (ℕP′.≤-reflexive (trans (sym (ℕP′.+-assoc a p q)) (trans (cong (_+ q) (ℕP′.+-comm a p)) (ℕP′.+-assoc p a q))))
+
+sumI-union : ∀ {n} {P Q T : Fin n → Set q} (P? : ∀ k → Dec (P k)) (Q? : ∀ k → Dec (Q k)) (T? : ∀ k → Dec (T k)) (f : Fin n → ℕ) →
+  (∀ k → T k → P k ⊎ Q k) → sumI T? f ≤ sumI P? f + sumI Q? f
+sumI-union {n = zero} P? Q? T? f u = z≤n
+sumI-union {n = suc n} P? Q? T? f u with T? f0 | P? f0 | Q? f0
+... | no _ | yes _ | yes _ = Arith.A1 (f f0) (sumI (λ k → P? (fs k)) (λ k → f (fs k))) (sumI (λ k → Q? (fs k)) (λ k → f (fs k))) (sumI (λ k → T? (fs k)) (λ k → f (fs k))) (sumI-union (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → T? (fs k)) (λ k → f (fs k)) (λ k → u (fs k)))
+... | no _ | yes _ | no _ = Arith.A2 (f f0) (sumI (λ k → P? (fs k)) (λ k → f (fs k))) (sumI (λ k → Q? (fs k)) (λ k → f (fs k))) (sumI (λ k → T? (fs k)) (λ k → f (fs k))) (sumI-union (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → T? (fs k)) (λ k → f (fs k)) (λ k → u (fs k)))
+... | no _ | no _ | yes _ = Arith.A3 (f f0) (sumI (λ k → P? (fs k)) (λ k → f (fs k))) (sumI (λ k → Q? (fs k)) (λ k → f (fs k))) (sumI (λ k → T? (fs k)) (λ k → f (fs k))) (sumI-union (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → T? (fs k)) (λ k → f (fs k)) (λ k → u (fs k)))
+... | no _ | no _ | no _ = sumI-union (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → T? (fs k)) (λ k → f (fs k)) (λ k → u (fs k))
+... | yes _ | yes _ | no _ = Arith.A4 (f f0) (sumI (λ k → P? (fs k)) (λ k → f (fs k))) (sumI (λ k → Q? (fs k)) (λ k → f (fs k))) (sumI (λ k → T? (fs k)) (λ k → f (fs k))) (sumI-union (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → T? (fs k)) (λ k → f (fs k)) (λ k → u (fs k)))
+... | yes _ | yes _ | yes _ = Arith.A5 (f f0) (sumI (λ k → P? (fs k)) (λ k → f (fs k))) (sumI (λ k → Q? (fs k)) (λ k → f (fs k))) (sumI (λ k → T? (fs k)) (λ k → f (fs k))) (sumI-union (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → T? (fs k)) (λ k → f (fs k)) (λ k → u (fs k)))
+... | yes _ | no _ | yes _ = Arith.A6 (f f0) (sumI (λ k → P? (fs k)) (λ k → f (fs k))) (sumI (λ k → Q? (fs k)) (λ k → f (fs k))) (sumI (λ k → T? (fs k)) (λ k → f (fs k))) (sumI-union (λ k → P? (fs k)) (λ k → Q? (fs k)) (λ k → T? (fs k)) (λ k → f (fs k)) (λ k → u (fs k)))
+... | yes t₀ | no np | no nq = ⊥-elim ([ np , nq ]′ (u f0 t₀))
