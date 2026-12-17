@@ -82,6 +82,8 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Arithmetic.SaturationDefect` | Diagonal (Smith-exponent) model of the local saturation defect: length additive under composition (`length-additive`); residue and precision-k defects subadditive (`residue-subadditive`, `truncated-subadditive`); `truncated≤length`, `truncated≤k*residue`. The identification with Λ(uS)/uΛ(S) is the cited classical result, not proved. |
 | `Arithmetic.ModularCokernel` | `cokernel` counts output cosets. `Composition.subadditive` bounds their exponent for rectangular matrices. `truncated-subadditive` gives the full-row case. |
 | `Arithmetic.SmithMinor` | `Certificate.minor`, `greatest` and `nonzero` characterize the determinantal divisor at the pivot count and find a nonzero minor. |
+| `Arithmetic.RationalRank` | `smith-rank` and `unique` characterize the pivot count by nonzero minors over ℚ. See Gantmacher, *The Theory of Matrices*, Vol. 1, Chapter I, §3. |
+| `Matrix.IntegerHadamard`, `Arithmetic.SmithHadamard` | `hadamard-ℤ` bounds the squared determinant. `Comparison.Selected.index-bound` and `prime-bound` apply it to a nonzero minor of pivot size. |
 | `Matrix.MinorSelection` | `rows` and `columns` prove injectivity of selections with nonzero determinant over a commutative ring. |
 | `Arithmetic.PrimeBudget`, `Arithmetic.SmithPrimeBudget` | `combine` joins distinct prime powers. `For.minor-bound` bounds their product by a nonzero minor. |
 | `Arithmetic.SmithDefect` | `loss-balance` relates the truncated defect to the modular image exponent. `At.fibre-by-defect` separates this defect from the free columns. `loss-at-one` and `stable` recover the residue and full length formulas. |

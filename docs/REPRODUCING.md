@@ -82,3 +82,9 @@ do
   timeout 300 "$wrapper" --library-file="$LIBRARY_FILE" "$f" +RTS -M8G -RTS || exit
 done
 ```
+
+At `c29a342`, the following command checks the rank and Hadamard examples with their imports. The aggregate above predates these proofs.
+
+```sh
+timeout 300 "$wrapper" --library-file="$LIBRARY_FILE" src/Arithmetic/SmithMinorExample.agda +RTS -M8G -RTS
+```

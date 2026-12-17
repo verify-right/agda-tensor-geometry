@@ -534,4 +534,6 @@ For any finite set S of primes, [SmithPrimeBudget](../src/Arithmetic/SmithPrimeB
 
     ∏_{p ∈ S} p^vₚ(D) ≤ D ≤ |det N|
 
-for each nonzero r × r minor det N. The first product divides D by Euclid’s lemma. This proves an arithmetic step of *Arithmetic Tensor Geometry Done Right*, Theorem 13.3, “Adelic comparison for integer matrices”, pp. 78–79. The full comparison also needs rational rank, local means, logarithms and a norm bound.
+for each nonzero r × r minor det N. The first product divides D by Euclid’s lemma. This proves an arithmetic step of *Arithmetic Tensor Geometry Done Right*, Theorem 13.3, “Adelic comparison for integer matrices”, pp. 78–79. Why is r the rational rank? For k > r, the saturation factorization passes through r coordinates. In the determinant expansion of a k × k minor, every choice of k intermediate indices repeats one. Each term therefore vanishes. The embedding ℤ → ℚ preserves determinants and reflects zero. Hence the largest size of a nonzero rational minor is exactly r. [RationalRank.smith-rank](../src/Arithmetic/RationalRank.agda) uses this determinantal definition of rank.
+
+Squaring the inequalities avoids square roots. By [Hadamard’s inequality](../src/Matrix/IntegerHadamard.agda), D² ≤ det(N)² ≤ ∏ᵢ ∑ⱼ Nᵢⱼ². The same upper bound holds for the squared finite prime product. For diag(2,3) it equals 4 × 9 = 36. [SmithHadamard](../src/Arithmetic/SmithHadamard.agda) stops at the row product. The full comparison still needs the Frobenius estimate, local means and logarithms.
