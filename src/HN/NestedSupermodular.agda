@@ -10,7 +10,7 @@
 --   `supermodular-D′`          then D + w·Δ is supermodular for every w whenever D is.
 -- In particular this holds on every distributive lattice (divisor lattices, lattices of ideals of a
 -- chain-product), and trivially when L = ⊥, where Δ(S) = val(L′∧S) and m_{L′} ≥ 0 is the only term.
--- Counterexample (checked by exhaustion in Python, not formalized): in the lattice M₃ of subspaces of F₂²
+-- Counterexample (`Presentation.NestedSupermodularFailure`; also exhaustive in `experiments/nested_defect_supermodularity.py`): in the lattice M₃ of subspaces of F₂²
 -- (three lines a, b, c; rank), L = a, L′ = ⊤, x = b, y = c gives Δ x = Δ y = 1, Δ(x∧y) = 0, Δ(x∨y) = 1, so
 -- 1 + 1 > 0 + 1 and, with D = 0 and w ≥ 1, D + w·Δ is not supermodular. M₃ is modular, so the failure is not
 -- repaired by modularity of the lattice; it is exactly the non-distributivity of the lattice of subgroups
