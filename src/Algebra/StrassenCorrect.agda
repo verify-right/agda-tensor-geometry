@@ -12,11 +12,14 @@
 -- every product above keeps its left factor on the left; that block version needs a noncommutative
 -- ring and is not proved here. Source: V. Strassen, "Gaussian elimination is not optimal",
 -- Numer. Math. 13 (1969), 354–356.
-open import Algebra.Bundles using (CommutativeRing)
-module Algebra.StrassenCorrect {r ℓ} (R : CommutativeRing r ℓ) where
+open import Algebra.Bundles using (Ring)
+module Algebra.StrassenCorrect {r ℓ} (R : Ring r ℓ) where
 
-open CommutativeRing R renaming (Carrier to A)
-open import Ring.IntegerSolver R using (solve; _:=_; _:+_; _:*_; :-_)
+open Ring R renaming (Carrier to A)
+open import Algebra.NoncommutativeSolver R using (Expr; var; _⊕_; _⊗_; ⊝_; ⟦_⟧; solve)
+open import Data.Fin.Base using (Fin) renaming (zero to f0; suc to fs)
+open import Data.Unit.Base using (tt)
+open import Data.Vec.Base using (Vec; _∷_; []; lookup)
 
 record M2 : Set r where
   constructor mat
@@ -51,9 +54,37 @@ strassen x y = mat (m₁ + m₄ - m₅ + m₇) (m₃ + m₅) (m₂ + m₄) (m₁
   m₆ = (c x - a x) * (a y + b y)
   m₇ = (b x - d x) * (c y + d y)
 
+private
+  -- the eight entries as variables: a b c d are the left matrix, e f g h the right one
+  va vb vc vd ve vf vg vh : Expr 8
+  va = var f0
+  vb = var (fs f0)
+  vc = var (fs (fs f0))
+  vd = var (fs (fs (fs f0)))
+  ve = var (fs (fs (fs (fs f0))))
+  vf = var (fs (fs (fs (fs (fs f0)))))
+  vg = var (fs (fs (fs (fs (fs (fs f0))))))
+  vh = var (fs (fs (fs (fs (fs (fs (fs f0)))))))
+
+  _⊖_ : Expr 8 → Expr 8 → Expr 8
+  p ⊖ q = p ⊕ (⊝ q)
+
+  m₁ m₂ m₃ m₄ m₅ m₆ m₇ : Expr 8
+  m₁ = (va ⊕ vd) ⊗ (ve ⊕ vh)
+  m₂ = (vc ⊕ vd) ⊗ ve
+  m₃ = va ⊗ (vf ⊖ vh)
+  m₄ = vd ⊗ (vg ⊖ ve)
+  m₅ = (va ⊕ vb) ⊗ vh
+  m₆ = (vc ⊖ va) ⊗ (ve ⊕ vf)
+  m₇ = (vb ⊖ vd) ⊗ (vg ⊕ vh)
+
 strassen-correct : ∀ x y → strassen x y ≋ standard x y
 strassen-correct (mat a b c d) (mat e f g h) = eq
-  (solve 8 (λ a b c d e f g h → ((a :+ d) :* (e :+ h) :+ d :* (g :+ :- e)) :+ :- ((a :+ b) :* h) :+ (b :+ :- d) :* (g :+ h) := a :* e :+ b :* g) refl a b c d e f g h)
-  (solve 8 (λ a b c d e f g h → a :* (f :+ :- h) :+ (a :+ b) :* h := a :* f :+ b :* h) refl a b c d e f g h)
-  (solve 8 (λ a b c d e f g h → (c :+ d) :* e :+ d :* (g :+ :- e) := c :* e :+ d :* g) refl a b c d e f g h)
-  (solve 8 (λ a b c d e f g h → ((a :+ d) :* (e :+ h) :+ :- ((c :+ d) :* e)) :+ a :* (f :+ :- h) :+ (c :+ :- a) :* (e :+ f) := c :* f :+ d :* h) refl a b c d e f g h)
+  (S (((m₁ ⊕ m₄) ⊖ m₅) ⊕ m₇) ((va ⊗ ve) ⊕ (vb ⊗ vg)) tt)
+  (S (m₃ ⊕ m₅) ((va ⊗ vf) ⊕ (vb ⊗ vh)) tt)
+  (S (m₂ ⊕ m₄) ((vc ⊗ ve) ⊕ (vd ⊗ vg)) tt)
+  (S (((m₁ ⊖ m₂) ⊕ m₃) ⊕ m₆) ((vc ⊗ vf) ⊕ (vd ⊗ vh)) tt)
+  where
+  ρ : Fin 8 → A
+  ρ = lookup (a ∷ b ∷ c ∷ d ∷ e ∷ f ∷ g ∷ h ∷ [])
+  S = solve ρ
