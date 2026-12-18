@@ -219,3 +219,20 @@ coefficient-differential-sum c A B i j =
   where
   P = Coord (stackU Rs A)
   Q′ = Coord ((stackU Ss B ᵀ) ᵀ) ᵀ
+
+-- Θ is a two-sided matrix product: Θ c = T c Ũ with T = Coord_A · K_{A′} (rows) and Ũ = K_{B′}ᵀ · Coord_Bᵀ (columns).
+open import LinearAlgebra.TensorKernel isField inverse nontrivial using (≈-sym; ≈-trans; ∙-assoc; ∙-congˡ)
+open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K)
+
+Θ-factor : ∀ A B A′ B′ (c′ : Coef A′ B′) →
+  Θ A B A′ B′ c′ ≈
+  ((Coord (stackU Rs A) ∙ K (stackU Rs A′)) ∙ c′) ∙ ((K ((stackU Ss B′ ᵀ) ᵀ) ᵀ) ∙ (Coord ((stackU Ss B ᵀ) ᵀ) ᵀ))
+Θ-factor A B A′ B′ c′ =
+  ≈-trans (∙-congˡ Q′ (≈-sym (∙-assoc P (K1 ∙ c′) (K2 ᵀ))))
+  (≈-trans (∙-assoc (P ∙ (K1 ∙ c′)) (K2 ᵀ) Q′)
+           (∙-congˡ ((K2 ᵀ) ∙ Q′) (≈-sym (∙-assoc P K1 c′))))
+  where
+  P = Coord (stackU Rs A)
+  K1 = K (stackU Rs A′)
+  K2 = K ((stackU Ss B′ ᵀ) ᵀ)
+  Q′ = Coord ((stackU Ss B ᵀ) ᵀ) ᵀ
