@@ -90,6 +90,12 @@ square-bound T c up down = ℤP.0≤i-j⇒j≤i (PE.subst (0ℤ ≤ᶻ_) eq (pro
     where lem : ∀ T c → (c - T) * (c - (0ℤ - T)) ≡ c * c - T * T
           lem = solve-∀
 
+-- multiplication by a nonnegative integer is monotone
+mono-left : ∀ k x y → 0ℤ ≤ᶻ k → x ≤ᶻ y → k * x ≤ᶻ k * y
+mono-left k x y 0≤k x≤y = ℤP.0≤i-j⇒j≤i (PE.subst (0ℤ ≤ᶻ_) (lem k y x) (prod-nonneg k (y - x) 0≤k (ℤP.i≤j⇒0≤j-i x≤y)))
+  where lem : ∀ k y x → k * (y - x) ≡ k * y - k * x
+        lem = solve-∀
+
 dist-sq : ∀ x y → + dist x y * + dist x y ≡ (+ x - + y) * (+ x - + y)
 dist-sq x y with ≤-total x y
 ... | inj₁ le = PE.trans (PE.cong (λ t → t * t) (dd le)) (lem (+ x) (+ (y ∸ x)) (+ y) (PE.trans (PE.sym (ℤP.pos-+ x (y ∸ x))) (PE.cong +_ (ℕP.m+[n∸m]≡n le))))
@@ -164,6 +170,15 @@ module Flags (V : Valuation) (Δ : A → ℤ) (Δcong : ∀ {x y} → x ≈ y �
     step = PE.trans (PE.cong₂ (λ x y → (rect m a b +ₙ x) +ₙ y) (PE.sym ra0) (PE.sym r0b))
              (PE.trans (J.reconstruct V C₁ C₂ C₁↑ C₂↑ a b) (PE.cong (val (C₁ a ∧ C₂ b) +ₙ_) r00))
 
+  -- the total multiplicity is the rank of the flag
+  rank-total : + rect m p q ≡ + val (C₁ p) - + v₀
+  rank-total = PE.trans (cancel′ (+ rect m p q) (+ v₀))
+                 (PE.trans (PE.cong (λ t → t - + v₀) (PE.sym (ℤP.pos-+ (rect m p q) v₀)))
+                   (PE.cong (λ t → + t - + v₀) (PE.trans (rect-val p q) (meet-le (top₁ p ℕP.≤-refl)))))
+    where
+    cancel′ : ∀ x v → x ≡ (x + v) - v
+    cancel′ = solve-∀
+
   -- the rank distance of the pieces C₁ a, C₂ b in terms of the table
   rd-rect : ∀ a b → a ≤ₙ p → b ≤ₙ q →
     rd (C₁ a) (C₂ b) ≡ (+ rect m a q + + rect m p b) - (+ 2) * + rect m a b
@@ -203,6 +218,12 @@ module Flags (V : Valuation) (Δ : A → ℤ) (Δcong : ∀ {x y} → x ≈ y �
     R = sum2 p q (λ i j → + m i j * + dist (n i) (n′ j))
     Rk = sum2 p q (λ i j → + m i j)
     Q = sum2 p q (λ i j → + m i j * ((+ n i - + n′ j) * (+ n i - + n′ j)))
+
+    Rk≥0 : 0ℤ ≤ᶻ Rk
+    Rk≥0 = SQ.sumZ-nonneg p _ λ i _ → SQ.sumZ-nonneg q _ λ j _ → Data.Integer.Base.+≤+ ℕ.z≤n
+
+    Rk≡ : Rk ≡ + val (C₁ p) - + v₀
+    Rk≡ = PE.trans (Internal.rect-pos p q m) rank-total
 
     nWc : ∀ j → j <ₙ p → nc j ≤ₙ W
     nWc j lt = PE.subst (_≤ₙ W) (PE.sym (cap-agree p n j lt)) (nW j lt)
@@ -268,10 +289,6 @@ module Flags (V : Valuation) (Δ : A → ℤ) (Δcong : ∀ {x y} → x ≈ y �
       where
       sq : ∀ b r → (b * r) * (b * r) ≡ (b * b) * (r * r)
       sq = solve-∀
-      mono-left : ∀ k x y → 0ℤ ≤ᶻ k → x ≤ᶻ y → k * x ≤ᶻ k * y
-      mono-left k x y 0≤k x≤y = ℤP.0≤i-j⇒j≤i (PE.subst (0ℤ ≤ᶻ_) (dist-lem k y x) (prod-nonneg k (y - x) 0≤k (ℤP.i≤j⇒0≤j-i x≤y)))
-        where dist-lem : ∀ k y x → k * (y - x) ≡ k * y - k * x
-              dist-lem = solve-∀
 
 ------------------------------------------------------------------------
 -- Cover-based bound (finite graded lattices)
@@ -402,6 +419,8 @@ module Signed (V : Valuation) (Δ : A → ℤ) (Δcong : ∀ {x y} → x ≈ y �
   dn′ k lt = drop-+≤+ (PE.subst₂ _≤ᶻ_ (PE.sym (pos₂ (suc k) lt)) (PE.sym (pos₂ k (ℕP.<-trans (ℕP.n<1+n k) lt))) (+-mono-≤ (d₂ k lt) ℤP.≤-refl))
 
   module G = Grades W n n′ dn dn′ nW n′W
+  Rk≡ = G.Rk≡
+  Rk≥0 = G.Rk≥0
 
   private
     split : ∀ (x a δ : ℤ) → (x + a) * δ ≡ x * δ + a * δ

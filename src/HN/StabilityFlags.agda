@@ -48,6 +48,8 @@ import HN.Rescale L as RS
 import HN.Objective L as Obj
 import HN.Stability as St
 import HN.Apartment as Ap
+import HN.PerturbationBound L as PB
+import Lattice.PolarizationZero as Sq
 open import Data.Integer.Properties using ()
 
 -- Sums over equal ranges with pointwise equal terms.
@@ -303,6 +305,39 @@ module Normalised (V : Valuation) (strict : Strict V)
     lipschitz-bound : ∀ L2 → 0ℤ ≤ᶻ L2 → X * X ≤ᶻ L2 * dist² → dist² ≤ᶻ L2
     lipschitz-bound L2 0≤L2 XX = St.lipschitz dist² X L2
       (Pol.D2-nonneg n₁ n₂ mt (F₁.rankH h₁) (F₂.rankH h₂) gg₁ gg₂) stability XX 0≤L2
+
+    -- Rank-Lipschitz perturbations (`HN.PerturbationBound`): if |Δ y − Δ x| ≤ Bd·(val y − val x) for x ≤ y,
+    -- then dist² ≤ N²·Bd²·rank, rank = val (Fc₁ n₁) − val a.
+    Δ-cong : ∀ {x y} → x ≈ y → Δ x ≡ Δ y
+    Δ-cong e = PE.cong₂ _-_ (cong₁ e) (cong₂ e)
+
+    ends : Fc₁ n₁ ≈ Fc₂ n₂
+    ends = antisym (trans (F₁.chain-hi h₁ n₁) (F₂.chain-end h₂)) (trans (F₂.chain-hi h₂ n₂) (F₁.chain-end h₁))
+
+    dec₁ : ∀ k → suc k <ₙ n₁ → gg₁ (suc k) ≤ᶻ gg₁ k
+    dec₁ k _ = *-monoˡ-≤-nonNeg (+ suc k₂) (G₁.gradeC-desc h₁ k)
+    dec₂ : ∀ k → suc k <ₙ n₂ → gg₂ (suc k) ≤ᶻ gg₂ k
+    dec₂ k _ = *-monoˡ-≤-nonNeg (+ suc k₁) (G₂.gradeC-desc h₂ k)
+
+    perturbation-bound : ∀ (Bd : ℤ) → PB.Pairs.Lip V Δ Bd →
+      dist² ≤ᶻ ((N * N) * (Bd * Bd)) * (+ val (Fc₁ n₁) - + val (Fc₁ 0))
+    perturbation-bound Bd lip = lipschitz-bound L2 0≤L2 XX
+      where
+      module SG = PB.Signed V Δ Δ-cong Bd lip Fc₁ Fc₂ (F₁.chain-up h₁) (F₂.chain-up h₂) n₁ n₂ Eq.refl ends gg₁ gg₂ dec₁ dec₂
+      Y : ℤ
+      Y = SG.IDs gg₁ n₁ Fc₁ - SG.IDs gg₂ n₂ Fc₂
+      L2 : ℤ
+      L2 = ((N * N) * (Bd * Bd)) * (+ val (Fc₁ n₁) - + val (Fc₁ 0))
+      0≤L2 : 0ℤ ≤ᶻ L2
+      0≤L2 = PB.prod-nonneg _ _ (PB.prod-nonneg _ _ (Sq.square-nonneg N) (Sq.square-nonneg Bd)) (PE.subst (0ℤ ≤ᶻ_) SG.Rk≡ SG.Rk≥0)
+      ring₁ : ∀ n y → (n * y) * (n * y) ≡ (n * n) * (y * y)
+      ring₁ = solve-∀
+      ring₂ : ∀ nn bb r d → nn * (bb * (r * d)) ≡ ((nn * bb) * r) * d
+      ring₂ = solve-∀
+      XX : X * X ≤ᶻ L2 * dist²
+      XX = ≤-trans (≤-reflexive (ring₁ N Y))
+             (≤-trans (PB.mono-left (N * N) _ _ (Sq.square-nonneg N) SG.signed-main)
+               (≤-reflexive (PE.trans (ring₂ (N * N) (Bd * Bd) SG.G.Rk dist²) (PE.cong (λ t → ((N * N) * (Bd * Bd)) * t * dist²) SG.Rk≡))))
 
     -- On a common apartment where Δ = D₁ − D₂ is additive over atoms (`HN.Apartment`):
     -- dist² ≤ N²·Σ_k δ_k².
