@@ -10,11 +10,15 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Lattice.Interval` | Second isomorphism theorem `[x∧y, y] ≅ [x, x∨y]` for strict modular valuations. |
 | `Lattice.Submodular`, `Optimize.Extremal` | Gap submodularity defect; minimizers of a submodular function are closed under ∧, ∨ (greatest and least exist). |
 | `Lattice.Maps`, `Lattice.ApproxLift`, `Lattice.ExponentVectors` | Contraction of relative size under monotone maps; approximate lifts; the divisor lattice of exponent vectors. |
-| `Lattice.JointGrade`, `Lattice.Polarization` | Joint-grade matrix of two chains; `D2 = ‖·‖²ʳ + ‖·‖²ᶜ − 2·pair`; `D2-transpose`: D2 is symmetric under swapping the two flags. |
+| `Lattice.JointGrade`, `Lattice.Polarization` | Joint-grade matrix of two chains; `D2 = ‖·‖²ʳ + ‖·‖²ᶜ − 2·pair`; `D2-transpose`: D2 is symmetric under swapping the two flags.; `D2-transpose` (symmetric in the two flags), `D2-nonneg`. |
 | `HN.Slope`, `HN.Covers`, `HN.Series`, `HN.FiniteProducer` | Slopes, semistability, HN certificates, a finite producer. |
 | `HN.Threshold`, `HN.ThresholdArith` | Greatest and least maximizers of `D − tρ` along an HN series. |
 | `HN.Uniqueness`, `HN.Chainwise`, `HN.Flag`, `HN.Objective` | Dominance and uniqueness; chainwise bound; HN flag with integer grades; objective gap `J(F) − J(H) = D2 + 2(pair − ID(F)) ≥ D2 ≥ 0`. |
-| `HN.Stability` | `stability`: from the two objective gaps `d ≤ J₁(F₂) − J₁(F₁)` and `d ≤ J₂(F₁) − J₂(F₂)`, `d²(F₁,F₂) ≤ (D₁−D₂)(F₁) − (D₁−D₂)(F₂)`. Arithmetic core only; instantiating the hypotheses with `HN.Objective.objective-gap` for two HN flags is open. |
+| `HN.Stability` | `stability`: from the two objective gaps `d ≤ J₁(F₂) − J₁(F₁)` and `d ≤ J₂(F₁) − J₂(F₂)`, `d ≤ (D₁−D₂)(F₁) − (D₁−D₂)(F₂)` (integer arithmetic). `lipschitz`: `d ≤ X`, `X² ≤ L2·d`, `0 ≤ L2` ⇒ `d ≤ L2` (squared form of `d(F₁,F₂) ≤ L`). |
+| `HN.GradeOrder` | `grade-desc`: the integer grades `(N/rᵢ)dᵢ` of an HN series are non-increasing while `i+1 < length`; `gradeC` is the non-increasing clamped extension (`gradeC-desc`, `gradeC-agree`). |
+| `HN.Rescale` | An HN series for D is an HN series for c·D (c = k+1 > 0): `scale`, `scale-top`; breakpoints, length and denominator preserved (`chainT`, `lenT`, `denomT`), grades multiplied by c (`gradeT`). |
+| `HN.StabilityFlags` | `Main.Both.stability`: for HN series h₁, h₂ of D₁, D₂ over [a,b], `d²(F₁,F₂) ≤ ID_{K₁−K₂}(F₁) − ID_{K₁−K₂}(F₂)` (from `HN.Objective` twice, `Polarization.D2-transpose`, joint-grade symmetry `Sym.m-sym`). `Normalised.Result.stability`: with common denominator N = N₁N₂, `dist² ≤ N·(ID_{D₁−D₂}(F₁, gg₁) − ID_{D₁−D₂}(F₂, gg₂))` on the original chains; `lipschitz-bound`; `Denominator.denom-suc`. |
+| `Presentation.F2StabilityExample` | Two degrees on the subspaces of F₂² with HN flags 0⊂A⊂F₂² and 0⊂B⊂F₂²: `dist² = 2`, bound `4`, both by `refl`; `stability-F₂`. |
 | `HN.WeightedDegree` | Weighted meet degrees are supermodular. |
 | `Lattice.Opposition`, `Lattice.Splitting` (+ examples) | Opposition ⇔ vanishing quadratic defect; reflected moments, equal norms, negative pairing; splitting defect `δ ≥ 0`, zero iff split (strict valuation). |
 | `Tensor.RankOne` (+ example) | Coordinate-exchange criterion for rank one over a field: pure tensors satisfy it; an exchange-closed tensor is zero or an explicit product, found by finite pivot search. |
