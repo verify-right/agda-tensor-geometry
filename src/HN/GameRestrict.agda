@@ -10,7 +10,8 @@
 -- Hence a semistable game at v with B's floor `BL v` has both players' guarantees equal to v.
 -- Source: Chen & Jeannin, *Harder–Narasimhan Games*, `PayoffFunction/Restrict.lean` and
 -- `IsSemistable.B_top_le_A_top` (`NashEquilibrium.lean`); constructive counterpart with witnessed moves.
--- Open: the converse (equilibrium ⇒ semistable) needs a first-mover instance on each restriction.
+--   `Nash v` (A has `AU v`, every B-guarantee is ≤ v) ⇔ semistability at v: `semistable⇒Nash`, and
+--   `Nash⇒semistable` given a first-mover value on each bottom-anchored restriction.
 module HN.GameRestrict where
 
 open import Level using (Level)
@@ -62,3 +63,27 @@ module Semistable {c ℓ₁ ℓ₂} (S : TotalOrder c ℓ₁ ℓ₂) {X : Set} (
     where lo≤u : ∀ x u → (⊥ < x ⊎ ⊥ ≡ x) → x < u → (⊥ < u ⊎ ⊥ ≡ u)
           lo≤u x u (inj₁ l<x) x<u = inj₁ (<-trans l<x x<u)
           lo≤u x u (inj₂ PE.refl) x<u = inj₁ x<u
+
+  ------------------------------------------------------------------
+  -- Equilibrium ⇔ semistability (witnessed form).
+  -- `Nash v`: A has an `AU v` move and every B-guarantee is ≤ v (A's value is v and B's value is ≤ v).
+
+  Nash : V → Set _
+  Nash v = Whole.AU v × (∀ {s} → Whole.BL s → s ≤ v)
+
+  semistable⇒Nash : (∀ {a b d} → a < b → b < d → a < d) → (∀ u → u < ⊤ ⊎ u ≡ ⊤) → ∀ {v} → ⊥ < ⊤ → SemistableAt v → Nash v
+  semistable⇒Nash <-trans top ⊥<⊤ ss = semistable⇒AU <-trans top ⊥<⊤ ss , λ bl → Whole.BL-BU bl (semistable⇒BU ss)
+
+  -- Converse, given a first-mover value on each bottom-anchored restriction (e.g. from `HN.Game.first-mover`)
+  -- and ⊥ below every point.
+  Nash⇒semistable : (∀ {a b d} → a < b → b < d → a < d) → (∀ u → ⊥ < u ⊎ ⊥ ≡ u) →
+                    (∀ y (p : ⊥ < y) → Σ V λ m → Restrict.Restricted.AU S _<_ μ ⊥ y p m × Restrict.Restricted.BL S _<_ μ ⊥ y p m) →
+                    ∀ {v} → Nash v → SemistableAt v
+  Nash⇒semistable <-trans bot rfm (_ , bound) y p with rfm y p
+  ... | m , (x , x<⊤ , all) , ((w , lw , wy) , ⊥<w , bl) = x , x<⊤ , λ u x<u → trans (all u x<u) m≤v
+    where
+    m≤v : _
+    m≤v = bound (w , ⊥<w , λ u u<w → bl (u , bot u , up u w u<w wy) u<w)
+      where up : ∀ u w → u < w → (w < y ⊎ w ≡ y) → (u < y ⊎ u ≡ y)
+            up u w u<w (inj₁ w<y) = inj₁ (<-trans u<w w<y)
+            up u w u<w (inj₂ PE.refl) = inj₁ u<w
