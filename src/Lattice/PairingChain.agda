@@ -78,3 +78,21 @@ norm-chain p γ c = Σ<-cong< p (λ i lt → trans (Σ<-single p i lt (λ j _ ne
 norm-const : ∀ p γ (c c′ : ℕ → ℤ) → (∀ i → i < p → c i ≡ c′ i) → (∀ i → i < p → c (suc i) ≡ c′ (suc i)) →
   pair p p γ γ (chainTable c) ≡ pair p p γ γ (chainTable c′)
 norm-const p γ c c′ e e′ = trans (norm-chain p γ c) (trans (Σ<-cong< p (λ i lt → cong ((γ i * γ i) *_) (cong₂ _-_ (e i lt) (e′ i lt)))) (sym (norm-chain p γ c′)))
+
+-- Margins (T4(3)): the row sums of the joint grade telescope to the difference of the boundary columns, so they are
+-- fixed when the boundary dimensions r i 0 and r i q are fixed.
+row-sum : ∀ q (r : ℕ → ℕ → ℤ) i → Σ< q (λ j → w r i j) ≡ (r i 0 - r (suc i) 0) - (r i q - r (suc i) q)
+row-sum zero r i = ring (r i 0) (r (suc i) 0)
+  where ring : ∀ a b → 0ℤ ≡ (a - b) - (a - b)
+        ring = solve-∀
+row-sum (suc q) r i = trans (cong (_+ w r i q) (row-sum q r i)) (ring (r i 0) (r (suc i) 0) (r i q) (r (suc i) q) (r i (suc q)) (r (suc i) (suc q)))
+  where ring : ∀ a b c d e f → ((a - b) - (c - d)) + (c - d - e + f) ≡ (a - b) - (e - f)
+        ring = solve-∀
+
+col-sum : ∀ p (r : ℕ → ℕ → ℤ) j → Σ< p (λ i → w r i j) ≡ (r 0 j - r 0 (suc j)) - (r p j - r p (suc j))
+col-sum zero r j = ring (r 0 j) (r 0 (suc j))
+  where ring : ∀ a b → 0ℤ ≡ (a - b) - (a - b)
+        ring = solve-∀
+col-sum (suc p) r j = trans (cong (_+ w r p j) (col-sum p r j)) (ring (r 0 j) (r 0 (suc j)) (r p j) (r p (suc j)) (r (suc p) j) (r (suc p) (suc j)))
+  where ring : ∀ a b c d e f → ((a - b) - (c - d)) + (c - e - d + f) ≡ (a - b) - (e - f)
+        ring = solve-∀
