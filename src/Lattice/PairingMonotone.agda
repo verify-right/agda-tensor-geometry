@@ -175,3 +175,15 @@ module _ (p q : ℕ) (γ δ : ℕ → ℤ) where
       where
       back′ : ∀ u v → u + (v - u) ≡ v
       back′ = solve-∀
+
+-- Consequences with constant norms nf, ng (T5(3), T5(4)): D₂ = nf + ng − 2P falls and the opposition defect
+-- nf + ng + 2P rises when the pairing P rises.
+D₂ opp : ℤ → ℤ → ℤ → ℤ
+D₂ nf ng P = nf + ng - (+ 2) * P
+opp nf ng P = nf + ng + (+ 2) * P
+
+D₂-antitone : ∀ nf ng {P P′} → P ≤ P′ → D₂ nf ng P′ ≤ D₂ nf ng P
+D₂-antitone nf ng {P} {P′} le = ZP.+-monoʳ-≤ (nf + ng) (ZP.neg-mono-≤ (ZP.*-monoˡ-≤-nonNeg (+ 2) le))
+
+opp-monotone : ∀ nf ng {P P′} → P ≤ P′ → opp nf ng P ≤ opp nf ng P′
+opp-monotone nf ng {P} {P′} le = ZP.+-monoʳ-≤ (nf + ng) (ZP.*-monoˡ-≤-nonNeg (+ 2) le)
