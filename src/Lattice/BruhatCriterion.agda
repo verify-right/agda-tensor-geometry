@@ -4,7 +4,8 @@
 -- For a permutation u of {0,…,n−1} put  P u i j = #{c < i | j ≤ u c}. A Bruhat step u → v exchanges the values at positions
 -- a < b with u a < u b (this increases the number of inversions, `Lattice.Inversions`), and ≤B is the reflexive transitive
 -- closure. `criterion`: u ≤B v iff P u i j ≤ P v i j for all i ≤ n and all j.
--- Reference: A. Björner, F. Brenti, Combinatorics of Coxeter Groups, Springer GTM 231, 2005, Theorem 2.1.5.
+-- Reference: A. Björner, F. Brenti, Combinatorics of Coxeter Groups, Springer GTM 231, 2005, Theorem 2.1.5
+-- (number and statement as quoted in secondary lecture notes; the book was not consulted).
 module Lattice.BruhatCriterion where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _∸_; _≤_; _<_; z≤n; s≤s; _≤′_; ≤′-refl; ≤′-step)
