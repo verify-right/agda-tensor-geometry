@@ -1,7 +1,12 @@
 {-# OPTIONS --safe --without-K #-}
 -- Jordan–Hölder for slope payoffs, by reduction to unrefinable chains in a sublattice.
 --
--- Setting: a lattice with a strict ℕ-valuation ρ (rank), decidable order, and a supermodular integer degree
+-- The payoff E takes values in any partially ordered monoid G (`Algebra.PoMonoid`): ℤ, ℤ², a lexicographic
+-- group. Only supermodularity and E ≤ ε are used, so neither a total order nor inverses in G are needed; the
+-- lattice side needs a strict ℕ-valuation (rank) and a decidable order. `Presentation.PoPayoffExample`
+-- instantiates the theorem at ℤ and at the partially ordered ℤ × ℤ.
+--
+-- Setting (integer instance): a lattice with a strict ℕ-valuation ρ (rank), decidable order, and a supermodular integer degree
 -- D. The cross-multiplied defect E x = ρ⊤·(D x − D⊥) − (D⊤ − D⊥)·ρ′ x, with ρ′ x = ρ x − ρ⊥ via ρ x, is
 -- supermodular; semistability of [⊥,⊤] says E ≤ 0. Elements with E x = 0 (slope equal to the total
 -- slope) form a sublattice Z (`Z-∨`, `Z-∧`): E(x∨y) + E(x∧y) ≥ E x + E y = 0 with both terms ≤ 0.
@@ -16,9 +21,8 @@ module HN.JordanHolderPayoff {c ℓ₁ ℓ₂} (L : Lattice c ℓ₁ ℓ₂) whe
 
 open Lattice L renaming (Carrier to A)
 open import Level using (_⊔_)
+open import Algebra.PoMonoid using (PoMonoid)
 open import Data.Nat.Base using (ℕ)
-open import Data.Integer.Base using (ℤ; _+_; 0ℤ) renaming (_≤_ to _≤ᶻ_)
-open import Data.Integer.Properties as ZP using ()
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Relation.Nullary using (Dec)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
@@ -29,18 +33,18 @@ import HN.JordanHolderUnrefinable as JHU
 import HN.StablePayoff L as SP
 import Lattice.Valued
 
-module Core (E : A → ℤ) (E-super : ∀ x y → E x + E y ≤ᶻ E (x ∨ y) + E (x ∧ y))
-            (E-cong : ∀ {x y} → x ≈ y → E x ≡ E y)
-            (semistable : ∀ x → E x ≤ᶻ 0ℤ)
+module Core {g ℓ} (G : PoMonoid g ℓ) (let open PoMonoid G using (Carrier; _+_; ε) renaming (_≤_ to _≤ᴳ_))
+            (E : A → Carrier) (E-super : ∀ x y → E x + E y ≤ᴳ E (x ∨ y) + E (x ∧ y))
+            (semistable : ∀ x → E x ≤ᴳ ε)
             (V : Valuation) (strict : Strict V) (dec : ∀ a b → Dec (a ≤ b)) where
   open import Relation.Binary.Lattice.Bundles using () renaming (Lattice to Lat)
   -- The sublattice of payoff-zero elements, and its closure under join and meet, come from
   -- `HN.StablePayoff`: they need neither the valuation nor the decidable order.
-  open SP.Core E E-super semistable using (Zero; Z-∨∧)
+  open SP.Core G E E-super semistable using (Zero; Z-∨∧)
 
   Zc = Σ A Zero
 
-  ZL : Lat c ℓ₁ ℓ₂
+  ZL : Lat (c ⊔ g) ℓ₁ ℓ₂
   ZL = record
     { Carrier = Zc ; _≈_ = λ p q → proj₁ p ≈ proj₁ q ; _≤_ = λ p q → proj₁ p ≤ proj₁ q
     ; _∨_ = λ p q → (proj₁ p ∨ proj₁ q) , proj₁ (Z-∨∧ (proj₂ p) (proj₂ q))
@@ -62,7 +66,7 @@ module Core (E : A → ℤ) (E-super : ∀ x y → E x + E y ≤ᶻ E (x ∨ y) 
 
   -- Jordan–Hölder filtrations, phrased in the base lattice: chains in Z whose steps admit no
   -- intermediate point of the same slope.
-  Stable : Zc → Zc → Set (c ⊔ ℓ₂)
+  Stable : Zc → Zc → Set (c ⊔ g ⊔ ℓ₂)
   Stable p q = J.Unref p q
 
   jordan-hölder : ∀ {a b m n} → J.Chain a b m → J.Chain a b n → m ≡ n
