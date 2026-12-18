@@ -66,3 +66,24 @@ module _ {n R} (T : Table n R) where
     r0≡ : r0 ≡ 1 + r1
     r0≡ = +-cancelʳ-≡ i _ _ (trans (left i (≤-trans (n≤1+n i) i<n′)) (trans (sym (left (suc i) i<n)) (solve 2 (λ x j → x :+ (con 1 :+ j) := (con 1 :+ x) :+ j) refl r1 i)))
       where i<n′ = i<n
+
+sumTo-cong : ∀ k {f g : ℕ → ℕ} → (∀ i → f i ≡ g i) → sumTo k f ≡ sumTo k g
+sumTo-cong zero e = refl
+sumTo-cong (suc k) e = cong₂ _+_ (sumTo-cong k e) (e k)
+
+-- The transposed table of a flag table is a flag table; w commutes with transposition.
+flip-table : ∀ {n R} → Table n R → Table n (λ i j → R j i)
+flip-table {n} {R} T = record
+  { right0 = Table.down0 T
+  ; down0 = Table.right0 T
+  ; left = Table.top T
+  ; top = Table.left T
+  ; submod = λ i j i<n j<n → subst₂ _≤_ (+-comm (R (suc j) i) (R j (suc i))) refl (Table.submod T j i j<n i<n) }
+  where open import Relation.Binary.PropositionalEquality using (subst₂)
+
+w-flip : ∀ R i j → w (λ a b → R b a) j i ≡ w R i j
+w-flip R i j = cong₂ _∸_ refl (+-comm (R i (suc j)) (R (suc i) j))
+
+-- Every column of w sums to 1.
+col-sum : ∀ {n R} → Table n R → ∀ j → j < n → sumTo n (λ i → w R i j) ≡ 1
+col-sum {n} {R} T j j<n = trans (sumTo-cong n (λ i → sym (w-flip R i j))) (row-sum (flip-table T) j j<n)
