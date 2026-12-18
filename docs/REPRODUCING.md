@@ -91,7 +91,7 @@ timeout 300 "$wrapper" --library-file="$LIBRARY_FILE" src/Arithmetic/SmithMinorE
 
 ## Rebuild of branch `atg13-hn-metric` (Agda 2.10.0)
 
-All 364 modules under `src` passed at `4096b30dceb4fd2a0023a47a80679ba539ff2b07`, one module per invocation, with `--safe --without-K --no-libraries`, a 300 s timeout and an 8 GiB heap limit. Source roots, in order:
+All 364 modules under `src` passed at `4096b30dceb4fd2a0023a47a80679ba539ff2b07`; all 382 modules passed at `e4ead95` (same command and dependency revisions), one module per invocation, with `--safe --without-K --no-libraries`, a 300 s timeout and an 8 GiB heap limit. Source roots, in order:
 
 ```sh
 agda --safe --without-K --no-libraries -WnoUnsupportedIndexedMatch \
