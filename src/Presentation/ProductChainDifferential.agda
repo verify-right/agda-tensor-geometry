@@ -144,3 +144,25 @@ differential-admissible C hC A B = left , right
       h3 B′ with lookup B′ j in e
       ... | false = inj₁ (D-sup B B′ j bj e)
       ... | true = inj₂ (proj₂ (hC A′ B′) j e)
+
+------------------------------------------------------------------------
+-- Coordinates. Admissible values at (A, B) are K_A c L_Bᵀ for a unique coefficient matrix c (`chain-values`), so the
+-- differential transports to coefficients: d̂ c = coefficients (d (embed c)). The embedding commutes with the two
+-- differentials (`embed-differential`), and d̂ c is the only coefficient family with this property (`chain-values`).
+open import Presentation.ProductArrangementChains isField inverse nontrivial Rs Ss using (stackU; chain-values; values-admissible)
+import Presentation.TensorIntersection isField inverse nontrivial as TI
+open import LinearAlgebra.TensorKernel isField inverse nontrivial using (_≈_)
+
+-- Coefficient families: one matrix per (A, B), of the size of the kernel bases there.
+Coef : Subset m → Subset m′ → Set
+Coef A B = Matrix (TI.νR (stackU Rs A) (stackU Ss B)) (TI.νS (stackU Rs A) (stackU Ss B))
+
+embedC : (∀ A B → Coef A B) → Subset m → Subset m′ → Mat
+embedC c A B = TI.embed (stackU Rs A) (stackU Ss B) (c A B)
+
+coefficient-differential : (∀ A B → Coef A B) → ∀ A B → Coef A B
+coefficient-differential c A B = TI.coefficients (stackU Rs A) (stackU Ss B) (dC (embedC c) A B)
+
+embed-differential : ∀ c A B → TI.embed (stackU Rs A) (stackU Ss B) (coefficient-differential c A B) ≈ dC (embedC c) A B
+embed-differential c A B = chain-values A B (dC (embedC c) A B)
+  (differential-admissible (embedC c) (λ A′ B′ → values-admissible A′ B′ (c A′ B′)) A B)
