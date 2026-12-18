@@ -8,8 +8,7 @@
 --     `weakly-admissible⇒` and `weakly-admissible⇐`: the condition is exactly `Max a b 0 1` together with
 --                   D b − D a = 0, so weak admissibility is HN semistability of D at slope 0 and everything
 --                   proved for semistable intervals (`HN.Series`, `HN.Stability`) applies to it.
--- Twisting tH by n·rank translates the slope by `HN.TateTwist`; instantiating this module at the twisted
--- degrees is not done here.
+-- Twisting tH by n·rank moves the weakly admissible slope to −n: `HN.WeakAdmissibilityTwist`.
 -- Scope. This is the finite lattice shadow of the definition for filtered φ-modules (Hartl, Pink); it
 -- treats tH, tN as given degrees and says nothing about how they arise from a filtration or a φ-structure.
 -- Supermodularity of D (`D-super`) holds when tH and tN are modular.
