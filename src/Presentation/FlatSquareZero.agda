@@ -38,25 +38,8 @@ open S using (_:+_; _:*_; :-_; _:=_)
 open import Matrix.Base (CommutativeRing.semiring Field) using (sum; sum-cong-≋; sum-zero; *-distribˡ-sum; *-distribʳ-sum)
 open CommutativeRing Field using (_*_; _+_; 0#; zeroˡ; zeroʳ; +-identityʳ)
 
--- A nonzero D(W,V) forces W ⊆ V.
-bad-dec : ∀ (b c : Bool) → Dec (b ≡ true × c ≡ false)
-bad-dec true false = yes (refl , refl)
-bad-dec true true = no (λ { (_ , ()) })
-bad-dec false _ = no (λ { (() , _) })
-
-D-zero-or-sub : ∀ (W V : Subset m) → D W V ≡ 0# ⊎ Sub W V
-D-zero-or-sub W V with any? (λ i → bad-dec (lookup W i) (lookup V i))
-... | yes (i , a , b) = inj₁ (D-sup W V i a b)
-... | no ¬bad = inj₂ (λ i w → go i w (lookup V i) refl)
-  where
-  go : ∀ i → lookup W i ≡ true → ∀ c → lookup V i ≡ c → c ≡ true
-  go i w true _ = refl
-  go i w false e = ⊥-elim (¬bad (i , w , e))
-
-sumV-scaleʳ : ∀ {k} (f : Subset k → Fin q) t → sumV (λ W → f W * t) ≡ sumV f * t
-sumV-scaleʳ {Data.Nat.Base.zero} f t = refl
-sumV-scaleʳ {Data.Nat.Base.suc k} f t = trans (cong₂ _+_ (sumV-scaleʳ (λ W → f (false ∷ W)) t) (sumV-scaleʳ (λ W → f (true ∷ W)) t))
-  (sym (CommutativeRing.distribʳ Field t _ _))
+import Presentation.SignDiagonal Field as SD
+open SD using (D-zero-or-sub; sumV-scaleʳ)
 
 block-square : ∀ (A A′ A″ : Subset m) (k : Fin (νA A)) (l : Fin (νA A′)) →
   sum {νA A″} (λ x → dA (inject νA A k) (inject νA A″ x) * dA (inject νA A″ x) (inject νA A′ l)) ≡ (D A A″ * D A″ A′) * T A A′ k l
