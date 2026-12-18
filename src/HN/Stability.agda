@@ -8,9 +8,7 @@
 -- D2 is symmetric in the two flags). Adding the inequalities cancels the norms and gives
 --     d²(F₁, F₂) ≤ (D₁ − D₂)(F₁) − (D₁ − D₂)(F₂)        (`stability`),
 -- where ID is additive in the degree. This module proves that last step; instantiating the two
--- hypotheses with `HN.Objective.objective-gap` needs the symmetry D2(F₁,F₂) = D2(F₂,F₁) of
--- `Lattice.Polarization` and a second HN flag, which is not yet done (see ATG-ROADMAP).
--- A bound |ID₁(F) − ID₂(F)| differences ≤ L-Lipschitz then gives d² ≤ L (squared form).
+-- hypotheses with `HN.Objective.objective-gap` for two HN series is `HN.StabilityFlags`.
 module HN.Stability where
 
 open import Data.Integer.Base using (ℤ; +_; _+_; _-_; _*_; 0ℤ) renaming (_≤_ to _≤ᶻ_)
@@ -40,3 +38,18 @@ stability d n₁ n₂ a₁ a₂ b₁ b₂ g₁ g₂ = *-cancelˡ-≤-pos d ((a�
   rhs = sums n₁ n₂ a₁ a₂ b₁ b₂
   lem : (+ 2) * d ≤ᶻ (+ 2) * ((a₁ - b₁) - (a₂ - b₂))
   lem = ≤-trans sum (≤-reflexive rhs)
+
+-- Lipschitz form. Write d = d²(F₁,F₂) and X = (D₁−D₂)(F₁) − (D₁−D₂)(F₂). If the difference
+-- functional is L-Lipschitz for the distance, X ≤ L·√d, i.e. X² ≤ L²·d for X ≥ 0. Then
+-- d ≤ X gives d² ≤ X² ≤ L²·d, hence d ≤ L²: that is, d(F₁,F₂) ≤ L.
+-- Everything is stated with the squared quantities d and L² (no square roots).
+open import Data.Integer.Base using (NonNegative; Positive; nonNegative; -[1+_]; +≤+)
+open import Data.Integer.Properties using (*-monoˡ-≤-nonNeg; *-monoʳ-≤-nonNeg; *-cancelʳ-≤-pos)
+open import Data.Nat.Base as ℕ using (ℕ; suc; z≤n)
+
+lipschitz : ∀ (d X L2 : ℤ) → 0ℤ ≤ᶻ d → d ≤ᶻ X → X * X ≤ᶻ L2 * d → 0ℤ ≤ᶻ L2 → d ≤ᶻ L2
+lipschitz (+ 0) X L2 _ _ _ 0≤L2 = 0≤L2
+lipschitz (+ suc n) X L2 _ d≤X XX≤L2d _ =
+  *-cancelʳ-≤-pos (+ suc n) L2 (+ suc n) (≤-trans (*-monoˡ-≤-nonNeg (+ suc n) d≤X)
+    (≤-trans (*-monoʳ-≤-nonNeg X {{nonNegative (≤-trans (+≤+ z≤n) d≤X)}} d≤X) XX≤L2d))
+lipschitz -[1+ n ] X L2 () _ _ _

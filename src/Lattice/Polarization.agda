@@ -85,3 +85,25 @@ D2-transpose p q m R S h g =
     (sumZ-cong q λ j _ → sumZ-cong p λ i _ → sym′ (+ m i j) (h i) (g j))
   where sym′ : ∀ a b c → a * ((b - c) * (b - c)) ≡ a * ((c - b) * (c - b))
         sym′ = solve-∀
+
+-- The squared distance is nonnegative: it is a sum of nonnegative terms mᵢⱼ·(hᵢ − gⱼ)².
+private
+  open import Data.Integer.Base using (-[1+_]; +≤+) renaming (_≤_ to _≤ᶻ_)
+  open import Data.Integer.Properties using (≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; *-zeroʳ; +-identityʳ)
+  open import Data.Nat.Base using (z≤n)
+  open import Data.Nat.Properties using (m<n⇒m<1+n; n<1+n)
+
+  sumZ-nonneg : ∀ n (f : ℕ → ℤ) → (∀ i → i <ₙ n → 0ℤ ≤ᶻ f i) → 0ℤ ≤ᶻ sumZ n f
+  sumZ-nonneg zero f _ = ≤-refl
+  sumZ-nonneg (suc n) f h = ≤-trans (≤-reflexive (PE.sym (+-identityʳ 0ℤ)))
+    (+-mono-≤ (sumZ-nonneg n f (λ i lt → h i (m<n⇒m<1+n lt))) (h n (n<1+n n)))
+
+  sq : ∀ x → 0ℤ ≤ᶻ x * x
+  sq (+ n) = ≤-trans (+≤+ z≤n) (≤-reflexive (pos-* n n))
+  sq -[1+ n ] = ≤-trans (+≤+ z≤n) (≤-reflexive (PE.trans (pos-* (suc n) (suc n)) (negsq n)))
+    where negsq : ∀ n → + (suc n) * + (suc n) ≡ -[1+ n ] * -[1+ n ]
+          negsq n = PE.refl
+
+D2-nonneg : ∀ (p q : ℕ) (m : ℕ → ℕ → ℕ) (R S : ℕ → ℕ) (h g : ℕ → ℤ) → 0ℤ ≤ᶻ D2 p q m R S h g
+D2-nonneg p q m R S h g = sumZ-nonneg p _ λ i _ → sumZ-nonneg q _ λ j _ →
+  ≤-trans (≤-reflexive (PE.sym (*-zeroʳ (+ m i j)))) (*-monoˡ-≤-nonNeg (+ m i j) (sq (h i - g j)))
