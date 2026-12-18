@@ -10,7 +10,8 @@ open import Data.Nat.Base using (s≤s; z≤n)
 open import Data.Fin.Base using (_<_)
 open import Data.Integer.Base using (ℤ; +_; -[1+_]; _+_; _-_) renaming (_≤_ to _≤ᶻ_)
 open import Data.Integer.Properties using (≤-totalOrder)
-open import Data.Product.Base using (_,_)
+open import Data.Product.Base using (_,_; proj₁; proj₂)
+open import Relation.Binary.PropositionalEquality using (_≡_)
 open import Data.Fin.Base using (fromℕ)
 open import HN.Game
 
@@ -86,3 +87,10 @@ fm = record
 value : _
 value = first-mover fm
 
+
+-- The first-mover recursion is an executable algorithm: it computes the value and A's optimal first move.
+value-is-2 : proj₁ (first-mover fm) ≡ + 2
+value-is-2 = refl
+
+first-move-is-0 : proj₁ (proj₁ (proj₂ (first-mover fm))) ≡ zero
+first-move-is-0 = refl
