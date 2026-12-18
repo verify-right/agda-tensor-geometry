@@ -295,3 +295,15 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Arithmetic.RectangularVandermonde` | `right-inverse : Vw · Nw ≋ I` and `surjective`: for d unit-separated nodes (`Sep`; over a field, distinct nodes) and d + k coefficients, every table of d values is the evaluation of an explicit polynomial (interpolant padded with zeros). Square case and injectivity on d coefficients: `Arithmetic.VandermondeInverse` (`VN`, `NV`, `V-inj`); injectivity with at least as many nodes as coefficients: `Polynomial.Roots.roots-bound`. Limitation: nodes must satisfy `Sep` (unit differences). |
 | agda-probability `Matrix.ImageFactorization` | `image⇒factor`, `factor⇒image`: im A ⊆ im M (every column A·V equals M·Y) iff A = M·T. Any semiring; explicit T from the witnesses for unit columns. |
 | agda-probability `Probability.AffineViewTranslation` | `translate-view`, `translate-view-constrained`, `shift-from-factor`: for views A·w + M·r with r uniform on Kᶜ (K finite commutative ring), if A·w′ = A·w + M·t then the test sums of the views of w and w′ are equal; with coins conditioned on C·r = c₀ the same holds when C·t = 0. Finite-count identities; no complexity claim. |
+
+## Graded Künneth, flag tables and rank (ATG and agda-linear-algebra)
+
+| Module | Result and limitations |
+|---|---|
+| `Presentation.GradedKunnethBridge` | `tensor-differential`: the product coefficient differential is d₁⊗1 + σ⊗d₂ on flat vectors; `product-contraction`, `product-vanish`: it contracts onto R^{m₁m₂} with zero differential. Finite field. |
+| `Presentation.ValueHomology` | For admissible value families: `cls-rep`, `rep-cycle`, `cls-boundary`, `cycle-boundary` (an admissible cycle of class zero is a boundary of an admissible family), `rep-faithful`. The decomposition z = rep(cls z) + boundary is not stated. |
+| `Presentation.GradedKunnethDegrees` | `degree-formula`: number of product classes of degree d is Σ_i count δN₂ (d − δN₁ i). Compatibility of `cls` with degree is not stated. |
+| `Lattice.PermutationTable` | For a `Table n R`: rows and columns of the mixed difference sum to 1, giving an injective u; `rank-step`: R i k + [u i < k] = 1 + R (i+1) k. |
+| `Presentation.CoordinateKernel` | `nullity-diag`, `nullity-stack`, `coordinate-flags`: dim(F_i ∩ G_j) of coordinate flags is the number of unmasked coordinates. |
+| agda-linear-algebra `LinearAlgebra.MinorRank`, `IntersectionRank` | r ≤ rank M iff a nonzero r×r minor exists; `intdim⇔rank`. |
+| agda-linear-algebra `LinearAlgebra.RankSemicontinuity` | `rank-lift`, `intersection-rank-usc` for a ring homomorphism into a finite field. |
