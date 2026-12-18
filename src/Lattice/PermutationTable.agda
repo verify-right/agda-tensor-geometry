@@ -75,6 +75,10 @@ sumTo-cong : ∀ k {f g : ℕ → ℕ} → (∀ i → f i ≡ g i) → sumTo k f
 sumTo-cong zero e = refl
 sumTo-cong (suc k) e = cong₂ _+_ (sumTo-cong k e) (e k)
 
+sumTo-cong-< : ∀ k {f g : ℕ → ℕ} → (∀ i → i < k → f i ≡ g i) → sumTo k f ≡ sumTo k g
+sumTo-cong-< zero e = refl
+sumTo-cong-< (suc k) e = cong₂ _+_ (sumTo-cong-< k (λ i p → e i (≤-trans p (n≤1+n k)))) (e k ≤-refl)
+
 -- The transposed table of a flag table is a flag table; w commutes with transposition.
 flip-table : ∀ {n R} → Table n R → Table n (λ i j → R j i)
 flip-table {n} {R} T = record
@@ -224,3 +228,23 @@ module _ {n R} (T : Table n R) where
     ... | yes r = r
     ... | no ne with trans (sym h) (others a q ne)
     ...   | ()
+
+  -- R(i, k) = R(i+1, k) + [k ≤ u(i)]: by induction from R(n, k) = 0, R(i, k) counts the rows a ≥ i with u(a) ≥ k.
+  rank-step : ∀ i (i<n : i < n) k → k ≤ n → R i k + lt (u i i<n) k ≡ 1 + R (suc i) k
+  rank-step i i<n k k≤n = +-cancelʳ-≡ (R (suc i) 0) _ _ (trans left-side (sym right-side))
+    where
+    S : ℕ
+    S = sumTo k (w R i)
+    S-lt : S ≡ lt (u i i<n) k
+    S-lt = trans (sumTo-cong-< k (λ b b<k → w-ind i i<n b (≤-trans b<k k≤n))) (prefix-ind k (u i i<n))
+    r0 : R i 0 ≡ 1 + R (suc i) 0
+    r0 = +-cancelʳ-≡ i _ _ (trans (left i (≤-trans (n≤1+n i) i<n))
+           (trans (sym (left (suc i) i<n)) (solve 2 (λ x j → x :+ (con 1 :+ j) := (con 1 :+ x) :+ j) refl (R (suc i) 0) i)))
+    tele : S + R i k + R (suc i) 0 ≡ R i 0 + R (suc i) k
+    tele = row-telescope T i i<n k k≤n
+    left-side : (R i k + lt (u i i<n) k) + R (suc i) 0 ≡ R i 0 + R (suc i) k
+    left-side = trans (cong (λ x → (R i k + x) + R (suc i) 0) (sym S-lt))
+                      (trans (cong (_+ R (suc i) 0) (+-comm (R i k) S)) tele)
+    right-side : (1 + R (suc i) k) + R (suc i) 0 ≡ R i 0 + R (suc i) k
+    right-side = trans (solve 2 (λ x y → (con 1 :+ x) :+ y := (con 1 :+ y) :+ x) refl (R (suc i) k) (R (suc i) 0))
+                       (cong (_+ R (suc i) k) (sym r0))
