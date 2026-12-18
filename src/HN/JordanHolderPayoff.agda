@@ -26,29 +26,17 @@ open import Relation.Binary.Lattice.Structures using (IsLattice)
 open import Relation.Binary.Structures using (IsPartialOrder; IsPreorder; IsEquivalence)
 open import Lattice.Valued L using (Valuation; Strict; module Valuation; val-cong)
 import HN.JordanHolderUnrefinable as JHU
+import HN.StablePayoff L as SP
 import Lattice.Valued
-
--- Two integers ≤ 0 whose sum is ≥ 0 are both 0.
-both-zero : ∀ {a b : ℤ} → a ≤ᶻ 0ℤ → b ≤ᶻ 0ℤ → 0ℤ ≤ᶻ a + b → a ≡ 0ℤ × b ≡ 0ℤ
-both-zero {a} {b} a≤ b≤ s = ZP.≤-antisym a≤ a≥ , ZP.≤-antisym b≤ b≥
-  where
-  a≥ : 0ℤ ≤ᶻ a
-  a≥ = ZP.≤-trans s (PE.subst (a + b ≤ᶻ_) (ZP.+-identityʳ a) (ZP.+-monoʳ-≤ a b≤))
-  b≥ : 0ℤ ≤ᶻ b
-  b≥ = ZP.≤-trans s (PE.subst (a + b ≤ᶻ_) (ZP.+-identityˡ b) (ZP.+-monoˡ-≤ b a≤))
 
 module Core (E : A → ℤ) (E-super : ∀ x y → E x + E y ≤ᶻ E (x ∨ y) + E (x ∧ y))
             (E-cong : ∀ {x y} → x ≈ y → E x ≡ E y)
             (semistable : ∀ x → E x ≤ᶻ 0ℤ)
             (V : Valuation) (strict : Strict V) (dec : ∀ a b → Dec (a ≤ b)) where
   open import Relation.Binary.Lattice.Bundles using () renaming (Lattice to Lat)
-  private
-    Zero : A → Set
-    Zero x = E x ≡ 0ℤ
-
-  Z-∨∧ : ∀ {x y} → Zero x → Zero y → Zero (x ∨ y) × Zero (x ∧ y)
-  Z-∨∧ {x} {y} zx zy = both-zero (semistable _) (semistable _)
-    (PE.subst (_≤ᶻ E (x ∨ y) + E (x ∧ y)) (PE.cong₂ _+_ zx zy) (E-super x y))
+  -- The sublattice of payoff-zero elements, and its closure under join and meet, come from
+  -- `HN.StablePayoff`: they need neither the valuation nor the decidable order.
+  open SP.Core E E-super semistable using (Zero; Z-∨∧)
 
   Zc = Σ A Zero
 
