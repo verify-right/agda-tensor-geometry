@@ -120,3 +120,13 @@ B-term c A B i j = trans (SD.sumV-pick _ A off)
               (trans (cong (_* U B B′ l j) (*-comm (c A B′ i l) (D B B′))) (*-assoc (D B B′) (c A B′ i l) (U B B′ l j)))))
       (trans (sym (*-distribˡ-sum {μB B′} (D B B′) (λ l → c A B′ i l * U B B′ l j)))
         (cong (D B B′ *_) (sym (Θ-same-A A B B′ (c A B′) i j)))))
+
+open import Presentation.ProductChainDifferential isField inverse nontrivial Rs Ss using (coefficient-differential; coefficient-differential-sum)
+
+-- The coefficient differential in flat form:  d̂c = dA · c + σ_A c dB  (rows: σ(A,A) is the sign of the row block).
+flat-differential : ∀ (c : ∀ A B → Coef A B) (A : Subset m) (B : Subset m′) i j →
+  coefficient-differential c A B i j ≡
+    CommutativeRing._+_ Field (sum {a} (λ l → dA (inject νA A i) l * flatten c l (inject μB B j)))
+      (σ A A * sum {b} (λ l → flatten c (inject νA A i) l * dBT l (inject μB B j)))
+flat-differential c A B i j = trans (coefficient-differential-sum c A B i j)
+  (cong₂ (CommutativeRing._+_ Field) (A-term c A B i j) (B-term c A B i j))
