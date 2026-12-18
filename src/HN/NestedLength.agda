@@ -7,7 +7,9 @@
 --   `Δ-mono`     S ≤ T ⇒ Δ(S) ≤ Δ(T)    (modular law for X = L′∧S, Y = L∧T; X∧Y = L∧S);
 --   `Δ-nonneg`   0 ≤ Δ(S);
 --   `Δ-bound`    Δ(S) ≤ val L′ − val L = length(L′/L).
--- Open: the rank budget |Δ(T) − Δ(S)| ≤ B·(val T − val S) with B = length(L′/L) (needs strictness).
+--   `Δ-lip`      S ≤ T ⇒ Δ(T) − Δ(S) ≤ val T − val S: Δ has rank budget 1 (hence the weighted defect
+--                w·Δ has budget w, `HN.LengthBudget`), and 0 ≤ Δ(T) − Δ(S) by `Δ-mono`;
+--   `Δ-bot`      for val L = 0 (L = ⊥), Δ(S) = val(L′∧S): the weighted terms w·val(x∧Q) of `HN.LengthBudget`.
 open import Relation.Binary.Lattice.Bundles using (Lattice)
 module HN.NestedLength {c ℓ₁ ℓ₂} (L : Lattice c ℓ₁ ℓ₂) where
 
@@ -61,3 +63,43 @@ module Nested (V : Valuation) (Lo Lp : A) (Lo≤Lp : Lo ≤ Lp) where
 
   Δ-bound : ∀ S → Δ S ≤ᶻ + val Lp - + val Lo
   Δ-bound S = PE.subst (Δ S ≤ᶻ_) (Δ-join S) (Δ-mono (x≤x∨y S Lp))
+
+  -- val(L′∧T) + val S ≤ val(L′∧S) + val T for S ≤ T  (modular law for X = L′∧T, Y = S)
+  lip-nat : ∀ {S T} → S ≤ T → val (Lp ∧ T) +ₙ val S ≤ₙ val (Lp ∧ S) +ₙ val T
+  lip-nat {S} {T} S≤T = ℕP.≤-trans (ℕP.≤-reflexive eq) (ℕP.≤-trans (ℕP.+-monoˡ-≤ (val (Lp ∧ S)) (val-mono j≤)) (ℕP.≤-reflexive (ℕP.+-comm (val T) (val (Lp ∧ S)))))
+    where
+    X = Lp ∧ T
+    m≈ : val (X ∧ S) ≡ val (Lp ∧ S)
+    m≈ = val-cong V (antisym (∧-greatest (trans (x∧y≤x X S) (x∧y≤x Lp T)) (x∧y≤y X S))
+                             (∧-greatest (∧-greatest (x∧y≤x Lp S) (trans (x∧y≤y Lp S) S≤T)) (x∧y≤y Lp S)))
+    eq : val X +ₙ val S ≡ val (X ∨ S) +ₙ val (Lp ∧ S)
+    eq = PE.sym (PE.trans (PE.cong (λ t → val (X ∨ S) +ₙ t) (PE.sym m≈)) (modular X S))
+    j≤ : (X ∨ S) ≤ T
+    j≤ = ∨-least (x∧y≤y Lp T) S≤T
+
+  Δ-lip : ∀ {S T} → S ≤ T → Δ T - Δ S ≤ᶻ + val T - + val S
+  Δ-lip {S} {T} S≤T = ℤP.0≤i-j⇒j≤i (PE.subst (0ℤ ≤ᶻ_) (arith aS vT bT aT vS bS) (ℤP.i≤j⇒0≤j-i sum))
+    where
+    aS aT bS bT vS vT : ℤ
+    aS = + val (Lp ∧ S)
+    aT = + val (Lp ∧ T)
+    bS = + val (Lo ∧ S)
+    bT = + val (Lo ∧ T)
+    vS = + val S
+    vT = + val T
+    arith : ∀ aS vT bT aT vS bS → (aS + vT + bT) - (aT + vS + bS) ≡ (vT - vS) - ((aT - bT) - (aS - bS))
+    arith = solve-∀
+    h₁ : aT + vS ≤ᶻ aS + vT
+    h₁ = PE.subst₂ _≤ᶻ_ (ℤP.pos-+ (val (Lp ∧ T)) (val S)) (ℤP.pos-+ (val (Lp ∧ S)) (val T)) (Data.Integer.Base.+≤+ (lip-nat S≤T))
+    h₂ : bS ≤ᶻ bT
+    h₂ = Data.Integer.Base.+≤+ (val-mono (∧-greatest (x∧y≤x Lo S) (trans (x∧y≤y Lo S) S≤T)))
+    sum : (aT + vS) + bS ≤ᶻ (aS + vT) + bT
+    sum = ℤP.+-mono-≤ h₁ h₂
+
+  Δ-bot : val Lo ≡ 0 → ∀ S → Δ S ≡ + val (Lp ∧ S)
+  Δ-bot v0 S = PE.trans (PE.cong (λ t → + val (Lp ∧ S) - + t) z) (r (+ val (Lp ∧ S)))
+    where
+    z : val (Lo ∧ S) ≡ 0
+    z = ℕP.n≤0⇒n≡0 (ℕP.≤-trans (val-mono (x∧y≤x Lo S)) (ℕP.≤-reflexive v0))
+    r : ∀ x → x - + 0 ≡ x
+    r = solve-∀
