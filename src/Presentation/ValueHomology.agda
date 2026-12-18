@@ -87,3 +87,55 @@ embed-zero A B c z i j = zero-left {A = K (stackU Rs A) ∙ c} (K ((stackU Ss B 
 rep-cycle : ∀ y A B i j → dC (rep y) A B i j ≡ 0#
 rep-cycle y A B i j = trans (sym (embed-differential (cfam (SC.ι ⟨$⟩ y)) A B i j)) (embed-zero A B _ (λ k l → trans (tensor-differential (cfam (SC.ι ⟨$⟩ y)) A B k l)
     (trans (AddMap.cong (act dT) (vec-cfam (SC.ι ⟨$⟩ y)) _) (H.rep-cycle y _))) i j)
+
+open import Presentation.ProductChainDifferential isField inverse nontrivial Rs Ss using (msum; msc; madd)
+open import Presentation.DeletionMatrix Field using (D; sumV; sumV-cong)
+open import Presentation.ProductSubsets Field using (σ)
+open CommutativeRing Field using (_*_; _+_)
+
+-- dC respects entrywise equality of families.
+dC-cong : ∀ {C C′ : Subset m → Subset m′ → _} → (∀ A B i j → C A B i j ≡ C′ A B i j) → ∀ A B i j → dC C A B i j ≡ dC C′ A B i j
+dC-cong e A B i j = cong₂ _+_
+  (sumV-cong (λ A′ → cong (D A A′ *_) (e A′ B i j)))
+  (sumV-cong (λ A′ → cong (σ A A′ *_) (sumV-cong (λ B′ → cong (D B B′ *_) (e A′ B′ i j)))))
+
+open import Finite.SubsetBlocks using (inject-locate; inject)
+
+-- The flat vector of the coefficient differential is the tensor differential of the flat vector.
+vec-diff : ∀ (c : ∀ A B → Coef A B) y →
+  vecOf (flatten (coefficient-differential c)) y ≡ (act dT ⟨$⟩ vecOf (flatten c)) y
+vec-diff c y = trans (tensor-differential c (proj₁ (locate νA i)) (proj₁ (locate μB j)) (proj₂ (locate νA i)) (proj₂ (locate μB j)))
+  (cong (λ t → (act dT ⟨$⟩ vecOf (flatten c)) t)
+    (trans (cong₂ combine (inject-locate νA i) (inject-locate μB j)) (combine-remQuot {a} b y)))
+  where
+  i = proj₁ (remQuot {a} b y)
+  j = proj₂ (remQuot {a} b y)
+
+open import Presentation.ProductArrangementChains isField inverse nontrivial Rs Ss using (ProductConstrained)
+
+Admissible : (Subset m → Subset m′ → _) → Set
+Admissible w = ∀ A B → ProductConstrained A B (w A B)
+
+-- Coefficients of the differential of an admissible family are the coefficient differential of its coefficients.
+coefficients-dC : ∀ w → Admissible w → ∀ A B k l →
+  TI.coefficients (stackU Rs A) (stackU Ss B) (dC w A B) k l
+  ≡ coefficient-differential (λ A′ B′ → TI.coefficients (stackU Rs A′) (stackU Ss B′) (w A′ B′)) A B k l
+coefficients-dC w adm A B k l =
+  trans (TI.coefficients-cong (stackU Rs A) (stackU Ss B)
+          (λ i j → trans (dC-cong (λ A′ B′ i′ j′ → sym (chain-values A′ B′ (w A′ B′) (adm A′ B′) i′ j′)) A B i j)
+                         (sym (embed-differential (λ A′ B′ → TI.coefficients (stackU Rs A′) (stackU Ss B′) (w A′ B′)) A B i j))) k l)
+        (TI.coefficients-embed (stackU Rs A) (stackU Ss B) _ k l)
+
+-- A boundary of an admissible family has class zero.
+cls-boundary : ∀ w → Admissible w → ∀ i → cls (dC w) i ≡ 0#
+cls-boundary w adm i = trans (AddMap.cong SC.π (λ y → trans (vec-cong (coefficients-dC w adm) y) (vec-diff _ y)) i)
+                             (H.π-boundary (vecOf (flatten (λ A B → TI.coefficients (stackU Rs A) (stackU Ss B) (w A B)))) i)
+
+open import LinearAlgebra.TensorKernel isField inverse nontrivial using (∙-congˡ; ∙-congʳ)
+
+cls-cong : ∀ {C C′ : Subset m → Subset m′ → _} → (∀ A B i j → C A B i j ≡ C′ A B i j) → ∀ i → cls C i ≡ cls C′ i
+cls-cong e i = AddMap.cong SC.π (λ y → vec-cong (λ A B k l → TI.coefficients-cong (stackU Rs A) (stackU Ss B) (e A B) k l) y) i
+
+-- A representative is a boundary of an admissible family only if its vector is zero.
+rep-faithful : ∀ y w → Admissible w → (∀ A B i j → rep y A B i j ≡ dC w A B i j) → ∀ i → y i ≡ 0#
+rep-faithful y w adm e i = trans (sym (cls-rep y i)) (trans (cls-cong e i) (cls-boundary w adm i))
