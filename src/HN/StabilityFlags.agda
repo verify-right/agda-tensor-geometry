@@ -47,6 +47,7 @@ import HN.GradeOrder L as GO
 import HN.Rescale L as RS
 import HN.Objective L as Obj
 import HN.Stability as St
+import HN.Apartment as Ap
 open import Data.Integer.Properties using ()
 
 -- Sums over equal ranges with pointwise equal terms.
@@ -302,6 +303,17 @@ module Normalised (V : Valuation) (strict : Strict V)
     lipschitz-bound : ∀ L2 → 0ℤ ≤ᶻ L2 → X * X ≤ᶻ L2 * dist² → dist² ≤ᶻ L2
     lipschitz-bound L2 0≤L2 XX = St.lipschitz dist² X L2
       (Pol.D2-nonneg n₁ n₂ mt (F₁.rankH h₁) (F₂.rankH h₂) gg₁ gg₂) stability XX 0≤L2
+
+    -- On a common apartment where Δ = D₁ − D₂ is additive over atoms (`HN.Apartment`):
+    -- dist² ≤ N²·Σ_k δ_k².
+    apartment-stability : ∀ (ℓ : ℕ) (ι κ : ℕ → ℕ) (ι<n : ∀ k → k <ₙ ℓ → ι k <ₙ n₁) (κ<n : ∀ k → k <ₙ ℓ → κ k <ₙ n₂) (δ : ℕ → ℤ) →
+      (∀ i j → i <ₙ n₁ → j <ₙ n₂ → + mt i j ≡ sumZ ℓ (λ k → Ap.δ₀ (ι k) i * Ap.δ₀ (κ k) j)) →
+      (∀ i → i <ₙ n₁ → Δ (Fc₁ (suc i)) - Δ (Fc₁ i) ≡ sumZ ℓ (λ k → Ap.δ₀ (ι k) i * δ k)) →
+      (∀ j → j <ₙ n₂ → Δ (Fc₂ (suc j)) - Δ (Fc₂ j) ≡ sumZ ℓ (λ k → Ap.δ₀ (κ k) j * δ k)) →
+      dist² ≤ᶻ (N * N) * sumZ ℓ (λ k → δ k * δ k)
+    apartment-stability ℓ ι κ ι<n κ<n δ count add₁ add₂ =
+      Ap.Bound.apartment-bound n₁ n₂ ℓ ι κ ι<n κ<n mt (F₁.rankH h₁) (F₂.rankH h₂) gg₁ gg₂ δ N
+        (λ i → Δ (Fc₁ i)) (λ j → Δ (Fc₂ j)) count add₁ add₂ stability
 
 ------------------------------------------------------------------------
 -- The denominator of an HN series is positive, so the normalisation applies to any pair of series.

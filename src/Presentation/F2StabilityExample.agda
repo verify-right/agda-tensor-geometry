@@ -54,3 +54,54 @@ bound-value = refl
 -- the theorem, instantiated
 stability-F₂ : R.dist² ≤ᶻ N.N * (R.IDof N.Δ R.n₁ R.gg₁ R.Fc₁ - R.IDof N.Δ R.n₂ R.gg₂ R.Fc₂)
 stability-F₂ = R.stability
+
+------------------------------------------------------------------------
+-- Common apartment: the atoms e₁ = (1,0) and e₂ = (0,1). e₁ lies in piece 0 of 0 ⊂ A ⊂ F₂² and in
+-- piece 1 of 0 ⊂ B ⊂ F₂²; e₂ in piece 1 and piece 0. Δ = D − D′ has weights δ₁ = Δ(A) = 2, δ₂ = Δ(B) = −2
+-- (Δ(F₂²) = 0 = δ₁ + δ₂). Cauchy–Schwarz gives d² ≤ N²·Σδ² = 8; the sharper stability bound is 4.
+open import Data.Nat.Base using (_<_; z≤n; s≤s)
+open import Data.Integer.Base using (_+_)
+import HN.Apartment as Ap
+open import Finite.SumZ using (sumZ)
+
+ι κ : ℕ → ℕ
+ι 0 = 0
+ι _ = 1
+κ 0 = 1
+κ _ = 0
+
+δ : ℕ → ℤ
+δ 0 = + 2
+δ _ = -[1+ 1 ]
+
+ι<2 : ∀ k → k < 2 → ι k < 2
+ι<2 0 _ = s≤s z≤n
+ι<2 1 _ = s≤s (s≤s z≤n)
+ι<2 (suc (suc k)) (s≤s (s≤s ()))
+
+κ<2 : ∀ k → k < 2 → κ k < 2
+κ<2 0 _ = s≤s (s≤s z≤n)
+κ<2 1 _ = s≤s z≤n
+κ<2 (suc (suc k)) (s≤s (s≤s ()))
+
+count : ∀ i j → i < R.n₁ → j < R.n₂ → + R.mt i j ≡ sumZ 2 (λ k → Ap.δ₀ (ι k) i * Ap.δ₀ (κ k) j)
+count 0 0 _ _ = refl
+count 0 1 _ _ = refl
+count 1 0 _ _ = refl
+count 1 1 _ _ = refl
+count (suc (suc i)) _ (s≤s (s≤s ())) _
+count 0 (suc (suc j)) _ (s≤s (s≤s ()))
+count 1 (suc (suc j)) _ (s≤s (s≤s ()))
+
+add₁ : ∀ i → i < R.n₁ → N.Δ (R.Fc₁ (suc i)) - N.Δ (R.Fc₁ i) ≡ sumZ 2 (λ k → Ap.δ₀ (ι k) i * δ k)
+add₁ 0 _ = refl
+add₁ 1 _ = refl
+add₁ (suc (suc i)) (s≤s (s≤s ()))
+
+add₂ : ∀ j → j < R.n₂ → N.Δ (R.Fc₂ (suc j)) - N.Δ (R.Fc₂ j) ≡ sumZ 2 (λ k → Ap.δ₀ (κ k) j * δ k)
+add₂ 0 _ = refl
+add₂ 1 _ = refl
+add₂ (suc (suc j)) (s≤s (s≤s ()))
+
+apartment-F₂ : R.dist² ≤ᶻ (N.N * N.N) * sumZ 2 (λ k → δ k * δ k)
+apartment-F₂ = R.apartment-stability 2 ι κ ι<2 κ<2 δ count add₁ add₂
