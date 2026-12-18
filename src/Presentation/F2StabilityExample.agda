@@ -105,3 +105,15 @@ add₂ (suc (suc j)) (s≤s (s≤s ()))
 
 apartment-F₂ : R.dist² ≤ᶻ (N.N * N.N) * sumZ 2 (λ k → δ k * δ k)
 apartment-F₂ = R.apartment-stability 2 ι κ ι<2 κ<2 δ count add₁ add₂
+
+------------------------------------------------------------------------
+-- Rank-Lipschitz perturbation bound (`HN.PerturbationBound`, `HN.PerturbationBudget`).
+-- Δ = D − D′ has budget Σw + Σw′ = 5 + 5 = 10, so d² ≤ N²·10²·rank = 1·100·2 = 200.
+import HN.PerturbationBudget subspaces as Bud
+import HN.PerturbationBound subspaces as PBd
+
+lip-Δ : PBd.Pairs.Lip dimension N.Δ (+ 10)
+lip-Δ = Bud.Budget.lip-Δ dimension μ μ′
+
+perturbation-F₂ : R.dist² ≤ᶻ ((N.N * N.N) * (+ 10 * + 10)) * (+ 2)
+perturbation-F₂ = R.perturbation-bound (+ 10) lip-Δ
