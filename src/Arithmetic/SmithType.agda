@@ -60,3 +60,42 @@ factors-chain (pivot d B eq div sm) = link sm div (factors-chain sm)
   link (no-cols _) _ _ = [-]
   link (zeros _ _) _ _ = [-]
   link (pivot d′ B′ eq′ _ _) dv l = PE.subst (+ suc d ∣_) (eq′ zero zero) (dv zero zero) ∷ l
+
+------------------------------------------------------------------------
+-- The type at a supplied prime
+
+-- Fix p = q + 2. `NumberTheory.Valuation.valuation` computes v_p(n) for n ≠ 0 by repeated division by
+-- the supplied p; no factorization of n into primes is needed, and primality of p is not used here.
+-- Positive invariant factors are nonzero, so every factor of `factors` has a valuation.
+module AtPrime (q : ℕ) where
+  open import Data.Nat.Base using (NonZero)
+  import NumberTheory.Valuation q as V
+  open import Data.Integer.Base using (∣_∣)
+
+  -- Valuation of an integer known to be positive (`+ suc d`): the exponent of p in suc d.
+  v : ℕ → ℕ
+  v d = V.valuation (suc d)
+
+  -- The valuations of the invariant factors, in factor order.
+  valuations : ∀ {m n} {A : Matrix m n} → Smith A → List ℕ
+  valuations (no-rows _) = []
+  valuations (no-cols _) = []
+  valuations (zeros _ _) = []
+  valuations (pivot d _ _ _ sm) = v d ∷ valuations sm
+
+  -- The type is the decreasing sort of these exponents, as a list of integers.
+  type : ∀ {m n} {A : Matrix m n} → Smith A → List ℤ
+  type sm = S.sort (map (λ e → + e) (valuations sm))
+
+  type-decreasing : ∀ {m n} {A : Matrix m n} (sm : Smith A) → Decreasing (type sm)
+  type-decreasing sm = S.sort-↗ (map (λ e → + e) (valuations sm))
+
+  -- Exponents are natural numbers, so the type is nonnegative.
+  type-nonneg : ∀ {m n} {A : Matrix m n} (sm : Smith A) → All (0ℤ Data.Integer.Base.≤_) (type sm)
+  type-nonneg sm = All-resp-↭ (↭-sym (S.sort-↭ _)) (nn (valuations sm))
+    where
+    open import Data.List.Relation.Binary.Permutation.Propositional.Properties using (All-resp-↭)
+    nn : ∀ es → All (0ℤ Data.Integer.Base.≤_) (map (λ e → + e) es)
+    nn [] = []
+    nn (e ∷ es) = Data.Integer.Base.+≤+ Data.Nat.Base.z≤n ∷ nn es
+      where import Data.Nat.Base
