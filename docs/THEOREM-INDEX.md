@@ -271,3 +271,19 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Lattice.PairingBridge` | `joint-grade-is-w`: for ascending chains in a modular ℕ-valued lattice, the cell multiplicity `JointGrade.Chains.m` equals the mixed second difference `PairingMonotone.w` of the table r i j = val (Aᵢ ∧ Bⱼ); the Abel/pairing/norm results of `PairingMonotone` and `PairingChain` therefore apply to joint grades of modular chains. `Lattice.Polarization` (D₂) is not yet connected. |
 | `Lattice.PairingPolar` | `pair-agree`: `Polarization.pair` (Σ mᵢⱼ hᵢ gⱼ) equals `PairingMonotone.pair` when m is the joint grade of the table r on the box; `D2-is-D₂`: `Polarization.D2` = `D₂ ‖f‖² ‖g‖² (pair r)`, so D2 falls and the opposition defect rises with the pairing along a specialization. |
 | `Algebra.LevelNilpotent` | Conditional Case C (atg_11_2 §1 C): linear a on Rⁿ with level function lev < N whose matrix entries vanish when lev i ≤ lev j: `step` (supports on levels ≥ m go to ≥ m+1), `nilpotent` (a^N = 0 in End, bound N = number of levels), `Perturbed` (Algebra.Perturbation.Nilpotent.perturbed with that bound for a = δh). The concrete matching and the level condition for a given construction are source-dependent obligations, not supplied. |
+
+## Results in agda-linear-algebra used by ATG (branch `atg11-rank-count`)
+
+| Module | Result and limitations |
+|---|---|
+| `LinearAlgebra.RankCountClosed` | `closed m n R : N m n R * F R R ≡ F m R * F n R` (rank-R matrices over 𝔽_q, division-free, F m R = ∏_{i<R}(qᵐ − qⁱ) in ℤ). |
+| `LinearAlgebra.GeneralLinear` | `gl-card : + length (GLs n) ≡ F n n`; `invertible⇔rank`. |
+| `LinearAlgebra.GaussianBinomial` | `grassmann-count : + rref-count n r * F r r ≡ F n r`. |
+| `LinearAlgebra.FactorizationTorsor` | `G-unique`, `factorization-change`: rank factorizations form a GL_r-torsor. |
+| `LinearAlgebra.SquareZeroFormula` | `square-zero-count : + #S * F L L ≡ F M L * F (M ∸ L) L`; hypothesis `RREF M L`, L ≤ M. |
+| `LinearAlgebra.SquareZeroGroupOrder` | `group-order-form`: N·|GL_H|·|GL_L|·q^(L²+2LH) = |GL_M| for M = 2L+H. |
+| `LinearAlgebra.SquareZeroKernelBound`, `SquareZeroKernelWeight` | `random-kernel-bound(-weight)`: badCount · (q^M − 1) ≤ |ball| · (q^{M−L} − 1) · #S, ball = nonzero vectors of weight ≤ t. |
+| `LinearAlgebra.SquareZeroKernelProbability` | ℚᵘ form `random-kernel-probability` (denominators positive by hypothesis). |
+| `LinearAlgebra.SquareZeroExists`, `SquareZeroNonempty` | model square-zero matrix of rank L in dimension L+(L+H); `sizeS-pos`. |
+| `LinearAlgebra.AdaptedBasis`, `Reindex`, `AdaptedBasisReindex` | `conjugate-to-model`: every square-zero δ of rank r equals G·X·G⁻¹ with the model X over Fin (r+(r+ν)). |
+| `Matrix.MinorLifting`, `Matrix.FixedRankFamily`, `Matrix.IntersectionSemicontinuity` | Minors lift along ring homomorphisms; `intersection-usc`: lower bounds on dim(col A ∩ col B) persist under specialization (determinantal rank only). |
