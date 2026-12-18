@@ -176,3 +176,39 @@ cycle-boundary z adm cyc cl0 = embedC cw , (λ A B → values-admissible A B (cf
   eq : ∀ A B i j → z A B i j ≡ dC (embedC cw) A B i j
   eq A B i j = trans (sym (chain-values A B (z A B) (adm A B) i j))
     (trans (embed-cong A B (λ k l → sym (cdw A B k l)) i j) (embed-differential cw A B i j))
+
+open import LinearAlgebra.Elimination isField _≟_ inverse using (dot; dot-add)
+open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-+ʳ)
+
+-- The embedding is additive.
+embed-+ : ∀ (A : Subset m) (B : Subset m′) (c e : Coef A B) i j →
+  TI.embed (stackU Rs A) (stackU Ss B) (λ k l → c k l + e k l) i j
+  ≡ TI.embed (stackU Rs A) (stackU Ss B) c i j + TI.embed (stackU Rs A) (stackU Ss B) e i j
+embed-+ A B c e i j = trans
+  (∙-congˡ {A = L ∙ (λ k l → c k l + e k l)} {A′ = λ a b → (L ∙ c) a b + (L ∙ e) a b} R′
+     (λ a b → dot-+ʳ (L a) (λ k → c k b) (λ k → e k b)) i j)
+  (dot-add ((L ∙ c) i) ((L ∙ e) i) (λ l → R′ l j))
+  where
+  L = K (stackU Rs A)
+  R′ = K ((stackU Ss B ᵀ) ᵀ) ᵀ
+
+-- Every admissible cycle is its representative plus a boundary.
+decomposition : ∀ (z : Fam) → Admissible z → (∀ A B i j → dC z A B i j ≡ 0#) →
+  Σ Fam λ w → Admissible w × (∀ A B i j → z A B i j ≡ rep (cls z) A B i j + dC w A B i j)
+decomposition z adm cyc = embedC cw , (λ A B → values-admissible A B (cfam (SC.h ⟨$⟩ x) A B)) , eq
+  where
+  c : ∀ A B → Coef A B
+  c A B = TI.coefficients (stackU Rs A) (stackU Ss B) (z A B)
+  x = vecOf (flatten c)
+  cw = cfam (SC.h ⟨$⟩ x)
+  r₀ = cfam (SC.ι ⟨$⟩ (SC.π ⟨$⟩ x))
+  cycle-x : ∀ y → (act dT ⟨$⟩ x) y ≡ 0#
+  cycle-x y = trans (sym (vec-diff c y)) (trans (vec-cong (λ A B k l → sym (coefficients-dC z adm A B k l)) y) (vec-zero (dC z) cyc y))
+  split : ∀ A B k l → c A B k l ≡ r₀ A B k l + coefficient-differential cw A B k l
+  split A B k l = trans (sym (vec-at c A B k l)) (trans (sym (H.witness x cycle-x _))
+    (cong (r₀ A B k l +_) (trans (sym (AddMap.cong (act dT) (vec-cfam (SC.h ⟨$⟩ x)) _)) (sym (tensor-differential cw A B k l)))))
+  eq : ∀ A B i j → z A B i j ≡ rep (cls z) A B i j + dC (embedC cw) A B i j
+  eq A B i j = trans (sym (chain-values A B (z A B) (adm A B) i j))
+    (trans (embed-cong A B (split A B) i j)
+      (trans (embed-+ A B (r₀ A B) (coefficient-differential cw A B) i j)
+        (cong (rep (cls z) A B i j +_) (embed-differential cw A B i j))))
