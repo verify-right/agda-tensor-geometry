@@ -10,7 +10,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `Lattice.Interval` | Second isomorphism theorem `[x∧y, y] ≅ [x, x∨y]` for strict modular valuations. |
 | `Lattice.Submodular`, `Optimize.Extremal` | Gap submodularity defect; minimizers of a submodular function are closed under ∧, ∨ (greatest and least exist). |
 | `Lattice.Maps`, `Lattice.ApproxLift`, `Lattice.ExponentVectors` | Contraction of relative size under monotone maps; approximate lifts; the divisor lattice of exponent vectors. |
-| `Lattice.JointGrade`, `Lattice.Polarization` | Joint-grade matrix of two chains; `D2 = ‖·‖²ʳ + ‖·‖²ᶜ − 2·pair`. |
+| `Lattice.JointGrade`, `Lattice.Polarization` | Joint-grade matrix of two chains; `D2 = ‖·‖²ʳ + ‖·‖²ᶜ − 2·pair`; `D2-transpose`: D2 is symmetric under swapping the two flags. |
 | `HN.Slope`, `HN.Covers`, `HN.Series`, `HN.FiniteProducer` | Slopes, semistability, HN certificates, a finite producer. |
 | `HN.Threshold`, `HN.ThresholdArith` | Greatest and least maximizers of `D − tρ` along an HN series. |
 | `HN.Uniqueness`, `HN.Chainwise`, `HN.Flag`, `HN.Objective` | Dominance and uniqueness; chainwise bound; HN flag with integer grades; objective gap `J(F) − J(H) = D2 + 2(pair − ID(F)) ≥ D2 ≥ 0`. |

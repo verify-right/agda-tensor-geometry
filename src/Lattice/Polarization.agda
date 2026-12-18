@@ -76,3 +76,12 @@ module _ (p q : ℕ) (m : ℕ → ℕ → ℕ) (R S : ℕ → ℕ) (h g : ℕ �
       expand = solve-∀
       final : ∀ x y z → x + (y + (- (+ 2)) * z) ≡ x + y - (+ 2) * z
       final = solve-∀
+
+-- D2 is symmetric under exchanging the two flags: transposing the table and swapping the grades.
+D2-transpose : ∀ (p q : ℕ) (m : ℕ → ℕ → ℕ) (R S : ℕ → ℕ) (h g : ℕ → ℤ) →
+               D2 p q m R S h g ≡ D2 q p (λ j i → m i j) S R g h
+D2-transpose p q m R S h g =
+  PE.trans (sumZ-swap p q (λ i j → + m i j * ((h i - g j) * (h i - g j))))
+    (sumZ-cong q λ j _ → sumZ-cong p λ i _ → sym′ (+ m i j) (h i) (g j))
+  where sym′ : ∀ a b c → a * ((b - c) * (b - c)) ≡ a * ((c - b) * (c - b))
+        sym′ = solve-∀
