@@ -22,10 +22,10 @@ module Presentation.ValueHomology {q : ℕ}
 
 open import Data.Fin.Properties using (_≟_; combine-remQuot)
 open import Data.Fin.Base using (combine; remQuot)
-open import Data.Product.Base using (_,_; proj₁; proj₂)
+open import Data.Product.Base using (_,_; _×_; Σ; proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality using (refl; cong; cong₂; trans; sym)
 import Data.Nat.Base as N
-open import LinearAlgebra.Elimination isField _≟_ inverse using (Field)
+open import LinearAlgebra.Elimination isField _≟_ inverse using (Field; Matrix)
 open import Presentation.FlatCoefficients isField inverse nontrivial Rs Ss
 open import Presentation.GradedKunnethBridge isField inverse nontrivial Rs Ss
 open import Presentation.ProductChainDifferential isField inverse nontrivial Rs Ss using (Coef; coefficient-differential; embed-differential; embedC)
@@ -73,7 +73,7 @@ open import Algebra.SpecialContraction using (module Homology)
 open import LinearAlgebra.TensorKernel isField inverse nontrivial using (zero-left; zero-right)
 import Data.Fin.Base
 open import Algebra.MatrixContraction Field using (act)
-open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K)
+open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord)
 open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (_ᵀ)
 
@@ -139,3 +139,40 @@ cls-cong e i = AddMap.cong SC.π (λ y → vec-cong (λ A B k l → TI.coefficie
 -- A representative is a boundary of an admissible family only if its vector is zero.
 rep-faithful : ∀ y w → Admissible w → (∀ A B i j → rep y A B i j ≡ dC w A B i j) → ∀ i → y i ≡ 0#
 rep-faithful y w adm e i = trans (sym (cls-rep y i)) (trans (cls-cong e i) (cls-boundary w adm i))
+
+vec-at : ∀ (c : ∀ A B → Coef A B) A B k l → vecOf (flatten c) (combine (inject νA A k) (inject μB B l)) ≡ c A B k l
+vec-at c A B k l = trans (vec-combine (flatten c) (inject νA A k) (inject μB B l)) (unflatten-flatten c A B k l)
+
+embed-cong : ∀ (A : Subset m) (B : Subset m′) {c c′ : Coef A B} → (∀ i j → c i j ≡ c′ i j) →
+  ∀ i j → TI.embed (stackU Rs A) (stackU Ss B) c i j ≡ TI.embed (stackU Rs A) (stackU Ss B) c′ i j
+embed-cong A B e = ∙-congˡ {A = K (stackU Rs A) ∙ _} {A′ = K (stackU Rs A) ∙ _} (K ((stackU Ss B ᵀ) ᵀ) ᵀ) (∙-congʳ (K (stackU Rs A)) e)
+
+coefficients-zero : ∀ (A : Subset m) (B : Subset m′) (C : Matrix n p) → (∀ i j → C i j ≡ 0#) → ∀ k l → TI.coefficients (stackU Rs A) (stackU Ss B) C k l ≡ 0#
+coefficients-zero A B C z k l = zero-left {A = Coord (stackU Rs A) ∙ C} (Coord ((stackU Ss B ᵀ) ᵀ) ᵀ) (zero-right (Coord (stackU Rs A)) {B = C} z) k l
+
+Fam : Set
+Fam = Subset m → Subset m′ → Matrix n p
+
+vec-zero : ∀ (E : Fam) → (∀ A B i j → E A B i j ≡ 0#) → ∀ y → vecOf (flatten (λ A B → TI.coefficients (stackU Rs A) (stackU Ss B) (E A B))) y ≡ 0#
+vec-zero E ez y = coefficients-zero (proj₁ (locate νA (proj₁ (remQuot {a} b y)))) (proj₁ (locate μB (proj₂ (remQuot {a} b y))))
+  (E (proj₁ (locate νA (proj₁ (remQuot {a} b y)))) (proj₁ (locate μB (proj₂ (remQuot {a} b y)))))
+  (ez _ _) (proj₂ (locate νA (proj₁ (remQuot {a} b y)))) (proj₂ (locate μB (proj₂ (remQuot {a} b y))))
+
+-- An admissible cycle of class zero is a boundary of an admissible family.
+cycle-boundary : ∀ (z : Fam) → Admissible z → (∀ A B i j → dC z A B i j ≡ 0#) → (∀ i → cls z i ≡ 0#) →
+  Σ Fam λ w → Admissible w × (∀ A B i j → z A B i j ≡ dC w A B i j)
+cycle-boundary z adm cyc cl0 = embedC cw , (λ A B → values-admissible A B (cfam (SC.h ⟨$⟩ x) A B)) , eq
+  where
+  c : ∀ A B → Coef A B
+  c A B = TI.coefficients (stackU Rs A) (stackU Ss B) (z A B)
+  x = vecOf (flatten c)
+  cw = cfam (SC.h ⟨$⟩ x)
+  cycle-x : ∀ y → (act dT ⟨$⟩ x) y ≡ 0#
+  cycle-x y = trans (sym (vec-diff c y)) (trans (vec-cong (λ A B k l → sym (coefficients-dC z adm A B k l)) y) (vec-zero (dC z) cyc y))
+  detects = H.π-detects x cycle-x cl0
+  cdw : ∀ A B k l → coefficient-differential cw A B k l ≡ c A B k l
+  cdw A B k l = trans (tensor-differential cw A B k l)
+    (trans (AddMap.cong (act dT) (vec-cfam (SC.h ⟨$⟩ x)) _) (trans (sym (detects _)) (vec-at c A B k l)))
+  eq : ∀ A B i j → z A B i j ≡ dC (embedC cw) A B i j
+  eq A B i j = trans (sym (chain-values A B (z A B) (adm A B) i j))
+    (trans (embed-cong A B (λ k l → sym (cdw A B k l)) i j) (embed-differential cw A B i j))
