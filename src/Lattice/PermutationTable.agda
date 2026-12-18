@@ -13,7 +13,7 @@ open import Data.Nat.Base using (ℕ; zero; suc; _+_; _∸_; _≤_; _<_; z≤n; 
 open import Data.Nat.Properties using (m∸n+n≡m; +-comm; +-assoc; +-cancelʳ-≡; ≤-refl; ≤-trans; n≤1+n)
 open import Data.Nat.Solver using (module +-*-Solver)
 open +-*-Solver using (solve; _:+_; _:=_; con; _:*_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
 
 -- Σ_{j<k} f j.
 sumTo : ℕ → (ℕ → ℕ) → ℕ
@@ -87,3 +87,44 @@ w-flip R i j = cong₂ _∸_ refl (+-comm (R i (suc j)) (R (suc i) j))
 -- Every column of w sums to 1.
 col-sum : ∀ {n R} → Table n R → ∀ j → j < n → sumTo n (λ i → w R i j) ≡ 1
 col-sum {n} {R} T j j<n = trans (sumTo-cong n (λ i → sym (w-flip R i j))) (row-sum (flip-table T) j j<n)
+
+------------------------------------------------------------------------
+-- A natural-number sequence with sum 1 has exactly one nonzero term.
+
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Product.Base using (_×_; _,_; Σ)
+open import Data.Nat.Properties using (_≟_; <-irrefl; m<n⇒n≢m)
+open import Relation.Nullary using (yes; no; ¬_)
+open import Data.Bool.Base using (Bool; if_then_else_)
+open import Relation.Nullary.Decidable using (does)
+
+-- If a sum of naturals is 0, each term is 0.
+sumTo-zero : ∀ k {f} → sumTo k f ≡ 0 → ∀ j → j < k → f j ≡ 0
+sumTo-zero (suc k) {f} e j (s≤s j≤k) with +-eq0 (sumTo k f) (f k) e
+  where
+  +-eq0 : ∀ x y → x + y ≡ 0 → x ≡ 0 × y ≡ 0
+  +-eq0 zero zero refl = refl , refl
+sumTo-zero (suc k) {f} e j (s≤s j≤k) | sk0 , fk0 with j ≟ k
+... | yes refl = fk0
+... | no j≢k = sumTo-zero k sk0 j (Data.Nat.Properties.≤∧≢⇒< j≤k j≢k)
+
+-- a + b = 1.
+sum-one : ∀ x y → x + y ≡ 1 → (x ≡ 1 × y ≡ 0) ⊎ (x ≡ 0 × y ≡ 1)
+sum-one zero (suc zero) refl = inj₂ (refl , refl)
+sum-one (suc zero) zero refl = inj₁ (refl , refl)
+
+-- sumTo k f = 1 gives a unique index j < k with f j = 1; all other terms vanish.
+unit : ∀ k f → sumTo k f ≡ 1 → Σ ℕ λ j → j < k × f j ≡ 1 × (∀ b → b < k → b ≢ j → f b ≡ 0)
+unit zero f ()
+unit (suc k) f e with sum-one (sumTo k f) (f k) e
+... | inj₁ (s1 , f0) with unit k f s1
+...   | j , j<k , fj , other = j , Data.Nat.Properties.m<n⇒m<1+n j<k , fj , go
+  where
+  go : ∀ b → b < suc k → b ≢ j → f b ≡ 0
+  go b b<sk b≢j with b ≟ k
+  ... | yes refl = f0
+  ... | no b≢k = other b (Data.Nat.Properties.≤∧≢⇒< (Data.Nat.Properties.≤-pred b<sk) b≢k) b≢j
+unit (suc k) f e | inj₂ (s0 , f1) = k , ≤-refl , f1 , go
+  where
+  go : ∀ b → b < suc k → b ≢ k → f b ≡ 0
+  go b b<sk b≢k = sumTo-zero k s0 b (Data.Nat.Properties.≤∧≢⇒< (Data.Nat.Properties.≤-pred b<sk) b≢k)
