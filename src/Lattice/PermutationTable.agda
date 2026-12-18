@@ -95,8 +95,9 @@ open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Product.Base using (_×_; _,_; Σ)
 open import Data.Nat.Properties using (_≟_; <-irrefl; m<n⇒n≢m)
 open import Relation.Nullary using (yes; no; ¬_)
-open import Data.Bool.Base using (Bool; if_then_else_)
-open import Relation.Nullary.Decidable using (does)
+open import Data.Empty using (⊥-elim)
+open import Relation.Nullary using (Dec)
+import Relation.Binary.Definitions
 
 -- If a sum of naturals is 0, each term is 0.
 sumTo-zero : ∀ k {f} → sumTo k f ≡ 0 → ∀ j → j < k → f j ≡ 0
@@ -128,3 +129,48 @@ unit (suc k) f e | inj₂ (s0 , f1) = k , ≤-refl , f1 , go
   where
   go : ∀ b → b < suc k → b ≢ k → f b ≡ 0
   go b b<sk b≢k = sumTo-zero k s0 b (Data.Nat.Properties.≤∧≢⇒< (Data.Nat.Properties.≤-pred b<sk) b≢k)
+
+bit : ∀ {P : Set} → Dec P → ℕ
+bit (yes _) = 1
+bit (no _) = 0
+
+bit-yes : ∀ {P : Set} (d : Dec P) → P → bit d ≡ 1
+bit-yes (yes _) _ = refl
+bit-yes (no np) p = ⊥-elim (np p)
+
+bit-no : ∀ {P : Set} (d : Dec P) → ¬ P → bit d ≡ 0
+bit-no (yes p) np = ⊥-elim (np p)
+bit-no (no _) _ = refl
+
+ind : ℕ → ℕ → ℕ
+ind b j = bit (b ≟ j)
+
+lt : ℕ → ℕ → ℕ
+lt j k = bit (j Data.Nat.Properties.<? k)
+
+lt-yes : ∀ {j k} → j < k → lt j k ≡ 1
+lt-yes p = bit-yes _ p
+
+lt-no : ∀ {j k} → ¬ (j < k) → lt j k ≡ 0
+lt-no np = bit-no _ np
+
+ind-yes : ∀ {b j} → b ≡ j → ind b j ≡ 1
+ind-yes e = bit-yes _ e
+
+ind-no : ∀ {b j} → b ≢ j → ind b j ≡ 0
+ind-no ne = bit-no _ ne
+
+-- [j < k+1] = [j < k] unless j = k.
+-- Σ_{b<k} [b = j] = [j < k].
+step : ∀ j k → lt j k + ind k j ≡ lt j (suc k)
+step j k with Data.Nat.Properties.<-cmp j k
+... | Relation.Binary.Definitions.tri< j<k _ _ = trans (cong₂ _+_ (lt-yes j<k) (ind-no (λ e → <-irrefl (sym e) j<k))) (sym (lt-yes (Data.Nat.Properties.m<n⇒m<1+n j<k)))
+... | Relation.Binary.Definitions.tri≈ _ j≡k _ = trans (cong₂ _+_ (lt-no (<-irrefl j≡k)) (ind-yes (sym j≡k)))
+      (sym (lt-yes (subst (_< suc k) (sym j≡k) (Data.Nat.Properties.n<1+n k))))
+  where open import Relation.Binary.PropositionalEquality using (subst)
+... | Relation.Binary.Definitions.tri> _ _ k<j = trans (cong₂ _+_ (lt-no (Data.Nat.Properties.<-asym k<j)) (ind-no (λ e → <-irrefl e k<j)))
+      (sym (lt-no (λ q → Data.Nat.Properties.≤⇒≯ (Data.Nat.Properties.≤-pred q) k<j)))
+
+prefix-ind : ∀ k j → sumTo k (λ b → ind b j) ≡ lt j k
+prefix-ind zero j = sym (lt-no {j} {0} (λ ()))
+prefix-ind (suc k) j = trans (cong (_+ ind k j) (prefix-ind k j)) (step j k)
