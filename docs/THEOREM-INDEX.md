@@ -287,3 +287,11 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `LinearAlgebra.SquareZeroExists`, `SquareZeroNonempty` | model square-zero matrix of rank L in dimension L+(L+H); `sizeS-pos`. |
 | `LinearAlgebra.AdaptedBasis`, `Reindex`, `AdaptedBasisReindex` | `conjugate-to-model`: every square-zero δ of rank r equals G·X·G⁻¹ with the model X over Fin (r+(r+ν)). |
 | `Matrix.MinorLifting`, `Matrix.FixedRankFamily`, `Matrix.IntersectionSemicontinuity` | Minors lift along ring homomorphisms; `intersection-usc`: lower bounds on dim(col A ∩ col B) persist under specialization (determinantal rank only). |
+
+## Evaluation at distinct nodes and SmallWood-style views
+
+| Module | Result and limitations |
+|---|---|
+| `Arithmetic.RectangularVandermonde` | `right-inverse : Vw · Nw ≋ I` and `surjective`: for d unit-separated nodes (`Sep`; over a field, distinct nodes) and d + k coefficients, every table of d values is the evaluation of an explicit polynomial (interpolant padded with zeros). Square case and injectivity on d coefficients: `Arithmetic.VandermondeInverse` (`VN`, `NV`, `V-inj`); injectivity with at least as many nodes as coefficients: `Polynomial.Roots.roots-bound`. Limitation: nodes must satisfy `Sep` (unit differences). |
+| agda-probability `Matrix.ImageFactorization` | `image⇒factor`, `factor⇒image`: im A ⊆ im M (every column A·V equals M·Y) iff A = M·T. Any semiring; explicit T from the witnesses for unit columns. |
+| agda-probability `Probability.AffineViewTranslation` | `translate-view`, `translate-view-constrained`, `shift-from-factor`: for views A·w + M·r with r uniform on Kᶜ (K finite commutative ring), if A·w′ = A·w + M·t then the test sums of the views of w and w′ are equal; with coins conditioned on C·r = c₀ the same holds when C·t = 0. Finite-count identities; no complexity claim. |
