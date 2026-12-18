@@ -10,15 +10,17 @@
 --   `optimal`      J(F) ≤ J(H) ⇒ D2(H,F) = 0 and pair(H,F) = ID(F);
 --   `grades-match` J(F) ≤ J(H) ⇒ every cell of positive joint multiplicity has equal H- and
 --                   F-grades: a minimiser has the slopes of H on every graded piece it shares with H.
+--   `polygon-at-drop` J(F) ≤ J(H) ⇒ F_{k+1} lies on the HN polygon (E = 0) wherever the grades of F drop
+--                   strictly (equality case of summation by parts, `Finite.AbelZero`).
 -- Equivalence of "F minimises J" with "the graded factors of F are semistable of the right
 -- slopes" is not proved here: the direction from semistability is `HN.Uniqueness`; the converse
--- (a minimiser's factors are semistable) is open.
+-- (a minimiser's factors are semistable) is open beyond `polygon-at-drop`.
 open import Relation.Binary.Lattice.Bundles using (Lattice)
 module HN.Variational {c ℓ₁ ℓ₂} (L : Lattice c ℓ₁ ℓ₂) where
 
 open Lattice L renaming (Carrier to A)
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_<_ to _<ₙ_)
-open import Data.Integer.Base using (ℤ; +_; _+_; _-_; _*_; 0ℤ) renaming (_≤_ to _≤ᶻ_)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_<_ to _<ₙ_; _≤_ to _≤ₙ_)
+open import Data.Integer.Base using (ℤ; +_; _+_; _-_; _*_; 0ℤ) renaming (_≤_ to _≤ᶻ_; _<_ to _<ᶻ_)
 open import Data.Integer.Properties using (0≤i-j⇒j≤i; i≤j⇒i-j≤0; +-mono-≤; i-j≡0⇒i≡j; i*j≡0⇒i≡0∨j≡0; ≤-trans; ≤-reflexive; ≤-antisym; +-monoʳ-≤; +-monoˡ-≤; +-identityʳ; *-monoˡ-≤-nonNeg; i≤j⇒0≤j-i; *-zeroʳ)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
@@ -29,6 +31,9 @@ import HN.Flag L as FL
 import HN.Objective L as Obj
 open import Lattice.PolarizationZero using (nonneg-zero; D2-zero)
 import Lattice.Polarization as Pol
+import Finite.AbelZero as AZ
+open import Finite.SumZ using (sumZ)
+open import Data.Integer.Tactic.RingSolver using (solve-∀)
 
 module Core (V : Valuation) (strict : Strict V)
             (D : A → ℤ) (D-cong : ∀ {x y} → x ≈ y → D x ≡ D y) (D-super : ∀ x y → D x + D y ≤ᶻ D (x ∧ y) + D (x ∨ y))
@@ -80,3 +85,17 @@ module Core (V : Valuation) (strict : Strict V)
     -- a minimiser has H's slope on every graded piece it shares with H
     grades-match : J ≤ᶻ JH → ∀ i j → i <ₙ F.lenH h → j <ₙ nq → P.mt i j ≡ 0 ⊎ F.gradeH h i ≡ g j
     grades-match le = D2-zero (F.lenH h) nq P.mt P.Rk P.Sk (F.gradeH h) g (proj₁ (optimal le))
+
+    -- Converse, first half: a minimiser meets the HN polygon at every strict drop of its grades.
+    -- The chainwise defect E x = Σᵢ hᵢ uᵢ(x) − N (D x − D a) is ≥ 0 on [a,b] (`HN.Objective.E-nonneg`);
+    -- equality pair = ID is the vanishing of Σⱼ gⱼ (E(F_{j+1}) − E(F_j)), whose Abel terms are ≥ 0
+    -- (`Finite.AbelZero`). So E(F_{k+1}) = 0 whenever g_{k+1} < g_k: F_{k+1} has the degree
+    -- that the HN polygon assigns to its position.
+    polygon-at-drop : J ≤ᶻ JH → ∀ k → suc k ≤ₙ nq → g (suc k) <ᶻ g k → O.E h (Fc (suc k)) ≡ 0ℤ
+    polygon-at-drop le = AZ.E-zero-at-drop g (λ j → O.E h (Fc j)) (O.E-bot h (Fc 0) F0 (Flo 0)) desc
+        (λ k → O.E-nonneg h (Fc (suc k)) (Flo (suc k)) (Fhi (suc k))) nq (O.E-top h (Fc nq) Fn (Fhi nq)) sum0
+      where
+      z : ∀ a → a - a ≡ 0ℤ
+      z = solve-∀
+      sum0 : sumZ nq (λ j → g j * (O.E h (Fc (suc j)) - O.E h (Fc j))) ≡ 0ℤ
+      sum0 = PE.trans Q.defect (PE.trans (PE.cong (λ t → t - Q.ID) (proj₂ (optimal le))) (z Q.ID))
