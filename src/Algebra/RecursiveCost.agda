@@ -11,7 +11,7 @@
 -- `exponent-trans` composes certificates: a sharper base algorithm gives a sharper exponent for the same
 -- recursion, with no re-derivation.
 -- Scope. This is the cost half only. Correctness of the base algorithm — that m products really compute
--- the n×n product — is not proved here and is not implied by any of these statements; a certificate
+-- the n×n product — is not proved here; for Strassen's 2×2 scheme it is `Algebra.StrassenCorrect.strassen-correct` and is not implied by any of these statements; a certificate
 -- pairs a cost bound with a correctness proof supplied elsewhere, as in `Algebra.ResourceComposition`,
 -- whose `work` component is exactly `cost`. The classical bound ω ≤ log₂ 7 for Strassen's algorithm is
 -- due to Strassen (1969), "Gaussian elimination is not optimal", Numer. Math. 13, 354–356; the
