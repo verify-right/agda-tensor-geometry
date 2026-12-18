@@ -32,10 +32,10 @@ open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong; dot-scale; dot-add)
 open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (_ᵀ; dot-sym)
-open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-+ʳ)
+open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-+ʳ; dot-congˡ)
 open import Presentation.Image isField inverse nontrivial using (dot-zeroVec)
 open import Presentation.ProductArrangementChains isField inverse nontrivial Rs Ss using (ProductConstrained)
-open import Presentation.DeletionMatrix Field using (Subset; sumV; D; D-sup)
+open import Presentation.DeletionMatrix Field using (Subset; sumV; sumV-cong; D; D-sup)
 open import Presentation.ProductSubsets Field using (σ)
 open CommutativeRing Field using (0#; _+_; _*_; zeroˡ; zeroʳ; +-identityʳ)
 open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-0#≈0#)
@@ -166,3 +166,56 @@ coefficient-differential c A B = TI.coefficients (stackU Rs A) (stackU Ss B) (dC
 embed-differential : ∀ c A B → TI.embed (stackU Rs A) (stackU Ss B) (coefficient-differential c A B) ≈ dC (embedC c) A B
 embed-differential c A B = chain-values A B (dC (embedC c) A B)
   (differential-admissible (embedC c) (λ A′ B′ → values-admissible A′ B′ (c A′ B′)) A B)
+
+------------------------------------------------------------------------
+-- Linearity of the coordinate map Φ X = (P·X)·Q′ (used with P = coordinates at (A, B) and Q′ = the transposed
+-- coordinates), hence the coefficient differential is the D/σ-weighted sum of change-of-basis maps.
+private
+  Madd : ∀ {a b} → Matrix a b → Matrix a b → Matrix a b
+  Madd X Y i j = X i j + Y i j
+  Msc : ∀ {a b} → Fin q → Matrix a b → Matrix a b
+  Msc t X i j = t * X i j
+  Msum : ∀ {a b k} → (Subset k → Matrix a b) → Matrix a b
+  Msum g i j = sumV (λ W → g W i j)
+
+module _ {a b} (P : Matrix a n) (Q′ : Matrix p b) where
+  Φ : Mat → Matrix a b
+  Φ X = (P ∙ X) ∙ Q′
+
+  Φ-add : ∀ X Y i j → Φ (madd X Y) i j ≡ Madd (Φ X) (Φ Y) i j
+  Φ-add X Y i j = trans (dot-congˡ (λ l → (P ∙ madd X Y) i l) (λ l → (P ∙ X) i l + (P ∙ Y) i l) (λ l → Q′ l j)
+      (λ l → dot-+ʳ (P i) (λ t → X t l) (λ t → Y t l)))
+    (dot-add (λ l → (P ∙ X) i l) (λ l → (P ∙ Y) i l) (λ l → Q′ l j))
+
+  Φ-sc : ∀ t X i j → Φ (msc t X) i j ≡ Msc t (Φ X) i j
+  Φ-sc t X i j = trans (dot-congˡ (λ l → (P ∙ msc t X) i l) (λ l → t * (P ∙ X) i l) (λ l → Q′ l j)
+      (λ l → scale-right t (P i) (λ u → X u l)))
+    (dot-scale t (λ l → (P ∙ X) i l) (λ l → Q′ l j))
+
+  Φ-sum : ∀ {k} (g : Subset k → Mat) i j → Φ (msum g) i j ≡ Msum (λ W → Φ (g W)) i j
+  Φ-sum {zero} g i j = refl
+  Φ-sum {suc k} g i j = trans (Φ-add (msum (λ W → g (false ∷ W))) (msum (λ W → g (true ∷ W))) i j)
+    (cong₂ _+_ (Φ-sum (λ W → g (false ∷ W)) i j) (Φ-sum (λ W → g (true ∷ W)) i j))
+
+open import LinearAlgebra.KernelBasis isField inverse nontrivial using (Coord)
+
+-- The coordinates at (A, B) are Φ with these matrices (by definition of `TensorIntersection.coefficients`).
+Θ : ∀ A B A′ B′ → Coef A′ B′ → Coef A B
+Θ A B A′ B′ c′ = TI.coefficients (stackU Rs A) (stackU Ss B) (TI.embed (stackU Rs A′) (stackU Ss B′) c′)
+
+-- The coefficient differential is the D/σ-weighted sum of the change-of-basis maps Θ (coefficients at (A, B) of the
+-- basis expansions at (A′, B′)): entrywise,
+--   (d̂c)(A,B) = Σ_{A′} D(A,A′) Θ_{(A,B)←(A′,B)} c(A′,B) + Σ_{A′} σ(A,A′) Σ_{B′} D(B,B′) Θ_{(A,B)←(A′,B′)} c(A′,B′).
+coefficient-differential-sum : ∀ (c : ∀ A B → Coef A B) (A : Subset m) (B : Subset m′) i j →
+  coefficient-differential c A B i j ≡
+    sumV (λ A′ → D A A′ * Θ A B A′ B (c A′ B) i j) + sumV (λ A′ → σ A A′ * sumV (λ B′ → D B B′ * Θ A B A′ B′ (c A′ B′) i j))
+coefficient-differential-sum c A B i j =
+  trans (Φ-add P Q′ (msum (λ A′ → msc (D A A′) (embedC c A′ B))) (msum (λ A′ → msc (σ A A′) (msum (λ B′ → msc (D B B′) (embedC c A′ B′))))) i j)
+    (cong₂ _+_
+      (trans (Φ-sum P Q′ (λ A′ → msc (D A A′) (embedC c A′ B)) i j) (sumV-cong (λ A′ → Φ-sc P Q′ (D A A′) (embedC c A′ B) i j)))
+      (trans (Φ-sum P Q′ (λ A′ → msc (σ A A′) (msum (λ B′ → msc (D B B′) (embedC c A′ B′)))) i j)
+        (sumV-cong (λ A′ → trans (Φ-sc P Q′ (σ A A′) _ i j)
+          (cong (σ A A′ *_) (trans (Φ-sum P Q′ (λ B′ → msc (D B B′) (embedC c A′ B′)) i j) (sumV-cong (λ B′ → Φ-sc P Q′ (D B B′) (embedC c A′ B′) i j))))))))
+  where
+  P = Coord (stackU Rs A)
+  Q′ = Coord ((stackU Ss B ᵀ) ᵀ) ᵀ
