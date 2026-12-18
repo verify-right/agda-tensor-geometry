@@ -305,5 +305,6 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Presentation.GradedKunnethDegrees` | `degree-formula`: number of product classes of degree d is Σ_i count δN₂ (d − δN₁ i). Compatibility of `cls` with degree is not stated. |
 | `Lattice.PermutationTable` | For a `Table n R`: rows and columns of the mixed difference sum to 1, giving an injective u; `rank-step`: R i k + [u i < k] = 1 + R (i+1) k. |
 | `Presentation.CoordinateKernel` | `nullity-diag`, `nullity-stack`, `coordinate-flags`: dim(F_i ∩ G_j) of coordinate flags is the number of unmasked coordinates. |
+| `Lattice.FlagTableRealization` | `flag-table`: two complete flags, each given by one equation per step, form a `Table`. `self-minimum`: dim(F_i ∩ G_j) ≤ dim(F_i ∩ F_j), so G = F is the minimum when u ≤ v means the rank table of v is entrywise ≤ that of u (taken as definition; equivalence with the transposition description of Bruhat order is not proved). |
 | agda-linear-algebra `LinearAlgebra.MinorRank`, `IntersectionRank` | r ≤ rank M iff a nonzero r×r minor exists; `intdim⇔rank`. |
 | agda-linear-algebra `LinearAlgebra.RankSemicontinuity` | `rank-lift`, `intersection-rank-usc` for a ring homomorphism into a finite field. |
