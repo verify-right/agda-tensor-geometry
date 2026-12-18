@@ -51,21 +51,25 @@ module _ {n R} (T : Table n R) where
     where S = sumTo k (w R i)
 
   -- Every row of w sums to 1.
-  row-sum : ∀ i → i < n → sumTo n (w R i) ≡ 1
-  row-sum i i<n = +-cancelʳ-≡ (R (suc i) 0) _ _ (trans a1 r0≡)
-    where
-    S = sumTo n (w R i)
-    r0 = R i 0
-    r1 = R (suc i) 0
-    tele : S + R i n + r1 ≡ r0 + R (suc i) n
-    tele = row-telescope i i<n n ≤-refl
-    tele′ : S + 0 + r1 ≡ r0 + 0
-    tele′ = trans (sym (cong (λ x → S + x + r1) (right0 i))) (trans tele (cong (r0 +_) (right0 (suc i))))
-    a1 : S + r1 ≡ r0
-    a1 = trans (solve 2 (λ s r → s :+ r := (s :+ con 0) :+ r) refl S r1) (trans tele′ (solve 1 (λ x → x :+ con 0 := x) refl r0))
-    r0≡ : r0 ≡ 1 + r1
-    r0≡ = +-cancelʳ-≡ i _ _ (trans (left i (≤-trans (n≤1+n i) i<n′)) (trans (sym (left (suc i) i<n)) (solve 2 (λ x j → x :+ (con 1 :+ j) := (con 1 :+ x) :+ j) refl r1 i)))
-      where i<n′ = i<n
+  abstract
+    row-sum : ∀ i → i < n → sumTo n (w R i) ≡ 1
+    row-sum i i<n = +-cancelʳ-≡ (R (suc i) 0) _ _ (trans a1 r0≡)
+      where
+      S r0 r1 : ℕ
+      S = sumTo n (w R i)
+      r0 = R i 0
+      r1 = R (suc i) 0
+      tele : S + R i n + r1 ≡ r0 + R (suc i) n
+      tele = row-telescope i i<n n ≤-refl
+      tele′ : S + 0 + r1 ≡ r0 + 0
+      tele′ = trans (sym (cong (λ x → S + x + r1) (right0 i))) (trans tele (cong (r0 +_) (right0 (suc i))))
+      a1 : S + r1 ≡ r0
+      a1 = trans (solve 2 (λ s r → s :+ r := (s :+ con 0) :+ r) refl S r1) (trans tele′ (solve 1 (λ x → x :+ con 0 := x) refl r0))
+      r0≡ : r0 ≡ 1 + r1
+      r0≡ = +-cancelʳ-≡ i _ _ (trans (left i (≤-trans (n≤1+n i) i<n′)) (trans (sym (left (suc i) i<n)) (solve 2 (λ x j → x :+ (con 1 :+ j) := (con 1 :+ x) :+ j) refl r1 i)))
+        where
+        i<n′ : i < n
+        i<n′ = i<n
 
 sumTo-cong : ∀ k {f g : ℕ → ℕ} → (∀ i → f i ≡ g i) → sumTo k f ≡ sumTo k g
 sumTo-cong zero e = refl
@@ -85,8 +89,9 @@ w-flip : ∀ R i j → w (λ a b → R b a) j i ≡ w R i j
 w-flip R i j = cong₂ _∸_ refl (+-comm (R i (suc j)) (R (suc i) j))
 
 -- Every column of w sums to 1.
-col-sum : ∀ {n R} → Table n R → ∀ j → j < n → sumTo n (λ i → w R i j) ≡ 1
-col-sum {n} {R} T j j<n = trans (sumTo-cong n (λ i → sym (w-flip R i j))) (row-sum (flip-table T) j j<n)
+abstract
+  col-sum : ∀ {n R} → Table n R → ∀ j → j < n → sumTo n (λ i → w R i j) ≡ 1
+  col-sum {n} {R} T j j<n = trans (sumTo-cong n (λ i → sym (w-flip R i j))) (row-sum (flip-table T) j j<n)
 
 ------------------------------------------------------------------------
 -- A natural-number sequence with sum 1 has exactly one nonzero term.
@@ -115,20 +120,21 @@ sum-one zero (suc zero) refl = inj₂ (refl , refl)
 sum-one (suc zero) zero refl = inj₁ (refl , refl)
 
 -- sumTo k f = 1 gives a unique index j < k with f j = 1; all other terms vanish.
-unit : ∀ k f → sumTo k f ≡ 1 → Σ ℕ λ j → j < k × f j ≡ 1 × (∀ b → b < k → b ≢ j → f b ≡ 0)
-unit zero f ()
-unit (suc k) f e with sum-one (sumTo k f) (f k) e
-... | inj₁ (s1 , f0) with unit k f s1
-...   | j , j<k , fj , other = j , Data.Nat.Properties.m<n⇒m<1+n j<k , fj , go
-  where
-  go : ∀ b → b < suc k → b ≢ j → f b ≡ 0
-  go b b<sk b≢j with b ≟ k
-  ... | yes refl = f0
-  ... | no b≢k = other b (Data.Nat.Properties.≤∧≢⇒< (Data.Nat.Properties.≤-pred b<sk) b≢k) b≢j
-unit (suc k) f e | inj₂ (s0 , f1) = k , ≤-refl , f1 , go
-  where
-  go : ∀ b → b < suc k → b ≢ k → f b ≡ 0
-  go b b<sk b≢k = sumTo-zero k s0 b (Data.Nat.Properties.≤∧≢⇒< (Data.Nat.Properties.≤-pred b<sk) b≢k)
+abstract
+  unit : ∀ k f → sumTo k f ≡ 1 → Σ ℕ λ j → j < k × f j ≡ 1 × (∀ b → b < k → b ≢ j → f b ≡ 0)
+  unit zero f ()
+  unit (suc k) f e with sum-one (sumTo k f) (f k) e
+  ... | inj₁ (s1 , f0) with unit k f s1
+  ...   | j , j<k , fj , other = j , Data.Nat.Properties.m<n⇒m<1+n j<k , fj , go
+    where
+    go : ∀ b → b < suc k → b ≢ j → f b ≡ 0
+    go b b<sk b≢j with b ≟ k
+    ... | yes refl = f0
+    ... | no b≢k = other b (Data.Nat.Properties.≤∧≢⇒< (Data.Nat.Properties.≤-pred b<sk) b≢k) b≢j
+  unit (suc k) f e | inj₂ (s0 , f1) = k , ≤-refl , f1 , go
+    where
+    go : ∀ b → b < suc k → b ≢ k → f b ≡ 0
+    go b b<sk b≢k = sumTo-zero k s0 b (Data.Nat.Properties.≤∧≢⇒< (Data.Nat.Properties.≤-pred b<sk) b≢k)
 
 bit : ∀ {P : Set} → Dec P → ℕ
 bit (yes _) = 1
@@ -174,3 +180,47 @@ step j k with Data.Nat.Properties.<-cmp j k
 prefix-ind : ∀ k j → sumTo k (λ b → ind b j) ≡ lt j k
 prefix-ind zero j = sym (lt-no {j} {0} (λ ()))
 prefix-ind (suc k) j = trans (cong (_+ ind k j) (prefix-ind k j)) (step j k)
+
+------------------------------------------------------------------------
+-- The permutation of a flag table, and R as its rank table.
+--
+-- Row i of w is the indicator of one column u(i) < n. Then R(i, j) counts the rows a ≥ i with u(a) ≥ j.
+
+module _ {n R} (T : Table n R) where
+  open Table T
+
+  private
+    choose : ∀ i → i < n → Σ ℕ λ j → j < n × w R i j ≡ 1 × (∀ b → b < n → b ≢ j → w R i b ≡ 0)
+    choose i i<n = unit n (w R i) (row-sum T i i<n)
+
+  u : ∀ i → i < n → ℕ
+  u i i<n = Data.Product.Base.proj₁ (choose i i<n)
+
+  u<n : ∀ i (i<n : i < n) → u i i<n < n
+  u<n i i<n = Data.Product.Base.proj₁ (Data.Product.Base.proj₂ (choose i i<n))
+
+  w-ind : ∀ i (i<n : i < n) b → b < n → w R i b ≡ ind b (u i i<n)
+  w-ind i i<n b b<n = go (b ≟ u i i<n)
+    where
+    spec = Data.Product.Base.proj₂ (Data.Product.Base.proj₂ (choose i i<n))
+    go : Dec (b ≡ u i i<n) → w R i b ≡ ind b (u i i<n)
+    go (yes e) = trans (cong (w R i) e) (trans (Data.Product.Base.proj₁ spec) (sym (ind-yes e)))
+    go (no ne) = trans (Data.Product.Base.proj₂ spec b b<n ne) (sym (ind-no ne))
+
+  -- u is injective: two rows with the same column would give that column sum ≥ 2.
+  u-injective : ∀ i i′ (p : i < n) (p′ : i′ < n) → u i p ≡ u i′ p′ → i ≡ i′
+  u-injective i i′ p p′ e with i ≟ i′
+  ... | yes q = q
+  ... | no i≢i′ = ⊥-elim (i≢i′ (trans (pick i p (one i p refl)) (sym (pick i′ p′ (one i′ p′ (sym e))))))
+    where
+    j = u i p
+    one : ∀ a (q : a < n) → u a q ≡ j → w R a j ≡ 1
+    one a q eq = trans (w-ind a q j (u<n i p)) (ind-yes (sym eq))
+    colunit = unit n (λ a → w R a j) (col-sum T j (u<n i p))
+    k = Data.Product.Base.proj₁ colunit
+    others = Data.Product.Base.proj₂ (Data.Product.Base.proj₂ (Data.Product.Base.proj₂ colunit))
+    pick : ∀ a → a < n → w R a j ≡ 1 → a ≡ k
+    pick a q h with a ≟ k
+    ... | yes r = r
+    ... | no ne with trans (sym h) (others a q ne)
+    ...   | ()
