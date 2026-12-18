@@ -88,3 +88,20 @@ At `c29a342`, the following command checks the rank and Hadamard examples with t
 ```sh
 timeout 300 "$wrapper" --library-file="$LIBRARY_FILE" src/Arithmetic/SmithMinorExample.agda +RTS -M8G -RTS
 ```
+
+## Rebuild of branch `atg13-hn-metric` (Agda 2.10.0)
+
+All 364 modules under `src` passed at `4096b30dceb4fd2a0023a47a80679ba539ff2b07`, one module per invocation, with `--safe --without-K --no-libraries`, a 300 s timeout and an 8 GiB heap limit. Source roots, in order:
+
+```sh
+agda --safe --without-K --no-libraries -WnoUnsupportedIndexedMatch \
+  -i src -i $LINEAR_ALGEBRA/src -i $NUMBER_THEORY/src \
+  -i $STDLIB/src -i $PROBABILITY/src -i $POLYNOMIAL/src  src/Some/Module.agda +RTS -M8G -RTS
+```
+
+| Root | Revision |
+|---|---|
+| agda-linear-algebra (`atg12-compound`) | `e782891957397d1605229bca09b79e58434ef03c` |
+| agda-number-theory (`atg-migration`) | `d5c3dd27a2bfdd1c96dfde55f1f7d1925d45b953` |
+
+`agda-number-theory` is required: 30 modules (`Arithmetic.IndexCorrection*`, `MatrixCorrection*`, `Smith*`, `ModularCokernel*`, `IntegerDwork*`, `IntegerFermat`, `IntegerValuation`, `PrimePowerImage*`, `ShtukaBudget`, `AdelicComparison`) import `NumberTheory.Valuation` and fail with "module not found" without it. Check modules sequentially; Agda must not run concurrently with another heavy job.
