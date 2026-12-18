@@ -22,12 +22,12 @@ import Data.Integer.Base
 open import Data.Integer.Properties as ℤP using (+-mono-≤; ≤-trans; ≤-reflexive; *-monoˡ-≤-nonNeg; *-monoʳ-≤-nonNeg)
 open import Data.Integer.Tactic.RingSolver
 open import Level using (_⊔_)
-open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
+open import Data.Product.Base using (_×_; _,_; proj₁; proj₂; Σ)
 open import Data.Empty using (⊥-elim)
 open import Relation.Binary using (tri<; tri≈; tri>)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
-open import Lattice.Valued L using (Valuation; module Valuation)
+open import Lattice.Valued L using (Valuation; module Valuation; Strict)
 import Lattice.JointGrade as JG
 open JG using (rect)
 open import Finite.SumZ
@@ -271,3 +271,59 @@ module Flags (V : Valuation) (Δ : A → ℤ) (Δcong : ∀ {x y} → x ≈ y �
       mono-left k x y 0≤k x≤y = ℤP.0≤i-j⇒j≤i (PE.subst (0ℤ ≤ᶻ_) (dist-lem k y x) (prod-nonneg k (y - x) 0≤k (ℤP.i≤j⇒0≤j-i x≤y)))
         where dist-lem : ∀ k y x → k * (y - x) ≡ k * y - k * x
               dist-lem = solve-∀
+
+------------------------------------------------------------------------
+-- Cover-based bound (finite graded lattices)
+--
+-- `Lip` on all comparable pairs follows from the bound B on covers x ⋖ z
+-- (val z = val x + 1) when every comparable pair x < y has a cover x ⋖ z ≤ y.
+
+module Cover (V : Valuation) (strict : Strict V) (Δ : A → ℤ) (Δcong : ∀ {x y} → x ≈ y → Δ x ≡ Δ y) (B : ℤ) where
+  open Valuation V
+  open Pairs V Δ B using (Lip)
+
+  -- every strict comparable pair contains a cover above its bottom
+  Refine : Set (c ⊔ ℓ₂)
+  Refine = ∀ {x y} → x ≤ y → val x <ₙ val y → Σ A λ z → x ≤ z × z ≤ y × val z ≡ suc (val x)
+
+  CoverLip : Set (c ⊔ ℓ₂)
+  CoverLip = ∀ {x z} → x ≤ z → val z ≡ suc (val x) →
+    (Δ z - Δ x ≤ᶻ B * (+ val z - + val x)) × (Δ x - Δ z ≤ᶻ B * (+ val z - + val x))
+
+  private
+    zero-case : ∀ a b → (a ≡ b) → (a - b ≡ 0ℤ)
+    zero-case a b PE.refl = z a where z : ∀ a → a - a ≡ 0ℤ
+                                      z = solve-∀
+    zero-rhs : ∀ B (v : ℤ) → B * (v - v) ≡ 0ℤ
+    zero-rhs = solve-∀
+    add-rhs : ∀ B a b c → B * (b - a) + B * (c - b) ≡ B * (c - a)
+    add-rhs = solve-∀
+    add-rhs′ : ∀ B a b c → B * (c - b) + B * (b - a) ≡ B * (c - a)
+    add-rhs′ = solve-∀
+    tele : ∀ y z x → (y - z) + (z - x) ≡ y - x
+    tele = solve-∀
+    tele′ : ∀ x z y → (x - z) + (z - y) ≡ x - y
+    tele′ = solve-∀
+
+  eq-case : ∀ {x y} → x ≤ y → val x ≡ val y →
+    (Δ y - Δ x ≤ᶻ B * (+ val y - + val x)) × (Δ x - Δ y ≤ᶻ B * (+ val y - + val x))
+  eq-case {x} {y} x≤y ev = ≤-reflexive (PE.trans (PE.trans (PE.cong (λ t → Δ y - t) (PE.sym Δe)) (zero-case (Δ y) (Δ y) PE.refl)) rhs0)
+                         , ≤-reflexive (PE.trans (PE.trans (PE.cong (λ t → t - Δ y) (PE.sym Δe)) (zero-case (Δ y) (Δ y) PE.refl)) rhs0)
+    where
+    Δe : Δ y ≡ Δ x
+    Δe = PE.sym (Δcong (strict x≤y ev))
+    rhs0 : 0ℤ ≡ B * (+ val y - + val x)
+    rhs0 = PE.sym (PE.trans (PE.cong (λ t → B * (+ val y - + t)) ev) (zero-rhs B (+ val y)))
+
+  -- induction on the rank difference
+  go : Refine → CoverLip → ∀ k x y → x ≤ y → val y ≡ val x +ₙ k →
+       (Δ y - Δ x ≤ᶻ B * (+ val y - + val x)) × (Δ x - Δ y ≤ᶻ B * (+ val y - + val x))
+  go refine cov zero x y x≤y vy = eq-case x≤y (PE.sym (PE.trans vy (ℕP.+-identityʳ _)))
+  go refine cov (suc k) x y x≤y vy with refine x≤y (PE.subst (val x <ₙ_) (PE.sym vy) (ℕP.m<m+n (val x) (ℕP.0<1+n {k})))
+  ... | z , x≤z , z≤y , vz with cov x≤z vz | go refine cov k z y z≤y (PE.trans vy (PE.sym (PE.trans (PE.cong (_+ₙ k) vz) (PE.sym (ℕP.+-suc (val x) k)))))
+  ... | (u₁ , u₂) | (w₁ , w₂) =
+    ≤-trans (≤-reflexive (PE.sym (tele (Δ y) (Δ z) (Δ x)))) (≤-trans (+-mono-≤ w₁ u₁) (≤-reflexive (add-rhs′ B (+ val x) (+ val z) (+ val y))))
+    , ≤-trans (≤-reflexive (PE.sym (tele′ (Δ x) (Δ z) (Δ y)))) (≤-trans (+-mono-≤ u₂ w₂) (≤-reflexive (add-rhs B (+ val x) (+ val z) (+ val y))))
+
+  cover-lip : Refine → CoverLip → Lip
+  cover-lip refine cov {x} {y} x≤y = go refine cov (val y ∸ val x) x y x≤y (PE.sym (ℕP.m+[n∸m]≡n (val-mono x≤y)))
