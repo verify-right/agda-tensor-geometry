@@ -303,6 +303,7 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Presentation.GradedKunnethBridge` | `tensor-differential`: the product coefficient differential is d₁⊗1 + σ⊗d₂ on flat vectors; `product-contraction`, `product-vanish`: it contracts onto R^{m₁m₂} with zero differential. Finite field. |
 | `Presentation.ValueHomology` | For admissible value families: `cls-rep`, `rep-cycle`, `cls-boundary`, `cycle-boundary` (an admissible cycle of class zero is a boundary of an admissible family), `rep-faithful`. `decomposition`: z = rep(cls z) + dC w. |
 | `Presentation.GradedKunnethDegrees` | `degree-formula`: number of product classes of degree d is Σ_i count δN₂ (d − δN₁ i). Degree compatibility: `ValueHomologyDegree`. |
+| `Algebra.DegreeCount` | `count-⊗`: count of degree d in a product grading is Σ_i count δ₂ (d − δ₁ i). |
 | `Lattice.PermutationTable` | For a `Table n R`: rows and columns of the mixed difference sum to 1, giving an injective u; `rank-step`: R i k + [u i < k] = 1 + R (i+1) k. |
 | `Presentation.CoordinateKernel` | `nullity-diag`, `nullity-stack`, `coordinate-flags`: dim(F_i ∩ G_j) of coordinate flags is the number of unmasked coordinates. |
 | `Lattice.FlagTableRealization` | `flag-table`: two complete flags, each given by one equation per step, form a `Table`. `self-minimum`: dim(F_i ∩ G_j) ≤ dim(F_i ∩ F_j), so G = F is the minimum in the order of `TableBruhat`. |
