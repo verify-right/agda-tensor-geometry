@@ -45,12 +45,12 @@ inject-locate {suc m} ν k with splitAt (total (λ A → ν (false ∷ A))) k in
                      (trans (cong (λ s → Data.Sum.Base.[ _↑ˡ total (λ B → ν (true ∷ B)) , total (λ B → ν (false ∷ B)) ↑ʳ_ ]′ s) (sym e))
                             (FP.join-splitAt (total (λ A → ν (false ∷ A))) (total (λ A → ν (true ∷ A))) k))
 
--- The block of an injected element is its block.
-locate-inject₁ : ∀ {m} (ν : Subset m → ℕ) (A : Subset m) (k : Fin (ν A)) → proj₁ (locate ν (inject ν A k)) ≡ A
-locate-inject₁ {zero} ν [] k = refl
-locate-inject₁ {suc m} ν (false ∷ A) k
+-- Pair → flat index → pair is the identity (block and position together).
+locate-inject : ∀ {m} (ν : Subset m → ℕ) (A : Subset m) (k : Fin (ν A)) → locate ν (inject ν A k) ≡ (A , k)
+locate-inject {zero} ν [] k = refl
+locate-inject {suc m} ν (false ∷ A) k
   rewrite FP.splitAt-↑ˡ (total (λ B → ν (false ∷ B))) (inject (λ B → ν (false ∷ B)) A k) (total (λ B → ν (true ∷ B)))
-  = cong (false ∷_) (locate-inject₁ (λ B → ν (false ∷ B)) A k)
-locate-inject₁ {suc m} ν (true ∷ A) k
+  = cong (λ q → false ∷ proj₁ q , proj₂ q) (locate-inject (λ B → ν (false ∷ B)) A k)
+locate-inject {suc m} ν (true ∷ A) k
   rewrite FP.splitAt-↑ʳ (total (λ B → ν (false ∷ B))) (total (λ B → ν (true ∷ B))) (inject (λ B → ν (true ∷ B)) A k)
-  = cong (true ∷_) (locate-inject₁ (λ B → ν (true ∷ B)) A k)
+  = cong (λ q → true ∷ proj₁ q , proj₂ q) (locate-inject (λ B → ν (true ∷ B)) A k)
