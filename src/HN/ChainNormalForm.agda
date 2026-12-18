@@ -79,3 +79,30 @@ module Core (V : Valuation) where
   normalize-id nil = PE.refl
   normalize-id (one x) = PE.refl
   normalize-id (step {x} {y} {ys} x≤y lt s) = PE.trans (PE.cong (cons x) (normalize-id s)) (cons-fixed lt)
+
+  -- the valuation of the last element is preserved
+  lastv : A → List A → ℕ
+  lastv x [] = val x
+  lastv x (y ∷ ys) = lastv y ys
+
+  -- dropping a duplicate head does not change the last valuation
+  lastv-drop : ∀ x y t → val x ≡ val y → lastv x t ≡ lastv y t
+  lastv-drop x y [] e = e
+  lastv-drop x y (z ∷ t) e = PE.refl
+
+  normalize-last : ∀ x xs t → normalize (x ∷ xs) ≡ x ∷ t → lastv x t ≡ lastv x xs
+  normalize-last x [] [] _ = PE.refl
+  normalize-last x [] (_ ∷ _) ()
+  normalize-last x (y ∷ ys) t eq with normalize-head y ys
+  ... | t′ , ey with PE.subst (λ l → cons x l ≡ x ∷ t) ey eq
+  ...   | eq′ with val x ≟ val y | PE.subst (λ l → cons x l ≡ x ∷ t) ey eq
+  normalize-last x (y ∷ ys) t eq | t′ , ey | eq′ | yes e | q with PE.cong tailL q
+    where tailL : List A → List A
+          tailL [] = []
+          tailL (_ ∷ l) = l
+  ... | tt = PE.trans (PE.cong (lastv x) (PE.sym tt)) (PE.trans (lastv-drop x y t′ e) (normalize-last y ys t′ ey))
+  normalize-last x (y ∷ ys) t eq | t′ , ey | eq′ | no _ | q with PE.cong tailL q
+    where tailL : List A → List A
+          tailL [] = []
+          tailL (_ ∷ l) = l
+  ... | tt = PE.trans (PE.cong (lastv x) (PE.sym tt)) (normalize-last y ys t′ ey)
