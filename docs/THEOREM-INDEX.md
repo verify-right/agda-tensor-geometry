@@ -14,6 +14,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | `HN.Slope`, `HN.Covers`, `HN.Series`, `HN.FiniteProducer` | Slopes, semistability, HN certificates, a finite producer. |
 | `HN.Threshold`, `HN.ThresholdArith` | Greatest and least maximizers of `D − tρ` along an HN series. |
 | `HN.Uniqueness`, `HN.Chainwise`, `HN.Flag`, `HN.Objective` | Dominance and uniqueness; chainwise bound; HN flag with integer grades; objective gap `J(F) − J(H) = D2 + 2(pair − ID(F)) ≥ D2 ≥ 0`. |
+| `HN.Stability` | `stability`: from the two objective gaps `d ≤ J₁(F₂) − J₁(F₁)` and `d ≤ J₂(F₁) − J₂(F₂)`, `d²(F₁,F₂) ≤ (D₁−D₂)(F₁) − (D₁−D₂)(F₂)`. Arithmetic core only; instantiating the hypotheses with `HN.Objective.objective-gap` for two HN flags is open. |
 | `HN.WeightedDegree` | Weighted meet degrees are supermodular. |
 | `Lattice.Opposition`, `Lattice.Splitting` (+ examples) | Opposition ⇔ vanishing quadratic defect; reflected moments, equal norms, negative pairing; splitting defect `δ ≥ 0`, zero iff split (strict valuation). |
 | `Tensor.RankOne` (+ example) | Coordinate-exchange criterion for rank one over a field: pure tensors satisfy it; an exchange-closed tensor is zero or an explicit product, found by finite pivot search. |
