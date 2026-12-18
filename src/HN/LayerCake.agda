@@ -224,3 +224,52 @@ distance-sum p q W m n n′ nW n′W =
   where
   cellexpr : ℕ → ℕ → ℕ → ℤ
   cellexpr s i j = (+ b (suc s) (n i) + + b (suc s) (n′ j)) - (+ 2) * (+ b (suc s) (n i) * + b (suc s) (n′ j))
+
+------------------------------------------------------------------------
+-- Threshold-sum identity (rectangular form)
+
+private
+  rect-pos : ∀ a k (m : ℕ → ℕ → ℕ) → sumZ a (λ i → sumZ k (λ j → + m i j)) ≡ + rect m a k
+  rect-pos a k m = PE.trans (sumZ-cong a λ i _ → sumZ-pos k (m i)) (sumZ-pos a (λ i → sumN k (m i)))
+
+  ind : ∀ {n} → Dec n → ∀ s p → ∀ i → i <ₙ p →
+        (i <ₙ cnt n s p → b s (n i) ≡ 1) × ((i <ₙ cnt n s p → ⊥) → b s (n i) ≡ 0)
+  ind {n} d s p i i<p = (λ lt → b-yes (proj₁ (cnt-prefix d s p i i<p) lt))
+                  , (λ ¬lt → b-no (λ sn → ¬lt (proj₂ (cnt-prefix d s p i i<p) sn)))
+
+  -- the indicator-weighted sum over [0,q) is the sum over the initial segment [0,cnt)
+  seg : ∀ {n} → Dec n → ∀ s p (f : ℕ → ℤ) → sumZ p (λ i → + b s (n i) * f i) ≡ sumZ (cnt n s p) f
+  seg {n} d s p f = psum p (cnt n s p) (λ i → b s (n i)) f (cnt≤ _ s p) (ind d s p)
+
+  slice : ∀ {n n′} → Dec n → Dec n′ → ∀ p q s (m : ℕ → ℕ → ℕ) →
+    sum2 p q (λ i j → + m i j * ((+ b s (n i) + + b s (n′ j)) - (+ 2) * (+ b s (n i) * + b s (n′ j))))
+    ≡ (+ rect m (cnt n s p) q + + rect m p (cnt n′ s q)) - (+ 2) * + rect m (cnt n s p) (cnt n′ s q)
+  slice {n} {n′} d d′ p q s m = PE.trans (sum2-cong p q λ i j _ _ → expand (+ b s (n i)) (+ b s (n′ j)) (+ m i j))
+    (PE.trans inner-add (PE.cong₂ _-_ (PE.cong₂ _+_ A B) (PE.cong ((+ 2) *_) C)))
+    where
+    expand : ∀ x y w → w * ((x + y) - (+ 2) * (x * y)) ≡ (x * w + y * w) - (+ 2) * (x * (y * w))
+    expand = solve-∀
+    T1 T2 T3 : ℕ → ℕ → ℤ
+    T1 i j = + b s (n i) * + m i j
+    T2 i j = + b s (n′ j) * + m i j
+    T3 i j = + b s (n i) * (+ b s (n′ j) * + m i j)
+    inner-add : sum2 p q (λ i j → (T1 i j + T2 i j) - (+ 2) * T3 i j) ≡ (sum2 p q T1 + sum2 p q T2) - (+ 2) * sum2 p q T3
+    inner-add = PE.trans (sumZ-cong p λ i _ → sumZ-sub q (λ j → T1 i j + T2 i j) (λ j → (+ 2) * T3 i j))
+      (PE.trans (sumZ-sub p (λ i → sumZ q (λ j → T1 i j + T2 i j)) (λ i → sumZ q (λ j → (+ 2) * T3 i j)))
+        (PE.cong₂ _-_ (PE.trans (sumZ-cong p λ i _ → sumZ-add q (T1 i) (T2 i)) (sumZ-add p (λ i → sumZ q (T1 i)) (λ i → sumZ q (T2 i))))
+                      (PE.trans (sumZ-cong p λ i _ → sumZ-scale q (+ 2) (T3 i)) (sumZ-scale p (+ 2) (λ i → sumZ q (T3 i))))))
+    A : sum2 p q T1 ≡ + rect m (cnt n s p) q
+    A = PE.trans (sumZ-cong p λ i _ → sumZ-scale q (+ b s (n i)) (λ j → + m i j))
+          (PE.trans (seg d s p (λ i → sumZ q (λ j → + m i j))) (rect-pos (cnt n s p) q m))
+    B : sum2 p q T2 ≡ + rect m p (cnt n′ s q)
+    B = PE.trans (sumZ-cong p λ i _ → seg d′ s q (λ j → + m i j)) (rect-pos p (cnt n′ s q) m)
+    C : sum2 p q T3 ≡ + rect m (cnt n s p) (cnt n′ s q)
+    C = PE.trans (sumZ-cong p λ i _ → PE.trans (sumZ-scale q (+ b s (n i)) (λ j → + b s (n′ j) * + m i j)) (PE.cong (+ b s (n i) *_) (seg d′ s q (λ j → + m i j))))
+          (PE.trans (seg d s p (λ i → sumZ (cnt n′ s q) (λ j → + m i j))) (rect-pos (cnt n s p) (cnt n′ s q) m))
+
+rect-threshold : ∀ p q W (m : ℕ → ℕ → ℕ) (n n′ : ℕ → ℕ) → Dec n → Dec n′ →
+  (∀ i → i <ₙ p → n i ≤ₙ W) → (∀ j → j <ₙ q → n′ j ≤ₙ W) →
+  sumZ W (λ s → (+ rect m (cnt n (suc s) p) q + + rect m p (cnt n′ (suc s) q)) - (+ 2) * + rect m (cnt n (suc s) p) (cnt n′ (suc s) q))
+  ≡ sum2 p q (λ i j → + m i j * + dist (n i) (n′ j))
+rect-threshold p q W m n n′ d d′ nW n′W =
+  PE.trans (sumZ-cong W λ s _ → PE.sym (slice d d′ p q (suc s) m)) (distance-sum p q W m n n′ nW n′W)
