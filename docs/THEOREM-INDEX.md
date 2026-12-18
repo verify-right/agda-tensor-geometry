@@ -301,10 +301,15 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | Module | Result and limitations |
 |---|---|
 | `Presentation.GradedKunnethBridge` | `tensor-differential`: the product coefficient differential is d₁⊗1 + σ⊗d₂ on flat vectors; `product-contraction`, `product-vanish`: it contracts onto R^{m₁m₂} with zero differential. Finite field. |
-| `Presentation.ValueHomology` | For admissible value families: `cls-rep`, `rep-cycle`, `cls-boundary`, `cycle-boundary` (an admissible cycle of class zero is a boundary of an admissible family), `rep-faithful`. The decomposition z = rep(cls z) + boundary is not stated. |
-| `Presentation.GradedKunnethDegrees` | `degree-formula`: number of product classes of degree d is Σ_i count δN₂ (d − δN₁ i). Compatibility of `cls` with degree is not stated. |
+| `Presentation.ValueHomology` | For admissible value families: `cls-rep`, `rep-cycle`, `cls-boundary`, `cycle-boundary` (an admissible cycle of class zero is a boundary of an admissible family), `rep-faithful`. `decomposition`: z = rep(cls z) + dC w. |
+| `Presentation.GradedKunnethDegrees` | `degree-formula`: number of product classes of degree d is Σ_i count δN₂ (d − δN₁ i). Degree compatibility: `ValueHomologyDegree`. |
 | `Lattice.PermutationTable` | For a `Table n R`: rows and columns of the mixed difference sum to 1, giving an injective u; `rank-step`: R i k + [u i < k] = 1 + R (i+1) k. |
 | `Presentation.CoordinateKernel` | `nullity-diag`, `nullity-stack`, `coordinate-flags`: dim(F_i ∩ G_j) of coordinate flags is the number of unmasked coordinates. |
-| `Lattice.FlagTableRealization` | `flag-table`: two complete flags, each given by one equation per step, form a `Table`. `self-minimum`: dim(F_i ∩ G_j) ≤ dim(F_i ∩ F_j), so G = F is the minimum when u ≤ v means the rank table of v is entrywise ≤ that of u (taken as definition; equivalence with the transposition description of Bruhat order is not proved). |
+| `Lattice.FlagTableRealization` | `flag-table`: two complete flags, each given by one equation per step, form a `Table`. `self-minimum`: dim(F_i ∩ G_j) ≤ dim(F_i ∩ F_j), so G = F is the minimum in the order of `TableBruhat`. |
+| `Lattice.FlagEquations` | `flag-equations`: every complete flag (decreasing kernels with dim F_i + i = n) is cut out by one equation per step; `intersection`: its intersection dimensions are those of that table. |
+| `Lattice.BruhatCriterion` | `criterion`: the closure of transposition steps raising inversions equals the rank-table order (Björner–Brenti, *Combinatorics of Coxeter Groups*, Theorem 2.1.5; chapter and theorem number to be checked). |
+| `Lattice.TableBruhat` | `perm`, `complement`, `table-criterion`: u_T ≤B u_T′ iff the table of T′ is entrywise at most that of T. |
+| `Presentation.ValueHomologyDegree` | `cls-degree`, `rep-degree`: total size k corresponds to degree −k. |
+| agda-linear-algebra `LinearAlgebra.KernelEquality` | `kernel-⊇`: nested kernels of equal dimension are equal. |
 | agda-linear-algebra `LinearAlgebra.MinorRank`, `IntersectionRank` | r ≤ rank M iff a nonzero r×r minor exists; `intdim⇔rank`. |
 | agda-linear-algebra `LinearAlgebra.RankSemicontinuity` | `rank-lift`, `intersection-rank-usc` for a ring homomorphism into a finite field. |
