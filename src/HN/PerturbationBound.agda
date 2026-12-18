@@ -19,6 +19,7 @@ open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _∸_) renaming (_<_ to 
 open import Data.Nat.Properties as ℕP using (+-cancelʳ-≡; ≤-antisym; ≤-total)
 open import Data.Integer.Base using (ℤ; +_; -[1+_]; _+_; _-_; _*_; 0ℤ) renaming (_≤_ to _≤ᶻ_)
 import Data.Integer.Base
+open Data.Integer.Base using (∣_∣)
 open import Data.Integer.Properties as ℤP using (+-mono-≤; ≤-trans; ≤-reflexive; *-monoˡ-≤-nonNeg; *-monoʳ-≤-nonNeg)
 open import Data.Integer.Tactic.RingSolver
 open import Level using (_⊔_)
@@ -327,3 +328,110 @@ module Cover (V : Valuation) (strict : Strict V) (Δ : A → ℤ) (Δcong : ∀ 
 
   cover-lip : Refine → CoverLip → Lip
   cover-lip refine cov {x} {y} x≤y = go refine cov (val y ∸ val x) x y x≤y (PE.sym (ℕP.m+[n∸m]≡n (val-mono x≤y)))
+
+------------------------------------------------------------------------
+-- Signed grades: shift by a constant to reach ℕ-grades
+
+sabs : ℕ → (ℕ → ℤ) → ℕ
+sabs zero g = 0
+sabs (suc k) g = sabs k g +ₙ ∣ g k ∣
+
+sabs-le : ∀ k g j → j <ₙ k → ∣ g j ∣ ≤ₙ sabs k g
+sabs-le (suc k) g j lt with ℕP.<-cmp j k
+... | tri< j<k _ _ = ℕP.≤-trans (sabs-le k g j j<k) (ℕP.m≤m+n _ _)
+... | tri≈ _ PE.refl _ = ℕP.m≤n+m _ _
+... | tri> _ _ gt = ⊥-elim (ℕP.<⇒≱ gt (ℕP.≤-pred lt))
+
+drop-+≤+ : ∀ {a b} → + a ≤ᶻ + b → a ≤ₙ b
+drop-+≤+ (Data.Integer.Base.+≤+ h) = h
+
+-- |x| ≤ a ⇒ 0 ≤ x + a ≤ a + a
+shift-bounds : ∀ x a → ∣ x ∣ ≤ₙ a → (0ℤ ≤ᶻ x + + a) × (x + + a ≤ᶻ + (a +ₙ a))
+shift-bounds (+ k) a le = PE.subst (0ℤ ≤ᶻ_) (PE.sym (ℤP.pos-+ k a)) (Data.Integer.Base.+≤+ ℕ.z≤n)
+                        , PE.subst (_≤ᶻ + (a +ₙ a)) (PE.sym (ℤP.pos-+ k a)) (Data.Integer.Base.+≤+ (ℕP.+-monoˡ-≤ a le))
+shift-bounds -[1+ k ] a le = PE.subst (λ z → (0ℤ ≤ᶻ -[1+ k ] + + z) × (-[1+ k ] + + z ≤ᶻ + (z +ₙ z))) (ℕP.m+[n∸m]≡n le) (claim (a ∸ suc k))
+  where
+  cancel : ∀ X T → (0ℤ - X) + (X + T) ≡ T
+  cancel = solve-∀
+  claim : ∀ t → (0ℤ ≤ᶻ -[1+ k ] + + (suc k +ₙ t)) × (-[1+ k ] + + (suc k +ₙ t) ≤ᶻ + ((suc k +ₙ t) +ₙ (suc k +ₙ t)))
+  claim t = PE.subst (0ℤ ≤ᶻ_) (PE.sym eq) (Data.Integer.Base.+≤+ ℕ.z≤n)
+          , PE.subst (_≤ᶻ + ((suc k +ₙ t) +ₙ (suc k +ₙ t))) (PE.sym eq) (Data.Integer.Base.+≤+ (ℕP.≤-trans (ℕP.m≤n+m t (suc k)) (ℕP.m≤m+n (suc k +ₙ t) (suc k +ₙ t))))
+    where
+    eq : -[1+ k ] + + (suc k +ₙ t) ≡ + t
+    eq = PE.trans (PE.cong (λ w → (0ℤ - + suc k) + w) (ℤP.pos-+ (suc k) t)) (cancel (+ suc k) (+ t))
+
+module Signed (V : Valuation) (Δ : A → ℤ) (Δcong : ∀ {x y} → x ≈ y → Δ x ≡ Δ y) (B : ℤ)
+              (lip : Pairs.Lip V Δ B)
+              (C₁ C₂ : ℕ → A) (C₁↑ : ∀ i → C₁ i ≤ C₁ (suc i)) (C₂↑ : ∀ j → C₂ j ≤ C₂ (suc j))
+              (p q : ℕ) (e0 : C₁ 0 ≈ C₂ 0) (e1 : C₁ p ≈ C₂ q)
+              (g₁ g₂ : ℕ → ℤ)
+              (d₁ : ∀ k → suc k <ₙ p → g₁ (suc k) ≤ᶻ g₁ k) (d₂ : ∀ k → suc k <ₙ q → g₂ (suc k) ≤ᶻ g₂ k) where
+  open Valuation V
+  open Flags V Δ Δcong B lip C₁ C₂ C₁↑ C₂↑ p q e0 e1
+
+  -- integrated degree Σⱼ gⱼ (Δ C(j+1) − Δ C j)
+  IDs : (ℕ → ℤ) → ℕ → (ℕ → A) → ℤ
+  IDs g k C = sumZ k (λ j → g j * (Δ (C (suc j)) - Δ (C j)))
+
+  A₀ W : ℕ
+  A₀ = sabs p g₁ +ₙ sabs q g₂
+  W = A₀ +ₙ A₀
+
+  n n′ : ℕ → ℕ
+  n j = ∣ g₁ j + + A₀ ∣
+  n′ j = ∣ g₂ j + + A₀ ∣
+
+  b₁ : ∀ j → j <ₙ p → (0ℤ ≤ᶻ g₁ j + + A₀) × (g₁ j + + A₀ ≤ᶻ + W)
+  b₁ j lt = shift-bounds (g₁ j) A₀ (ℕP.≤-trans (sabs-le p g₁ j lt) (ℕP.m≤m+n _ _))
+  b₂ : ∀ j → j <ₙ q → (0ℤ ≤ᶻ g₂ j + + A₀) × (g₂ j + + A₀ ≤ᶻ + W)
+  b₂ j lt = shift-bounds (g₂ j) A₀ (ℕP.≤-trans (sabs-le q g₂ j lt) (ℕP.m≤n+m _ _))
+
+  pos₁ : ∀ j → j <ₙ p → + n j ≡ g₁ j + + A₀
+  pos₁ j lt = ℤP.0≤i⇒+∣i∣≡i (proj₁ (b₁ j lt))
+  pos₂ : ∀ j → j <ₙ q → + n′ j ≡ g₂ j + + A₀
+  pos₂ j lt = ℤP.0≤i⇒+∣i∣≡i (proj₁ (b₂ j lt))
+
+  nW : ∀ j → j <ₙ p → n j ≤ₙ W
+  nW j lt = drop-+≤+ (PE.subst (_≤ᶻ + W) (PE.sym (pos₁ j lt)) (proj₂ (b₁ j lt)))
+  n′W : ∀ j → j <ₙ q → n′ j ≤ₙ W
+  n′W j lt = drop-+≤+ (PE.subst (_≤ᶻ + W) (PE.sym (pos₂ j lt)) (proj₂ (b₂ j lt)))
+
+  dn : DecOn p n
+  dn k lt = drop-+≤+ (PE.subst₂ _≤ᶻ_ (PE.sym (pos₁ (suc k) lt)) (PE.sym (pos₁ k (ℕP.<-trans (ℕP.n<1+n k) lt))) (+-mono-≤ (d₁ k lt) ℤP.≤-refl))
+  dn′ : DecOn q n′
+  dn′ k lt = drop-+≤+ (PE.subst₂ _≤ᶻ_ (PE.sym (pos₂ (suc k) lt)) (PE.sym (pos₂ k (ℕP.<-trans (ℕP.n<1+n k) lt))) (+-mono-≤ (d₂ k lt) ℤP.≤-refl))
+
+  module G = Grades W n n′ dn dn′ nW n′W
+
+  private
+    split : ∀ (x a δ : ℤ) → (x + a) * δ ≡ x * δ + a * δ
+    split = solve-∀
+
+  shift-ID : ∀ (g : ℕ → ℤ) (nn : ℕ → ℕ) (k : ℕ) (C : ℕ → A) → (∀ j → j <ₙ k → + nn j ≡ g j + + A₀) →
+    sumZ k (λ j → + nn j * (Δ (C (suc j)) - Δ (C j))) ≡ IDs g k C + + A₀ * (Δ (C k) - Δ (C 0))
+  shift-ID g nn k C pos =
+    PE.trans (sumZ-cong k λ j lt → PE.trans (PE.cong (_* (Δ (C (suc j)) - Δ (C j))) (pos j lt)) (split (g j) (+ A₀) (Δ (C (suc j)) - Δ (C j))))
+      (PE.trans (sumZ-add k (λ j → g j * (Δ (C (suc j)) - Δ (C j))) (λ j → + A₀ * (Δ (C (suc j)) - Δ (C j))))
+        (PE.cong (λ t → IDs g k C + t) (PE.trans (sumZ-scale k (+ A₀) (λ j → Δ (C (suc j)) - Δ (C j))) (PE.cong (λ t → + A₀ * t) (tel (λ j → Δ (C j)) k)))))
+
+  Dn≡ : G.Dn ≡ IDs g₁ p C₁ - IDs g₂ q C₂
+  Dn≡ = PE.trans (PE.cong₂ _-_ (shift-ID g₁ n p C₁ pos₁) (shift-ID g₂ n′ q C₂ pos₂))
+          (PE.trans (PE.cong (λ u → (IDs g₁ p C₁ + + A₀ * (u - Δ (C₁ 0))) - (IDs g₂ q C₂ + + A₀ * (Δ (C₂ q) - Δ (C₂ 0)))) (Δcong e1))
+            (PE.trans (PE.cong (λ z → (IDs g₁ p C₁ + + A₀ * (Δ (C₂ q) - z)) - (IDs g₂ q C₂ + + A₀ * (Δ (C₂ q) - Δ (C₂ 0)))) (Δcong e0))
+              (cancel (IDs g₁ p C₁) (IDs g₂ q C₂) (+ A₀) (Δ (C₂ q)) (Δ (C₂ 0)))))
+    where cancel : ∀ i₁ i₂ a u z → (i₁ + a * (u - z)) - (i₂ + a * (u - z)) ≡ i₁ - i₂
+          cancel = solve-∀
+
+  -- Σ m (g₁ᵢ − g₂ⱼ)²
+  D2g : ℤ
+  D2g = sum2 p q (λ i j → + m i j * ((g₁ i - g₂ j) * (g₁ i - g₂ j)))
+
+  Q≡D2g : G.Q ≡ D2g
+  Q≡D2g = sumZ-cong p λ i i<p → sumZ-cong q λ j j<q →
+    PE.cong (λ t → + m i j * (t * t)) (PE.trans (PE.cong₂ _-_ (pos₁ i i<p) (pos₂ j j<q)) (shift-cancel (g₁ i) (g₂ j) (+ A₀)))
+    where shift-cancel : ∀ x y a → (x + a) - (y + a) ≡ x - y
+          shift-cancel = solve-∀
+
+  -- Main bound for signed grades, squared form.
+  signed-main : (IDs g₁ p C₁ - IDs g₂ q C₂) * (IDs g₁ p C₁ - IDs g₂ q C₂) ≤ᶻ (B * B) * (G.Rk * D2g)
+  signed-main = PE.subst₂ (λ u v → u * u ≤ᶻ (B * B) * (G.Rk * v)) Dn≡ Q≡D2g G.main
