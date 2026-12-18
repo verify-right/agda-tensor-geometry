@@ -308,6 +308,7 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | `Presentation.CoordinateKernel` | `nullity-diag`, `nullity-stack`, `coordinate-flags`: dim(F_i ∩ G_j) of coordinate flags is the number of unmasked coordinates. |
 | `Lattice.FlagTableRealization` | `flag-table`: two complete flags, each given by one equation per step, form a `Table`. `self-minimum`: dim(F_i ∩ G_j) ≤ dim(F_i ∩ F_j), so G = F is the minimum in the order of `TableBruhat`. |
 | `Lattice.FlagEquations` | `flag-equations`: every complete flag (decreasing kernels with dim F_i + i = n) is cut out by one equation per step; `intersection`: its intersection dimensions are those of that table. |
+| `Lattice.FlagCertificates` | `step-certificate`, `step-form`: the one-equation-per-step presentation of F_i has an equality certificate with H_i and the same reduced echelon form. |
 | `Lattice.BruhatCriterion` | `criterion`: the closure of transposition steps raising inversions equals the rank-table order (Björner–Brenti, *Combinatorics of Coxeter Groups*, Theorem 2.1.5; chapter and theorem number to be checked). |
 | `Lattice.TableBruhat` | `perm`, `complement`, `table-criterion`: u_T ≤B u_T′ iff the table of T′ is entrywise at most that of T. |
 | `Presentation.ValueHomologyDegree` | `cls-degree`, `rep-degree`: total size k corresponds to degree −k. |
