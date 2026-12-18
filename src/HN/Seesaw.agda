@@ -64,3 +64,8 @@ module _ (l t r : V) where
   total<right⇔left<total (inj₁ (lt , tr)) = (λ _ → lt) , (λ _ → tr)
   total<right⇔left<total (inj₂ (inj₁ (tl , rt))) = (λ tr → ⊥-elim (proj₂ rt (proj₁ tr))) , (λ lt → ⊥-elim (proj₂ tl (proj₁ lt)))
   total<right⇔left<total (inj₂ (inj₂ (le , te))) = (λ tr → ⊥-elim (proj₂ tr (reflexive (Eq.sym te)))) , (λ lt → ⊥-elim (proj₂ lt (reflexive (Eq.sym le))))
+
+  -- the weak slope-like condition used by `HN.Game.FirstMover.slope`
+  weak-slope : Slope4 → (l ≤ t) ⊎ (r ≤ t)
+  weak-slope (inj₁ x , _) = inj₁ x
+  weak-slope (inj₂ y , _) = inj₂ (proj₁ y)
