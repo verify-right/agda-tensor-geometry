@@ -6,7 +6,7 @@
 -- With ψ = 1 − (dh + hd), ι w = ψ(0, 0, w) and π z = the last k coordinates of ψ z, `Algebra.SpecialContraction.
 -- FromSplitting` gives `contraction`: a special contraction of (R^{k+2}, d) onto R^k with reduced differential π d ι.
 -- (Its coefficients are the Schur complements ⟨d i, j⟩ − ⟨d i, y⟩ u⁻ ⟨d x, j⟩, TauCeti Linear/GaussianElimination.lean
--- `gaussianElimination_single_apply`; that coefficient formula is not formalized here.)
+-- `gaussianElimination_single_apply`; the coefficient formula is `Schur.schur` below.)
 -- Reference: D. Bar-Natan, Fast Khovanov homology computations, J. Knot Theory Ramifications 16 (2007), Lemma 4.2.
 open import Algebra.Bundles using (CommutativeRing; AbelianGroup)
 open import Data.Nat.Base using (ℕ; zero; suc)
@@ -240,3 +240,51 @@ module _ (d : AddMap (V (suc (suc k))) (V (suc (suc k))))
 
     dN-hom : Homog δk δk sucℤ Splitting.dN
     dN-hom = homog-∘ {g = πm} {f = d ∘ₐ ιm} π-hom (homog-∘ {g = d} {f = ιm} d-hom ι-hom)
+
+  -- Schur complement: the reduced differential has coefficients
+  --   (π d ι w)_j = (d w̃)_j − ((d w̃)_y u⁻) (d eₓ)_j,   w̃ = embed w (w in the last k coordinates),
+  -- i.e. ⟨d eᵢ, e_j⟩ − ⟨d eᵢ, y⟩ u⁻ ⟨d eₓ, e_j⟩ on basis vectors (TauCeti Linear/GaussianElimination.lean,
+  -- `gaussianElimination_single_apply`).
+  module Schur (w : Fin k → Carrier) (j : Fin k) where
+    private
+      z0 : Fin (suc (suc k)) → Carrier
+      z0 = embed ⟨$⟩ w
+
+      D : Carrier
+      D = (d ⟨$⟩ z0) y
+
+      γ : Carrier
+      γ = D * u⁻
+
+      E : Carrier
+      E = (d ⟨$⟩ eₓ) y
+
+      hz0 : ∀ i → (hmap ⟨$⟩ z0) i ≈ 0#
+      hz0 i = trans (*-cong (zeroˡ u⁻) refl) (zeroˡ (eₓ i))
+
+      -- ι w = z0 + (−γ) eₓ.
+      ιw : ∀ i → (ιm ⟨$⟩ w) i ≈ z0 i + ((- γ) * eₓ i)
+      ιw i = trans (+-cong refl (-‿cong (+-cong (trans (AddMap.cong d hz0 i) (dε i)) refl)))
+        (trans (+-cong refl (-‿cong (+-identityˡ _)))
+          (S.solve 3 (λ z cc e → z :+ (:- (cc :* e)) := z :+ ((:- cc) :* e)) refl (z0 i) γ (eₓ i)))
+
+      t : Fin (suc (suc k)) → Carrier
+      t = d ⟨$⟩ (ιm ⟨$⟩ w)
+
+      t≈ : ∀ i → t i ≈ (d ⟨$⟩ z0) i + ((- γ) * (d ⟨$⟩ eₓ) i)
+      t≈ i = trans (AddMap.cong d ιw i) (trans (AddMap.hom d z0 ((- γ) ⊙ eₓ) i) (+-cong refl (d-scale (- γ) eₓ i)))
+
+      ty : t y ≈ 0#
+      ty = trans (t≈ y) (trans (S.solve 3 (λ DD uu EE → DD :+ ((:- (DD :* uu)) :* EE) := DD :+ (:- (DD :* (EE :* uu)))) refl D u⁻ E)
+        (trans (+-cong refl (-‿cong (trans (*-cong refl unit) (*-identityʳ D)))) (-‿inverseʳ D)))
+
+      ht : ∀ i → (hmap ⟨$⟩ t) i ≈ 0#
+      ht i = trans (*-cong (trans (*-cong ty refl) (zeroˡ u⁻)) refl) (zeroˡ (eₓ i))
+
+      Pt : P t (fs (fs j)) ≈ 0#
+      Pt = trans (+-cong (trans (AddMap.cong d ht _) (dε _)) (zeroʳ _)) (+-identityʳ 0#)
+
+    schur : (Splitting.dN ⟨$⟩ w) j ≈ (d ⟨$⟩ z0) (fs (fs j)) + ((- γ) * (d ⟨$⟩ eₓ) (fs (fs j)))
+    schur = trans (+-cong refl (-‿cong Pt)) (trans (+-cong refl (trans (-‿cong refl) (Algebra.Properties.Group.ε⁻¹≈ε (AbelianGroup.group +-abelianGroup))))
+      (trans (+-identityʳ _) (t≈ (fs (fs j)))))
+      where import Algebra.Properties.Group
