@@ -73,3 +73,50 @@ A-term c A B i j = sym (trans (SB.sum-blocks νA (λ l → dA (inject νA A i) l
     (trans (sum-cong-≋ {νA A′} (λ l → *-assoc (D A A′) (T A A′ i l) (c A′ B l j)))
       (trans (sym (*-distribˡ-sum {νA A′} (D A A′) (λ l → T A A′ i l * c A′ B l j)))
         (cong (D A A′ *_) (sym (Θ-same-B A A′ B (c A′ B) i j)))))
+
+------------------------------------------------------------------------
+-- The B side.
+
+-- Change of basis between the kernel bases at B′ and B (μB′ × μB).
+U : ∀ (B B′ : Subset m′) → Fin (μB B′) → Fin (μB B) → Fin q
+U B B′ = (K ((stackU Ss B′ ᵀ) ᵀ) ᵀ) ∙ (Coord ((stackU Ss B ᵀ) ᵀ) ᵀ)
+
+-- Rows indexed by B′, columns by B: the transpose of the B-side differential matrix.
+blockB : Σ (Subset m′) (λ B → Fin (μB B)) → Σ (Subset m′) (λ B → Fin (μB B)) → Fin q
+blockB (B′ , k) (B , l) = D B B′ * U B B′ k l
+
+dBT : Fin b → Fin b → Fin q
+dBT i j = blockB (locate μB i) (locate μB j)
+
+dBT-inject : ∀ B B′ k l → dBT (inject μB B′ k) (inject μB B l) ≡ D B B′ * U B B′ k l
+dBT-inject B B′ k l = cong₂ blockB (locate-inject μB B′ k) (locate-inject μB B l)
+
+open import LinearAlgebra.TensorKernel isField inverse nontrivial using (∙-congˡ; Id-left)
+
+-- Θ at (A,B) ← (A,B′) is the right factor alone.
+Θ-same-A : ∀ (A : Subset m) (B B′ : Subset m′) (c′ : Coef A B′) → Θ A B A B′ c′ ≈ (c′ ∙ U B B′)
+Θ-same-A A B B′ c′ = ≈-trans (Θ-factor A B A B′ c′)
+  (∙-congˡ (U B B′) (≈-trans (∙-congˡ c′ (λ i k → coordinates-of-generators (stackU Rs A) i k)) (Id-left c′)))
+
+import Presentation.SignDiagonal Field as SD
+open import Presentation.ProductSubsets Field using (σ)
+open CommutativeRing Field using (*-comm; 0#)
+import Finite.SubsetBlocks as FSB
+
+-- The σ-weighted B-side term: σ(A,A) times the flat coefficients row of (A, i) times dBT.
+B-term : ∀ (c : ∀ A B → Coef A B) (A : Subset m) (B : Subset m′) i j →
+  sumV (λ A′ → σ A A′ * sumV (λ B′ → D B B′ * Θ A B A′ B′ (c A′ B′) i j))
+  ≡ σ A A * sum {b} (λ l → flatten c (inject νA A i) l * dBT l (inject μB B j))
+B-term c A B i j = trans (SD.sumV-pick _ A off)
+  (cong (σ A A *_) (sym (trans (SB.sum-blocks μB (λ l → flatten c (inject νA A i) l * dBT l (inject μB B j)))
+    (sumV-cong blk))))
+  where
+  off : ∀ A′ → A′ ≢ A → σ A A′ * sumV (λ B′ → D B B′ * Θ A B A′ B′ (c A′ B′) i j) ≡ 0#
+  off A′ ne = trans (cong (λ x → x * sumV (λ B′ → D B B′ * Θ A B A′ B′ (c A′ B′) i j)) (SD.σ-off A A′ (λ e → ne (sym e)))) (CommutativeRing.zeroˡ Field _)
+  blk : ∀ B′ → sum {μB B′} (λ l → flatten c (inject νA A i) (inject μB B′ l) * dBT (inject μB B′ l) (inject μB B j))
+                ≡ D B B′ * Θ A B A B′ (c A B′) i j
+  blk B′ = trans (sum-cong-≋ {μB B′} (λ l → cong₂ _*_ (unflatten-flatten c A B′ i l) (dBT-inject B B′ l j)))
+    (trans (sum-cong-≋ {μB B′} (λ l → trans (sym (*-assoc (c A B′ i l) (D B B′) (U B B′ l j)))
+              (trans (cong (_* U B B′ l j) (*-comm (c A B′ i l) (D B B′))) (*-assoc (D B B′) (c A B′ i l) (U B B′ l j)))))
+      (trans (sym (*-distribˡ-sum {μB B′} (D B B′) (λ l → c A B′ i l * U B B′ l j)))
+        (cong (D B B′ *_) (sym (Θ-same-A A B B′ (c A B′) i j)))))
