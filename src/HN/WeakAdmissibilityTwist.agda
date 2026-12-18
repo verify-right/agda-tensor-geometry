@@ -80,3 +80,19 @@ module Core (V : Valuation) (strict : Strict V) (tH tN : A → ℤ)
     ident : ∀ hb ha nb na n rb ra →
       ((hb - nb) - (ha - na)) - ((- n) * (rb - ra)) ≡ ((hb + n * rb) - nb) - ((ha + n * ra) - na)
     ident = solve-∀
+
+  -- Conversely, slope −n and total degree −n · rank for D give weak admissibility of the twisted pair.
+  untwist-slope : ∀ {a b} → W.S₀.Max a b (- n) 1 → W′.S₀.Max a b 0ℤ 1
+  untwist-slope {a} {b} m = max-pointwise⁻¹ a b 0ℤ 1
+    (PE.subst (λ p → T.S₁.Max a b p 1) shift (T.twist-max a b (- n) 1 m))
+
+  twist-weakly-admissible⇐ : ∀ {a b} →
+    W.S₀.Max a b (- n) 1 × (W.D b - W.D a ≡ (- n) * (+ val b - + val a)) → W′.WeaklyAdmissible a b
+  twist-weakly-admissible⇐ {a} {b} (m , z) = W′.weakly-admissible⇐ (untwist-slope m , total)
+    where
+    ident : ∀ hb ha nb na n rb ra →
+      ((hb + n * rb) - nb) - ((ha + n * ra) - na) ≡ (((hb - nb) - (ha - na)) - ((- n) * (rb - ra)))
+    ident = solve-∀
+    total : W′.D b - W′.D a ≡ 0ℤ
+    total = PE.trans (ident (tH b) (tH a) (tN b) (tN a) n (+ val b) (+ val a))
+              (PE.trans (PE.cong (λ t → t - ((- n) * (+ val b - + val a))) z) (ZP.+-inverseʳ ((- n) * (+ val b - + val a))))
