@@ -228,7 +228,7 @@ distance-sum p q W m n n′ nW n′W =
 ------------------------------------------------------------------------
 -- Threshold-sum identity (rectangular form)
 
-private
+module Internal where
   rect-pos : ∀ a k (m : ℕ → ℕ → ℕ) → sumZ a (λ i → sumZ k (λ j → + m i j)) ≡ + rect m a k
   rect-pos a k m = PE.trans (sumZ-cong a λ i _ → sumZ-pos k (m i)) (sumZ-pos a (λ i → sumN k (m i)))
 
@@ -266,6 +266,8 @@ private
     C : sum2 p q T3 ≡ + rect m (cnt n s p) (cnt n′ s q)
     C = PE.trans (sumZ-cong p λ i _ → PE.trans (sumZ-scale q (+ b s (n i)) (λ j → + b s (n′ j) * + m i j)) (PE.cong (+ b s (n i) *_) (seg d′ s q (λ j → + m i j))))
           (PE.trans (seg d s p (λ i → sumZ (cnt n′ s q) (λ j → + m i j))) (rect-pos (cnt n s p) (cnt n′ s q) m))
+
+open Internal
 
 rect-threshold : ∀ p q W (m : ℕ → ℕ → ℕ) (n n′ : ℕ → ℕ) → Dec n → Dec n′ →
   (∀ i → i <ₙ p → n i ≤ₙ W) → (∀ j → j <ₙ q → n′ j ≤ₙ W) →
