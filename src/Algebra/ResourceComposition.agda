@@ -30,6 +30,16 @@ module Algebra.ResourceComposition where
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _⊔_) renaming (_≤_ to _≤ₙ_)
 import Data.Nat.Properties as NP
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
+open import Data.Product.Base using (_,_; proj₁; proj₂)
+import Algebra.AffineComposition as AC
+
+private
+  -- the two laws the tropical instance needs, in the orientation `Algebra.AffineComposition` asks for
+  ⊔ᵒᵖ-assoc : ∀ x y z → z ⊔ (y ⊔ x) ≡ (z ⊔ y) ⊔ x
+  ⊔ᵒᵖ-assoc x y z = PE.sym (NP.⊔-assoc z y x)
+
+  +-distribˡ-⊔ᵒᵖ : ∀ x y z → x + (z ⊔ y) ≡ (x + z) ⊔ (x + y)
+  +-distribˡ-⊔ᵒᵖ x y z = NP.+-distribˡ-⊔ x z y
 
 private
   cong₅ : ∀ {A : Set} {a b c d e a′ b′ c′ d′ e′ : ℕ} (f : ℕ → ℕ → ℕ → ℕ → ℕ → A) →
@@ -84,29 +94,29 @@ peak-≤-sum f g = NP.⊔-lub (NP.m≤m+n (peak f) (retain f + peak g)) (NP.m≤
 ------------------------------------------------------------------------
 -- Associativity and units
 
-private
-  +-distribˡ-⊔ : ∀ a x y → a + (x ⊔ y) ≡ (a + x) ⊔ (a + y)
-  +-distribˡ-⊔ zero x y = PE.refl
-  +-distribˡ-⊔ (suc a) x y = PE.cong suc (+-distribˡ-⊔ a x y)
+-- Two of the four laws are the same law: composition of affine maps x ↦ (a ⊗ x) ⊕ b. The error and Lipschitz
+-- components are the instance ⊗ = _*_, ⊕ = _+_; the retention and peak components are the instance ⊗ = _+_,
+-- ⊕ = flip _⊔_, which is the max-plus (tropical) reading of memory. Associativity in both components is then the
+-- single proof `Algebra.AffineComposition.∙-assoc`, which needs only associativity and left distributivity.
+module AffE = AC _*_ _+_ NP.*-assoc NP.+-assoc NP.*-distribˡ-+
+module AffP = AC _+_ (λ x y → y ⊔ x) NP.+-assoc ⊔ᵒᵖ-assoc +-distribˡ-⊔ᵒᵖ
 
 ∙-assoc : ∀ f g h → (f ∙ g) ∙ h ≡ f ∙ (g ∙ h)
 ∙-assoc f g h = cong₅ profile w p r e l
   where
   w : work f + work g + work h ≡ work f + (work g + work h)
   w = NP.+-assoc (work f) (work g) (work h)
+  memory = PE.sym (AffP.∙-assoc (retain h , peak h) (retain g , peak g) (retain f , peak f))
+  error = AffE.∙-assoc (lip f , err f) (lip g , err g) (lip h , err h)
   r : (retain f + retain g) + retain h ≡ retain f + (retain g + retain h)
-  r = NP.+-assoc (retain f) (retain g) (retain h)
+  r = PE.cong proj₁ memory
   p : (peak f ⊔ (retain f + peak g)) ⊔ ((retain f + retain g) + peak h)
       ≡ peak f ⊔ (retain f + (peak g ⊔ (retain g + peak h)))
-  p = PE.trans (NP.⊔-assoc (peak f) (retain f + peak g) ((retain f + retain g) + peak h))
-        (PE.cong (peak f ⊔_) (PE.sym (PE.trans (+-distribˡ-⊔ (retain f) (peak g) (retain g + peak h))
-          (PE.cong ((retain f + peak g) ⊔_) (PE.sym (NP.+-assoc (retain f) (retain g) (peak h)))))))
+  p = PE.cong proj₂ memory
   e : lip h * (lip g * err f + err g) + err h ≡ lip h * lip g * err f + (lip h * err g + err h)
-  e = PE.trans (PE.cong (_+ err h) (NP.*-distribˡ-+ (lip h) (lip g * err f) (err g)))
-        (PE.trans (NP.+-assoc (lip h * (lip g * err f)) (lip h * err g) (err h))
-          (PE.cong (_+ (lip h * err g + err h)) (PE.sym (NP.*-assoc (lip h) (lip g) (err f)))))
+  e = PE.cong proj₂ error
   l : lip h * (lip g * lip f) ≡ lip h * lip g * lip f
-  l = PE.sym (NP.*-assoc (lip h) (lip g) (lip f))
+  l = PE.cong proj₁ error
 
 ∙-identityˡ : ∀ f → id ∙ f ≡ f
 ∙-identityˡ f = cong₅ profile PE.refl PE.refl PE.refl e l
