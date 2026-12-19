@@ -10,7 +10,8 @@
 -- R²/M·R² is by the definition of `total`, not proved.
 module Presentation.LatticePairSeriesBridge where
 
-open import Data.Nat.Base using (ℕ)
+open import Data.Nat.Base using (ℕ; _+_)
+import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Fin.Properties using (_≟_)
 open import Data.Integer.Base using (+_; _-_)
@@ -39,7 +40,7 @@ inv (suc zero) nz = 1ᶠ , refl
 
 import Algebra.TruncatedSeriesSmith K zero?ᴷ inv 3 as S
 open import Algebra.SmithShape (S.R) using (Result)
-open import Polynomial.TruncatedChain K zero?ᴷ inv using (val)
+open import Polynomial.TruncatedChain K zero?ᴷ inv using (val; outside; outside-total)
 open import Matrix.Base (CommutativeRing.semiring S.R)
 open import Lattice.ExponentVectors 0 using (total)
 open import Arithmetic.TruncatedLatticePair using (rel; stotal; rel-total)
@@ -65,3 +66,17 @@ exps-value = refl , refl
 
 degree : stotal {2} (rel {2} std exps) ≡ (+ (total exps)) - (+ (total std))
 degree = rel-total {2} std exps
+
+-- The monomials Xᵏ eᵢ (k < 3) outside the column span of the diagonal form: a count for each diagonal entry,
+-- equal to its valuation by `Polynomial.TruncatedChain.outside-total`. Their total is the exponent total.
+nz1 : ¬ (CommutativeRing._≈_ K (CommutativeRing.1# K) (CommutativeRing.0# K))
+nz1 ()
+
+missing : Fin 2 → ℕ
+missing i = outside nz1 3 (Result.D (S.smith M) i i) 3 NP.≤-refl
+
+missing≡exps : ∀ i → missing i ≡ exps i
+missing≡exps i = outside-total nz1 3 (Result.D (S.smith M) i i)
+
+missing-total : missing zero + (missing (suc zero) + 0) ≡ total exps
+missing-total = refl
