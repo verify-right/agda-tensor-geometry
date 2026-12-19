@@ -1,8 +1,6 @@
-# Arithmetic Tensor Geometry
-* [Arithmetic Tensor Geometry DoneR ight](https://perelmanai.github.io/atg/book.pdf) - @perelman020306
+# Arithmetic Tensor Geometry Done Right
 
-* [Arithmetic tensor geometry](https://raw.githubusercontent.com/openai/math/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf) - OpenAI
-* [Shtukas over Spec(Z): Definition, Calculus and use](https://www.ulam.ai/archive/shtukas-over-spec-z.pdf) - Ulam.AI
+* [Arithmetic Tensor Geometry DoneR ight](https://perelmanai.github.io/atg/book.pdf) - @perelman020306
 
 # vs *Arithmetic Tensor Geometry Done Right*
 
