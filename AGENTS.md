@@ -123,17 +123,31 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 - Use compiled examples for expensive numerical computations rather than forcing their evaluation during type-checking.
 - Distinguish proof-checking costs from interface construction, dependency loading and executable computation. Record reproducible performance problems and successful fixes in `SLOWNESS.md`.
 
-## Matematics elegance
+## Publication-ready pull requests
 
-Investigate abstractions that explain mathematical structure, expose dualities, characterize constructions through universal properties, or connect apparently unrelated theories. Record promising abstractions even when their immediate applications are unknown.
+1. Organize changes into focused, independently reviewable PRs. Use stacked PRs where dependencies require them. Preserve existing research branches and commit history.
+2. Keep reusable mathematics in the appropriate mathematical library. Keep cryptographic specifications and protocol-specific proofs in their respective projects.
+3. Search existing libraries for equivalent results, stronger theorems and reusable abstractions before introducing definitions or proofs.
+4. Examine mathematical structures for composition, algebraic laws, structure-preserving maps, equivalences, universal properties, dependent introduction and elimination rules, computation laws, uniqueness, fusion and naturality.
+5. Prefer minimal assumptions and abstractions that simplify actual clients. Avoid speculative abstractions without demonstrated mathematical value.
+6. Validate refactorings by type-checking affected clients. Compare proof complexity, assumptions and checking costs where relevant.
+7. Provide a concise tutorial explaining the mathematical concepts, assumptions, principal results and applications introduced by each mathematical PR.
+8. Provide runnable functional Scala examples illustrating the constructions, algorithms or mathematical laws. Include counterexamples to missing assumptions where informative. Distinguish executable demonstrations from formal proofs and verified extraction.
+9. Use diagrams where they clarify mathematical relationships, constructions, data flow or algorithms.
+10. Reference original results, authors and exact theorem identifiers where known. Provide permanent source links and useful expository references. Distinguish direct ports, constructive counterparts, generalizations, specializations and corrections.
+11. Provide a concise PR description stating the mathematical contribution, assumptions, principal Agda declarations, dependencies, reuse, verification commands and outstanding limitations.
+12. Generate machine-readable declaration indexes from checked Agda code. Preserve qualified names, types, direct statement and implementation dependencies, and source provenance. Do not maintain redundant theorem metadata manually.
+13. Distinguish formal correctness, implementation agreement, numerical evidence and cryptographic security. Do not present conditional or conjectural results as established guarantees.
+14. Keep unresolved research separate from publication-ready developments.
+15. Each commit must type-check. Record performance blockers with reproducible commands, timings and memory usage. Park expensive investigations rather than conceal incomplete verification.
+16. Require human review before merging.
 
-## Maintain documentation
+## Optimizations
 
-Maintain the README roadmap as part of ongoing development.
-- Preserve the existing nested Markdown checklist.
-- Link completed and partial results to their Agda source files.
-- Update statuses when proofs are completed.
-- Keep descriptions short, understandable and mathematically precise.
-- Distinguish finite special cases from general theorems.
-- No internal task identifiers, temporary artifact references or implementation history.
-- Maintain docs/ATG-TEXTBOOK.md with every mathematical change, use links to source codes, when mentionin files.
+1. Keep instantiated helper modules private unless their contents are intentionally exported. Public module applications can substantially increase Agda's interface construction time and memory consumption.
+   2.Search all sibling libraries before declaring prerequisites missing, particularly prime-field construction.
+3. Make small Python counterexamples before attempting generalizations.
+4. Verify research reports against existing theorem signatures and primary sources before implementation.
+5. Use explicitly typed helpers instead of with on expensive computed terms.
+6. Ensure numerical regression scripts cited in source files are committed.
+7. Attempt to add references for theorems, from openly accessible sources, note good human written expository materials.
