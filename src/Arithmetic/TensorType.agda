@@ -7,7 +7,7 @@
 -- filtrations is not proved here).
 --   `tensorType-decreasing`, `tensorType-length`  (m·n entries),
 --   `tensorType-total`:  T (a ⊗ b) = n·T a + m·T b   (degree of a tensor product),
---   `pairSums-comm`, `tensorType-comm`:  symmetry up to permutation, `pairSums-assoc`: associativity (equality of lists).
+--   `pairSums-comm`, `tensorType-comm`:  symmetry up to permutation, `pairSums-assoc`: associativity (equality of lists), `pairSums-↭ˡ`, `pairSums-↭ʳ`, `tensorType-assoc` (up to permutation; two decreasing lists that are permutations are equal as value sequences).
 module Arithmetic.TensorType where
 
 open import Data.List.Base using (List; []; _∷_; _++_; length; map)
@@ -112,3 +112,25 @@ pairSums-assoc [] b c = PE.refl
 pairSums-assoc (x ∷ a) b c =
   PE.trans (ps-++ (map (λ z → x + z) b) (pairSums a b) c)
     (PE.cong₂ _++_ (ps-map x b c) (pairSums-assoc a b c))
+
+-- Compatibility with permutations; associativity of the sorted type up to permutation.
+open import Data.List.Relation.Binary.Permutation.Propositional using ()
+  renaming (refl to ↭refl; swap to ↭swap; trans to ↭trans; prep to ↭prep)
+
+pairSums-↭ˡ : ∀ {a a′} b → a ↭ a′ → pairSums a b ↭ pairSums a′ b
+pairSums-↭ˡ b ↭refl = ↭-refl
+pairSums-↭ˡ b (↭prep x p) = ↭P.++⁺ˡ (map (λ z → x + z) b) (pairSums-↭ˡ b p)
+pairSums-↭ˡ b (↭swap x y p) =
+  ↭-trans (↭P.++⁺ˡ (map (λ z → x + z) b) (↭P.++⁺ˡ (map (λ z → y + z) b) (pairSums-↭ˡ b p)))
+          (shuffle (map (λ z → x + z) b) (map (λ z → y + z) b) _)
+pairSums-↭ˡ b (↭trans p q) = ↭-trans (pairSums-↭ˡ b p) (pairSums-↭ˡ b q)
+
+pairSums-↭ʳ : ∀ a {b b′} → b ↭ b′ → pairSums a b ↭ pairSums a b′
+pairSums-↭ʳ a p = ↭-trans (pairSums-comm a _) (↭-trans (pairSums-↭ˡ a p) (pairSums-comm _ a))
+
+tensorType-assoc : ∀ a b c → tensorType (tensorType a b) c ↭ tensorType a (tensorType b c)
+tensorType-assoc a b c = ↭-trans (S.sort-↭ (pairSums (tensorType a b) c))
+  (↭-trans (pairSums-↭ˡ c (S.sort-↭ (pairSums a b)))
+    (↭-trans (↭-reflexive (pairSums-assoc a b c))
+      (↭-trans (pairSums-↭ʳ a (↭-sym (S.sort-↭ (pairSums b c))))
+               (↭-sym (S.sort-↭ (pairSums a (tensorType b c)))))))
