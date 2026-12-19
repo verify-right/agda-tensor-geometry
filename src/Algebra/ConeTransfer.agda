@@ -172,6 +172,27 @@ module _ {p : Level} where
         (trans (∙-congˡ (comm (f (false ∷ V)) (bt V)))
           (trans (sym (assoc _ _ _)) (trans (∙-congʳ (inverseˡ (bt V))) (identityˡ _)))))
 
+    -- Exactness at the deletion arrangement: a deletion cycle whose injection bounds in the full complex differs from a
+    -- restriction cycle by a deletion boundary.
+    exact-at-del : ∀ (g : Chain n) → Chain-in X Rest g → Cycle g →
+      ∀ (b : Chain (suc n)) → Chain-in X As b → (∀ U → inj g U ≈ ∂ b U) →
+      Σ[ r ∈ Chain n ] (Chain-in X′ Res r × Cycle r ×
+        Σ[ h ∈ Chain n ] (Chain-in X Rest h × (∀ V → g V ≈ r V ∙ ∂ h V)))
+    exact-at-del g g-in g-cyc b b-in b-∂ = r , r-in , r-cyc , h , h-in , difference
+      where
+      r : Chain n
+      r V = b (true ∷ V)
+      h : Chain n
+      h V = b (false ∷ V)
+      r-in : Chain-in X′ Res r
+      r-in V = true⇒res {V} {b (true ∷ V)} (b-in (true ∷ V))
+      h-in : Chain-in X Rest h
+      h-in V = false⇒del {V} {b (false ∷ V)} (b-in (false ∷ V))
+      r-cyc : Cycle r
+      r-cyc V = trans (sym (⁻¹-involutive (∂ r V))) (trans (⁻¹-cong (sym (b-∂ (true ∷ V)))) ε⁻¹≈ε)
+      difference : ∀ V → g V ≈ r V ∙ ∂ h V
+      difference V = b-∂ (false ∷ V)
+
     module _ (acyc : Acyclic X Rest) where
       -- Every deletion cycle bounds, so `lift-bounded` applies to every restriction cycle.
       lift : ∀ g → Chain-in X′ Res g → Cycle g →
