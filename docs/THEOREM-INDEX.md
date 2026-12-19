@@ -1,6 +1,6 @@
 # Theorem index
 
-Every entry is machine-checked in Agda with `--safe --without-K`, with no postulates and no holes. All results are constructive. "Example" means an executable check by `refl`. The tutorial derivations are in `ATG-TEXTBOOK.md`; build instructions are in `REPRODUCING.md`.
+Every entry is machine-checked in Agda with `--safe --without-K`, with no postulates and no holes. All results are constructive. "Example" means an executable check by `refl`. The tutorial derivations are in `ATG-TEXTBOOK.md`
 
 ## Lattices and Harder–Narasimhan series
 

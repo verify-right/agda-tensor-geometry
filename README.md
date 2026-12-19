@@ -1,6 +1,6 @@
 # agda-tensor-geometry
 
-Constructive finite models of arithmetic tensor geometry in Agda. The library covers placed tensors, cut ranks, arithmetic realizations and comparison laws. See the [theorem index](docs/THEOREM-INDEX.md), [tutorial](docs/ATG-TEXTBOOK.md) and [checked revisions](docs/REPRODUCING.md).
+Constructive finite models of arithmetic tensor geometry in Agda. The library covers placed tensors, cut ranks, arithmetic realizations and comparison laws. See the [theorem index](docs/THEOREM-INDEX.md), [tutorial](docs/ATG-TEXTBOOK.md).
 
 ## Research plan
 
@@ -12,4 +12,4 @@ Further work includes the signed arrangement complex, base change, multiplicity 
 
 ## Dependency boundary
 
-Finite tensor algebra, restriction, flattening rank and integer Smith certificates live in agda-linear-algebra. This library adds the group and arithmetic structure. See [Reproducing the build](docs/REPRODUCING.md) for dependency pins and verification scope.
+Finite tensor algebra, restriction, flattening rank and integer Smith certificates live in agda-linear-algebra. This library adds the group and arithmetic structure.
