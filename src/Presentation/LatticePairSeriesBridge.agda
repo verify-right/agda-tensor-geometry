@@ -80,3 +80,10 @@ missing≡exps i = outside-total nz1 3 (Result.D (S.smith M) i i)
 
 missing-total : missing zero + (missing (suc zero) + 0) ≡ total exps
 missing-total = refl
+
+-- The K-dimension of R²/M·R² is Σᵢ val dᵢ = total exps: `Algebra.TruncatedSeriesLength` gives K-linear coordinates
+-- on the quotient indexed by `Index M`, and `Index M` is in bijection with `Fin (length M)`.
+import Algebra.TruncatedSeriesLength K zero?ᴷ inv 3 as L
+
+length≡total : L.length M ≡ total exps
+length≡total = refl
