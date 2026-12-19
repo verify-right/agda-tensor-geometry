@@ -1,4 +1,4 @@
-# Comparison to P. Feng, *Arithmetic Tensor Geometry and the Cost of Sharing Information*
+# Arithmetic Tensor Geometry and the Cost of Sharing Information
 
 * [Arithmetic Tensor Geometry and the Cost of Sharing Information](https://arxiv.org/abs/2612.21913) - Pengbin Feng, arXiv:2612.21913
 
