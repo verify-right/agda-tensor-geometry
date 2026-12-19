@@ -1,4 +1,6 @@
-# Arithmetic Shtukas over Spec ℤ vs.⁬ ATG: Coverage Comparison, Constructive Reconstruction, and Roadmap
+# Arithmetic Shtukas over Spec ℤ vs.⁬
+
+* [Shtukas over Spec(Z): Definition, Calculus and use](https://www.ulam.ai/archive/shtukas-over-spec-z.pdf) - Ulam.AI
 
 **Status of this report.‌** This is a research analysis,︉ not a verification report.⁤ The ATG side is assessed from `THEOREM-INDEX.md` only; each claim about what an ATG module *proves* is a claim about the index's reported statement.﻿ Items whose exact statement,⁬ hypothesis shape, or infrastructure availability must be confirmed in source are tagged **[SI]**. All proposed theorems below are *conjectured formalizable*;︍ none is claimed verified.︉ The paper side is assessed from the attached PDF (ULAM.AI, 15 December 2026);⁭ its Theorems 11.︂4,︂ 11.5, 11.︂7 are explicitly *reported from an external Lean source* and are treated here as unverified external claims,︌ exactly as the paper treats them.‭
 
