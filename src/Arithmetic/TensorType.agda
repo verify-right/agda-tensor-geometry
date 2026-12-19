@@ -6,7 +6,8 @@
 -- type of F₁ ⊗ F₂ when F₁, F₂ have types a, b (Cornut–Peche Irissarry §1.5; the identification with actual
 -- filtrations is not proved here).
 --   `tensorType-decreasing`, `tensorType-length`  (m·n entries),
---   `tensorType-total`:  T (a ⊗ b) = n·T a + m·T b   (degree of a tensor product).
+--   `tensorType-total`:  T (a ⊗ b) = n·T a + m·T b   (degree of a tensor product),
+--   `pairSums-comm`, `tensorType-comm`:  symmetry up to permutation.
 module Arithmetic.TensorType where
 
 open import Data.List.Base using (List; []; _∷_; _++_; length; map)
@@ -56,3 +57,36 @@ length-pairSums (x ∷ a) b = PE.trans (length-++ (map (λ z → x + z) b) (pair
 
 tensorType-length : ∀ a b → length (tensorType a b) ≡ length a ℕ.* length b
 tensorType-length a b = PE.trans (↭-length (S.sort-↭ (pairSums a b))) (length-pairSums a b)
+
+-- Symmetry up to permutation.
+open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_; prep; ↭-refl; ↭-sym; ↭-trans; ↭-reflexive)
+import Data.List.Relation.Binary.Permutation.Propositional.Properties as ↭P
+
+private
+  pairSums-nil : ∀ a → pairSums a [] ≡ []
+  pairSums-nil [] = PE.refl
+  pairSums-nil (x ∷ a) = pairSums-nil a
+
+  shuffle : ∀ (A B C : List ℤ) → A ++ (B ++ C) ↭ B ++ (A ++ C)
+  shuffle A B C = ↭-trans (↭-reflexive (PE.sym (LPr.++-assoc A B C)))
+    (↭-trans (↭P.++⁺ʳ C (↭P.++-comm A B)) (↭-reflexive (LPr.++-assoc B A C)))
+
+  -- column insertion: pairSums a (y ∷ b) ↭ map (· + y) a ++ pairSums a b
+  cons-right : ∀ a y b → pairSums a (y ∷ b) ↭ map (λ x → x + y) a ++ pairSums a b
+  cons-right [] y b = ↭-refl
+  cons-right (x ∷ a) y b =
+    prep (x + y) (↭-trans (↭P.++⁺ˡ (map (λ z → x + z) b) (cons-right a y b))
+      (shuffle (map (λ z → x + z) b) (map (λ z → z + y) a) (pairSums a b)))
+
+  map-comm : ∀ y a → map (λ z → z + y) a ≡ map (λ z → y + z) a
+  map-comm y [] = PE.refl
+  map-comm y (z ∷ a) = PE.cong₂ _∷_ (ZP.+-comm z y) (map-comm y a)
+
+pairSums-comm : ∀ a b → pairSums a b ↭ pairSums b a
+pairSums-comm a [] = ↭-reflexive (pairSums-nil a)
+pairSums-comm a (y ∷ b) = ↭-trans (cons-right a y b)
+  (↭-trans (↭P.++⁺ˡ (map (λ z → z + y) a) (pairSums-comm a b)) (↭-reflexive (PE.cong (_++ pairSums b a) (map-comm y a))))
+
+tensorType-comm : ∀ a b → tensorType a b ↭ tensorType b a
+tensorType-comm a b = ↭-trans (S.sort-↭ (pairSums a b))
+  (↭-trans (pairSums-comm a b) (↭-sym (S.sort-↭ (pairSums b a))))
