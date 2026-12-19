@@ -232,7 +232,7 @@ Given a list containing all minimizers, the join of the list is the *greatest* m
 The producer is a list scan (`argmin`, then `minimizers`); the minimum is computed first, so no tied prefix minimizers are joined early. `greatest-of-cover` needs only a proof `Optimum m`, one minimizer and the cover, not the scan.
 A lattice automorphism preserving `f` carries the greatest (least) minimizer to the greatest (least) minimizer (`greatest-equivariant`, `least-equivariant`).
 *Example (`Optimize.M3Orbit`).* On the three lines of `F₂²`, `Φ(x) = Σ_ℓ dist(ℓ,x)` has `Φ(0) = Φ(T) = 3`, `Φ(ℓ) = 4`. The scan returns minimum 3, greatest minimizer `T`, least `0` (by `refl`); both are fixed by permuting the lines.
-**[open]** The bound `m·dist(w,a) ≤ 2r(m−1)` for an almost-invariant orbit needs the orbit-diameter hypothesis and the counting argument of the research notes; it is not a port of the weaker Lean statement.
+**[open]** The bound `m·dist(w,a) ≤ 2r(m−1)` for an almost-invariant orbit needs the orbit-diameter hypothesis and a counting argument that is not formalized here; it is not a port of the weaker statement in the Lean source.
 
 ## 6. Positive primitive presentations
 
@@ -583,7 +583,7 @@ where P projects onto V / ΣAᵢ (`Presentation.ArrangementContraction.homotopy�
 ## 27. Border rank is at least flattening rank
 
 A polynomial degeneration of a tensor T with r terms is a sum of r products of polynomial vectors whose coefficients
-below degree h vanish and whose degree-h coefficient is T (Codex `Tensor.Degeneration.Approx`). If T has an r′ × r′
+below degree h vanish and whose degree-h coefficient is T (`Tensor.Degeneration.Approx`). If T has an r′ × r′
 identity block across a cut of its legs, then r′ ≤ r (`Tensor.BorderFlattening.border-cut`). Proof: collect the left and
 right factors into matrices X, Y; det(XY) starts with X^{hr′} (`Tensor.LeadDeterminant`), but vanishes if r < r′ by
 Cauchy–Binet (`Tensor.RectangularDeterminant`).

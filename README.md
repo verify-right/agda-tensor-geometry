@@ -1,8 +1,17 @@
 # Arithmetic tensor geometry
 
-Constructive finite models of arithmetic tensor geometry in Agda: placed tensors, cut ranks, arithmetic realizations and comparison laws.
+Constructive Agda proofs about finite tensors, filtrations and integer lattices.
 
-See the [theorem index](docs/THEOREM-INDEX.md), [tutorial](docs/ATG-TEXTBOOK.md).
+The project studies an object together with a filtration, such as a tensor with its flattening ranks across cuts, or a lattice with its subobjects. Each piece has a size: a rank, a degree or a valuation. The library proves comparison laws for these sizes:
+
+- Harder–Narasimhan filtrations: existence, uniqueness and stability under perturbation;
+- invariant factors and majorization inequalities for integer matrices;
+- resource bounds that compose, such as height and cost certificates.
+
+All proofs are constructive and checked with `--safe --without-K`, with no postulates or holes.
+
+- [Tutorial](docs/ATG-TEXTBOOK.md): definitions, motivation and examples, in order of dependency.
+- [Theorem index](docs/THEOREM-INDEX.md): every module and what it proves, with links to the source.
 
 ## Roadmap
 
