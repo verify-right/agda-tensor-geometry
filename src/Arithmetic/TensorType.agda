@@ -7,7 +7,7 @@
 -- filtrations is not proved here).
 --   `tensorType-decreasing`, `tensorType-length`  (m·n entries),
 --   `tensorType-total`:  T (a ⊗ b) = n·T a + m·T b   (degree of a tensor product),
---   `pairSums-comm`, `tensorType-comm`:  symmetry up to permutation.
+--   `pairSums-comm`, `tensorType-comm`:  symmetry up to permutation, `pairSums-assoc`: associativity (equality of lists).
 module Arithmetic.TensorType where
 
 open import Data.List.Base using (List; []; _∷_; _++_; length; map)
@@ -90,3 +90,25 @@ pairSums-comm a (y ∷ b) = ↭-trans (cons-right a y b)
 tensorType-comm : ∀ a b → tensorType a b ↭ tensorType b a
 tensorType-comm a b = ↭-trans (S.sort-↭ (pairSums a b))
   (↭-trans (pairSums-comm a b) (↭-sym (S.sort-↭ (pairSums b a))))
+
+-- Associativity (equality of lists).
+private
+  ps-++ : ∀ A B c → pairSums (A ++ B) c ≡ pairSums A c ++ pairSums B c
+  ps-++ [] B c = PE.refl
+  ps-++ (x ∷ A) B c = PE.trans (PE.cong (map (λ z → x + z) c ++_) (ps-++ A B c)) (PE.sym (LPr.++-assoc (map (λ z → x + z) c) (pairSums A c) (pairSums B c)))
+
+  map-add : ∀ x y c → map (λ z → x + z) (map (λ z → y + z) c) ≡ map (λ z → (x + y) + z) c
+  map-add x y [] = PE.refl
+  map-add x y (z ∷ c) = PE.cong₂ _∷_ (PE.sym (ZP.+-assoc x y z)) (map-add x y c)
+
+  ps-map : ∀ x b c → pairSums (map (λ z → x + z) b) c ≡ map (λ z → x + z) (pairSums b c)
+  ps-map x [] c = PE.refl
+  ps-map x (y ∷ b) c = PE.trans (PE.cong ((map (λ z → (x + y) + z) c) ++_) (ps-map x b c))
+    (PE.sym (PE.trans (LPr.map-++ (λ z → x + z) (map (λ z → y + z) c) (pairSums b c))
+                      (PE.cong (_++ map (λ z → x + z) (pairSums b c)) (map-add x y c))))
+
+pairSums-assoc : ∀ a b c → pairSums (pairSums a b) c ≡ pairSums a (pairSums b c)
+pairSums-assoc [] b c = PE.refl
+pairSums-assoc (x ∷ a) b c =
+  PE.trans (ps-++ (map (λ z → x + z) b) (pairSums a b) c)
+    (PE.cong₂ _++_ (ps-map x b c) (pairSums-assoc a b c))
