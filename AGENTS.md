@@ -127,3 +127,13 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 
 Investigate abstractions that explain mathematical structure, expose dualities, characterize constructions through universal properties, or connect apparently unrelated theories. Record promising abstractions even when their immediate applications are unknown.
 
+## Maintain documentation
+
+Maintain the README roadmap as part of ongoing development.
+- Preserve the existing nested Markdown checklist.
+- Link completed and partial results to their Agda source files.
+- Update statuses when proofs are completed.
+- Keep descriptions short, understandable and mathematically precise.
+- Distinguish finite special cases from general theorems.
+- No internal task identifiers, temporary artifact references or implementation history.
+- Maintain docs/ATG-TEXTBOOK.md with every mathematical change, use links to source codes, when mentionin files.
