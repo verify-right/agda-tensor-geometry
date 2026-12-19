@@ -108,6 +108,70 @@ module _ {p : Level} where
       f-cyc (true ∷ V) = trans (⁻¹-cong (g-cyc V)) ε⁻¹≈ε
       f-cyc (false ∷ V) = right-inv (h-∂ V)
 
+    -- The deletion part sits inside the full complex with vanishing true part.
+    inj : Chain n → Chain (suc n)
+    inj g (true ∷ V) = ε
+    inj g (false ∷ V) = g V
+
+    inj-in : ∀ g → Chain-in X Rest g → Chain-in X As (inj g)
+    inj-in g g-in (true ∷ V) = res⇒true {V} {ε} ((ε-closed X′ , λ i e → ε-closed (Res i)))
+    inj-in g g-in (false ∷ V) = del⇒false {V} {g V} (g-in V)
+
+    -- ∂ commutes with the injection, so deletion cycles give full cycles and deletion boundaries give full
+    -- boundaries.
+    ∂-inj : ∀ g → ∂ (inj g) ≋ inj (∂ g)
+    ∂-inj g (true ∷ V) = trans (⁻¹-cong (zero-∂ V)) ε⁻¹≈ε
+      where
+      zero-∂ : ∀ {m} (V : Vec Bool m) → ∂ {m} (λ _ → ε) V ≈ ε
+      zero-∂ [] = refl
+      zero-∂ (true ∷ W) = trans (⁻¹-cong (zero-∂ W)) ε⁻¹≈ε
+      zero-∂ (false ∷ W) = trans (∙-congˡ (zero-∂ W)) (identityʳ ε)
+    ∂-inj g (false ∷ V) = identityˡ _
+
+    from-del : ∀ g → Chain-in X Rest g → Cycle g → Cycle (inj g)
+    from-del g g-in g-cyc U = trans (∂-inj g U) (zero-at U)
+      where
+      zero-at : ∀ U → inj (∂ g) U ≈ ε
+      zero-at (true ∷ V) = refl
+      zero-at (false ∷ V) = g-cyc V
+
+    -- Exactness at the full complex: a full cycle whose true part bounds in the restriction is, modulo a boundary,
+    -- the injection of a deletion cycle.
+    exact-at-full : ∀ (f : Chain (suc n)) → Chain-in X As f → Cycle f →
+      ∀ bt → Chain-in X′ Res bt → (∀ V → ∂ bt V ≈ f (true ∷ V)) →
+      Σ[ g ∈ Chain n ] (Chain-in X Rest g × Cycle g ×
+        Σ[ b ∈ Chain (suc n) ] (Chain-in X As b × (∀ U → f U ≈ ∂ b U ∙ inj g U)))
+    exact-at-full f f-in f-cyc bt bt-in bt-∂ = g , g-in , g-cyc , b , b-in , decompose
+      where
+      g : Chain n
+      g V = f (false ∷ V) ∙ bt V
+      g-in : Chain-in X Rest g
+      g-in V = ∙-in X Rest {V} {f (false ∷ V)} {bt V}
+        (false⇒del {V} {f (false ∷ V)} (f-in (false ∷ V))) (res⇒del {V} {bt V} (bt-in V))
+      g-cyc : Cycle g
+      g-cyc V = trans (∂-add (λ W → f (false ∷ W)) bt V)
+        (trans (∙-cong (false-bounds f f-cyc V) (bt-∂ V)) (inverseˡ _))
+      b : Chain (suc n)
+      b (true ∷ V) = bt V ⁻¹
+      b (false ∷ V) = ε
+      b-in : Chain-in X As b
+      b-in (true ∷ V) = res⇒true {V} {bt V ⁻¹} (inv-in X′ Res {V} {bt V} (bt-in V))
+      b-in (false ∷ V) = del⇒false {V} {ε} (ε-closed X , λ i e → ε-closed (Rest i))
+      ∂b-true : ∀ V → ∂ b (true ∷ V) ≈ f (true ∷ V)
+      ∂b-true V = trans (⁻¹-cong (trans (∂-inverse bt V) (⁻¹-cong (bt-∂ V)))) (⁻¹-involutive _)
+      ∂b-false : ∀ V → ∂ b (false ∷ V) ≈ bt V ⁻¹
+      ∂b-false V = trans (∙-congˡ (zero-∂ V)) (identityʳ _)
+        where
+        zero-∂ : ∀ {m} (V : Vec Bool m) → ∂ {m} (λ _ → ε) V ≈ ε
+        zero-∂ [] = refl
+        zero-∂ (true ∷ W) = trans (⁻¹-cong (zero-∂ W)) ε⁻¹≈ε
+        zero-∂ (false ∷ W) = trans (∙-congˡ (zero-∂ W)) (identityʳ ε)
+      decompose : ∀ U → f U ≈ ∂ b U ∙ inj g U
+      decompose (true ∷ V) = trans (sym (identityʳ _)) (∙-cong (sym (∂b-true V)) refl)
+      decompose (false ∷ V) = sym (trans (∙-cong (∂b-false V) refl)
+        (trans (∙-congˡ (comm (f (false ∷ V)) (bt V)))
+          (trans (sym (assoc _ _ _)) (trans (∙-congʳ (inverseˡ (bt V))) (identityˡ _)))))
+
     module _ (acyc : Acyclic X Rest) where
       -- Every deletion cycle bounds, so `lift-bounded` applies to every restriction cycle.
       lift : ∀ g → Chain-in X′ Res g → Cycle g →
@@ -122,31 +186,30 @@ module _ {p : Level} where
         h : Chain n
         h = proj₁ sol
 
+      -- Exactness plus acyclicity: the deletion cycle left over is itself a boundary, so f bounds.
       to-full : ∀ f → Chain-in X As f → Cycle f →
         ∀ bt → Chain-in X′ Res bt → ∂ bt ≋ (λ V → f (true ∷ V)) →
         Σ[ b ∈ Chain (suc n) ] (Chain-in X As b × ∂ b ≋ f)
-      to-full f f-in f-cyc bt bt-in bt-∂ = b , b-in , b-∂
+      to-full f f-in f-cyc bt bt-in bt-∂ = total , total-in , total-∂
         where
-        -- g = f(false ∷ −) ∙ bt is a cycle of the deletion arrangement.
-        g : Chain n
-        g V = f (false ∷ V) ∙ bt V
-        g-in : Chain-in X Rest g
-        g-in V = ∙-in X Rest {V} {f (false ∷ V)} {bt V} (false⇒del {V} {f (false ∷ V)} (f-in (false ∷ V))) (res⇒del {V} {bt V} (bt-in V))
-        g-cyc : Cycle g
-        g-cyc V = trans (∂-add (λ W → f (false ∷ W)) bt V)
-          (trans (∙-cong (from-sum (f-cyc (false ∷ V))) (bt-∂ V)) (inverseˡ _))
-        sol = acyc g g-in g-cyc
-        bf = proj₁ sol
-        b : Chain (suc n)
-        b (true ∷ V) = bt V ⁻¹
-        b (false ∷ V) = bf V
-        b-in : Chain-in X As b
-        b-in (true ∷ V) = res⇒true {V} {bt V ⁻¹} (inv-in X′ Res {V} {bt V} (bt-in V))
-        b-in (false ∷ V) = del⇒false {V} {bf V} (proj₁ (proj₂ sol) V)
-        b-∂ : ∂ b ≋ f
-        b-∂ (true ∷ V) = trans (⁻¹-cong (trans (∂-inverse bt V) (⁻¹-cong (bt-∂ V)))) (⁻¹-involutive _)
-        b-∂ (false ∷ V) = trans (∙-congˡ (trans (proj₂ (proj₂ sol) V) (comm _ _)))
-          (trans (sym (assoc _ _ _)) (trans (∙-congʳ (inverseˡ (bt V))) (identityˡ _)))
+        step = exact-at-full f f-in f-cyc bt bt-in bt-∂
+        g = proj₁ step
+        b = proj₁ (proj₂ (proj₂ (proj₂ step)))
+        sol = acyc g (proj₁ (proj₂ step)) (proj₁ (proj₂ (proj₂ step)))
+        h = proj₁ sol
+        total : Chain (suc n)
+        total U = b U ∙ inj h U
+        total-in : Chain-in X As total
+        total-in U = ∙-in X As {U} {b U} {inj h U}
+          (proj₁ (proj₂ (proj₂ (proj₂ (proj₂ step)))) U) (inj-in h (proj₁ (proj₂ sol)) U)
+        total-∂ : ∂ total ≋ f
+        total-∂ U = trans (∂-add b (inj h) U)
+          (trans (∙-congˡ (trans (∂-inj h U) (inj-cong (proj₂ (proj₂ sol)) U)))
+            (sym (proj₂ (proj₂ (proj₂ (proj₂ (proj₂ step)))) U)))
+          where
+          inj-cong : ∀ {h′ g′} → h′ ≋ g′ → inj h′ ≋ inj g′
+          inj-cong e (true ∷ V) = refl
+          inj-cong e (false ∷ V) = e V
 
     to-res : ∀ f b → Chain-in X As b → ∂ b ≋ f →
       Σ[ b′ ∈ Chain n ] (Chain-in X′ Res b′ × ∂ b′ ≋ (λ V → f (true ∷ V)))
