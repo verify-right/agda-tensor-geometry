@@ -69,26 +69,58 @@ module _ {p : Level} where
       from-sum : ∀ {x y} → x ∙ y ≈ ε → y ≈ x ⁻¹
       from-sum {x} {y} h = trans (sym (identityˡ y)) (trans (∙-congʳ (sym (inverseˡ x))) (trans (assoc _ _ _) (trans (∙-congˡ h) (identityʳ _))))
 
+    ------------------------------------------------------------------------
+    -- Exactness witnesses, with no acyclicity assumption
+    --
+    -- The full complex is the mapping cone of the inclusion of the restriction into the deletion arrangement, because
+    -- ∂ splits as  (∂f)(true ∷ V) = −∂(f_t)(V)  and  (∂f)(false ∷ V) = f_t(V) + ∂(f_f)(V), where f_t = f(true ∷ −) and
+    -- f_f = f(false ∷ −). The three lemmas below are the cone's exactness, each a direct reading of those equations:
+    --   `true-cycle`   the connecting map is defined on cycles: the true part of a full cycle is a restriction cycle;
+    --   `false-bounds` the connecting map lands in boundaries: that true part, viewed in the deletion arrangement, is
+    --                  minus the boundary of the false part, so its deletion class vanishes;
+    --   `lift-bounded` conversely, a restriction cycle that bounds in the deletion arrangement is the true part of a
+    --                  full cycle, which is exactness at the restriction.
+    -- Together they say: a restriction cycle comes from a full cycle exactly when it bounds in the deletion
+    -- arrangement. The acyclic case below is the instance where every deletion cycle bounds.
+
+    -- The true part of a full cycle is a cycle of the restriction.
+    true-cycle : ∀ (f : Chain (suc n)) → Cycle f → Cycle (λ V → f (true ∷ V))
+    true-cycle f f-cyc V = trans (sym (⁻¹-involutive (∂ (λ W → f (true ∷ W)) V)))
+      (trans (⁻¹-cong (f-cyc (true ∷ V))) ε⁻¹≈ε)
+
+    -- The false part of a full cycle bounds its true part, with a sign.
+    false-bounds : ∀ (f : Chain (suc n)) → Cycle f → ∀ V → ∂ (λ W → f (false ∷ W)) V ≈ f (true ∷ V) ⁻¹
+    false-bounds f f-cyc V = from-sum (f-cyc (false ∷ V))
+
+    -- A restriction cycle bounding in the deletion arrangement is the true part of a full cycle.
+    lift-bounded : ∀ g → Chain-in X′ Res g → Cycle g →
+      ∀ h → Chain-in X Rest h → (∀ V → ∂ h V ≈ g V ⁻¹) →
+      Σ[ f ∈ Chain (suc n) ] (Chain-in X As f × Cycle f × (∀ V → f (true ∷ V) ≈ g V))
+    lift-bounded g g-in g-cyc h h-in h-∂ = f , f-in , f-cyc , λ V → refl
+      where
+      f : Chain (suc n)
+      f (true ∷ V) = g V
+      f (false ∷ V) = h V
+      f-in : Chain-in X As f
+      f-in (true ∷ V) = res⇒true {V} {g V} (g-in V)
+      f-in (false ∷ V) = del⇒false {V} {h V} (h-in V)
+      f-cyc : Cycle f
+      f-cyc (true ∷ V) = trans (⁻¹-cong (g-cyc V)) ε⁻¹≈ε
+      f-cyc (false ∷ V) = right-inv (h-∂ V)
+
     module _ (acyc : Acyclic X Rest) where
+      -- Every deletion cycle bounds, so `lift-bounded` applies to every restriction cycle.
       lift : ∀ g → Chain-in X′ Res g → Cycle g →
         Σ[ f ∈ Chain (suc n) ] (Chain-in X As f × Cycle f × (∀ V → f (true ∷ V) ≈ g V))
-      lift g g-in g-cyc = f , f-in , f-cyc , λ V → refl
+      lift g g-in g-cyc = lift-bounded g g-in g-cyc h (proj₁ (proj₂ sol)) (λ V → proj₂ (proj₂ sol) V)
         where
         g⁻ : Chain n
         g⁻ V = g V ⁻¹
         g⁻-cyc : Cycle g⁻
         g⁻-cyc V = trans (∂-inverse g V) (trans (⁻¹-cong (g-cyc V)) ε⁻¹≈ε)
         sol = acyc g⁻ (λ U → inv-in X Rest {U} {g U} (res⇒del {U} {g U} (g-in U))) g⁻-cyc
+        h : Chain n
         h = proj₁ sol
-        f : Chain (suc n)
-        f (true ∷ V) = g V
-        f (false ∷ V) = h V
-        f-in : Chain-in X As f
-        f-in (true ∷ V) = res⇒true {V} {g V} (g-in V)
-        f-in (false ∷ V) = del⇒false {V} {h V} (proj₁ (proj₂ sol) V)
-        f-cyc : Cycle f
-        f-cyc (true ∷ V) = trans (⁻¹-cong (g-cyc V)) ε⁻¹≈ε
-        f-cyc (false ∷ V) = right-inv (proj₂ (proj₂ sol) V)
 
       to-full : ∀ f → Chain-in X As f → Cycle f →
         ∀ bt → Chain-in X′ Res bt → ∂ bt ≋ (λ V → f (true ∷ V)) →
