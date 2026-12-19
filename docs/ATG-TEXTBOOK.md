@@ -1,7 +1,6 @@
 # Constructive arithmetic tensor geometry: working textbook
 
-Chapters are ordered by mathematical dependency. Status markers: **[checked]** type-checked Agda declaration; **[sketch]** derived proof sketch, not formalized; **[source]** claim read in a source, not verified here; **[open]**. Each chapter is updated in place when a development changes.
-The Agda proofs use `--safe --without-K`. Lean sources document mathematical provenance.
+Chapters are ordered by mathematical dependency. Status markers: **[checked]** type-checked Agda declaration; **[sketch]** derived proof sketch, not formalized; **[source]** claim read in a source, not verified here; **[open]**.
 
 ---
 
