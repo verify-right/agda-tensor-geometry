@@ -96,10 +96,10 @@ Minimize the effort needed to understand, verify and maintain a correct result.
 ## Dont overstate obvious assumptions or typos
 
 - Minor omissions and obvious corrections: short mathematical explanation or Python/Scala counterexample. No dedicated Agda formalization.
-- Formal verification: prioritize actual protocol correctness, security guarantees and reusable mathematics.
 - Potential publication errors: actively look for reasons why our interpretation might be wrong. Check existing literature and intended assumptions.
 - Correspondence: prepare emails only when explicitly requested.
-- Resource allocation: prioritize completing security theorems over investigating peripheral discrepancies.
+- Prioritize constructive mathematical correctness and reusable proofs.
+- Prioritize completing theorems listed in the active roadmap.
 
 ## Record mined Lean source and reuse
 
