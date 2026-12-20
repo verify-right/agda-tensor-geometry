@@ -526,6 +526,12 @@ equation (3.2), and the Fock-space Lean modules
   `FermionFactor.split_entry`.
 * [Arithmetic.FermionExample](../src/Arithmetic/FermionExample.agda) checks signed cancellation through the
   vacuum and top exterior grade over ℤ, by computation.
+* [Arithmetic.FermionKernel](../src/Arithmetic/FermionKernel.agda) gives the coefficient sequences `F k`
+  and `R k` of (1 - X)^(-k) at zero and at infinity over ℤ. Both are lowered by the backward difference
+  (`difference` by Pascal's rule, `reflected-difference` by s ↦ -s - k); hence `partial-cancellation`
+  (Δ^L F k = Δ^L R k for k ≤ L) and `full-delta` (Δ^L F (L+1) - Δ^L R (L+1) = 1), the constructive
+  counterparts of [`WickKernel.kernel_partial_cancellation` and `kernel_full_delta`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickKernel.lean).
+  [Arithmetic.FermionKernelExample](../src/Arithmetic/FermionKernelExample.agda) evaluates them at sample degrees.
 
 **Remaining gaps.** The paper's shifted identity (4.1) and its Theorem 4.1, energy cutoffs, the inverse
 pairing, and the resulting asymptotic bounds are not formalized; equation (3.2) alone gives no shifted
