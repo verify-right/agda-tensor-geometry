@@ -121,6 +121,33 @@ All proofs are constructive and checked with `--safe --without-K`, with no postu
     - [ ] Combine port graphs and the six-party energy saving with motif conversion to prove iterated network compression (§13).
     - [ ] Combine descent, grid reuse and simulation to rule out a maximal flat dimension over finite fields (§§14–16).
     - [ ] Transfer flat existence to every field and construct isometry-invariant prices on real Hilbert spaces (Theorems 1.2, 6.1 and 1.1).
+* [ ] [Arithmetic tensor geometry](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf)
+  - [ ] Rank across one cut under a norm error and a divisible error (§2)
+    - [x] [Integer matrix decompositions and decidable relative error tests](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Integer/TwoError.agda), with [squared Frobenius norms of Kronecker products and powers](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Matrix/Frobenius.agda)
+    - [x] [Lower bound on residual energy](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Integer/Retention.agda) given a scaled kernel projector satisfying the diagonal and trace equations
+    - [ ] Decompose the flattening of a product of shared labels into disjoint identity blocks after removing zero rows and columns. Select a block with small relative error and construct its kernel projector.
+    - [ ] Use a nonzero minor from [rational determinantal rank](src/Arithmetic/RationalRank.agda). Bound its absolute value below by divisibility and above by the Frobenius norm to obtain Theorem 2.1.
+  - [ ] From ordinary to modular spectral points (§§3–5)
+    - [ ] Reuse ordinary spectral comparison, scalar extension and the curvature argument based on the fermionic crossing above. Extend the shared-label formula from whole Euclidean flats to convex regions (Theorem 4.2).
+    - [ ] Prove that dyadic approximation defines a semiring preorder. Track denominator loss and growth of the small error under local maps using [integer height bounds](src/Arithmetic/HeightCalculus.agda).
+    - [ ] Characterize this preorder by weak inequalities at every modular spectral point (Lemma 5.3). Show that comparison in any even radix implies binary comparison.
+    - [ ] Preserve modular monotonicity when inserting points on segments and passing to a complete geodesic extension. Derive a uniform cube obstruction if the next flat dimension is missing.
+  - [ ] Two-error bounds and existence of modular flats (§§6–15)
+    - [ ] Assuming a modular k-flat, pass from high-precision approximations to modular comparison. Use boundary flux and wire tests to bound the cost of approximating shared labels (Theorems 6.1 and 8.1).
+    - [ ] Derive the correlation bound by averaging signs and permutations of shared labels (Theorem 8.3).
+    - [ ] Extend [exact wire substitution](src/Arithmetic/WireRewrite.agda) to dyadic templates. Group small corrections before expanding divisible terms, whose magnitudes can be arbitrarily large (Corollary 5.11 and Lemma 9.2).
+    - [ ] Under cube exclusion, combine compression, tagged routing and descent to contradict the lower bound in the current dimension. Conclude that modular flats exist in every finite dimension (Theorem 5.8).
+    - [ ] Extend the modular plane’s ordinary rational evaluations to complex tensors. Combine the flat diagonal law and the two-error bound to obtain Theorem 1.1 and its per-copy consequence.
+  - [ ] Arithmetic transfer and circuit bounds (§§16–17)
+    - [ ] Derive the single-cut transfer bounds from Theorem 2.1 using trace integrality, rounding and place constraints (Theorem 16.5 and Corollary 16.8).
+    - [ ] Prove the number-field covering estimate and archimedean transfer. For finite-prime transfer, supplement [exact interpolation](src/Arithmetic/VandermondeInverse.agda) with coefficient bounds on sets of positive measure (Theorems 16.4 and 16.7).
+    - [ ] Construct polynomial certificates for two-phase circuits under the controller, follower and approximation hypotheses of Lemma 17.1.
+  - [ ] Gaussian cut formula for abelian codes (Appendix A)
+    - [x] [Subgroup cut rank over finite fields](src/Group/SubgroupRank.agda) and [factorization of successive observation counts](src/Group/SuccessiveObservationsChain.agda)
+    - [ ] Construct digits readable from individual symbols and a decoder for feasible prefixes. Use [summation by parts](src/Finite/Abel.agda) to relate projection order to cut weights, then prove the Gaussian formula by extrusion and averaging.
+  - [ ] Scored exterior powers (Appendix B)
+    - [ ] Use the [fixed-degree subset basis](src/Arithmetic/FermionBasis.agda) to group determinant columns by color. Track the permutation sign when splitting a sector into two blocks and prove the finite-length estimate.
+    - [ ] Prove span invariance at equal position and score, then submodularity for lists whose common inputs span the ambient space. Lift the scalar support formula to the expected maximum over column bases (Theorem B.1).
 * [ ] Applications
   - [x] [Finite lattice examples](src/Lattice/ValuedExample.agda)
   - [x] [Code geometry](src/Group/CodeCut.agda)
