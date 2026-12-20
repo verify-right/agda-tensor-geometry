@@ -55,10 +55,14 @@ private
         (trans (cong (_* y) step) (N.*-assoc (base q) z y)) h))))
     where step = trans eq (N.*-comm z (base q))
 
+-- Local certificates are needed only at the listed primes.
+combine-listed : ∀ {d qs} e → Primes qs → Unique qs →
+  All (λ q → base q ^ e q ∣ d) qs → budget e qs ∣ d
+combine-listed e [] [] [] = 1∣ _
+combine-listed {qs = q ∷ qs} e (p ∷ ps) (ns ∷ us) (h ∷ hs) with combine-listed e ps us hs
+... | divides x eq = subst (budget e (q ∷ qs) ∣_) (sym eq)
+  (*-monoˡ-∣ (budget e qs) (strip p (avoid e p ps ns) (e q) x (subst (base q ^ e q ∣_) eq h)))
+
 combine : ∀ {d qs} e → Primes qs → Unique qs →
   (∀ q → Prime (base q) → base q ^ e q ∣ d) → budget e qs ∣ d
-combine e [] [] local = 1∣ _
-combine {qs = q ∷ qs} e (p ∷ ps) (ns ∷ us) local with combine e ps us local
-... | divides x eq = subst (budget e (q ∷ qs) ∣_) (sym eq)
-  (*-monoˡ-∣ (budget e qs) (strip p (avoid e p ps ns) (e q) x
-    (subst (base q ^ e q ∣_) eq (local q p))))
+combine e ps us local = combine-listed e ps us (Data.List.Relation.Unary.All.map (local _) ps)
