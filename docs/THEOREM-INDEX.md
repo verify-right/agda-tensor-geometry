@@ -561,6 +561,11 @@ equation (3.2), and the Fock-space Lean modules
   (Δ^L F k = Δ^L R k for k ≤ L) and `full-delta` (Δ^L F (L+1) - Δ^L R (L+1) = 1), the constructive
   counterparts of [`WickKernel.kernel_partial_cancellation` and `kernel_full_delta`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickKernel.lean).
   [Arithmetic.FermionKernelExample](../src/Arithmetic/FermionKernelExample.agda) evaluates them at sample degrees.
+* [Arithmetic.FermionScalar](../src/Arithmetic/FermionScalar.agda) `differentiated-kernel`: over ℤ, for all
+  natural r, i, j, (-1)^i C(r+i, i) C(r, j) = (-1)^i C(i+j, i) F (i+j+1) (r - j), with integer subtraction.
+  For j ≤ r this is `Probability.SliceMoments.choose-incidence` at n = r+i, w = i+j, k = i; for j > r both
+  sides vanish. Constructive counterpart of [`WickKernel.differentiated_kernel`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickKernel.lean);
+  [Arithmetic.FermionScalarExample](../src/Arithmetic/FermionScalarExample.agda) evaluates (3, 1, 2) and (1, 1, 2).
 
 **Remaining gaps.** The paper's shifted identity (4.1) and its Theorem 4.1, and the resulting
 asymptotic bounds, are not formalized; equation (3.2) alone gives no shifted rates. The inverse
