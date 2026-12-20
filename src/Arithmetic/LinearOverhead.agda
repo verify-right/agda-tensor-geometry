@@ -64,3 +64,41 @@ module Cost (L : ℕ → Carrier) (group : Grouping L) where
         cost : L ((m * r) * D) ≤ ((m × L 1) ∙ L (r * D))
         cost rewrite P.*-assoc m r D = ≤-trans (group m (r * D) (pair m (r * D)))
           (∙-mono (linear i) id≤)
+
+-- Predecessor of a binary alphabet size, so no subtraction is needed.
+bits : ℕ → ℕ
+bits zero = 0
+bits (suc i) = suc (bits i + bits i)
+
+open import Relation.Binary.PropositionalEquality using (_≡_; cong) renaming (refl to equal)
+
+double : ∀ n → suc (suc (n + n)) ≡ 2 * suc n
+double n rewrite P.+-identityʳ (suc n) | P.+-suc n n = equal
+
+binary-size : ∀ i → suc (bits i) ≡ 2 N.^ i
+binary-size zero = equal
+binary-size (suc i) rewrite double (bits i) = cong (2 *_) (binary-size i)
+
+-- One label of size 1+D(2^m−1) costs at most m binary labels and
+-- one fixed label of size 1+D. A single comparison removes the latter.
+binary : ∀ L → Grouping L → ∀ i → L (bits (suc i)) ≤ (suc i × L 1)
+binary L group zero = ≤-reflexive (sym (×-homo-1 (L 1)))
+binary L group (suc i) = ≤-trans
+  (group 1 (bits (suc i)) (P.≤-reflexive (double (bits (suc i)))))
+  (∙-mono id≤ (binary L group i))
+
+absorb : Archimedean → ∀ L → Grouping L → ∀ D a b →
+  (∀ i → (suc i × a) ≤ ((suc i × b) ∙ L (D * bits (suc i)))) →
+  a ≤ (b ∙ L 1)
+absorb arch L group D a b bound = arch a (b ∙ L 1) (L D) step
+  where
+  step : ∀ i → (suc i × a) ≤ ((suc i × (b ∙ L 1)) ∙ L D)
+  step i = ≤-trans (bound i)
+    (≤-trans (∙-mono id≤ cost)
+    (≤-trans (≤-reflexive (sym (assoc (suc i × b) (suc i × L 1) (L D))))
+      (∙-mono (≤-reflexive (sym (×-distrib-+ b (L 1) (suc i)))) id≤)))
+    where
+    n = bits (suc i)
+    cost : L (D * n) ≤ ((suc i × L 1) ∙ L D)
+    cost = ≤-trans (group D n (pair D n))
+      (≤-trans (≤-reflexive (comm (L D) (L n))) (∙-mono (binary L group i) id≤))
