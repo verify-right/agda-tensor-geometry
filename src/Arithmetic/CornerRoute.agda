@@ -100,13 +100,14 @@ module Split {a} (T : Set a) (m d x : T → Carrier)
 -- The raw sum rule implies the repeated one provided that repetition
 -- preserves the binary join. This is automatic for a total order.
 module Sum (join : Carrier → Carrier → Carrier)
-  (lub : ∀ a b z → a ≤ z → b ≤ z → join a b ≤ z)
-  (repeated : ∀ t a b → mix t (join a b) (join a b) ≤
-    join (mix t a a) (mix t b b)) where
+  (lub : ∀ a b z → a ≤ z → b ≤ z → join a b ≤ z) where
 
-  amplify : ∀ u a b k → u ≤ (join a b ∙ k) → ∀ t z →
+  amplify :
+    (repeated : ∀ t a b → mix t (join a b) (join a b) ≤
+      join (mix t a a) (mix t b b)) →
+    ∀ u a b k → u ≤ (join a b ∙ k) → ∀ t z →
     mix t a a ≤ z → mix t b b ≤ z → mix t u u ≤ (z ∙ mix t k k)
-  amplify u a b k h t z left right =
+  amplify repeated u a b k h t z left right =
     chain (mono (scale t h) h)
       (chain (ref (∙-cong (×-distrib-+ (join a b) k t) refl))
       (chain (ref (medial (t × join a b) (t × k) (join a b) k))
