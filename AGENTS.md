@@ -151,3 +151,13 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 5. Use explicitly typed helpers instead of with on expensive computed terms.
 6. Ensure numerical regression scripts cited in source files are committed.
 7. Attempt to add references for theorems, from openly accessible sources, note good human written expository materials.
+
+## Integration policy
+
+- Workers implement, test and commit on assigned branches.
+- Only the coordinator integrates changes into develop.
+- Integrate completed tasks continuously.
+- Assign non-overlapping file ownership where possible.
+- Centralize updates to shared indexes and documentation.
+- Serialize Git integration and verify the combined library.
+- Never push without authorization.
