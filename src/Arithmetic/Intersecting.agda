@@ -19,11 +19,12 @@ open import Relation.Binary.PropositionalEquality using (_≡_; subst) renaming 
 private
   SiteSet = Subset n
 
-  merge : ∀ {A B C : SiteSet} → A ⊆ C → B ⊆ C → A ∪ B ⊆ C
-  merge {A} {B} f g p with x∈p∪q⁻ A B p
-  ... | inj₁ a = f a
-  ... | inj₂ b = g b
+merge : ∀ {A B C : SiteSet} → A ⊆ C → B ⊆ C → A ∪ B ⊆ C
+merge {A} {B} f g p with x∈p∪q⁻ A B p
+... | inj₁ a = f a
+... | inj₂ b = g b
 
+private
   remove : SiteSet → Fin n → SiteSet
   remove B z = B ∩ ∁ ⁅ z ⁆
 
