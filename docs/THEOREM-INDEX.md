@@ -531,3 +531,23 @@ equation (3.2), and the Fock-space Lean modules
 pairing, and the resulting asymptotic bounds are not formalized; equation (3.2) alone gives no shifted
 rates. `FermionChannels` composes to a cubic coordinate overhead without yet building the shifted
 coefficient matrices or their support.
+
+## Matrix rank as a cut spectral point
+
+Source: [Euclidean geometry in the asymptotic spectrum of tensors](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf),
+§2.1 (flattening rank as a spectral point) and Lemma 2.2; V. Strassen, *The asymptotic spectrum of tensors*,
+J. Reine Angew. Math. 384 (1988), [doi:10.1515/crll.1988.384.102](https://doi.org/10.1515/crll.1988.384.102).
+
+* [Tensor.CutSpectrum](../src/Tensor/CutSpectrum.agda), over a finite field: `mono` (rank (L·A·R) ≤ rank A, composing
+  `KroneckerRank.rank-productˡ` and `ImageCount.Product.rank-productʳ`), `rank-diag` (rank of a block diagonal is the
+  sum, from the rank factorizations and one-sided inverses of `RowBasis.Factorization`), `diag-mono` and `⊗-mono`
+  (⊕ and ⊗ preserve restriction), and the matrix converse `from-rank` (rank A ≤ rank B implies A ≼ B). With
+  `KroneckerRank.kronecker-rank`, `rank-power` gives rank (A^⊗k) = (rank A)^k and `power-obstruction`: if
+  rank Y < rank X, no positive Kronecker power of X restricts to that power of Y.
+* [Tensor.CutSpectrumExample](../src/Tensor/CutSpectrumExample.agda) computes over 𝔽₂ the flattening ranks (1,3) of
+  the wire Δ_BC(3) and (2,2) of Δ_AB(2) across the A and B cuts. The A flattenings restrict at every power; the B
+  flattenings obstruct at every positive power.
+
+**Remaining gaps.** That a tensor flattening sends restriction, ⊕ and ⊗ to matrix restriction, `diag` and the
+Kronecker product up to row and column permutations is not proved, so the example is a statement about flattenings,
+not yet about tensor restriction.
