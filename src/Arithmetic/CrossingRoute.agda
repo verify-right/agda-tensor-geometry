@@ -124,15 +124,14 @@ slices : ∀ ds {es} → (Index ds → Tensor es) → Tensor (ds ++ es)
 slices [] U = U tt
 slices (_ ∷ ds) U (i , is) = slices ds (λ x → U (i , x)) is
 
-private
-  lift-maps : ∀ ds {es fs} (M : Maps fs es)
-    (U : Index ds → Tensor es) (V : Index ds → Tensor fs) →
-    (∀ x → act M (U x) ≈ᵗ V x) →
-    act (idMaps ds ++ᴹ M) (slices ds U) ≈ᵗ slices ds V
-  lift-maps [] M U V h = h tt
-  lift-maps (_ ∷ ds) M U V h (i , is) = trans
-    (delta-left i (λ j → act (idMaps ds ++ᴹ M) (slices ds (λ x → U (j , x))) is))
-    (lift-maps ds M (λ x → U (i , x)) (λ x → V (i , x)) (λ x → h (i , x)) is)
+lift-maps : ∀ ds {es fs} (M : Maps fs es)
+  (U : Index ds → Tensor es) (V : Index ds → Tensor fs) →
+  (∀ x → act M (U x) ≈ᵗ V x) →
+  act (idMaps ds ++ᴹ M) (slices ds U) ≈ᵗ slices ds V
+lift-maps [] M U V h = h tt
+lift-maps (_ ∷ ds) M U V h (i , is) = trans
+  (delta-left i (λ j → act (idMaps ds ++ᴹ M) (slices ds (λ x → U (j , x))) is))
+  (lift-maps ds M (λ x → U (i , x)) (λ x → V (i , x)) (λ x → h (i , x)) is)
 
 endpoint-tensor : ∀ ds (K : Quad m n → Carrier) (U : Tensor (m ∷ ds)) →
   Restricts (slices ds (λ x → endpoint-source n (λ j → U (j , x))))
