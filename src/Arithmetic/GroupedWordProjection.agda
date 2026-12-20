@@ -253,17 +253,17 @@ data Off {m} (i₀ : Fin m) : ∀ {gs} → Index (map (m *ₙ_) gs) → Set wher
   here  : ∀ {g gs y} {ys : Index (map (m *ₙ_) gs)} → proj₁ (remQuot {m} g y) ≢ i₀ → Off i₀ {g ∷ gs} (y , ys)
   there : ∀ {g gs y} {ys : Index (map (m *ₙ_) gs)} → Off i₀ ys → Off i₀ {g ∷ gs} (y , ys)
 
+I-diag : ∀ {n} (a : Fin n) → I a a ≈ 1#
+I-diag zero    = refl
+I-diag (suc a) = I-diag a
+
+I-off : ∀ {n} {a b : Fin n} → a ≢ b → I a b ≈ 0#
+I-off {a = zero}  {zero}  ne = ⊥-elim (ne P.refl)
+I-off {a = zero}  {suc b} ne = refl
+I-off {a = suc a} {zero}  ne = refl
+I-off {a = suc a} {suc b} ne = I-off (λ eq → ne (P.cong suc eq))
+
 private
-  I-diag : ∀ {n} (a : Fin n) → I a a ≈ 1#
-  I-diag zero    = refl
-  I-diag (suc a) = I-diag a
-
-  I-off : ∀ {n} {a b : Fin n} → a ≢ b → I a b ≈ 0#
-  I-off {a = zero}  {zero}  ne = ⊥-elim (ne P.refl)
-  I-off {a = zero}  {suc b} ne = refl
-  I-off {a = suc a} {zero}  ne = refl
-  I-off {a = suc a} {suc b} ne = I-off (λ eq → ne (P.cong suc eq))
-
   labelsOf : ∀ {m} gs → Index (map (m *ₙ_) gs) → Index (map (λ _ → m) gs)
   labelsOf gs ys = proj₁ (unpair (copies _ gs) ys)
 
