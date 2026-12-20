@@ -75,3 +75,55 @@ module Geometry {c e o} (M : CommutativeMonoid c e)
   path p [] = ref (point p)
   path p (q ∷ xs) = chain (join-bound (pair p q) (vertices q xs)
     (q , x∈p∩q⁺ (right p q , start q xs))) (mono id≤ (path q xs))
+
+  -- The reverse triangle bound is all the segment argument needs.
+  Between : Site → Site → Site → Set _
+  Between p z q = (d p z ∙ d z q) ≤ d p q
+
+  -- A certificate is a finite tree of binary segment constructions.
+  -- All intermediate sites must belong to the ambient Fin n.
+  data Hull (A : Mask) : Site → Set o where
+    given : ∀ {p} → p ∈ A → Hull A p
+    segment : ∀ {p z q} → Hull A p → Hull A q → Between p z q → Hull A z
+
+  module Closure (cancel : Prices.Cancel M _≤_ ref chain mono δ) where
+    insert : ∀ {p q A} z → p ∈ A → q ∈ A → Between p z q → δ (A ∪ ⁅ z ⁆) ≤ δ A
+    insert {p} {q} {A} z pa qa line =
+      cancel (pair p q) (p , left p q) (δ (A ∪ ⁅ z ⁆)) (δ A)
+        (chain (mono larger common) (chain (sub A T (p , x∈p∩q⁺ (pa , pt)))
+          (mono id≤ (chain triangle line))))
+      where
+      T = pair p z ∪ pair z q
+      pt : p ∈ T
+      pt = p⊆p∪q (pair z q) (left p z)
+      qt : q ∈ T
+      qt = q⊆p∪q (pair p z) (pair z q) (right z q)
+      zt : z ∈ T
+      zt = p⊆p∪q (pair z q) (right p z)
+      triangle : δ T ≤ (d p z ∙ d z q)
+      triangle = join-bound (pair p z) (pair z q)
+        (z , x∈p∩q⁺ (right p z , left z q))
+      larger : δ (A ∪ ⁅ z ⁆) ≤ δ (A ∪ T)
+      larger = grows (p , p⊆p∪q ⁅ z ⁆ pa)
+        (merge (p⊆p∪q T) (sing (q⊆p∪q A T zt)))
+      common : d p q ≤ δ (A ∩ T)
+      common = pair-bound (x∈p∩q⁺ (pa , pt)) (x∈p∩q⁺ (qa , qt))
+
+    -- Temporary endpoints may be discarded by monotonicity.
+    adjoin : ∀ {A z} → Hull A z → ∀ B → A ⊆ B → δ (B ∪ ⁅ z ⁆) ≤ δ B
+    adjoin (given {p} h) B inc = grows (p , p⊆p∪q ⁅ p ⁆ (inc h))
+      (merge ⊆-refl (sing (inc h)))
+    adjoin (segment {p} {z} {q} hp hq line) B inc =
+      chain (grows (z , q⊆p∪q B ⁅ z ⁆ (x∈⁅x⁆ z))
+        (merge (⊆-trans into (p⊆p∪q ⁅ z ⁆)) (q⊆p∪q D ⁅ z ⁆)))
+      (chain (insert z pd qd line)
+      (chain (adjoin hq C (⊆-trans inc (p⊆p∪q ⁅ p ⁆))) (adjoin hp B inc)))
+      where
+      C = B ∪ ⁅ p ⁆
+      D = C ∪ ⁅ q ⁆
+      into : B ⊆ D
+      into = ⊆-trans (p⊆p∪q ⁅ p ⁆) (p⊆p∪q ⁅ q ⁆)
+      pd : p ∈ D
+      pd = p⊆p∪q ⁅ q ⁆ (q⊆p∪q B ⁅ p ⁆ (x∈⁅x⁆ p))
+      qd : q ∈ D
+      qd = q⊆p∪q C ⁅ q ⁆ (x∈⁅x⁆ q)
