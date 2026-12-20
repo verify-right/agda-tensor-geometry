@@ -5,9 +5,10 @@ module Arithmetic.TensorCharge {c ℓ} (R : CommutativeSemiring c ℓ) where
 open CommutativeSemiring R using (Carrier; _≈_; 0#; semiring; zeroˡ; zeroʳ; *-cong; +-cong; +-identityˡ; +-identityʳ; refl; trans)
   renaming (_+_ to _⊕_; _*_ to _⊗_)
 open import Data.Nat.Base using (ℕ; _≤_; _+_; _⊔_)
-open import Data.Nat.Properties using (≤-refl; ≤-trans; +-mono-≤; ⊔-mono-≤; m≤m⊔n; m≤n⊔m; m≤m+n)
+open import Data.Nat.Properties using (≤-refl; ≤-trans; +-mono-≤; ⊔-lub; ≤-total; m≤m⊔n; m≤n⊔m; m≤m+n)
 open import Data.Fin.Base using (Fin)
 open import Data.Product.Base using (_×_; _,_)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Nullary using (¬_; Dec; yes; no)
 open import Matrix.Base semiring using (sum; sum-zero; sum-cong-≋)
 open import Algebra.ResourceComposition using (Profile; work; _∙_)
@@ -66,19 +67,28 @@ module _ (P : Price X) (d : ℕ) (T U : Tensor X) where
     V : Tensor X
     V x = T x ⊕ U x
 
+  winner : Dec (Zero T) → Dec (Zero U) →
+           (∀ W → (∀ x → V x ≈ W x) → P V ≤ P W) →
+           (¬ Zero T → ¬ Zero U → ¬ Zero V → P V ≤ (P T ⊔ P U) + d) →
+           ¬ Zero V → (¬ Zero T × (P V ≤ P T + d)) ⊎ (¬ Zero U × (P V ≤ P U + d))
+  winner (yes z) _ respects law nz =
+    inj₂ ((λ u → nz (λ x → trans (eq x) (u x))) , ≤-trans (respects U eq) (m≤m+n _ d))
+    where
+    eq : ∀ x → V x ≈ U x
+    eq x = trans (+-cong (z x) refl) (+-identityˡ _)
+  winner (no t) (yes z) respects law nz =
+    inj₁ (t , ≤-trans (respects T (λ x → trans (+-cong refl (z x)) (+-identityʳ _))) (m≤m+n _ d))
+  winner (no t) (no u) respects law nz with ≤-total (P T) (P U)
+  ... | inj₁ tu = inj₂ (u , ≤-trans (law t u nz) (+-mono-≤ (⊔-lub tu ≤-refl) ≤-refl))
+  ... | inj₂ ut = inj₁ (t , ≤-trans (law t u nz) (+-mono-≤ (⊔-lub ≤-refl ut) ≤-refl))
+
   add : ∀ {p q} → Dec (Zero T) → Dec (Zero U) →
         (∀ W → (∀ x → V x ≈ W x) → P V ≤ P W) →
         (¬ Zero T → ¬ Zero U → ¬ Zero V → P V ≤ (P T ⊔ P U) + d) →
         Charge P T p → Charge P U q → Charge P V ((p ⊔ q) + d)
-  add {p} {q} (yes z) _ respects law h k nz =
-    ≤-trans (respects U eq) (≤-trans (k (λ u → nz (λ x → trans (eq x) (u x))))
-      (≤-trans (m≤n⊔m p q) (m≤m+n _ d)))
-    where eq = λ x → trans (+-cong (z x) refl) (+-identityˡ _)
-  add {p} {q} (no t) (yes z) respects law h k nz =
-    ≤-trans (respects T (λ x → trans (+-cong refl (z x)) (+-identityʳ _)))
-      (≤-trans (h t) (≤-trans (m≤m⊔n p q) (m≤m+n _ d)))
-  add (no t) (no u) respects law h k nz =
-    ≤-trans (law t u nz) (+-mono-≤ (⊔-mono-≤ (h t) (k u)) ≤-refl)
+  add {p} {q} t? u? respects law h k nz with winner t? u? respects law nz
+  ... | inj₁ (t , b) = ≤-trans b (+-mono-≤ (≤-trans (h t) (m≤m⊔n p q)) ≤-refl)
+  ... | inj₂ (u , b) = ≤-trans b (+-mono-≤ (≤-trans (k u) (m≤n⊔m p q)) ≤-refl)
 
 charge-pull : {P : Price X} {Q : Price Y} {p : ℕ} (f : Y → X) (T : Tensor X) →
               let U = λ y → T (f y) in
