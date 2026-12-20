@@ -33,7 +33,7 @@ module Tensor.CutSpectrum {q : ℕ}
   (nontrivial : 𝟙 ≢ 𝟘) where
 
 open import Data.Nat.Base as N using (_+_; _*_; _^_; _≤_; _<_)
-open import Data.Nat.Properties using (≤-trans; ≤-reflexive; ≤-antisym; <⇒≱; ^-monoˡ-<; m+[n∸m]≡n)
+open import Data.Nat.Properties using (≤-trans; ≤-reflexive; ≤-antisym; <⇒≱; ^-monoˡ-<; ^-monoˡ-≤; m+[n∸m]≡n)
 open import Data.Fin.Properties using (_≟_)
 import Data.Fin.Base as Fin
 open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
@@ -147,3 +147,61 @@ module _ {a b c d} (A : Matrix a b) (B : Matrix c d) where
     lower : Solve.rank A + Solve.rank B ≤ Solve.rank (diag A B)
     lower = subst (_≤ Solve.rank (diag A B)) (trans (rank-identity _) (cong₂ _+_ FA.rank-r FB.rank-r))
       (≤-trans (≤-reflexive (sym (rank-cong sandwich))) (mono (diag FA.G FB.G) (diag A B) (diag FA.S FB.S)))
+
+------------------------------------------------------------------------
+-- For matrices, rank decides restriction
+
+private
+  -- [I 0] · [I; 0] = I through any larger inner dimension.
+  pad : ∀ {r s} → r ≤ s → Σ (Matrix r s) λ P → Σ (Matrix s r) λ Q → P ∙ Q ≈ Id r
+  pad {r} {s} le = subst (λ t → Σ (Matrix r t) λ P → Σ (Matrix t r) λ Q → P ∙ Q ≈ Id r) (m+[n∸m]≡n le) (block (s N.∸ r))
+    where
+    block : ∀ d → Σ (Matrix r (r + d)) λ P → Σ (Matrix (r + d) r) λ Q → P ∙ Q ≈ Id r
+    block d = hcat (Id r) (KR.O {r} {d}) , vcat (Id r) (KR.O {d} {r}) , λ i j →
+      trans (hcat-vcat (Id r) (KR.O {r} {d}) (Id r) (KR.O {d} {r}) i j)
+      (trans (cong₂ _+ᶠ_ (Id-left (Id r) i j) (zero-· {r} {d} (KR.O {d} {r}) i j)) (+-identityʳ _))
+
+-- A = F_A·R_A = F_A·P·(G_B·B·S_B)·Q·R_A with P·Q = I.
+from-rank : ∀ {m n m′ n′} (A : Matrix m n) (B : Matrix m′ n′) → Solve.rank A ≤ Solve.rank B → A ≼ B
+from-rank A B le = L , R , eq
+  where
+  module FA = Factorization A
+  module FB = Factorization B
+  padding = pad (subst₂ _≤_ (sym FA.rank-r) (sym FB.rank-r) le)
+  P = proj₁ padding
+  Q = proj₁ (proj₂ padding)
+  L = (FA.F ∙ P) ∙ FB.G
+  R = (FB.S ∙ Q) ∙ FA.R
+  inner : (FB.G ∙ B) ∙ R ≈ Q ∙ FA.R
+  inner = ≈-trans (∙-congʳ (FB.G ∙ B) (∙-assoc FB.S Q FA.R))
+    (≈-trans (≈-sym (∙-assoc (FB.G ∙ B) FB.S (Q ∙ FA.R)))
+    (≈-trans (∙-congˡ (Q ∙ FA.R) FB.sandwich) (Id-left (Q ∙ FA.R))))
+  outer : (FA.F ∙ P) ∙ (Q ∙ FA.R) ≈ A
+  outer = ≈-trans (∙-assoc FA.F P (Q ∙ FA.R))
+    (≈-trans (∙-congʳ FA.F (≈-sym (∙-assoc P Q FA.R)))
+    (≈-trans (∙-congʳ FA.F (∙-congˡ FA.R (proj₂ (proj₂ padding))))
+    (≈-trans (∙-congʳ FA.F (Id-left FA.R)) (≈-sym FA.factor))))
+  eq : (L ∙ B) ∙ R ≈ A
+  eq = ≈-trans (∙-congˡ R (∙-assoc (FA.F ∙ P) FB.G B))
+    (≈-trans (∙-assoc (FA.F ∙ P) (FB.G ∙ B) R) (≈-trans (∙-congʳ (FA.F ∙ P) inner) outer))
+
+------------------------------------------------------------------------
+-- Kronecker powers
+
+rank-power : ∀ {m n} k (A : Matrix m n) → Solve.rank (KR.power k A) ≡ Solve.rank A ^ k
+rank-power N.zero A = trans (rank-cong unit) (rank-identity 1)
+  where
+  unit : KR.power 0 A ≈ Id 1
+  unit Fin.zero Fin.zero = refl
+rank-power (N.suc k) A = trans (kronecker-rank A (KR.power k A)) (cong (Solve.rank A *_) (rank-power k A))
+
+-- A rank comparison between X and Y transfers to all their Kronecker powers, in both directions.
+power-from-rank : ∀ {m n m′ n′} (X : Matrix m n) (Y : Matrix m′ n′) → Solve.rank X ≤ Solve.rank Y →
+  ∀ k → KR.power k X ≼ KR.power k Y
+power-from-rank X Y le k = from-rank (KR.power k X) (KR.power k Y)
+  (subst₂ _≤_ (sym (rank-power k X)) (sym (rank-power k Y)) (^-monoˡ-≤ k le))
+
+power-obstruction : ∀ {m n m′ n′} (X : Matrix m n) (Y : Matrix m′ n′) → Solve.rank Y < Solve.rank X →
+  ∀ k → ¬ (KR.power (N.suc k) X ≼ KR.power (N.suc k) Y)
+power-obstruction X Y lt k r = <⇒≱
+  (subst₂ _<_ (sym (rank-power (N.suc k) Y)) (sym (rank-power (N.suc k) X)) (^-monoˡ-< (N.suc k) lt)) (rank-mono r)
