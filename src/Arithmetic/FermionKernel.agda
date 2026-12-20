@@ -15,14 +15,19 @@
 -- Multiplication by 1 - X acts on coefficient sequences as the backward
 -- difference Δ f s = f s - f (s - 1). Both families lower k by one under Δ
 -- (`difference`, `reflected-difference`) and agree at k = 0 (`zero-equal`).
+-- Hence clearing all L ≥ k poles makes the two expansions equal
+-- (`partial-cancellation`), while clearing L of L + 1 poles leaves the formal
+-- delta distribution Σₛ Xˢ, whose every coefficient is 1 (`full-delta`).
 --
 -- Source: constructive counterpart of `forwardKernel`, `reverseKernel`,
--- `difference_forwardKernel`, `difference_reverseKernel` and
--- `kernel_zero_equal` in
+-- `difference_forwardKernel`, `difference_reverseKernel`, `kernel_zero_equal`,
+-- `kernel_partial_cancellation` and `kernel_full_delta` in
 -- https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickKernel.lean
 -- The Lean file defines F through the power series (1 - X)^(-k); here F is
 -- defined directly by binomial coefficients (the Lean lemma
--- `forwardKernel_succ_nat`), so the difference law is Pascal's rule.
+-- `forwardKernel_succ_nat`), so the difference law is Pascal's rule. The code
+-- writes C(k + s, k) as `choose (s + k) k`, which makes Pascal's rule
+-- definitional for the shifted index.
 module Arithmetic.FermionKernel where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_)
@@ -33,7 +38,7 @@ open import Data.Integer.Properties using (pos-+)
 open import Data.Integer.Solver using (module +-*-Solver)
 open import Data.Product.Base using (_,_)
 open import Relation.Binary.PropositionalEquality
-  using (_≡_; _≗_; refl; sym; trans; cong; cong₂; subst; module ≡-Reasoning)
+  using (_≡_; _≗_; refl; sym; trans; cong; cong₂; module ≡-Reasoning)
 open import Probability.FixedWeight using (choose; choose-above)
 
 open +-*-Solver using (solve; con; _:+_; _:-_; :-_; _:*_; _:=_)
@@ -105,3 +110,58 @@ zero-equal : ∀ s → F 0 s ≡ R 0 s
 zero-equal (+ zero)  = refl
 zero-equal (+ suc n) = refl
 zero-equal -[1+ n ]  = refl
+
+------------------------------------------------------------------------
+-- Clearing poles: iterated backward differences
+
+-- Multiplication by 1 - X on coefficient sequences.
+Δ : (ℤ → ℤ) → ℤ → ℤ
+Δ f s = f s - f (s - 1ℤ)
+
+-- A family lowered by one under Δ, as F and R are.
+Tower : (ℕ → ℤ → ℤ) → Set
+Tower K = ∀ k s → Δ (K (suc k)) s ≡ K k s
+
+private
+  Δ-cong : ∀ {f g} → f ≗ g → Δ f ≗ Δ g
+  Δ-cong e s = cong₂ _-_ (e s) (e (s - 1ℤ))
+
+  iterate-cong : ∀ n {f g} → f ≗ g → iterate Δ f n ≗ iterate Δ g n
+  iterate-cong zero    e = e
+  iterate-cong (suc n) e = iterate-cong n (Δ-cong e)
+
+  iterate-+ : ∀ m n f → iterate Δ f (m ℕ.+ n) ≡ iterate Δ (iterate Δ f m) n
+  iterate-+ zero    n f = refl
+  iterate-+ (suc m) n f = iterate-+ m n (Δ f)
+
+-- k differences take a tower from K k down to K 0.
+bottom : ∀ {K} → Tower K → ∀ k → iterate Δ (K k) k ≗ K 0
+bottom t zero    s = refl
+bottom t (suc k) s = trans (iterate-cong k (t k) s) (bottom t k s)
+
+private
+  -- Both expansions of 1 - X with one pole left; their difference is 1.
+  one-pole : ∀ s → F 1 s - R 1 s ≡ 1ℤ
+  one-pole (+ zero)  = refl
+  one-pole (+ suc n) = refl
+  one-pole -[1+ n ]  = refl
+
+-- Clearing all L ≥ k poles gives identical coefficients in both expansions.
+partial-cancellation : ∀ L k → k ≤ L → ∀ s → iterate Δ (F k) L s ≡ iterate Δ (R k) L s
+partial-cancellation L k k≤L s with ℕP.m≤n⇒∃[o]m+o≡n k≤L
+... | n , refl = begin
+  iterate Δ (F k) (k ℕ.+ n) s        ≡⟨ cong (λ f → f s) (iterate-+ k n (F k)) ⟩
+  iterate Δ (iterate Δ (F k) k) n s  ≡⟨ iterate-cong n lowered s ⟩
+  iterate Δ (iterate Δ (R k) k) n s  ≡⟨ cong (λ f → f s) (sym (iterate-+ k n (R k))) ⟩
+  iterate Δ (R k) (k ℕ.+ n) s        ∎
+  where
+  open ≡-Reasoning
+  lowered : iterate Δ (F k) k ≗ iterate Δ (R k) k
+  lowered s = trans (bottom difference k s)
+    (trans (zero-equal s) (sym (bottom reflected-difference k s)))
+
+-- Leaving one of L + 1 poles gives the formal delta distribution Σₛ Xˢ.
+full-delta : ∀ L s → iterate Δ (F (suc L)) L s - iterate Δ (R (suc L)) L s ≡ 1ℤ
+full-delta L s = trans
+  (cong₂ _-_ (bottom (λ k → difference (suc k)) L s) (bottom (λ k → reflected-difference (suc k)) L s))
+  (one-pole s)
