@@ -100,3 +100,13 @@ charge-contract : ∀ {n} {P : Price (X × Fin n)} {Q : Price X} {p : ℕ}
                   (¬ Zero (contract V) → Q (contract V) ≤ P V) →
                   Charge P V p → Charge Q (contract V) p
 charge-contract {P = P} {Q = Q} V = res {P = P} {Q = Q} (contract-zero V)
+
+-- Pointwise multiplication pulls the external product back along the diagonal.
+pointwise : (P : Price X) (H : Price (X × X)) (T U : Tensor X) {p q : ℕ} →
+            let V = λ x → T x ⊗ U x in
+            (¬ Zero T → ¬ Zero U → H (product T U) ≤ P T + P U) →
+            (¬ Zero V → P V ≤ H (product T U)) →
+            Charge P T p → Charge P U q → Charge P V (p + q)
+pointwise P H T U prod diag h k =
+  charge-pull {P = H} {Q = P} (λ x → x , x) (product T U) diag
+    (mul {P = P} {Q = P} {H = H} {T = T} {U = U} prod h k)
