@@ -90,3 +90,11 @@ module Laws {arity} (P : Normalized arity)
     (E.trans (length-map (λ _ → m) ds) h))
     (trans (*-cong (shared m ds h) refl)
       (trans (×-assoc-* m 1# (price T)) (×-congʳ m (*-identityˡ (price T)))))
+
+  -- Projection onto the empty alphabet gives the zero lower bound.
+  nonnegative : (∀ {x y} → x ≈ y → x ≤ y) →
+    (∀ {x y z} → x ≤ y → y ≤ z → x ≤ z) →
+    ∀ {d ds} (T : Tensor (d ∷ ds)) → length (d ∷ ds) E.≡ arity → 0# ≤ price T
+  nonnegative ref chain {d} {ds} T h =
+    chain (ref (sym (shared 0 (d ∷ ds) h)))
+      (restriction h (restricts (to-empty (d ∷ ds)) (λ { (() , is) })))

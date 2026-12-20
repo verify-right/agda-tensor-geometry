@@ -28,6 +28,9 @@ open import Arithmetic.CopyRestriction K using (⟨_⟩⊗_)
 open import Arithmetic.FermionBasis using (choose; choose≡C)
 open import Arithmetic.GroupedWordProjection K using (block; blockZip; grouped-word-projection)
 open import Arithmetic.NormalizedPrice K V _≤_ using (Normalized; module Laws)
+open import Arithmetic.LinearOverhead +-commutativeMonoid _≤_ ref chain mono using (Archimedean)
+open import Arithmetic.PowerComparison V _≤_ ref chain mono using (remove)
+import Data.Nat.Properties as NP
 open import Arithmetic.LargestGroup V _≤_ (ref refl) chain ref mono using (binomial-bound)
 
 private
@@ -71,3 +74,21 @@ module Bound {arity} (P : Normalized arity)
 
   lower : ∀ n → ((price S + price T) ^ n) ≤ (suc n × (price (direct Z S T) ^ n))
   lower n = binomial-bound n (price S) (price T) _ (group-bound n)
+
+  -- Includes zero summands. In particular no positive lower bound on
+  -- the price of either summand is required.
+  superadditive : Archimedean →
+    (∀ a b n → 1 N.≤ n → (a ^ n) ≤ (b ^ n) → a ≤ b) →
+    (price S + price T) ≤ price (direct Z S T)
+  superadditive arch reflect = remove arch reflect 1 1 (price S + price T)
+    (price (direct Z S T)) pos estimate
+    where
+    pos : ∀ n → 0# ≤ (price (direct Z S T) ^ n)
+    pos n = chain (nonnegative ref chain (power (direct Z S T) n)
+      (E.trans (length-map (N._^ n) (d N.+ e ∷ fs)) combined))
+      (ref (price-power (direct Z S T) combined n))
+
+    estimate : ∀ n → ((price S + price T) ^ n) ≤
+      ((suc (n N.* 1) N.^ 1) × (price (direct Z S T) ^ n))
+    estimate n = E.subst (λ t → ((price S + price T) ^ n) ≤ (t × (price (direct Z S T) ^ n)))
+      (E.sym (E.trans (NP.^-identityʳ (suc (n N.* 1))) (E.cong suc (NP.*-identityʳ n)))) (lower n)
