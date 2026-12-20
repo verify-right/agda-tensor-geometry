@@ -526,6 +526,16 @@ equation (3.2), and the Fock-space Lean modules
   `FermionFactor.split_entry`.
 * [Arithmetic.FermionExample](../src/Arithmetic/FermionExample.agda) checks signed cancellation through the
   vacuum and top exterior grade over ℤ, by computation.
+* [Arithmetic.FermionEnergy](../src/Arithmetic/FermionEnergy.agda) defines the doubled mode energy
+  `energy` (mode i contributes 2i+1) and the combinatorial single-mode toggle `Toggle`, and proves
+  `change`/`change-delete`: creating (resp. deleting) mode i changes the energy by exactly 2i+1. This is
+  the constructive counterpart of
+  [`Fermion.mode_lt_weight`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/Fermion.lean),
+  stated for the exact successor state. `reflects` shows that `Toggle` is exactly the state-level content
+  of a nonblocked `act` for every commutative ring, since `FermionTransition.Column`'s degree-only index
+  cannot determine the energy change. `enumerate`/`sound`/`complete` list every state of a fixed mode
+  count (`State n`) of energy at most a given budget, the constructive counterpart of `Fermion.states` for
+  an ambient mode count rather than all of ℕ.
 * [Arithmetic.FermionPascal](../src/Arithmetic/FermionPascal.agda) gives an explicit integral left inverse
   of the fermion pairing on the d-fermion states of energy ≤ H, for all n, d, H (`inverse`, `pairing⁻¹`).
   The pairing is the signed Gram kernel of the compound C_d(L) of the Pascal matrix (`binomial-gram`,
@@ -545,9 +555,11 @@ equation (3.2), and the Fock-space Lean modules
 **Remaining gaps.** The paper's shifted identity (4.1) and its Theorem 4.1, and the resulting
 asymptotic bounds, are not formalized; equation (3.2) alone gives no shifted rates. The inverse
 pairing is proved only per cardinality d, as a kernel on increasing words with an energy-truncated
-sum, not yet as a block-assembled `Fin`-enumerated matrix (that assembly needs the label
-enumeration from `Arithmetic.FermionBasis`/`FermionEnergy`). `FermionChannels` composes to a cubic
-coordinate overhead without yet building the shifted coefficient matrices or their support.
+sum, not yet as a block-assembled `Fin`-enumerated matrix. `FermionEnergy`'s `Bounded`/`enumerate`
+give that enumeration on `State n`, not on the increasing-word labels `FermionPascal` uses, so the
+assembly still needs a bridge between the two representations (`Arithmetic.FermionBasis.decode`/
+`complete` relate them already). `FermionChannels` composes to a cubic coordinate overhead without
+yet building the shifted coefficient matrices or their support.
 
 ## Matrix rank as a cut spectral point
 
