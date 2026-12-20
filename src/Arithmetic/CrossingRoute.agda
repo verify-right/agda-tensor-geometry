@@ -9,13 +9,13 @@ open CommutativeSemiring R
 open import Arithmetic.Crossing R using (Cut; eval; Quad)
 open import Arithmetic.CrossingSlice R
 open import Tensor.Finite R
-open import Tensor.Restriction R using (Restricts; restricts)
+open import Tensor.Restriction R using (Restricts; restricts; witness)
 open import Matrix.Kronecker R using (sum-combine)
 open import Data.Nat.Base using (ℕ) renaming (_*_ to _×ₙ_)
 open import Data.Fin.Base using (Fin; combine; remQuot)
 open import Data.Fin.Properties using (remQuot-combine)
 open import Data.Product.Base using (_,_; uncurry)
-open import Data.List.Base using ([]; _∷_)
+open import Data.List.Base using ([]; _∷_; _++_)
 open import Data.Unit.Base using (tt)
 import Relation.Binary.PropositionalEquality as E
 
@@ -51,9 +51,13 @@ endpoint-source n u (y , p , tt) = pair (λ a j → I y a * u j) p
 endpoint-target : (Quad m n → Carrier) → (Fin m → Carrier) → Tensor (n ∷ (n ×ₙ m) ∷ [])
 endpoint-target K u (y , p , tt) = pair (λ z i → contract K u i y z) p
 
+private
+  endpoint-maps : (Quad m n → Carrier) → Maps (n ∷ (n ×ₙ m) ∷ []) (n ∷ (n ×ₙ m) ∷ [])
+  endpoint-maps K = I ∷ (λ p → pair (λ a j → pair (λ z i → K ((i , j) , a , z)) p)) ∷ []
+
 endpoint : (K : Quad m n → Carrier) (u : Fin m → Carrier) →
   Restricts (endpoint-source n u) (endpoint-target K u)
-endpoint {m} {n} K u = restricts (I ∷ M ∷ []) proof
+endpoint {m} {n} K u = restricts (endpoint-maps K) proof
   where
   row : Fin (n ×ₙ m) → Fin n → Fin m → Carrier
   row p a j = pair (λ z i → K ((i , j) , a , z)) p
@@ -73,9 +77,14 @@ interior-source n r u (y , p , q , tt) =
 interior-target : (f : Cut m n r) → (Fin m → Carrier) → Tensor (n ∷ m ∷ n ∷ [])
 interior-target f u (y , i , z , tt) = contract (eval f) u i y z
 
+private
+  interior-maps : Cut m n r → Maps (n ∷ m ∷ n ∷ []) (n ∷ (n ×ₙ r) ∷ (r ×ₙ m) ∷ [])
+  interior-maps f = I ∷ (λ i → pair (Cut.left f i)) ∷
+    (λ z → pair (λ t j → Cut.right f j z t)) ∷ []
+
 interior : (f : Cut m n r) (u : Fin m → Carrier) →
   Restricts (interior-source n r u) (interior-target f u)
-interior {m} {n} {r} f u = restricts (I ∷ L ∷ H ∷ []) proof
+interior {m} {n} {r} f u = restricts (interior-maps f) proof
   where
   L : Matrix m (n ×ₙ r)
   L i = pair (Cut.left f i)
@@ -106,3 +115,41 @@ interior {m} {n} {r} f u = restricts (I ∷ L ∷ H ∷ []) proof
     (delta-left y (λ a → sum (λ p → L i p * inner a z p)))
     (trans (sum-cong-≋ {n ×ₙ r} (λ p → *-cong refl (wire y z p)))
       (trans (feed y (Cut.left f i) (weight z)) (route f u i y z)))
+
+open import Tensor.Product R using (_++ᴹ_)
+
+-- Append the active sites to the spectator legs. All slices must use
+-- the same local maps, even when some spectator alphabets are empty.
+slices : ∀ ds {es} → (Index ds → Tensor es) → Tensor (ds ++ es)
+slices [] U = U tt
+slices (_ ∷ ds) U (i , is) = slices ds (λ x → U (i , x)) is
+
+private
+  lift-maps : ∀ ds {es fs} (M : Maps fs es)
+    (U : Index ds → Tensor es) (V : Index ds → Tensor fs) →
+    (∀ x → act M (U x) ≈ᵗ V x) →
+    act (idMaps ds ++ᴹ M) (slices ds U) ≈ᵗ slices ds V
+  lift-maps [] M U V h = h tt
+  lift-maps (_ ∷ ds) M U V h (i , is) = trans
+    (delta-left i (λ j → act (idMaps ds ++ᴹ M) (slices ds (λ x → U (j , x))) is))
+    (lift-maps ds M (λ x → U (i , x)) (λ x → V (i , x)) (λ x → h (i , x)) is)
+
+endpoint-tensor : ∀ ds (K : Quad m n → Carrier) (U : Tensor (m ∷ ds)) →
+  Restricts (slices ds (λ x → endpoint-source n (λ j → U (j , x))))
+            (slices ds (λ x → endpoint-target K (λ j → U (j , x))))
+endpoint-tensor {n = n} ds K U = restricts (idMaps ds ++ᴹ M)
+  (lift-maps ds M (λ x → endpoint-source n (λ j → U (j , x)))
+    (λ x → endpoint-target K (λ j → U (j , x)))
+    (λ x → witness (endpoint K (λ j → U (j , x)))))
+  where
+  M = endpoint-maps K
+
+interior-tensor : ∀ ds (f : Cut m n r) (U : Tensor (m ∷ ds)) →
+  Restricts (slices ds (λ x → interior-source n r (λ j → U (j , x))))
+            (slices ds (λ x → interior-target f (λ j → U (j , x))))
+interior-tensor {n = n} {r = r} ds f U = restricts (idMaps ds ++ᴹ M)
+  (lift-maps ds M (λ x → interior-source n r (λ j → U (j , x)))
+    (λ x → interior-target f (λ j → U (j , x)))
+    (λ x → witness (interior f (λ j → U (j , x)))))
+  where
+  M = interior-maps f
