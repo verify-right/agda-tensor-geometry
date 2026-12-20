@@ -87,15 +87,20 @@ exact y (g , a , x) = certify (test y a x) ((letter g Z.≟ h a) ×-dec same? l 
   (λ ne → true-bit (test y a x) (proj₁ (A.forces y g a x ne)) , proj₂ (A.forces y g a x ne))
   (λ p r → A.agrees y g a x (proj₂ p) (proj₁ r) (proj₂ r))
 
-stage-one : Restricts (slices ss (λ y → ⟨ suc (width l) ⟩⊗ X y)) (slices ss A.T₁)
+-- Intermediate slices for applying price laws at each restriction.
+first-slice second-slice : Index ss → Tensor (active l)
+first-slice = A.T₁
+second-slice = A.T₂
+
+stage-one : Restricts (slices ss (λ y → ⟨ suc (width l) ⟩⊗ X y)) (slices ss first-slice)
 stage-one = subst (λ u → Restricts (slices ss (λ y → ⟨ suc (width l) ⟩⊗ X y))
   (slices ss (λ y → level (first l) (+ u) (X y)))) (toℕ-fromℕ< lt)
   (Grid.select ss (suc (width l)) (first l) X A.bound₁ (fromℕ< lt))
   where lt = s≤s (m≤m+n (centre l) (centre l))
 
-stage-two : ∀ k → Restricts (⟨ suc (k * cap) ⟩⊗ power (slices ss A.T₁) k)
-  (power (slices ss A.T₂) k)
-stage-two = Grid.zero-slices ss cap (second l) A.T₁ A.bound₂
+stage-two : ∀ k → Restricts (⟨ suc (k * cap) ⟩⊗ power (slices ss first-slice) k)
+  (power (slices ss second-slice) k)
+stage-two = Grid.zero-slices ss cap (second l) first-slice A.bound₂
 
 open import Data.List.Base using ([]; _∷_)
 open import Arithmetic.RestrictionPower S using (power-cong)
@@ -107,7 +112,7 @@ private
   slice-eq (_ ∷ us) B C eq (a , i) =
     slice-eq us (λ y → B (a , y)) (λ y → C (a , y)) (λ y → eq (a , y)) i
 
-stage-three : ∀ k → Restricts (⟨ suc (k * (l * cap)) ⟩⊗ power (slices ss A.T₂) k)
+stage-three : ∀ k → Restricts (⟨ suc (k * (l * cap)) ⟩⊗ power (slices ss second-slice) k)
   (power (slices ss Y) k)
 stage-three k = restricts-congʳ (power-cong (slice-eq ss A.T₃ Y exact) k)
-  (Grid.zero-slices ss (l * cap) (third l) A.T₂ A.bound₃ k)
+  (Grid.zero-slices ss (l * cap) (third l) second-slice A.bound₃ k)
