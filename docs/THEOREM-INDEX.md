@@ -474,6 +474,14 @@ index. Reversing y and z changes the pairing.
   `agda --safe --without-K src/Arithmetic/CrossingExample.agda`.
   [Crossing.scala](../examples/Crossing.scala) checks all 16 entries independently
   with `scala-cli run examples/Crossing.scala`. It is a finite test, not verified extraction.
+* [Arithmetic.CrossingRank](../src/Arithmetic/CrossingRank.agda), over a finite field on `Fin q`:
+  `flatten f` reshapes `eval f` as a square matrix on the combined row index (i,y) and column
+  index (j,z) of a `Quad m n`, and `bound : Solve.rank (flatten f) ≤ channels f` factors it through
+  the r channels of `f` with `LinearAlgebra.RankSum.rank-through`. This bounds the rank of one cut
+  of `Works f g`, not a minimality claim; the companion cut `g`, evaluated at `rev q`, mixes the row
+  and column halves of the quad and is not of the same factored form, so no rank bound for it is
+  proved here. [Arithmetic.CrossingRankExample](../src/Arithmetic/CrossingRankExample.agda) checks a
+  one-channel crossing over `𝔽₂` where the bound is tight, by computation.
 
 These are constructive counterparts of
 [Cut.eval, Works, Works.sub and FieldLogPrice.Charge](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/Tensor/WireGeometry/Crossing.lean)
