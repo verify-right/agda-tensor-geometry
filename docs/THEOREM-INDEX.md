@@ -575,14 +575,24 @@ equation (3.2), and the Fock-space Lean modules
   [`FermionCutoff.coefficientIdentity_of_truncated`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/FermionCutoff.lean).
   [Arithmetic.FermionShiftBoundsExample](../src/Arithmetic/FermionShiftBoundsExample.agda) checks
   E = 0, H = 1, s = 1, where the reverse cutoff is −1.
+* [Arithmetic.FermionLabel](../src/Arithmetic/FermionLabel.agda) relates the two state descriptions.
+  `occupied` lists the occupied modes of a state of degree d in increasing order and `occupation` sets
+  the bits of a word; `fixed↔increasing` proves them inverse between states of degree d and increasing
+  words of length d, and with `FermionBasis.complete`/`unique`, `basis↔increasing` gives
+  `Fin (choose n d)` ↔ increasing words. `energy-occupied` and `energy-occupation` identify
+  `FermionEnergy.energy` with `FermionPascal.energy`, and `bounded↔label` restricts the bijection to
+  `Bounded H` states and `Label H` words. Constructive counterpart of Mathlib's
+  [`Finset.orderEmbOfFin`](https://github.com/leanprover-community/mathlib4/blob/d13f23b723b8a846827a245b89c10fc7d3f11612/Mathlib/Data/Finset/Sort.lean)
+  and of `weight_enumeration` in
+  [`PascalTriangular.lean`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/PascalTriangular.lean);
+  [Arithmetic.FermionLabelExample](../src/Arithmetic/FermionLabelExample.agda) evaluates four modes.
 
 **Remaining gaps.** The paper's shifted identity (4.1) and its Theorem 4.1, and the resulting
 asymptotic bounds, are not formalized; equation (3.2) alone gives no shifted rates. The inverse
 pairing is proved only per cardinality d, as a kernel on increasing words with an energy-truncated
-sum, not yet as a block-assembled `Fin`-enumerated matrix. `FermionEnergy`'s `Bounded`/`enumerate`
-give that enumeration on `State n`, not on the increasing-word labels `FermionPascal` uses, so the
-assembly still needs a bridge between the two representations (`Arithmetic.FermionBasis.decode`/
-`complete` relate them already). `FermionChannels` composes to a cubic coordinate overhead without
+sum, not yet as a block-assembled `Fin`-enumerated matrix. `FermionLabel.basis↔increasing` indexes
+the words by `Fin (choose n d)`, but `Matrix.Compound.Σinc` has not been reindexed as a sum over
+`Fin (choose n d)`. `FermionChannels` composes to a cubic coordinate overhead without
 yet building the shifted coefficient matrices or their support.
 
 ## Matrix rank as a cut spectral point
