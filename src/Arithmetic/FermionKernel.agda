@@ -13,10 +13,12 @@
 --   R k s = (-1)^k · F k (-s - k).
 --
 -- Multiplication by 1 - X acts on coefficient sequences as the backward
--- difference Δ f s = f s - f (s - 1). It lowers k by one (`difference`).
+-- difference Δ f s = f s - f (s - 1). Both families lower k by one under Δ
+-- (`difference`, `reflected-difference`) and agree at k = 0 (`zero-equal`).
 --
--- Source: constructive counterpart of `forwardKernel`, `reverseKernel` and
--- `difference_forwardKernel` in
+-- Source: constructive counterpart of `forwardKernel`, `reverseKernel`,
+-- `difference_forwardKernel`, `difference_reverseKernel` and
+-- `kernel_zero_equal` in
 -- https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickKernel.lean
 -- The Lean file defines F through the power series (1 - X)^(-k); here F is
 -- defined directly by binomial coefficients (the Lean lemma
@@ -68,3 +70,38 @@ difference (suc k) (+ suc n)   =
   trans (cancel (choose (n ℕ.+ suc k) k) (choose (n ℕ.+ suc k) (suc k)))
         (cong (λ m → + choose m k) (ℕP.+-suc n k))
 difference (suc k) -[1+ n ]    = refl
+
+------------------------------------------------------------------------
+-- Reflection s ↦ -s - k transfers the difference law to R
+
+private
+  -- The reflected index of s and of s - 1 at k + 1, with x = + k.
+  index-down : ∀ s x → - s - (1ℤ + x) ≡ (- s - x) - 1ℤ
+  index-down = solve 2 (λ s x → (:- s) :- (con 1ℤ :+ x) := ((:- s) :- x) :- con 1ℤ) refl
+
+  index-up : ∀ s x → - (s - 1ℤ) - (1ℤ + x) ≡ - s - x
+  index-up = solve 2 (λ s x → (:- (s :- con 1ℤ)) :- (con 1ℤ :+ x) := (:- s) :- x) refl
+
+  -- (-1)^(k+1) a - (-1)^(k+1) b = (-1)^k (b - a), with p = (-1)^k.
+  flip-sign : ∀ p a b → (-1ℤ * p) * a - (-1ℤ * p) * b ≡ p * (b - a)
+  flip-sign = solve 3 (λ p a b → (con -1ℤ :* p) :* a :- (con -1ℤ :* p) :* b := p :* (b :- a)) refl
+
+reflected-difference : ∀ k s → R (suc k) s - R (suc k) (s - 1ℤ) ≡ R k s
+reflected-difference k s = begin
+  -1ℤ ^ suc k * F (suc k) (- s - + suc k) - -1ℤ ^ suc k * F (suc k) (- (s - 1ℤ) - + suc k)
+    ≡⟨ cong₂ (λ u v → -1ℤ ^ suc k * F (suc k) u - -1ℤ ^ suc k * F (suc k) v)
+             (index-down s (+ k)) (index-up s (+ k)) ⟩
+  -1ℤ ^ suc k * F (suc k) (t - 1ℤ) - -1ℤ ^ suc k * F (suc k) t
+    ≡⟨ flip-sign (-1ℤ ^ k) (F (suc k) (t - 1ℤ)) (F (suc k) t) ⟩
+  -1ℤ ^ k * (F (suc k) t - F (suc k) (t - 1ℤ))
+    ≡⟨ cong (-1ℤ ^ k *_) (difference k t) ⟩
+  -1ℤ ^ k * F k t ∎
+  where
+  open ≡-Reasoning
+  t = - s - + k
+
+-- Both expansions of (1 - X)⁰ = 1 are the delta sequence at 0.
+zero-equal : ∀ s → F 0 s ≡ R 0 s
+zero-equal (+ zero)  = refl
+zero-equal (+ suc n) = refl
+zero-equal -[1+ n ]  = refl
