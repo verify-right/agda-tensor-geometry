@@ -434,3 +434,50 @@ On the migration branches `Integer.Smith`, `Matrix.Determinant` and `Counting`/`
 | agda-linear-algebra [`LinearAlgebra.KernelEquality`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/KernelEquality.agda) | `kernel-⊇`: nested kernels of equal dimension are equal. |
 | agda-linear-algebra [`LinearAlgebra.MinorRank`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/MinorRank.agda), [`LinearAlgebra.IntersectionRank`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/IntersectionRank.agda) | r ≤ rank M iff a nonzero r×r minor exists; `intdim⇔rank`. |
 | agda-linear-algebra [`LinearAlgebra.RankSemicontinuity`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/RankSemicontinuity.agda) | `rank-lift`, `intersection-rank-usc` for a ring homomorphism into a finite field. |
+
+## Finite crossings and conditional prices
+
+A crossing tests two equalities at once. Its entry at `((i,j),(y,z))` is
+δ(i,j)δ(y,z). A cut pairs (i,y) with (j,z) and sums products over a shared
+index. Reversing y and z changes the pairing.
+
+* [Arithmetic.Crossing](../src/Arithmetic/Crossing.agda) works over any commutative semiring.
+  Given A + B equal to the crossing, `split` factors A and the reversal of B.
+  Each cut uses m·n indices. In `factor-law` the left factor selects the row
+  numbered by (i,y), so the sum returns exactly that row's entry.
+  `embedding` and `restrict` preserve any such certificate under an injection
+  on the first wire. `branches` lets `Arithmetic.WireRewrite.substitute` contract
+  both branches against arbitrary finite weights.
+* [Arithmetic.TensorCharge](../src/Arithmetic/TensorCharge.agda) defines
+  `Charge P T p` as a bound P(T) ≤ p conditional on T being nonzero.
+  Prices are natural numbers. `charge-pull`, `charge-contract` and `pointwise`
+  require the corresponding restriction inequalities. `mul` uses a product
+  upper bound and `pipeline` specializes it to sequential work budgets.
+  Given decidable zero tests for both summands, price compatibility with
+  pointwise equality and the nonzero sum law, `winner` selects a nonzero
+  summand whose price plus the penalty covers the sum. Hence `add` bounds
+  the sum by the larger budget plus the penalty.
+* [Arithmetic.CrossingCharge](../src/Arithmetic/CrossingCharge.agda) proves
+  `compose` by matrix associativity and `charge-kernel` for kernels with a
+  supplied price inequality. `crossing` applies the sum bound to a certified pair.
+* [Arithmetic.CrossingExample](../src/Arithmetic/CrossingExample.agda) splits
+  the binary crossing according to i. Each diagonal sample activates one
+  branch, giving contributions 2 and 3. Run
+  `agda --safe --without-K src/Arithmetic/CrossingExample.agda`.
+  [Crossing.scala](../examples/Crossing.scala) checks all 16 entries independently
+  with `scala-cli run examples/Crossing.scala`. It is a finite test, not verified extraction.
+
+These are constructive counterparts of
+[Cut.eval, Works, Works.sub and FieldLogPrice.Charge](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/Tensor/WireGeometry/Crossing.lean)
+and the kernel calculation in
+[Layout.Res.trans](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/Tensor/Layout/Restrictions.lean).
+The full-row construction is an elementary alternative for unrestricted sizes.
+
+**Remaining gaps.** Finite obligations include layout locality, purity of
+composite kernels, wire routing and the fermionic decomposition with smaller
+index sets. The price inequalities are hypotheses. No model of FieldLogPrice
+or proof of its power and wire laws is supplied. The real logarithmic size
+estimates in `shifted`, asymptotic bounds in `unbalanced` and the metric
+conclusion of `FieldLogPrice.crossing` remain outside these results.
+Explicit Fin indices and zero decisions replace arbitrary finite enumerations
+and classical case splits.
