@@ -8,10 +8,9 @@ import Data.Fin.Properties
 open import Data.Nat.Base using (ℕ; zero; suc; _+_)
 open import Data.Fin.Base as F using (Fin; _↑ʳ_)
 open import Data.Fin.Subset using (Subset; Nonempty; _∈_)
-open import Data.Vec.Base using (there)
 open import Data.Product.Base using (∃; _,_; _×_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong)
-open import Arithmetic.MaskPrefix using (prefix; reflect-∈)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym)
+open import Arithmetic.MaskPrefix using (prefix; reflect-∈; locate)
 
 -- Fix one nonzero shared label tensor family. Only the injective
 -- instance of push is assumed. The locations themselves may coincide.
@@ -37,6 +36,5 @@ module Transport {p c e} {P : Set p} {C : Set c} (_≈_ : C → C → Set e)
 
     cover : ∀ {n} k (A : Subset n) {j} → j ∈ prefix k A →
       ∃ λ i → i ∈ A × (k ↑ʳ i) ≡ j
-    cover zero A {j} h = j , h , refl
-    cover (suc k) A (there h) with cover k A h
-    ... | i , a , eq = i , a , cong F.suc eq
+    cover k A {j} h with locate k A j h
+    ... | i , eq , a = i , a , sym eq
