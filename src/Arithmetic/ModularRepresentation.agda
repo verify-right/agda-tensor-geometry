@@ -5,7 +5,8 @@
 -- (`unique-reconstruction`): two such integers that agree modulo M differ by a multiple of M of absolute
 -- value at most 2F < M, so the multiple is 0. This is the sizes statement behind modular computation. For
 -- the entries of a product of 2^k × 2^k integer matrices with entries bounded by B, the final entries are
--- bounded by F = 2^k · B² (`final-entry-bound`, a dot product of 2^k terms), so
+-- bounded by F = 2^k · B² (`final-entry-bound`, a dot product of 2^k terms whose entries, as list
+-- members, are bounded by B; via `Arithmetic.LowErrorDot.bound-dot-∈`), so
 --     `strassen-modulus`   any modulus M > 2 · 2^k · B² determines every entry of the product.
 -- Compare the two representations of Strassen's recursion (`Algebra.StrassenCost`):
 --     exact integers     intermediates up to E k B = 16^k B²: their bit size grows by about 4 bits per level;
@@ -30,7 +31,9 @@ open import Data.List.Base using (List; length)
 open import Data.Product.Base using (_×_; _,_)
 open import Relation.Nullary using (¬_)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
-open import Arithmetic.HeightCalculus using (Bound; bound-+; bound-neg; bound-mono; dot; bound-dot)
+open import Data.List.Membership.Propositional using (_∈_)
+open import Arithmetic.HeightCalculus using (Bound; bound-+; bound-neg; bound-mono; dot)
+open import Arithmetic.LowErrorDot using (bound-dot-∈)
 open import Algebra.StrassenCost using (E; final-bound; growth-closed; growth-gap)
 
 -- A natural number below M that M divides is 0.
@@ -52,10 +55,10 @@ unique-reconstruction M F z z′ bz bz′ div lt = ZP.i-j≡0⇒i≡j z z′ (ZP
   small = NP.≤-trans (Data.Nat.Base.s≤s bw) (NP.≤-trans (Data.Nat.Base.s≤s (NP.≤-reflexive two)) lt)
 
 -- The final entries of a product of 2^k × 2^k integer matrices.
-final-entry-bound : ∀ k B (xs ys : List ℤ) → length xs ≡ 2 ^ k → (∀ x → Bound B x) → (∀ y → Bound B y) →
-                    Bound (final-bound k B) (dot xs ys)
+final-entry-bound : ∀ k B (xs ys : List ℤ) → length xs ≡ 2 ^ k → (∀ {x} → x ∈ xs → Bound B x) →
+                    (∀ {y} → y ∈ ys → Bound B y) → Bound (final-bound k B) (dot xs ys)
 final-entry-bound k B xs ys len hx hy =
-  bound-mono {x = dot xs ys} (NP.≤-reflexive (PE.trans (PE.cong (_*ₙ (B *ₙ B)) len) PE.refl)) (bound-dot xs ys B B hx hy)
+  bound-mono {x = dot xs ys} (NP.≤-reflexive (PE.trans (PE.cong (_*ₙ (B *ₙ B)) len) PE.refl)) (bound-dot-∈ xs ys B B hx hy)
 
 -- Any modulus above twice the final bound determines every entry of the product.
 strassen-modulus : ∀ k B M (z z′ : ℤ) → Bound (final-bound k B) z → Bound (final-bound k B) z′ →
