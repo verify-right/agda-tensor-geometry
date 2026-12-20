@@ -118,23 +118,26 @@ records individual proofs and their assumptions.
   - [x] [Copy a label](src/Arithmetic/CopyPrice.agda) under explicit price and order assumptions and deduce [intersecting submodularity](src/Arithmetic/Intersecting.agda).
   - [x] [Bound paths and prove hull invariance](src/Arithmetic/PathHull.agda) given endpoint and segment certificates.
   - [x] [Construct the certificates from convex combinations](src/Arithmetic/ConvexSites.agda), with [the convex split](src/Arithmetic/ConvexSplit.agda) and [certificate witnesses](src/Arithmetic/ConvexCertificate.agda).
-  - [ ] Transport the result back from auxiliary sites, using [a fresh-site prefix](src/Arithmetic/MaskPrefix.agda) on the index set.
+  - [x] [Extend a shape and its map families by singleton legs](src/Arithmetic/UnitPrefix.agda), [lifting identity actions and restriction](src/Arithmetic/UnitMapPrefix.agda), at [a fresh-site prefix](src/Arithmetic/MaskPrefix.agda) on the index set.
+  - [ ] Transport the result back from auxiliary sites.
 * [ ] **Identify the shared-label price with half the hull perimeter times log alphabet size** (Theorem 3.4). This requires only a preflat.
   - [x] [Prove the triangle bound using progression-free sets](src/Arithmetic/TrianglePrice.agda) (A.5), via a [paraboloid bound](src/Arithmetic/Paraboloid.agda), [triangle sizes](src/Arithmetic/TriangleSizes.agda), [site selection](src/Arithmetic/TriangleSelection.agda) and [packing](src/Arithmetic/TrianglePacking.agda).
   - [x] [Establish the cut width identity](src/Arithmetic/CutMasks.agda) for lines, triangles and cuts (A.6).
-  - [ ] Split a noncollinear hull into smaller pieces. Show that the excess of mean width over normalized price is nonnegative (A.7–A.9).
+  - [ ] Split a noncollinear hull into smaller pieces. Show that the excess of mean width over normalized price is nonnegative (A.7–A.9). [Blending an affine form between bounds](src/Arithmetic/ProjectionBlend.agda) and [locating the zero-crossing of a cut](src/Arithmetic/CutIntersection.agda) are available but not yet connected.
   - [ ] Add two distant points, cut back along supporting lines and drive the excess to zero (A.10).
 * [ ] **Characterize spectral points at positive width** (Theorem 3.5).
   - [x] [Extract one synchronized copy per word of fixed weight](src/Arithmetic/GroupedWordProjection.agda) from a power of a direct sum.
-  - [x] [Identify the degree-k group of word masses with the k-th binomial term](src/Arithmetic/WordMass.agda) of the weighted sum.
-  - [ ] Normalize the price using Theorem 3.4 and sum the binomial bounds to prove superadditivity on direct sums.
+  - [x] [Identify the degree-k group of word masses with the k-th binomial term](src/Arithmetic/WordMass.agda) of the weighted sum, and [bound the weighted sum by the largest group](src/Arithmetic/LargestGroup.agda).
+  - [x] [Reassemble the padded fixed-degree groups back to one leg's direct-sum power](src/Arithmetic/WordReassembly.agda), the converse of GroupedWordProjection, for a single leg on each side.
+  - [ ] Normalize the price using Theorem 3.4 and sum the binomial bounds to prove superadditivity on direct sums. This needs a generic normalized-price interface (copy, product and power laws stated abstractly for any tensor price), not yet formalized.
   - [ ] Transfer preflat monotonicity to degeneration, catalytic restriction and asymptotic restriction.
   - [ ] Prove that the sum law is equivalent to additivity of the normalized value on direct sums.
 * [ ] **Prove joint convexity and translation invariance for flats** (Theorem A.11).
-  - [ ] Price the two adjacent exterior degrees from the [fermionic split](src/Arithmetic/FermionSplit.agda) with uniform error. Pass to tensor powers and induct on the moving legs.
-  - [ ] Derive midpoint convexity, extend it by continuity and use boundedness on translation lines. This proof uses the sum law and does not require CAT(0).
+  - [x] [Price the two adjacent exterior degrees](src/Arithmetic/CornerRoute.agda) from the [fermionic split](src/Arithmetic/FermionSplit.agda) with uniform error, [iterated to interior degrees](src/Arithmetic/CornerIteration.agda), [priced](src/Arithmetic/DegreePrice.agda) and [induced on moving legs](src/Arithmetic/MovingLegs.agda).
+  - [x] [Derive midpoint convexity](src/Arithmetic/DiscreteChord.agda) and [rational convexity with translation invariance](src/Arithmetic/PricedDegree.agda) under explicit assumptions, replacing exponential degree selection with direct price comparisons.
 * [ ] **Determine the square value for every preflat** (Theorems 7.7–7.8).
   - [x] [Supply the synchronized source](src/Arithmetic/SquareWireSupply.agda), [identify the leading coefficient of the filtered sum](src/Arithmetic/SquareLeadingTerm.agda) and [bound the local ε-exponent degree](src/Arithmetic/SquareLocalDegree.agda).
+  - [x] [Factor the identity delta on the paired alphabet](src/Arithmetic/SquareWireDelta.agda) into two opposite identity wires, and [supply the Vandermonde node and weight data](src/Arithmetic/SquareNodeWeights.agda) the filter needs.
   - [ ] Match the star upper bound by a five-site degeneration for rational matrices with every entry nonzero. Connect the polynomial action to the filtered sum and apply [interpolation](src/Arithmetic/RationalBini.agda).
   - [ ] Apply the construction to powers and eliminate the constant loss to obtain 4 log q. This branch is independent of the mean-width law.
 
@@ -142,7 +145,7 @@ records individual proofs and their assumptions.
 
 * [ ] **Two sites** (Eto, Theorem 3.12 and Proposition 5.5). Identify price with distance times log rank and prove both the one-prime and simultaneous finite-prime estimates.
   - [x] [Compress integral matrices and combine prime budgets on powers](src/Arithmetic/SmithComparison.agda).
-  - [x] [Prove monotonicity and scaling of the prime budget](src/Arithmetic/BudgetOrder.agda) under pointwise exponent bounds.
+  - [x] [Prove monotonicity and scaling of the prime budget](src/Arithmetic/BudgetOrder.agda) under pointwise exponent bounds, and [the uniform-deficit bound](src/Arithmetic/UniformDeficit.agda) it combines with to give [the two-site budget comparison](src/Arithmetic/BudgetDeficit.agda).
   - [ ] Convert a uniform price gap to relative rank decay and obtain the norm bound. A two-site result does not imply comparison at all placements.
 * [ ] **Arithmetic preorders** (Eto, Theorem 4.3). Convert between the two arithmetic witnesses on integral tensors using sign expansions, height bounds and interpolation. Keep ordinary versus modular asymptotic restriction open.
 * [ ] **Arithmetic input for a single functional** (Eto, §§5–6). Track the hypotheses needed to pass from [finite CRT bounds](src/Arithmetic/CRTPriceBound.agda) to global comparison. Test which implications survive for a fixed functional.
