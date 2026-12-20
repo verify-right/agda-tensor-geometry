@@ -68,3 +68,15 @@ both-primes = approximant-budget (smith X) {qs = 0 ∷ 1 ∷ []} (λ _ → 2) (�
   (from-yes (prime? 2) ∷ from-yes (prime? 3) ∷ [])
   (((λ ()) ∷ []) ∷ [] ∷ [])
   (approximant₂ ∷ approximant₃ ∷ [])
+
+open import Arithmetic.SmithComparison using (comparison)
+
+-- Both rank losses enter the same Frobenius bound. Keep the arithmetic
+-- factored so the type checker need not expand the inequality proof.
+open import Data.Nat.Base using (_*_; _^_)
+
+normalized : 2 ^ 2 * (36 * 36) ≤ 97 ^ 2
+normalized = comparison (smith X) {qs = 0 ∷ 1 ∷ []} (λ _ → 2) (λ _ → 1)
+  (from-yes (prime? 2) ∷ from-yes (prime? 3) ∷ [])
+  (((λ ()) ∷ []) ∷ [] ∷ [])
+  (approximant₂ ∷ approximant₃ ∷ [])
