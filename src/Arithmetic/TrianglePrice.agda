@@ -78,3 +78,7 @@ module _ {r s} (R : CommutativeSemiring r s) where
     triangle-bound : (δ ∙ δ) ≤ L 1
     triangle-bound = arch (δ ∙ δ) (L 1) (L 1)
       (λ i → chain (digit-bound (suc i)) (ref (comm (L 1) (suc i × L 1))))
+
+    -- L 1 is the price bound for the three binary wires.
+    perimeter : ∀ ab bc ca → L 1 ≤ (ab ∙ (bc ∙ ca)) → (δ ∙ δ) ≤ (ab ∙ (bc ∙ ca))
+    perimeter ab bc ca = chain triangle-bound
