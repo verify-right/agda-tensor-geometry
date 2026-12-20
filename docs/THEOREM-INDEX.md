@@ -665,3 +665,208 @@ J. Reine Angew. Math. 384 (1988), [doi:10.1515/crll.1988.384.102](https://doi.or
 **Remaining gaps.** That a tensor flattening sends restriction, ⊕ and ⊗ to matrix restriction, `diag` and the
 Kronecker product up to row and column permutations is not proved, so the example is a statement about flattenings,
 not yet about tensor restriction.
+
+## Planar tensor geometry: finite route lemmas (Eto)
+
+Source: Tokuhiro Eto, *The Integers We Thought We Knew*, [arXiv:2612.04265v1](https://hexagonmath.org/pdf/2612.04265v1).
+These are the finite lemmas behind the direct planar proof route in the README; the mean-width
+and square-value theorems themselves (3.4, 3.5, 7.8, A.11) remain open, as do all limiting and
+real-analytic arguments. All entries are over ℤ or ℚ unless stated otherwise.
+
+* [Arithmetic.CopyRestriction](../src/Arithmetic/CopyRestriction.agda) (Eto E1, E2): `copy-restricts`
+  synchronizes `m` direct copies of a tensor on a nonempty leg list, via `⟨ m ⟩⊗_` and `Family`/`stack`;
+  `absorb`/`absorb-restricts` prove scalar absorption on one leg.
+  [Arithmetic.CopyRestrictionExample](../src/Arithmetic/CopyRestrictionExample.agda) checks both.
+* [Arithmetic.LevelRestriction](../src/Arithmetic/LevelRestriction.agda), [Arithmetic.LevelPower](../src/Arithmetic/LevelPower.agda),
+  [Arithmetic.UnitPowers](../src/Arithmetic/UnitPowers.agda), [Arithmetic.RationalLevel](../src/Arithmetic/RationalLevel.agda)
+  (Eto Lemma A.2): for integer weights on a subset of legs whose sum on the support lies in [0,D], select
+  one level by evaluating at D+1 nonzero rational nodes, charging only the participating legs.
+* [Arithmetic.Bini](../src/Arithmetic/Bini.agda), [Arithmetic.BiniCoefficient](../src/Arithmetic/BiniCoefficient.agda),
+  [Arithmetic.BiniPower](../src/Arithmetic/BiniPower.agda), [Arithmetic.RationalBini](../src/Arithmetic/RationalBini.agda),
+  [Arithmetic.RestrictionPower](../src/Arithmetic/RestrictionPower.agda): general constructive Bini interpolation,
+  proving the kD+1-copy restriction for arbitrary polynomial local maps with automatic construction of rational
+  interpolation nodes; extracts the leading coefficient of the nth power of a polynomial degeneration of residual
+  degree D from nD+1 copies.
+* [Arithmetic.CopyWitness](../src/Arithmetic/CopyWitness.agda), [Arithmetic.CopyWeights](../src/Arithmetic/CopyWeights.agda),
+  [Arithmetic.CopyStages](../src/Arithmetic/CopyStages.agda), [Arithmetic.CopyBounds](../src/Arithmetic/CopyBounds.agda)
+  (Eto A.2/A.3): the three-stage constructive copying restriction with exact output support and explicit
+  overhead bounds. [Arithmetic.CopyWitnessExample](../src/Arithmetic/CopyWitnessExample.agda) checks copying
+  and rejection on a binary alphabet.
+* [Arithmetic.CopyPrice](../src/Arithmetic/CopyPrice.agda), [Arithmetic.LinearOverhead](../src/Arithmetic/LinearOverhead.agda)
+  (Eto A.3): `δ(J∪{z}) + δ(I) ≤ δ(J) + δ(I∪{z})` for `I ⊆ J`, proved constructively under explicit price and
+  order assumptions, eliminating the paper's two limiting arguments via Archimedean comparison and binary
+  alphabets (no logarithms or real analysis). [Arithmetic.LinearOverheadExample](../src/Arithmetic/LinearOverheadExample.agda)
+  checks the bound numerically. The remaining dependency is establishing the price assumptions for a concrete
+  spectral model.
+* [Arithmetic.CopySubmodular](../src/Arithmetic/CopySubmodular.agda) (Eto Corollary A.4(a)): given the copying
+  inequality `Copying δ` (a hypothesis, since its own proof in Eto ends with a limit `q → ∞`) for `I ⊆ J` and a
+  new site, telescopes along a duplicate-free list of new sites to prove submodularity
+  `δ(zs++A) + δ C ≤ δ A + δ(zs++C)` for `C ⊆ A` nonempty. No modular valuation assumption; δ need not be
+  permutation-invariant.
+* [Arithmetic.Intersecting](../src/Arithmetic/Intersecting.agda) (Eto A.4(a)): `δ(A∪B) + δ(A∩B) ≤ δ(A) + δ(B)`
+  for finite subsets with nonempty intersection, by finite-set induction deriving cancellation from the A.3
+  Archimedean price assumptions and nonnegative prices.
+  [Arithmetic.IntersectingExample](../src/Arithmetic/IntersectingExample.agda) includes a counterexample showing
+  the nonempty-intersection hypothesis is necessary.
+* [Arithmetic.PathHull](../src/Arithmetic/PathHull.agda) (Eto A.4(b,c)): a path-length bound allowing repeated
+  sites, collinear diameter equality given extreme endpoints, and convex-hull invariance given finite segment
+  certificates, reusing `Intersecting`'s submodularity (avoiding EPR contraction and sorting).
+  [Arithmetic.PathHullExample](../src/Arithmetic/PathHullExample.agda) is a five-site example with an auxiliary
+  construction point. Remaining bridge: constructing segment certificates from Euclidean convex combinations.
+* [Arithmetic.DegreeBracket](../src/Arithmetic/DegreeBracket.agda) (Eto A.13): `degree-bracket`/`binomial-bracket`
+  bracket a rational target `t` between adjacent binomial-ratio degrees `ρ(ℓ) = (Q−ℓ)/(ℓ+1)` within a factor-4
+  slack, via the `Bracket` record (`k`, `j`, `split`, `below`, `above`).
+  [Arithmetic.DegreeBracketExample](../src/Arithmetic/DegreeBracketExample.agda) instantiates `Q = 2`.
+* [Arithmetic.DegreeInterior](../src/Arithmetic/DegreeInterior.agda): extracts `0 < ℓ < Q` from `Bracket.split`
+  and instantiates both `FermionSplitWitness.nonzero` and `DegreeBracket.binomial-bracket` at the same `ℓ`
+  (`interior-witnesses`). [Arithmetic.DegreeInteriorExample](../src/Arithmetic/DegreeInteriorExample.agda) checks `Q = 2`.
+* [Arithmetic.DegreeSlack](../src/Arithmetic/DegreeSlack.agda): cross-multiplies a rational-approximation slack
+  hypothesis `t/2 ≤ s ≤ 2t` (`Slack`, over ℕ by cross-multiplication) into `DegreeBracket`'s four binomial
+  inequalities, giving two-sided factor-8 bounds relating `R₊/R` and `R/R₋` to `s` and `1/s` (`SlackBracket`,
+  `slack-bracket`). Transfer lemma, not independently attributed to Eto.
+  [Arithmetic.DegreeSlackExample](../src/Arithmetic/DegreeSlackExample.agda) instantiates `t = 3`, `s = 10/3`.
+* [Arithmetic.CornerHalving](../src/Arithmetic/CornerHalving.agda) (Eto A.11): over ℚ, clears denominators in the
+  identity `(1/2−t)(p00+p11) + t(p01+p10) − tΓ/2 = (p00+p11)/2 + tΓ/2` where `Γ = p01+p10−p00−p11` (`corner-halving`,
+  `corner-halving-Γ`), proved via `Data.Rational.Tactic.RingSolver`; no sign premise on Γ.
+  [Arithmetic.CornerHalvingExample](../src/Arithmetic/CornerHalvingExample.agda) checks a numeric instance.
+* [Arithmetic.SplitCost](../src/Arithmetic/SplitCost.agda) (Eto Lemma A.14(iii)): for a point splitting a segment
+  of length `d` into `a+b=d`, a route with unit cost `L` on one part and `L₊` on the other costs exactly
+  `d·L + b·(L₊−L)`; the mirrored route costs `d·L + a·(L₋−L)` (`upper-route-shift`, `lower-route-shift`, and the
+  bound forms `upper-split-bound`/`lower-split-bound` with their endpoint specializations). Covers both endpoints;
+  over ℤ since the lower shift can be negative; no nonnegativity premise needed beyond `a+b=d`.
+  [Arithmetic.SplitCostExample](../src/Arithmetic/SplitCostExample.agda) checks `d=5, a=2, b=3, L=4, L₊=6, L₋=1`.
+* [Arithmetic.SplitMidpointCost](../src/Arithmetic/SplitMidpointCost.agda) (Eto Lemma A.14): combines the four
+  corner costs, each with its own absolute error, by `max` with one shared binary penalty `κ`
+  (`split-midpoint-cost`, `max4`, `max4-lub`): the combined cost minus the base wire cost `D` is bounded by
+  max shift + max error + κ. No sign assumptions on the corners.
+* [Arithmetic.WireMove](../src/Arithmetic/WireMove.agda) (Eto Lemma A.1(c)): moving one tensor leg through an
+  identity wire as a `Tensor.Restriction.Restricts` witness (`wire-move`), with the old leg and near wire end
+  grouped and the far end untouched; `wire-move-tensor` lifts this through any number of extra legs via
+  `CrossingRoute.slices`/`lift-maps`. Distinct from `Arithmetic.WireRewrite` (rewrite certificates with substitution).
+* [Arithmetic.MidpointGrid](../src/Arithmetic/MidpointGrid.agda): for an integer-valued dyadic grid function
+  satisfying a common-grid consistency equation and midpoint convexity, `chord-bound` proves the cleared chord
+  bound `2^n·f(k/2^n) ≤ (2^n−k)·f(0) + k·f(1)` for all `k ≤ 2^n`, by induction on `n` via an even/odd view of
+  the index. No real limits. Not yet connected to a tensor-placement application.
+* [Arithmetic.BalancedSumPrice](../src/Arithmetic/BalancedSumPrice.agda): under an ordered additive-group price
+  bound `F(x+y) ≤ (F x ⊔ F y) + c` for nonzero `x, y, x+y` (`c ≥ 0`), `balanced-price` proves a depth-`d` binary
+  sum tree (`Tree V d`, depth-indexed so deeper trees are unrepresentable) of at most `2^d` leaves, each of price
+  `≤ b`, costs at most `b + d·c` when the total is nonzero. Zero subtrees handled by decidable-zero case split.
+* [Arithmetic.TriangleWireMap](../src/Arithmetic/TriangleWireMap.agda) (Eto Lemma A.5): turns `TriangleSupport`
+  survivors into the coefficient identity for three local filters on triangle wires (`survivor⇔coeff`, assuming
+  `ProgressionFree B`); each corner's pair of labels determines the underlying `(i,u)`
+  (`wire-a/b/c-injective`, no assumption on `B`), and `wires-bounded` gives the range assumption. No density
+  estimate (Behrend's bound on `|B|` is not formalized).
+* [Arithmetic.SquareFilterPair](../src/Arithmetic/SquareFilterPair.agda) (Eto 7.8): multiplies two
+  `Filter.At.filtered-sum` results (`paired`, `paired-survives`, `paired-vanishes-left/right`): one exactly on
+  both matching equations, zero on failure of either.
+* [Arithmetic.SquareCutoffReverse](../src/Arithmetic/SquareCutoffReverse.agda): the converse of
+  `SquareFilterExponent.cutoff-attained` on the diagonal with all labels `≤ n`, and the full iff
+  `cutoff-attained⇔` including `n = 0`.
+* [Arithmetic.SquareWeights](../src/Arithmetic/SquareWeights.agda): over a commutative ring with supplied
+  entrywise inverses, `Weight` record with `cancel`/`cancel′` proving cancellation on matching labels, `_⊗w_`
+  and `kronWeight` for legwise products of weight matrices inheriting these inverses under `combine`. No matrix
+  inverse.
+* [Arithmetic.SquareWireProjection](../src/Arithmetic/SquareWireProjection.agda) (Eto §7): the centre node on four
+  size-L wire ends, `centre a b c d = I a c * I b d`, joining opposite ends; `centre-contractˡ` proves
+  contracting one pair of ends against any two-label tensor returns that tensor at the other pair, so with
+  identities on all four ends the full contraction leaves only `I i k * I j l` (`centre-four-identities`).
+  Parameterised over a `Semiring`.
+* [Arithmetic.SquareStar](../src/Arithmetic/SquareStar.agda) (Eto §7.1, Theorem 7.8): the centre coefficient map
+  `centre C i i' j j' = I i i' * (I j j' * C i j)` realizing `T_C`; `star-collapse` shows the star of any 4-index
+  tensor collapses to that tensor via four `delta-left` uses, and `star-sum` proves the four-delta sum equals
+  the weighted opposite-pair diagonal `I xa xa' * (I xb xb' * C xa xb)`, with no sign or nonvanishing premise on
+  `C` (zero weights covered; Eto's nonzero hypothesis is needed only later, for cancellation against `C⁻¹`).
+  [Arithmetic.SquareStarExample](../src/Arithmetic/SquareStarExample.agda) checks zero-weight, diagonal and
+  off-diagonal cases.
+* [Arithmetic.SquareWireSupply](../src/Arithmetic/SquareWireSupply.agda) (Eto 7.8, "the source"): tensors the
+  centre selector (`SquareWireProjection.centre`) with the spectator weight `T_C` (`SquareStar.centre`) at a
+  fifth site O, and proves the restriction to fixed labels at O supplies Eto's synchronized tensor S (`supply`),
+  by two applications of `centre-contractˡ`. Holds over any `Semiring` and allows zero entries of C.
+* [Arithmetic.SquareLeadingTerm](../src/Arithmetic/SquareLeadingTerm.agda) (Eto 7.8): for the filtered double sum
+  over `g, g'`, `below-vanishes` proves all coefficients below degree `6n²` vanish (via
+  `SquareFilterPair.paired-vanishes-left/right` and `SquareFilterExponent.cutoff-bound`), and `leading` proves
+  the coefficient at exactly `6n²` equals the two output deltas `δ v1 v2 · δ u1 u2` (via `cutoff-attained`,
+  `SquareCutoffReverse`'s converse and `SquareWeights.cancel`, isolating the single surviving `(h,k)` pair).
+  New reusable finite-sum lemmas `sum<-zero`, `sum<-single`.
+* [Arithmetic.SquareCost](../src/Arithmetic/SquareCost.agda): `subtract-three-≤ : 4·q^m − 3 ≤ 4·q^m`;
+  `square-cost-cleared`: `1 ≤ q`, `q^(8m) ≤ C^m·(4q^m−3)^4` implies `q^(4m) ≤ 4^4·C^m`, proved by positive
+  cancellation after writing `x = q^(4m)` and using monotonicity of `(4q^m−3) ≤ 4q^m` under `^4`.
+* [Arithmetic.WordMismatch](../src/Arithmetic/WordMismatch.agda): distinct fermionic occupation words
+  (`State n = Vec Bool n`) disagree at some mode (`mismatch`, by induction), and distinct fixed-degree
+  `FermionBasis` labels decode to disagreeing words (`labelMismatch`), reusing `FermionBasis.unique`'s
+  injectivity of `decode`.
+* [Arithmetic.WordCoordinates](../src/Arithmetic/WordCoordinates.agda): for a fixed binary word `w`, `split`
+  separates a vector into its true-letter and false-letter entries (order preserved), `merge` interleaves them
+  back, and `merge-split`/`split-merge` prove the two maps are mutual inverses — so `Vec A n ≃ Vec A (ones w) × Vec A (zeros w)`.
+* [Arithmetic.DirectEntry](../src/Arithmetic/DirectEntry.agda): computes `Tensor.Legwise.Ops.direct`'s entries on
+  all-left (`direct-inl`), all-right (`direct-inr`) and mixed (`direct-mixed`, via `HasLeft`/`HasRight`) leg
+  choices, assuming a nonempty leg list for the homogeneous cases.
+* [Arithmetic.WordTagDelta](../src/Arithmetic/WordTagDelta.agda): in a power of a direct sum, tags from distinct
+  words at two legs force a zero entry (`tagged-zero`), via `WordMismatch.mismatch` locating a differing factor
+  and `DirectEntry.direct-mixed`. Cites the 2^k block structure of powers of direct sums from
+  Christandl–Vrana–Zuiddam, *Barriers for fast matrix multiplication from irreversibility*, JAMS 2023, §2.
+* [Arithmetic.WordShuffleProduct](../src/Arithmetic/WordShuffleProduct.agda): with a common tag `w` on all legs,
+  `shuffle-entry` shows a word-tagged entry of `power (direct T U) n` equals the reordered product of the two
+  tensor powers' entries, via `WordCoordinates.merge` and `DirectEntry.direct-inl/direct-inr`; covers `k = 0, n`.
+  Adds `ones-equiv-degree : ones w ≡ FermionBasis.degree w` connecting `WordCoordinates` to `FermionBasis`.
+  Note: the assembly of these entries into the restriction from `(S⊕T)^n` to `choose(n,k)` synchronized copies of
+  `S^k⊗T^(n−k)` (row 32 of the queue, `GroupedWordProjection`) remains open.
+* [Arithmetic.SignEntry](../src/Arithmetic/SignEntry.agda) (Eto Theorem 4.3, step E3): every entry of an integer
+  `Tensor.Finite.act` whose matrices have entries of absolute value `≤ 1` is bounded by the input's entrywise ℓ₁
+  norm `abs-sum` (`sign-entry`), by induction on legs using the triangle inequality and `|a·b| ≤ |b|` when
+  `|a| ≤ 1`, reusing `HeightCalculus`'s `Bound`/`bound-+`/`bound-*`. `abs-sum` is the shared recursive
+  entrywise-absolute-sum definition reused by `SignNormPower` and `SignTail`.
+* [Arithmetic.SignNormPower](../src/Arithmetic/SignNormPower.agda): `abs-sum` is multiplicative under legwise
+  Kronecker products and powers (`abs-sum-kron`, `abs-sum-power`), with `abs-sum-unit` for the degree-0 case, via
+  `Matrix.Kronecker.sum-combine` and `remQuot-combine` at the ℕ semiring.
+* [Arithmetic.SignedDigits](../src/Arithmetic/SignedDigits.agda) (Eto Theorem 4.3, step E4): every integer with
+  absolute value below `2^k` is its own sign times a k-digit binary number (`signed-digits`), with digits
+  computed explicitly (`bits`, `value`, `bits-value`) via repeated division by 2; handles `k = 0` (forces `z = 0`)
+  and negative `z` (common sign = `sign z`).
+* [Arithmetic.SignTermCount](../src/Arithmetic/SignTermCount.agda) (Eto §4.3): a generic bijection between a
+  dependent tuple of `Fin` bounds and `Fin (product of the bounds)` (`encode`/`decode`, `encode-injective`), by
+  iterating the standard library's `combine`/`remQuot` bijection, specialised to `m :: cn :: replicate d (2Kn+1)`
+  to give an exact count of terms after expanding `m` copies, `cn` multiplier bits and `d` local maps with
+  exponents in `[−Kn,Kn]` (`encodeTerm-injective`), not merely an injection-based upper bound.
+* [Arithmetic.SignTail](../src/Arithmetic/SignTail.agda) (Eto Theorem 4.3(a), estimate via E3 for high-height
+  terms): bounds the discarded terms with height `h_j ≥ L` by `J·‖T‖₁^n / 2^L` under sign restriction, stated as
+  the integer inequality after clearing denominators by `2^(L+D)` (`sign-tail`); combines `SignEntry`'s triangle
+  inequality and `sign-entry` bound with `SignNormPower.abs-sum-power`.
+* [Arithmetic.MinorCongruence](../src/Arithmetic/MinorCongruence.agda) (Eto Proposition 5.1(a)): `index-divisor`,
+  the Smith index consequence of minor congruence.
+* [Arithmetic.MinorPrimePower](../src/Arithmetic/MinorPrimePower.agda): converts `MinorCongruence.index-divisor`
+  into prime-power ℕ divisibility (`modulus-divisor`, `power-divisor`, `valuation-bound`, `Approximant`,
+  `approximant-budget`); adds `Arithmetic.PrimeBudget.combine-listed`.
+* [Matrix.KroneckerMinor](../src/Matrix/KroneckerMinor.agda): `minor-⊗`, selecting product coordinates commutes
+  with Kronecker products, and `det-minor-⊗`; a port of Mathlib's
+  [`Matrix.kroneckerMap_submatrix_submatrix`](https://leanprover-community.github.io/mathlib4_docs/Mathlib/Data/Matrix/Kronecker.html).
+* [Matrix.KroneckerDeterminantPower](../src/Matrix/KroneckerDeterminantPower.agda): `det-power`:
+  `det (power k A) ≈ det A ^ exponent m k` where `exponent m k = k · m^(k∸1)`.
+* [Arithmetic.CRTPriceBound](../src/Arithmetic/CRTPriceBound.agda) (Eto Lemma 6.3): `chinese-remainder-step`, the
+  Chinese remainder combination step, under `Multipliers` and `Subadditive` price hypotheses; `step-price`
+  bounds `R(crt e Y) ≤ n·B` for prime count `n`.
+* [Arithmetic.CRTLoss](../src/Arithmetic/CRTLoss.agda): explicit constructive thresholds at which the prime-count
+  multiplier `P` from `CRTPriceBound` is absorbed into a small increase of an exponential growth rate, for
+  natural gaps `g` (`prime-count-threshold`, `absorb`, threshold `m₀ = P`) and rational gaps `a/b` cleared of
+  denominators (`prime-count-threshold-rational`, `absorb-rational`, threshold `m₀ = P^b`); `n≤2^n` underlies both.
+* [Arithmetic.SmithComparison](../src/Arithmetic/SmithComparison.agda), [Arithmetic.SmithPowerBudget](../src/Arithmetic/SmithPowerBudget.agda):
+  strengthened multi-prime Smith comparison, proved by integral compression, avoiding separate
+  valuation-minimizing minor searches at each prime.
+* [Arithmetic.FermionSplit](../src/Arithmetic/FermionSplit.agda), [Arithmetic.FermionSplitWitness](../src/Arithmetic/FermionSplitWitness.agda),
+  [Arithmetic.CrossingRoute](../src/Arithmetic/CrossingRoute.agda), [Arithmetic.CrossingSlice](../src/Arithmetic/CrossingSlice.agda)
+  (Eto A.11): fermionic splitting of a tensor slice by creation and annihilation, the two terms adding
+  entrywise to the slice times an identity matrix; grouped local maps at endpoints and interior points while
+  fixing all spectator legs. [Arithmetic.FermionSplitExample](../src/Arithmetic/FermionSplitExample.agda) checks
+  both signs over the integers.
+* [Arithmetic.FermionPrescribed](../src/Arithmetic/FermionPrescribed.agda): constructs a fixed-degree `State Q`
+  with a prescribed occupied/vacant mode (`occupying`, `vacating`, and their necessity converses), with
+  `toBasis`/`fromBasis`; feeds `FermionSplitWitness.nonzero` for degrees strictly between 0 and the number of
+  modes.
+* [Arithmetic.BinomialGrouping](../src/Arithmetic/BinomialGrouping.agda) (Eto Theorem 3.5): groups binary words by
+  Hamming weight (`fixed-degree-sum`, `binomial-grouping`), realizing a sum of supplied local maps indexed by
+  fixed-weight words using one copy per word; `fixed-degree-restricts` ties into `CopyRestriction`.
+
+**Remaining gaps.** The mean-width theorem (3.4), the universal-square-value theorem (7.8), the Smith–Eto
+two-site comparison (Proposition 5.5) and the joint-convexity/translation-invariance theorem (A.11) are not
+assembled from these finite pieces. `GroupedWordProjection` (row 32 of `~/agda_research/SHORT-ROUTE-QUEUE.md`)
+is the one outstanding assembly step for Theorem 3.5.
