@@ -510,6 +510,15 @@ equation (3.2), and the Fock-space Lean modules
   `FermionFactor.split_entry`.
 * [Arithmetic.FermionExample](../src/Arithmetic/FermionExample.agda) checks signed cancellation through the
   vacuum and top exterior grade over ℤ, by computation.
+* [Arithmetic.FermionPascal](../src/Arithmetic/FermionPascal.agda) gives an explicit integral left inverse
+  of the fermion pairing on the d-fermion states of energy ≤ H, for all n, d, H (`inverse`, `pairing⁻¹`).
+  The pairing is the signed Gram kernel of the compound C_d(L) of the Pascal matrix (`binomial-gram`,
+  Vandermonde; `gram-minor`, `Matrix.Compound.minor-product`). C_d(L⁻¹) inverts C_d(L), and both vanish
+  when the column state has larger energy, so the inverse relations restrict to every energy downset
+  ([Arithmetic.CompoundTriangular](../src/Arithmetic/CompoundTriangular.agda) `minor-lower`,
+  `Downset.Gram.left-inverse`, over any commutative ring). Constructive counterpart, with an explicit
+  inverse, of [`PascalInverse.pairing_left_inverse`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/PascalInverse.lean);
+  [Arithmetic.FermionPascalExample](../src/Arithmetic/FermionPascalExample.agda) evaluates n = 3, d = 2.
 
 **Remaining gaps.** The paper's shifted identity (4.1) and its Theorem 4.1, energy cutoffs, the inverse
 pairing, and the resulting asymptotic bounds are not formalized; equation (3.2) alone gives no shifted
