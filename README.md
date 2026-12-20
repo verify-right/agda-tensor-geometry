@@ -94,12 +94,46 @@ All proofs are constructive and checked with `--safe --without-K`, with no postu
   - [ ] End-to-end recursive implementation with machine-checked resource accounting
   - [ ] Certified bit complexity
   - [ ] General algorithmic complexity
+* [ ] [Euclidean geometry in the asymptotic spectrum of tensors](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf)
+  - [ ] Flattening rank as a spectral point (§2)
+    - [x] [Local restriction witnesses](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Tensor/Restriction.agda) and [transport of cut factorizations](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Tensor/CutRank.agda) by `factor-mono`
+    - [ ] For a fixed nontrivial cut over a finite field, prove that a factorization through r coordinates exists exactly when the flattened matrix has rank at most r. Extend the indexing used in [CrossingRank](src/Arithmetic/CrossingRank.agda) to arbitrary shapes.
+    - [ ] Relate [partywise products and direct sums](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Tensor/Legwise.agda) to Kronecker products and block diagonals. Reindex product coordinates and remove the zero rows and columns from mixed summand choices. Apply `Tensor.CutSpectrum.rank-diag` and `KroneckerRank.kronecker-rank`.
+    - [ ] Prove strict comparison over **all** spectral points and transfer of joint spectral values across field extensions (Lemmas 2.2–2.3). A fixed cut gives necessary tests for restriction.
+  - [ ] Integral crossing decompositions (§§3–4)
+    - [x] [Two transverse cuts and their ordinary sum](src/Arithmetic/Crossing.agda) with [finite-field rank bounds](src/Arithmetic/CrossingRank.agda) on the respective cuts
+    - [x] [Exterior bases](src/Arithmetic/FermionBasis.agda), [creation and annihilation identities](src/Arithmetic/FermionOperators.agda) and [factorization through adjacent grades](src/Arithmetic/FermionCrossing.agda) (3.2)
+    - [x] [Assembly of channels indexed by blocks and multiplier terms](src/Arithmetic/FermionChannels.agda)
+    - [ ] Expand normal products by partial matchings. Prove the pole and residual weight identity needed by `FermionPoleBudget`, then identify the signed sum over full matchings with the determinant in (4.1).
+    - [ ] Use `FermionLabel.basis↔increasing` to reindex the sum in `FermionPascal.inverse`. Combine the fixed-degree inverses into one left inverse on nonempty energy-bounded labels.
+    - [ ] Prove the energy shift of each field coefficient. Apply `FermionShiftBounds` to restrict the two intermediate sums, assemble the channels and remove the pairing with `CrossingInverse`.
+    - [ ] Transport the integral identity to each field using [preservation of finite sums under coefficient maps](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Tensor/Naturality.agda). Derive the shifted rank exponents separately from state-count asymptotics (Theorem 4.1).
+  - [ ] Geometry of spectral prices (§§2–6)
+    - [x] [Conditional bounds for natural-number charges](src/Arithmetic/TensorCharge.agda) and [finite kernel composition](src/Arithmetic/CrossingCharge.agda)
+    - [ ] Prove that wire contraction is a local restriction. Use product prices and binary wire normalization to derive the triangle inequality.
+    - [ ] Derive geodesic extension and joint convexity of placement. Combine these with shifted crossing and norm rigidity to prove the squared midpoint inequality and CAT(0) curvature for complete geodesic spectral spaces (Theorem 4.3).
+    - [ ] Derive submodularity for intersecting site sets from the copying bound (Proposition 5.2). Use progression-free sets to restrict three triangle wires to a large diagonal.
+    - [ ] Prove the projected triangle identity. Combine normalized averaging, convex-hull invariance and approximation by triangle support functions to obtain mean width on spectral flats (Theorem 5.3).
+    - [ ] Combine the shifted upper bound with a lower bound from a spectral plane supplied by Theorem 1.2 to obtain the sharp common crossing exponent (Corollary 6.2).
+  - [ ] Existence of spectral flats and Euclidean prices (§§7–16)
+    - [ ] Extend [exact substitution under contraction](src/Arithmetic/WireRewrite.agda) to a bound on approximation gaps (Lemma 8.2). Under a maximal flat dimension, derive routing and approximation of tagged permutations.
+    - [ ] Convert a squared-distance inequality valid at every spectral point into a wire expansion for a fixed motif (Theorem 12.1). Combine [selector consistency](src/Arithmetic/ConnectedSelector.agda), [diagonal summation](src/Arithmetic/SelectorCount.agda), [width grouping](src/Arithmetic/WidthBuckets.agda) and [payload splitting](src/Arithmetic/PayloadSplit.agda) to realize the resulting branch sum on a connected supply graph.
+    - [ ] Combine port graphs and the six-party energy saving with motif conversion to prove iterated network compression (§13).
+    - [ ] Combine descent, grid reuse and simulation to rule out a maximal flat dimension over finite fields (§§14–16).
+    - [ ] Transfer flat existence to every field and construct isometry-invariant prices on real Hilbert spaces (Theorems 1.2, 6.1 and 1.1).
 * [ ] Applications
   - [x] [Finite lattice examples](src/Lattice/ValuedExample.agda)
   - [x] [Code geometry](src/Group/CodeCut.agda)
   - [x] [Constructive border-rank lower bound from flattenings](src/Tensor/BorderFlattening.agda)
   - [ ] [Quantum error correction](src/QEC/ProductDistance.agda) — product-distance bounds and [CSS cleaning](src/QEC/CSSCleaning.agda); general theory incomplete
   - [ ] General arithmetic-geometric applications
+
+### Related research with different hypotheses
+
+- [Common apartments](src/Filtration/Apartment.agda) give explicit weighted Euclidean coordinates for filtrations. The spectral curvature proof must work without assuming Euclidean coordinates.
+- [Lattice submodularity](src/Lattice/Submodular.agda) uses a modular valuation. Shared-label prices require a copying inequality on site sets.
+- [Integer diagonal restriction](src/Arithmetic/DiagonalCriterion.agda) classifies two-sided matrix maps by divisibility. Multipartite restriction requires a separate linear map at each party.
+- [Resource composition](src/Algebra/ResourceComposition.agda) supplies additive work budgets for `TensorCharge.pipeline`. Its error recurrence does not establish a spectral approximation gap.
 
 ## Scripts
 
