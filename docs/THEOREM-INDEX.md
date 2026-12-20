@@ -448,6 +448,14 @@ index. Reversing y and z changes the pairing.
   `embedding` and `restrict` preserve any such certificate under an injection
   on the first wire. `branches` lets `Arithmetic.WireRewrite.substitute` contract
   both branches against arbitrary finite weights.
+* [Arithmetic.CrossingRowMap](../src/Arithmetic/CrossingRowMap.agda) composes a matrix `B`
+  onto the first wire's left factor (`row`) and proves `row-entry`: evaluating the
+  composed cut equals the sum of `B i t` against the original evaluation at `t`. A
+  constructive counterpart of
+  [`Factors.rowMap_entry`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/FermionFactor.lean),
+  by `*-distribˡ-sum`, `*-distribʳ-sum` and `∑-comm` from `Matrix.Base`.
+  [Arithmetic.CrossingRowMapExample](../src/Arithmetic/CrossingRowMapExample.agda) checks a
+  row swap on a two-row cut by computation.
 * [Arithmetic.TensorCharge](../src/Arithmetic/TensorCharge.agda) defines
   `Charge P T p` as a bound P(T) ≤ p conditional on T being nonzero.
   Prices are natural numbers. `charge-pull`, `charge-contract` and `pointwise`
