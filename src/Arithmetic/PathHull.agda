@@ -12,6 +12,7 @@ open import Data.Fin.Subset
 open import Data.Fin.Subset.Properties
 open import Data.List.Base using (List; []; _∷_)
 open import Data.Product.Base using (_,_; _×_)
+open import Data.Sum.Base using (inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality using (subst) renaming (sym to ≡-sym)
 
 private
@@ -127,3 +128,48 @@ module Geometry {c e o} (M : CommutativeMonoid c e)
       pd = p⊆p∪q ⁅ q ⁆ (q⊆p∪q B ⁅ p ⁆ (x∈⁅x⁆ p))
       qd : q ∈ D
       qd = q⊆p∪q C ⁅ q ⁆ (x∈⁅x⁆ q)
+
+    -- Adding any finite family of certified points has zero cost.
+    hull-bound : ∀ A C → Nonempty A → (∀ {z} → z ∈ C → Hull A z) →
+      δ (A ∪ C) ≤ δ A
+    hull-bound A C (p , pa) cert =
+      chain (grows (p , pc) (q⊆p∪q A (A ∪ C)))
+        (extend A P base step (A ∪ C) (p , x∈p∩q⁺ (pa , pc)) all)
+      where
+      pc : p ∈ A ∪ C
+      pc = p⊆p∪q C pa
+
+      all : ∀ {z} → z ∈ A ∪ C → Hull A z
+      all h with x∈p∪q⁻ A C h
+      ... | inj₁ a = given a
+      ... | inj₂ c = cert c
+
+      P : Mask → Set _
+      P B = (∀ {z} → z ∈ B → Hull A z) → δ (A ∪ B) ≤ δ A
+
+      base : ∀ B → B ⊆ A → Nonempty B → P B
+      base B inc _ _ = grows (p , p⊆p∪q B pa) (merge ⊆-refl inc)
+
+      step : ∀ B z → Nonempty B → z ∉ A ∪ B → P B → P (B ∪ ⁅ z ⁆)
+      step B z _ _ ih h rewrite ≡-sym (∪-assoc A B ⁅ z ⁆) =
+        chain (adjoin (h (q⊆p∪q B ⁅ z ⁆ (x∈⁅x⁆ z))) (A ∪ B) (p⊆p∪q B))
+          (ih (λ b → h (p⊆p∪q ⁅ z ⁆ b)))
+
+    module Exact (antisym : ∀ {x y} → x ≤ y → y ≤ x → x ≈ y) where
+      hull-invariant : ∀ A C → Nonempty A → (∀ {z} → z ∈ C → Hull A z) →
+        δ (A ∪ C) ≈ δ A
+      hull-invariant A C ne cert = antisym (hull-bound A C ne cert)
+        (grows ne (p⊆p∪q C))
+
+      -- The endpoints attain the price and bound every pair in A.
+      -- No maximum operation or comparison of distances is needed.
+      collinear : ∀ A p q → p ∈ A → q ∈ A →
+        (∀ {z} → z ∈ A → Between p z q) →
+        (δ A ≈ d p q) × (∀ {x y} → x ∈ A → y ∈ A → d x y ≤ d p q)
+      collinear A p q pa qa line = antisym upper (pair-bound pa qa) ,
+        λ x y → chain (pair-bound x y) upper
+        where
+        upper : δ A ≤ d p q
+        upper = chain (grows (p , pa) (q⊆p∪q (pair p q) A))
+          (hull-bound (pair p q) A (p , left p q)
+            (λ h → segment (given (left p q)) (given (right p q)) (line h)))
