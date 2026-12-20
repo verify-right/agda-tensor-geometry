@@ -456,6 +456,16 @@ index. Reversing y and z changes the pairing.
   by `*-distribˡ-sum`, `*-distribʳ-sum` and `∑-comm` from `Matrix.Base`.
   [Arithmetic.CrossingRowMapExample](../src/Arithmetic/CrossingRowMapExample.agda) checks a
   row swap on a two-row cut by computation.
+* [Arithmetic.CrossingInverse](../src/Arithmetic/CrossingInverse.agda): `Paired C f g` replaces
+  δ(i,j) in the crossing by `C i j`, so `Works f g` is `Paired I f g`. `row-paired` shows that
+  `row B` on both cuts turns a pairing by `C` into a pairing by `B · C`, by `row-entry` on each
+  cut, `∑-distrib-+` and associativity. `invert` concludes `Works (row B f) (row B g)` from
+  `B · C ≋ I`. Only a left inverse is assumed; no determinant or field is used. This is the
+  row-map step of
+  [`exists_integral_factors`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/FermionFactor.lean).
+  [Arithmetic.CrossingInverseExample](../src/Arithmetic/CrossingInverseExample.agda) pairs by the
+  two-element swap with an empty second cut: the pair fails `Works`, and after the swap row map
+  it satisfies `Works`.
 * [Arithmetic.TensorCharge](../src/Arithmetic/TensorCharge.agda) defines
   `Charge P T p` as a bound P(T) ≤ p conditional on T being nonzero.
   Prices are natural numbers. `charge-pull`, `charge-contract` and `pointwise`
