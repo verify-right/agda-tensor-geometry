@@ -55,3 +55,51 @@ module Costs {c e o} (M : CommutativeMonoid c e)
     chain raw (chain (mono (ref refl) bound)
       (chain (ref (sym (assoc (q ∙ w) (p ∙ w) slack)))
         (mono (ref (trans (comm (q ∙ w) (p ∙ w)) (medial p w q w))) (ref refl))))
+
+  module Exterior (n : ℕ) (L : ℕ → Carrier) (unit : L 1 ≈ ε)
+    (p q slack : Carrier) (nonneg : ε ≤ slack)
+    (compare : ∀ x y → (x ≤ (y ∙ slack)) ⊎ (y ≤ (x ∙ slack))) where
+    open import Data.Nat.Combinatorics using (nCk≡nC[n∸k]; nCn≡1)
+    open import Probability.FixedWeight using (choose; choose-1; choose≡C)
+    import Relation.Binary.PropositionalEquality as E
+
+    Q = suc (suc n)
+    W : ℕ → Carrier
+    W i = L (choose Q i)
+
+    private
+      one : W 1 ≈ L Q
+      one = reflexive (E.cong L (choose-1 Q))
+
+      last : W (suc n) ≈ L Q
+      last = trans (reflexive (E.cong L (E.trans (choose≡C Q (suc n))
+        (E.trans (E.sym (nCk≡nC[n∸k] {k = 1} {n = Q} (s≤s z≤n))) (E.sym (choose≡C Q 1)))))) one
+
+      top : W Q ≈ ε
+      top = trans (reflexive (E.cong L (E.trans (choose≡C Q Q) (nCn≡1 Q)))) unit
+
+      endpoint : ∀ a b u v → u ≈ ε → v ≈ L Q → a ≤ (b ∙ L Q) → (a ∙ u) ≤ ((b ∙ v) ∙ slack)
+      endpoint a b u v empty full h = chain (ref (trans (∙-cong refl empty) (identityʳ a)))
+        (chain h (chain (ref (sym (identityʳ (b ∙ L Q))))
+          (mono (ref (∙-cong refl (sym full))) nonneg)))
+
+    -- The bounds on p and q come from moving the distinguished leg.
+    degree : p ≤ (q ∙ L Q) → q ≤ (p ∙ L Q) →
+      Σ ℕ (λ k → (suc k < Q) × Choice.up p q slack W k × Choice.down p q slack W (suc k))
+    degree h g = Choice.choose p q slack W compare n
+      (endpoint p q (W 0) (W 1) unit one h)
+      (endpoint q p (W Q) (W (suc n)) top last g)
+
+    -- Apply both upper bounds with a single choice of degree and baseline.
+    routes : p ≤ (q ∙ L Q) → q ≤ (p ∙ L Q) →
+      Σ ℕ (λ k → (suc k < Q) ×
+        (∀ a → a ≤ ((q ∙ W (suc k)) ∙ (q ∙ W (suc (suc k)))) →
+          a ≤ (((p ∙ q) ∙ (W (suc k) ∙ W (suc k))) ∙ slack)) ×
+        (∀ b → b ≤ ((p ∙ W (suc k)) ∙ (p ∙ W k)) →
+          b ≤ (((p ∙ q) ∙ (W (suc k) ∙ W (suc k))) ∙ slack)))
+    routes h g with degree h g
+    ... | k , lt , up , down = k , lt ,
+      (λ a → route p q w (W (suc (suc k))) slack a down) ,
+      (λ b raw → chain (route q p w (W k) slack b up raw)
+        (ref (∙-cong (∙-cong (comm q p) refl) refl)))
+      where w = W (suc k)
