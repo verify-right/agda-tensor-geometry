@@ -130,11 +130,19 @@ private
     (trans (Z.+-assoc x (- b) b)
       (trans (cong (λ y → x + y) (Z.+-inverseˡ b)) (Z.+-identityʳ x)))
 
+-- Pointwise congruence, with no supplied decomposition of X.
+minor-divisor : ∀ {m n r k} (X B : Matrix m n) d →
+  Rank (λ a b → ι (B a b)) r → (∀ a b → d ∣ X a b - B a b) →
+  (i : Fin k → Fin m) (j : Fin k → Fin n) →
+  d ^ (k ∸ r) ∣ det (λ a b → X (i a) (j b))
+minor-divisor {r = r} {k} X B d rankB h i j =
+  subst (d ^ (k ∸ r) ∣_)
+    (det-cong (λ a b → restore (B (i a) (j b)) (X (i a) (j b))))
+    (minor B (λ a b → X a b - B a b) d rankB h i j)
+
 -- Fix X and its Smith certificate once. Each modulus may use a different B.
 index-divisor : ∀ {m n r} {X : Matrix m n} (s : Result X) (B : Matrix m n) d →
   Rank (λ a b → ι (B a b)) r → (∀ a b → d ∣ X a b - B a b) →
   d ^ (Certificate.r s ∸ r) ∣ + (Certificate.d s)
-index-divisor {r = r} {X} s B d rankB h = Certificate.greatest s _ λ i j →
-  subst (d ^ (Certificate.r s ∸ r) ∣_)
-    (det-cong (λ a b → restore (B (i a) (j b)) (X (i a) (j b))))
-    (minor B (λ a b → X a b - B a b) d rankB h i j)
+index-divisor {X = X} s B d rankB h =
+  Certificate.greatest s _ (minor-divisor X B d rankB h)

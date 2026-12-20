@@ -90,8 +90,17 @@ private
     swap : (R ᵀ) · (A ᵀ) ≋ (A · R) ᵀ
     swap i j = sum-cong-≋ (λ l → Z.*-comm (R l i) (A j l))
 
+open import Data.Product.Base using (∃; _,_)
 open import Data.Fin.Properties using (pigeonhole; <⇒≢)
 open import Matrix.MinorSelection Z.+-*-commutativeRing using (rows)
+
+-- A common divisor of all selected minors survives arbitrary integral
+-- row and column combinations of the same output size.
+compression-divisor : ∀ {m n k} (A : Matrix m n) h →
+  (∀ (i : Fin k → Fin m) (j : Fin k → Fin n) → h ∣ det (λ a b → A (i a) (j b))) →
+  (L : Matrix k m) (R : Matrix n k) → h ∣ det (L · A · R)
+compression-divisor A h e L R = subst (h ∣_) (sym (det-cong (·-assoc L A R)))
+  (rows-div h L (A · R) (λ i → cols-div h (λ a → A (i a)) R (e i)))
 
 module Certificate {m n} {A : Matrix m n} (s : Result A) where
   r = pivots (Result.normal s)
@@ -115,6 +124,9 @@ module Certificate {m n} {A : Matrix m n} (s : Result A) where
       (≋-trans (≋-sym (·-assoc S.P S.J S.F))
         (≋-trans (·-cong {B = S.F} S.retract ≋-refl)
           (≋-trans (·-identityˡ S.F) (≋-sym factor))))
+
+  compression : ∃ λ (L : Matrix r m) → ∃ λ (R : Matrix n r) → det (L · A · R) ≡ + d
+  compression = S.P , V , attains
 
   divides : ∀ (L : Matrix r m) (R : Matrix n r) → + d ∣ det (L · A · R)
   divides L R = subst (+ d ∣_) (sym eq)
@@ -143,13 +155,11 @@ module Certificate {m n} {A : Matrix m n} (s : Result A) where
   greatest : ∀ h → (∀ (i : Fin r → Fin m) (j : Fin r → Fin n) →
     h ∣ det (λ a b → A (i a) (j b))) → h ∣ + d
   greatest h e = subst (h ∣_) attains
-    (subst (h ∣_) (sym (det-cong (·-assoc S.P A V)))
-      (rows-div h S.P (A · V) (λ i → cols-div h (λ a → A (i a)) V (e i))))
+    (compression-divisor A h e S.P V)
 
   open import Data.Fin.Base using (funToFin; finToFun)
   open import Data.Fin.Properties using (any?; finToFun-funToFin)
   open import Data.Integer.Divisibility.Signed using (0∣⇒≡0) renaming (∣⇒∣ᵤ to unsigned)
-  open import Data.Product.Base using (∃; _,_)
   open import Data.Empty using (⊥-elim)
   open import Relation.Nullary using (yes; no; ¬_)
   open import Relation.Nullary.Decidable using (¬?)
