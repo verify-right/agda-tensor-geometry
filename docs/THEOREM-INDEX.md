@@ -526,6 +526,15 @@ equation (3.2), and the Fock-space Lean modules
   `FermionFactor.split_entry`.
 * [Arithmetic.FermionExample](../src/Arithmetic/FermionExample.agda) checks signed cancellation through the
   vacuum and top exterior grade over ℤ, by computation.
+* [Arithmetic.FermionPascal](../src/Arithmetic/FermionPascal.agda) gives an explicit integral left inverse
+  of the fermion pairing on the d-fermion states of energy ≤ H, for all n, d, H (`inverse`, `pairing⁻¹`).
+  The pairing is the signed Gram kernel of the compound C_d(L) of the Pascal matrix (`binomial-gram`,
+  Vandermonde; `gram-minor`, `Matrix.Compound.minor-product`). C_d(L⁻¹) inverts C_d(L), and both vanish
+  when the column state has larger energy, so the inverse relations restrict to every energy downset
+  ([Arithmetic.CompoundTriangular](../src/Arithmetic/CompoundTriangular.agda) `minor-lower`,
+  `Downset.Gram.left-inverse`, over any commutative ring). Constructive counterpart, with an explicit
+  inverse, of [`PascalInverse.pairing_left_inverse`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/PascalInverse.lean);
+  [Arithmetic.FermionPascalExample](../src/Arithmetic/FermionPascalExample.agda) evaluates n = 3, d = 2.
 * [Arithmetic.FermionKernel](../src/Arithmetic/FermionKernel.agda) gives the coefficient sequences `F k`
   and `R k` of (1 - X)^(-k) at zero and at infinity over ℤ. Both are lowered by the backward difference
   (`difference` by Pascal's rule, `reflected-difference` by s ↦ -s - k); hence `partial-cancellation`
@@ -533,10 +542,12 @@ equation (3.2), and the Fock-space Lean modules
   counterparts of [`WickKernel.kernel_partial_cancellation` and `kernel_full_delta`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickKernel.lean).
   [Arithmetic.FermionKernelExample](../src/Arithmetic/FermionKernelExample.agda) evaluates them at sample degrees.
 
-**Remaining gaps.** The paper's shifted identity (4.1) and its Theorem 4.1, energy cutoffs, the inverse
-pairing, and the resulting asymptotic bounds are not formalized; equation (3.2) alone gives no shifted
-rates. `FermionChannels` composes to a cubic coordinate overhead without yet building the shifted
-coefficient matrices or their support.
+**Remaining gaps.** The paper's shifted identity (4.1) and its Theorem 4.1, and the resulting
+asymptotic bounds, are not formalized; equation (3.2) alone gives no shifted rates. The inverse
+pairing is proved only per cardinality d, as a kernel on increasing words with an energy-truncated
+sum, not yet as a block-assembled `Fin`-enumerated matrix (that assembly needs the label
+enumeration from `Arithmetic.FermionBasis`/`FermionEnergy`). `FermionChannels` composes to a cubic
+coordinate overhead without yet building the shifted coefficient matrices or their support.
 
 ## Matrix rank as a cut spectral point
 
