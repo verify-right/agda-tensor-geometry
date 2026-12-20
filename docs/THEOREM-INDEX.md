@@ -586,6 +586,16 @@ equation (3.2), and the Fock-space Lean modules
   and of `weight_enumeration` in
   [`PascalTriangular.lean`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/PascalTriangular.lean);
   [Arithmetic.FermionLabelExample](../src/Arithmetic/FermionLabelExample.agda) evaluates four modes.
+* [Arithmetic.FermionPoleBudget](../src/Arithmetic/FermionPoleBudget.agda) decides which kernel law
+  applies to a cleared matching. From w = 2(L+1) and 2p + r = w (w = u + v the doubled energy of both
+  words, p the pole order, r the residual doubled energy): `full-order` (r = 0 ⇒ p = L+1) and
+  `partial-order` (r > 0 ⇒ p ≤ L), the arithmetic cores of
+  [`Matching.poleOrder_eq_of_residual_nil` and `poleOrder_le_of_residual_ne_nil`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickPoles.lean).
+  Applied to `FermionKernel.full-delta` and `partial-cancellation`, `cleared-coefficient` gives
+  Δ^L F p s − Δ^L R p s = 1 if r = 0 and 0 otherwise, at every integer s. The equation 2p + r = w
+  (`Matching.twice_poleOrder_add_residual`) is a hypothesis.
+  [Arithmetic.FermionPoleBudgetExample](../src/Arithmetic/FermionPoleBudgetExample.agda) checks L = 2 with
+  (p, r) = (3, 0) and (2, 2).
 
 **Remaining gaps.** The paper's shifted identity (4.1) and its Theorem 4.1, and the resulting
 asymptotic bounds, are not formalized; equation (3.2) alone gives no shifted rates. The inverse
