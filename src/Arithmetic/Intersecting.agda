@@ -14,7 +14,7 @@ open import Data.Product.Base using (_,_; proj₁; proj₂)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (yes; no)
-open import Relation.Binary.PropositionalEquality using (_≡_; subst; cong; sym; trans)
+open import Relation.Binary.PropositionalEquality using (_≡_; subst) renaming (sym to ≡-sym)
 
 private
   SiteSet = Subset n
@@ -33,7 +33,7 @@ private
   restore : ∀ B z → z ∈ B → remove B z ∪ ⁅ z ⁆ ≡ B
   restore B z mem = ⊆-antisym
     (merge (p∩q⊆p B (∁ ⁅ z ⁆))
-      (λ e → subst (_∈ B) (sym (x∈⁅y⁆⇒x≡y z e)) mem)) back
+      (λ e → subst (_∈ B) (≡-sym (x∈⁅y⁆⇒x≡y z e)) mem)) back
     where
     back : B ⊆ remove B z ∪ ⁅ z ⁆
     back {x} p with x ∈? ⁅ z ⁆
@@ -84,3 +84,82 @@ private
     ... | a , u with x∈p∪q⁻ B ⁅ z ⁆ u
     ...   | inj₁ b = x∈p∩q⁺ (a , b)
     ...   | inj₂ e = ⊥-elim (out (p⊆p∪q B (subst (_∈ A) (x∈⁅y⁆⇒x≡y z e) a)))
+
+open import Algebra.Bundles using (CommutativeMonoid)
+
+module Prices {c e o} (M : CommutativeMonoid c e)
+  (let open CommutativeMonoid M)
+  (_≤_ : Carrier → Carrier → Set o)
+  (ref : ∀ {x y} → x ≈ y → x ≤ y)
+  (chain : ∀ {x y z} → x ≤ y → y ≤ z → x ≤ z)
+  (mono : ∀ {x y u v} → x ≤ y → u ≤ v → (x ∙ u) ≤ (y ∙ v))
+  (δ : SiteSet → Carrier) where
+
+  open import Algebra.Properties.CommutativeSemigroup commutativeSemigroup using (xy∙z≈x∙zy; x∙yz≈y∙xz)
+  open import Arithmetic.LinearOverhead M _≤_ ref chain mono using (Archimedean)
+  open import Algebra.Properties.CommutativeMonoid.Mult M using (_×_)
+  open import Data.Nat.Base using (zero; suc)
+
+  Copying : Set _
+  Copying = ∀ I J z → Nonempty I → I ⊆ J → z ∉ J →
+    (δ (J ∪ ⁅ z ⁆) ∙ δ I) ≤ (δ J ∙ δ (I ∪ ⁅ z ⁆))
+
+  Intersecting : Set _
+  Intersecting = ∀ A B → Nonempty (A ∩ B) →
+    (δ (A ∪ B) ∙ δ (A ∩ B)) ≤ (δ A ∙ δ B)
+
+  -- Only a price of a nonempty intermediate set needs to be cancelled.
+  Cancel : Set _
+  Cancel = ∀ B → Nonempty B → ∀ x y → (x ∙ δ B) ≤ (y ∙ δ B) → x ≤ y
+
+  private
+    swap : ∀ a b c → ((a ∙ b) ∙ c) ≤ ((a ∙ c) ∙ b)
+    swap a b c = ref (trans (xy∙z≈x∙zy a b c) (sym (assoc a c b)))
+
+    id≤ : ∀ {x} → x ≤ x
+    id≤ = ref refl
+
+  submodular : Cancel → Copying → Intersecting
+  submodular cancel copy A = extend A P base step
+    where
+    P : SiteSet → Set _
+    P B = (δ (A ∪ B) ∙ δ (A ∩ B)) ≤ (δ A ∙ δ B)
+
+    base : ∀ B → B ⊆ A → Nonempty B → P B
+    base B sub ne rewrite ⊆-antisym {i = A ∪ B} {j = A}
+      (merge ⊆-refl sub) (p⊆p∪q B)
+      | ⊆-antisym (p∩q⊆q A B) (λ b → x∈p∩q⁺ (sub b , b)) = id≤
+
+    step : ∀ B z → Nonempty B → z ∉ A ∪ B → P B → P (B ∪ ⁅ z ⁆)
+    step B z ne out ih rewrite unchanged A B z out | ≡-sym (∪-assoc A B ⁅ z ⁆) =
+      cancel B ne (u ∙ i) (δ A ∙ v)
+        (chain (swap u i (δ B))
+        (chain (mono (copy B (A ∪ B) z ne (q⊆p∪q A B) out) id≤)
+        (chain (swap (δ (A ∪ B)) v i)
+        (chain (mono ih id≤) (swap (δ A) (δ B) v)))))
+      where
+      u = δ ((A ∪ B) ∪ ⁅ z ⁆)
+      i = δ (A ∩ B)
+      v = δ (B ∪ ⁅ z ⁆)
+
+  -- Reuse the same error δ B for every repetition. Moving it through
+  -- the sum lets us replace one x by y at a time.
+  cancel-price : Archimedean → (∀ B → Nonempty B → ε ≤ δ B) → Cancel
+  cancel-price arch positive B ne x y paid = arch x y d estimate
+    where
+    d = δ B
+    repeat : ∀ k → ((k × x) ∙ d) ≤ ((k × y) ∙ d)
+    repeat zero = id≤
+    repeat (suc k) = chain (ref (assoc x (k × x) d))
+      (chain (mono id≤ (repeat k))
+      (chain (ref (x∙yz≈y∙xz x (k × y) d))
+      (chain (mono id≤ paid)
+      (chain (ref (x∙yz≈y∙xz (k × y) y d)) (ref (sym (assoc y (k × y) d)))))))
+
+    estimate : ∀ i → (suc i × x) ≤ ((suc i × y) ∙ d)
+    estimate i = chain (ref (sym (identityʳ (suc i × x))))
+      (chain (mono id≤ (positive B ne)) (repeat (suc i)))
+
+  from-copying : Archimedean → (∀ B → Nonempty B → ε ≤ δ B) →
+    Copying → Intersecting
+  from-copying arch positive = submodular (cancel-price arch positive)
