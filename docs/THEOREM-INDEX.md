@@ -575,6 +575,14 @@ equation (3.2), and the Fock-space Lean modules
   [`FermionCutoff.coefficientIdentity_of_truncated`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/FermionCutoff.lean).
   [Arithmetic.FermionShiftBoundsExample](../src/Arithmetic/FermionShiftBoundsExample.agda) checks
   E = 0, H = 1, s = 1, where the reverse cutoff is −1.
+* [Arithmetic.FermionPadding](../src/Arithmetic/FermionPadding.agda) `padding`: over ℤ, for L ≤ H and every
+  f : ℕ → ℤ, Σ_{a ≤ H} (-1)^a C(L, a) f a = Σ_{a ≤ L} (-1)^a C(L, a) f a, as `Matrix.Base.sum` over Fin (H+1)
+  and Fin (L+1). The extra terms vanish by `Probability.FixedWeight.choose-above` and are dropped by
+  `Polynomial.BoundedSum.sumN-ext` through `Finite.BoundedSumFin.sumN-fin`. This is the range-padding step of
+  [`WickMultiplier.iterate_kernelDifference_eq_fin_sum`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickMultiplier.lean);
+  the finite-difference expansion is not formalized.
+  [Arithmetic.FermionPaddingExample](../src/Arithmetic/FermionPaddingExample.agda) evaluates f a = a² at
+  L = 0 (value 0) and L = 2, H = 4 (value 2), and shows that H = 1 < L = 2 gives −2.
 
 **Remaining gaps.** The paper's shifted identity (4.1) and its Theorem 4.1, and the resulting
 asymptotic bounds, are not formalized; equation (3.2) alone gives no shifted rates. The inverse
