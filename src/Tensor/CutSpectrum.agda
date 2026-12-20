@@ -88,3 +88,62 @@ mono L A R = ≤-trans (Product.rank-productʳ (L ∙ A) R) (rank-productˡ L A)
 
 rank-mono : ∀ {m n m′ n′} {A : Matrix m n} {B : Matrix m′ n′} → A ≼ B → Solve.rank A ≤ Solve.rank B
 rank-mono {B = B} (L , R , e) = subst (_≤ Solve.rank B) (rank-cong e) (mono L B R)
+
+------------------------------------------------------------------------
+-- Block diagonal sum
+
+-- diag A B = [[A, 0], [0, B]]; for square blocks this is `Matrix.BlockDiagonal.bd`.
+diag : ∀ {a b c d} → Matrix a b → Matrix c d → Matrix (a + c) (b + d)
+diag {a} {b} {c} {d} A B = vcat (hcat A (KR.O {a} {d})) (hcat (KR.O {c} {b}) B)
+
+diag-cong : ∀ {a b c d} {A A′ : Matrix a b} {B B′ : Matrix c d} → A ≈ A′ → B ≈ B′ → diag A B ≈ diag A′ B′
+diag-cong {a} {b} {c} {d} e f = vcat-cong (hcat-cong e (≈-refl {A = KR.O {a} {d}})) (hcat-cong (≈-refl {A = KR.O {c} {b}}) f)
+
+-- Block diagonals multiply blockwise.
+diag-∙ : ∀ {a b c d e f} (X : Matrix a b) (Y : Matrix c d) (Z : Matrix b e) (W : Matrix d f) →
+  diag X Y ∙ diag Z W ≈ diag (X ∙ Z) (Y ∙ W)
+diag-∙ {a} {b} {c} {d} {e} {f} X Y Z W =
+  ≈-trans (vcat-· (hcat X (KR.O {a} {d})) (hcat (KR.O {c} {b}) Y) (diag Z W)) (vcat-cong top bottom)
+  where
+  top : hcat X (KR.O {a} {d}) ∙ diag Z W ≈ hcat (X ∙ Z) (KR.O {a} {f})
+  top i j = trans (hcat-vcat X KR.O (hcat Z KR.O) (hcat KR.O W) i j)
+    (trans (cong₂ _+ᶠ_ (·-hcat X Z KR.O i j) (zero-· {a} {d} (hcat KR.O W) i j))
+    (trans (+-identityʳ _) (hcat-cong (≈-refl {A = X ∙ Z}) (KR.·-zeroʳ {a} {b} {f} X) i j)))
+  bottom : hcat (KR.O {c} {b}) Y ∙ diag Z W ≈ hcat (KR.O {c} {e}) (Y ∙ W)
+  bottom i j = trans (hcat-vcat KR.O Y (hcat Z KR.O) (hcat KR.O W) i j)
+    (trans (cong₂ _+ᶠ_ (zero-· {c} {b} (hcat Z KR.O) i j) (·-hcat Y KR.O W i j))
+    (trans (+-identityˡ _) (hcat-cong (KR.·-zeroʳ {c} {d} {e} Y) (≈-refl {A = Y ∙ W}) i j)))
+
+diag-Id : ∀ a b → diag (Id a) (Id b) ≈ Id (a + b)
+diag-Id a b = ≈-trans (diag-cong (Id≋I a) (Id≋I b)) (≈-trans (bd-I {a} {b}) (≈-sym (Id≋I (a + b))))
+
+diag-mono : ∀ {a b c d a′ b′ c′ d′} {A : Matrix a b} {B : Matrix a′ b′} {C : Matrix c d} {D : Matrix c′ d′} →
+  A ≼ B → C ≼ D → diag A C ≼ diag B D
+diag-mono {B = B} {D = D} (L , R , e) (L′ , R′ , e′) = diag L L′ , diag R R′ ,
+  ≈-trans (∙-congˡ (diag R R′) (diag-∙ L L′ B D)) (≈-trans (diag-∙ (L ∙ B) (L′ ∙ D) R R′) (diag-cong e e′))
+
+⊗-mono : ∀ {a b c d a′ b′ c′ d′} {A : Matrix a b} {B : Matrix a′ b′} {C : Matrix c d} {D : Matrix c′ d′} →
+  A ≼ B → C ≼ D → A KR.⊗ C ≼ B KR.⊗ D
+⊗-mono {B = B} {D = D} (L , R , e) (L′ , R′ , e′) = L KR.⊗ L′ , R KR.⊗ R′ ,
+  ≈-trans (∙-congˡ (R KR.⊗ R′) (KR.mixed-product L L′ B D)) (≈-trans (KR.mixed-product (L ∙ B) (L′ ∙ D) R R′) (KR.⊗-cong e e′))
+
+module _ {a b c d} (A : Matrix a b) (B : Matrix c d) where
+  private
+    module FA = Factorization A
+    module FB = Factorization B
+
+  rank-diag : Solve.rank (diag A B) ≡ Solve.rank A + Solve.rank B
+  rank-diag = ≤-antisym upper lower
+    where
+    split : diag A B ≈ diag FA.F FB.F ∙ diag FA.R FB.R
+    split = ≈-trans (diag-cong FA.factor FB.factor) (≈-sym (diag-∙ FA.F FB.F FA.R FB.R))
+    upper : Solve.rank (diag A B) ≤ Solve.rank A + Solve.rank B
+    upper = subst (Solve.rank (diag A B) ≤_) (cong₂ _+_ FA.rank-r FB.rank-r)
+      (≤-trans (≤-reflexive (rank-cong split)) (rank-through (diag FA.F FB.F) (diag FA.R FB.R)))
+    sandwich : (diag FA.G FB.G ∙ diag A B) ∙ diag FA.S FB.S ≈ Id (FA.r + FB.r)
+    sandwich = ≈-trans (∙-congˡ (diag FA.S FB.S) (diag-∙ FA.G FB.G A B))
+      (≈-trans (diag-∙ (FA.G ∙ A) (FB.G ∙ B) FA.S FB.S)
+      (≈-trans (diag-cong FA.sandwich FB.sandwich) (diag-Id FA.r FB.r)))
+    lower : Solve.rank A + Solve.rank B ≤ Solve.rank (diag A B)
+    lower = subst (_≤ Solve.rank (diag A B)) (trans (rank-identity _) (cong₂ _+_ FA.rank-r FB.rank-r))
+      (≤-trans (≤-reflexive (sym (rank-cong sandwich))) (mono (diag FA.G FB.G) (diag A B) (diag FA.S FB.S)))
