@@ -481,3 +481,37 @@ estimates in `shifted`, asymptotic bounds in `unbalanced` and the metric
 conclusion of `FieldLogPrice.crossing` remain outside these results.
 Explicit Fin indices and zero decisions replace arbitrary finite enumerations
 and classical case splits.
+
+## Exterior crossing and finite fermionic channels
+
+Source: [Euclidean geometry in the asymptotic spectrum of tensors](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf),
+equation (3.2), and the Fock-space Lean modules
+[`Fermion/Fock.lean`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/Fock.lean),
+[`Fermion/FermionFactor.lean`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/FermionFactor.lean).
+
+* [Arithmetic.FermionBasis](../src/Arithmetic/FermionBasis.agda) enumerates the exterior grade k of n
+  modes bijectively by `Fin (choose n k)` (`decode`, `weight`, `complete`, `unique`), via
+  `Probability.FixedWeight.choose≡C`.
+* [Arithmetic.FermionOperators](../src/Arithmetic/FermionOperators.agda) defines signed creation/annihilation
+  `act` over an arbitrary commutative ring (including characteristic two) and proves the canonical
+  anticommutation relations: `mixed` ({a,a†} = δ), `same` (two equal operators anticommute to zero) and
+  `square-zero` (nilpotence), the constructive counterparts of `Fock.creation_mul_creation`,
+  `annihilation_mul_annihilation` and `annihilation_mul_creation`.
+* [Arithmetic.FermionTransition](../src/Arithmetic/FermionTransition.agda) and
+  [Arithmetic.FermionResolution](../src/Arithmetic/FermionResolution.agda) track the grade and signed
+  coefficient of each nonblocked transition and resolve a two-step transition through the exact
+  intermediate exterior grade (`Matrix.Base.delta-left`).
+* [Arithmetic.FermionCrossing](../src/Arithmetic/FermionCrossing.agda) factors the two-wire crossing tensor
+  of sizes n and C(n,k) through the adjacent exterior powers C(n,k+1) and C(n,pred k), as an instance of
+  `Arithmetic.Crossing.Works`, over every commutative ring. This is a factorization size, not a rank-minimality
+  claim.
+* [Arithmetic.FermionChannels](../src/Arithmetic/FermionChannels.agda) assembles two transverse channels
+  (`Assembly.coefficient`) by right label and multiplier index, the semiring-sum and tag-selection part of
+  `FermionFactor.split_entry`.
+* [Arithmetic.FermionExample](../src/Arithmetic/FermionExample.agda) checks signed cancellation through the
+  vacuum and top exterior grade over ℤ, by computation.
+
+**Remaining gaps.** The paper's shifted identity (4.1) and its Theorem 4.1, energy cutoffs, the inverse
+pairing, and the resulting asymptotic bounds are not formalized; equation (3.2) alone gives no shifted
+rates. `FermionChannels` composes to a cubic coordinate overhead without yet building the shifted
+coefficient matrices or their support.
