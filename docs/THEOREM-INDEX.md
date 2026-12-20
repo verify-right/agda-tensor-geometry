@@ -809,8 +809,6 @@ real-analytic arguments. All entries are over ℤ or ℚ unless stated otherwise
   `shuffle-entry` shows a word-tagged entry of `power (direct T U) n` equals the reordered product of the two
   tensor powers' entries, via `WordCoordinates.merge` and `DirectEntry.direct-inl/direct-inr`; covers `k = 0, n`.
   Adds `ones-equiv-degree : ones w ≡ FermionBasis.degree w` connecting `WordCoordinates` to `FermionBasis`.
-  Note: the assembly of these entries into the restriction from `(S⊕T)^n` to `choose(n,k)` synchronized copies of
-  `S^k⊗T^(n−k)` (row 32 of the queue, `GroupedWordProjection`) remains open.
 * [Arithmetic.SignEntry](../src/Arithmetic/SignEntry.agda) (Eto Theorem 4.3, step E3): every entry of an integer
   `Tensor.Finite.act` whose matrices have entries of absolute value `≤ 1` is bounded by the input's entrywise ℓ₁
   norm `abs-sum` (`sign-entry`), by induction on legs using the triangle inequality and `|a·b| ≤ |b|` when
@@ -865,8 +863,17 @@ real-analytic arguments. All entries are over ℤ or ℚ unless stated otherwise
 * [Arithmetic.BinomialGrouping](../src/Arithmetic/BinomialGrouping.agda) (Eto Theorem 3.5): groups binary words by
   Hamming weight (`fixed-degree-sum`, `binomial-grouping`), realizing a sum of supplied local maps indexed by
   fixed-weight words using one copy per word; `fixed-degree-restricts` ties into `CopyRestriction`.
+* [Arithmetic.GroupedWordProjection](../src/Arithmetic/GroupedWordProjection.agda) (Eto Theorem 3.5): the converse
+  direction to `BinomialGrouping.fixed-degree-restricts`. `grouped-word-projection` assembles the restriction
+  from `(S⊕T)^n` to `choose(n,k)` synchronized copies of `S^k⊗T^(n−k)` with explicit leg-local 0/1 projections
+  (`Sel`, `emb`), via a general synchronized-copy criterion (`sync-restricts`): each copy label picks a
+  degree-k word; matching labels reduce to the block entry by `WordShuffleProduct.shuffle-entry`, disagreeing
+  labels give zero by `WordTagDelta.tagged-zero`. [Arithmetic.GroupedWordProjectionExample](../src/Arithmetic/GroupedWordProjectionExample.agda)
+  checks `n = 2, k = 1` over ℕ.
 
 **Remaining gaps.** The mean-width theorem (3.4), the universal-square-value theorem (7.8), the Smith–Eto
 two-site comparison (Proposition 5.5) and the joint-convexity/translation-invariance theorem (A.11) are not
-assembled from these finite pieces. `GroupedWordProjection` (row 32 of `~/agda_research/SHORT-ROUTE-QUEUE.md`)
-is the one outstanding assembly step for Theorem 3.5.
+assembled from these finite pieces. For Theorem 3.5, `GroupedWordProjection` completes the finite route-lemma
+chain (`DirectEntry`, `WordCoordinates`, `WordTagDelta`, `WordShuffleProduct`, `BinomialGrouping`); normalizing
+by price and summing the binomial estimates to obtain superadditivity (and the reverse inequality via
+`BalancedSumPrice`'s balanced tree) remains open.
