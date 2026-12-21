@@ -24,6 +24,7 @@ open import Data.List.Base using ([]; _∷_; length)
 open import Data.Unit.Base using (tt)
 open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
 open import Data.Sum.Base using ([_,_]′)
+import Data.Nat.Properties
 import Relation.Binary.PropositionalEquality as E
 open import Freyd.Cokernel semiring using (sum-split)
 open import Algebra.Properties.Semiring.Sum semiring using (∑-distrib-+)
@@ -115,3 +116,29 @@ extract : ∀ {d ds es} h (As : F.Maps es (d ∷ ds)) (T : Tensor (d ∷ ds)) �
   Restricts (⟨ slots (length ds) h ⟩⊗ T) (λ x → coeff (F.act As (lift T) x) h)
 extract h As T = restricts-congʳ (proj₂ (expand h As) T)
   (indexed-copy-restricts (atZero As) (proj₁ (expand h As)) T)
+
+-- A client may supply a simpler upper bound for the copy count.
+-- Surplus labels act by zero on the first leg.
+private
+  mute : ∀ {d ds es} → Maps es (d ∷ ds) → Maps es (d ∷ ds)
+  mute (_ ∷ As) = (λ _ _ → 0#) ∷ As
+
+  silent : ∀ {d ds es} (As : Maps es (d ∷ ds)) T x → act (mute As) T x ≈ 0#
+  silent {d} (_ ∷ As) T (j , js) =
+    trans (sum-cong-≋ {d} (λ i → zeroˡ (act As (tail-at T i) js))) (sum-zero d)
+
+  pad : ∀ {d ds es m} (k : ℕ) (As : Maps es (d ∷ ds)) (G : Fin m → Maps es (d ∷ ds)) T →
+    Restricts (⟨ m N.+ k ⟩⊗ T) (λ x → sum (λ i → act (G i) T x))
+  pad k As G T = restricts-congʳ (λ x → trans (join-sum G H T x)
+    (trans (+-cong refl (trans (sum-cong-≋ {k} (λ _ → silent As T x)) (sum-zero k))) (+-identityʳ _)))
+    (indexed-copy-restricts As (join G H) T)
+    where
+    H : Fin k → Maps _ _
+    H _ = mute As
+
+extract-with : ∀ {d ds es} h (As : F.Maps es (d ∷ ds)) (T : Tensor (d ∷ ds)) m →
+  slots (length ds) h N.≤ m →
+  Restricts (⟨ m ⟩⊗ T) (λ x → coeff (F.act As (lift T) x) h)
+extract-with h As T m le with Data.Nat.Properties.m≤n⇒∃[o]m+o≡n le
+... | k , E.refl = restricts-congʳ (proj₂ (expand h As) T)
+  (pad k (atZero As) (proj₁ (expand h As)) T)
