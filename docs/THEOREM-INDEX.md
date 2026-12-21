@@ -1177,6 +1177,12 @@ alphabet argument and the variational characterization of canonical flags are no
   hypothesis.
   [Arithmetic.SquareLeadingActionExample](../src/Arithmetic/SquareLeadingActionExample.agda) checks
   `ε⁶` on five nodes at `n = 1`: degree 0 is 0 and degree 6 is 1.
+* [Arithmetic.SquarePowerRestriction](../src/Arithmetic/SquarePowerRestriction.agda): `Five.restricted`
+  is `ListMapDegeneration.restrict` for five source legs and five target legs. The copy count is
+  `(1 + k·6n²)⁴`. The entrywise `Lead (6n²)` hypothesis remains an argument. The alphabet is the
+  leg dimensions.
+  [Arithmetic.SquarePowerRestrictionExample](../src/Arithmetic/SquarePowerRestrictionExample.agda) checks
+  that one power at cutoff 6 uses `7⁴ = 2401` copies.
 * [Arithmetic.DirectSumFold](../src/Arithmetic/DirectSumFold.agda): for equal nonempty shapes,
   `fold-restricts` realises the entrywise sum as a restriction of the direct sum by the fold matrix
   `[I I]` on each leg. A zero leg dimension is included. No entry is tested for zero.
