@@ -844,8 +844,9 @@ real-analytic arguments. All entries are over ℤ or ℚ unless stated otherwise
   terms): bounds the discarded terms with height `h_j ≥ L` by `J·‖T‖₁^n / 2^L` under sign restriction, stated as
   the integer inequality after clearing denominators by `2^(L+D)` (`sign-tail`); combines `SignEntry`'s triangle
   inequality and `sign-entry` bound with `SignNormPower.abs-sum-power`.
-* [Arithmetic.MinorCongruence](../src/Arithmetic/MinorCongruence.agda) (Eto Proposition 5.1(a)): `index-divisor`,
-  the Smith index consequence of minor congruence.
+* [Arithmetic.MinorCongruence](../src/Arithmetic/MinorCongruence.agda) proves Eto Proposition 5.1(a).
+  If integer matrices X and B agree modulo d and B has rational rank r, `minor-divisor` proves that
+  d^max(k−r,0) divides every k × k minor of X. `index-divisor` gives the Smith index consequence.
 * [Arithmetic.MinorPrimePower](../src/Arithmetic/MinorPrimePower.agda): converts `MinorCongruence.index-divisor`
   into prime-power ℕ divisibility (`modulus-divisor`, `power-divisor`, `valuation-bound`, `Approximant`,
   `approximant-budget`); adds `Arithmetic.PrimeBudget.combine-listed`.
