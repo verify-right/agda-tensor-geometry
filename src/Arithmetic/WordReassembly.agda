@@ -92,7 +92,7 @@ private
             (P.cong (x ∷_) (unpower-pack n xs))
 
 ------------------------------------------------------------------------
--- One leg: classifying the n factors of a power coordinate by tag.
+-- A sum supported at a single word reduces to that summand.
 
 sumWords-single : ∀ {n} (w : Vec Bool n) (f : Vec Bool n → Carrier) →
   (∀ w′ → w′ ≢ w → f w′ ≈ 0#) → sumWords f ≈ f w
@@ -113,6 +113,7 @@ sumWords-single {suc n} (false ∷ w) f cond =
   where
   case-bool : true ≡ false → _
   case-bool ()
+-- One leg: classify power coordinates by tag.
 module _ {d e : ℕ} (S : Tensor (d ∷ [])) (T : Tensor (e ∷ [])) where
   private
     Z : Zip _+ₙ_ (d ∷ []) (e ∷ []) (d +ₙ e ∷ [])
