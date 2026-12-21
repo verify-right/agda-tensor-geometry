@@ -49,7 +49,7 @@ central01 (inj₂ x≈1) y = trans (*-congʳ x≈1) (trans (*-identityˡ y) (sym
 ------------------------------------------------------------------------
 -- The identity delta on a paired alphabet factors into the two component deltas.
 
-I-combine : ∀ {q} (a c a′ c′ : Fin q) → I (combine a a′) (combine c c′) ≈ I a c * I a′ c′
+I-combine : ∀ {q r} (a c : Fin q) (a′ c′ : Fin r) → I (combine a a′) (combine c c′) ≈ I a c * I a′ c′
 I-combine a c a′ c′ with a′ ≟ c′
 ... | no a′≠c′ = trans (I-off (λ eq → a′≠c′ (combine-injectiveʳ a a′ c c′ eq)))
                        (sym (trans (*-congˡ (I-off a′≠c′)) (zeroʳ (I a c))))
