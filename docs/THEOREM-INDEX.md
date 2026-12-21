@@ -1188,10 +1188,11 @@ alphabet argument and the variational characterization of canonical flags are no
 * [Arithmetic.SquarePreflatBound](../src/Arithmetic/SquarePreflatBound.agda): `Prices.Five.compared` is
   `PreflatDegeneration.Prices.monotone` at cutoff `6n²`. `route` is the `(1 + k·6n²)⁴` restriction.
   A nonzero entry and the absence of zero divisors give the positive-power witnesses. No normalized
-  price and no sum law are used. The alphabet is the leg dimensions. `SquareFixedLoss.fixed-loss`
-  remains the later replacement of that alphabet by a power.
+  price and no sum law are used.
   [Arithmetic.SquarePreflatBoundExample](../src/Arithmetic/SquarePreflatBoundExample.agda) checks the
   zero price of the constant tensor 3 on five constant legs at cutoff 0.
+* [Arithmetic.SquareAlphabet](../src/Arithmetic/SquareAlphabet.agda) proves `square-power` and propagates entrywise inverses (`units`) over a commutative semiring. [Example](../src/Arithmetic/SquareAlphabetExample.agda)
+* [Arithmetic.SquareAlphabetPrice](../src/Arithmetic/SquareAlphabetPrice.agda) proves `Cost.Squares.lift` for [Eto, Theorem 7.8, p. 34](https://hexagonmath.org/pdf/2612.04265v1#page=34). The lower bound assumes the single-alphabet comparison, price congruence and power upper bound, wire grouping, monotonicity and growth, order cancellation and Archimedean comparison. [Example](../src/Arithmetic/SquareAlphabetPriceExample.agda)
 * [Arithmetic.DirectSumFold](../src/Arithmetic/DirectSumFold.agda): for equal nonempty shapes,
   `fold-restricts` realises the entrywise sum as a restriction of the direct sum by the fold matrix
   `[I I]` on each leg. A zero leg dimension is included. No entry is tested for zero.
