@@ -105,8 +105,9 @@ The [spectral geometry route](docs/TENSOR-ROADMAP.md#euclidean-geometry) aims to
 construct compatible prices and prove that Euclidean flats exist. The
 [direct planar route](docs/TENSOR-ROADMAP.md#which-proofs-can-be-shortened)
 starts with a price on rational tensors and asks which axioms force its values.
-Both routes aim at the two results below. Checked items include finite proofs
-on `develop` at `7db75d2`. The full price theorems remain open in Agda.
+Both routes aim at the two results below. Checked items are finite proofs on
+local `develop`. The full price theorems remain open in Agda. Sources for the
+open obligations are in the [theorem index](docs/THEOREM-INDEX.md).
 
 [General spectral geometry](#general-spectral-geometry) · [Direct planar proofs](#direct-planar-proofs) · [Arithmetic comparison](#arithmetic-comparison)
 
@@ -162,8 +163,8 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [ ] Assume monotonicity under restriction, additivity on nonzero products, regrouping at equal positions and the Euclidean binary wire law. Derive the cost of a q-letter wire by comparison with powers of two.
     - [x] [Use level selection to copy a shared label](src/Arithmetic/CopyWitness.agda) and [price the copies](src/Arithmetic/CopyPrice.agda). [Prove submodularity on intersecting site sets](src/Arithmetic/CopySubmodular.agda) from [a copying inequality](src/Arithmetic/CopyPrice.agda) ([Eto A.3–A.4](src/Arithmetic/Intersecting.agda)); invariance under adding sites in the convex hull remains open.
     - [x] [Filter triangle assignments using a supplied progression-free set](src/Arithmetic/TriangleSupport.agda) and [turn survivors into the three-filter coefficient identity on triangle wires](src/Arithmetic/TriangleWireMap.agda).
-    - [ ] Supply a sufficiently dense family of such sets and pass to powers to bound the triangle cost by half its perimeter per unit of log alphabet size.
-    - [ ] Prove that the normalized label cost minus half the perimeter is nonnegative and cannot increase under the supporting-line cuts of Lemma A.8. Add two distant points, cut back to the original hull and let the excess tend to zero.
+    - [ ] Supply a sufficiently dense family of such sets and pass to powers to bound the triangle cost by half its perimeter per unit of log alphabet size. Elkin, [arXiv:0801.4310](https://arxiv.org/abs/0801.4310), constructs the sets. Kelley–Meka, [arXiv:2302.05537](https://arxiv.org/abs/2302.05537), only bounds their size.
+    - [ ] Prove that the normalized label cost minus half the perimeter is nonnegative and cannot increase under the supporting-line cuts of Lemma A.8. Add two distant points, cut back to the original hull and let the excess tend to zero. The finite width identity is Theorem 5.3 of the Euclidean preprint cited for [ProjectionWidth](src/Arithmetic/ProjectionWidth.agda).
   - [ ] From a preflat to a spectral point at positive width (Theorem 3.5)
     - [x] [Realize a sum of supplied local maps indexed by fixed-weight words](src/Arithmetic/BinomialGrouping.agda) using one copy per word.
     - [x] [Prove 1 + B(s, n) = (1 + n)^s and lift a product bound to B](src/Arithmetic/LabelPower.agda), including s = 0. [Transport a grouping across B](src/Arithmetic/PowerGrouping.agda). [Remove the label charge from a positive-power inequality](src/Arithmetic/PolynomialCharge.agda) when the charge of zero labels is at least the monoid unit.
@@ -171,8 +172,8 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [Compare additive prices of a leading degeneration by the shared copy charge](src/Arithmetic/PreflatDegeneration.agda). The witnesses that positive powers are nonzero are arguments. No normalized price and no sum law are used.
     - [x] [Restrict an equal direct sum to the entrywise sum](src/Arithmetic/DirectSumFold.agda) by the fold matrix [I I] on each leg, including a zero dimension.
     - [x] [Derive the binary price step from direct-sum subadditivity and restriction monotonicity](src/Arithmetic/AdditiveSumBound.agda) by addition monotonicity. [DirectSumAdditivity](src/Arithmetic/DirectSumAdditivity.agda) then gives the normalized equivalence. Archimedean comparison and reflection along positive powers remain hypotheses.
-    - [x] Construct the projections from the nth power of a block direct sum: [compute entries of the direct sum on left/right/mixed legs](src/Arithmetic/DirectEntry.agda), [split and merge vectors along a word, preserving order](src/Arithmetic/WordCoordinates.agda), [show mixed tags force a zero entry](src/Arithmetic/WordTagDelta.agda), and [select the entries with exactly k choices of the first block, reordered as a product](src/Arithmetic/WordShuffleProduct.agda). Assembling the restriction to `choose(n,k)` synchronized copies is open.
-    - [ ] Normalize by exponentiating price divided by width. Sum the n+1 binomial estimates to obtain superadditivity. For the reverse inequality add the padded groups in a balanced tree using the flat sum law — [the depth-d binary-tree price bound](src/Arithmetic/BalancedSumPrice.agda) is available, but not yet connected to the flat sum law here.
+    - [x] Construct the projections from the nth power of a block direct sum: [compute entries of the direct sum on left/right/mixed legs](src/Arithmetic/DirectEntry.agda), [split and merge vectors along a word, preserving order](src/Arithmetic/WordCoordinates.agda), [show mixed tags force a zero entry](src/Arithmetic/WordTagDelta.agda), and [select the entries with exactly k choices of the first block, reordered as a product](src/Arithmetic/WordShuffleProduct.agda). Assembling the restriction to `choose(n,k)` synchronized copies is open. That count is internal to these word modules.
+    - [ ] Normalize by exponentiating price divided by width. Sum the n+1 binomial estimates to obtain superadditivity. For the reverse inequality add the padded groups in a balanced tree using the flat sum law — [the depth-d binary-tree price bound](src/Arithmetic/BalancedSumPrice.agda) is available, but not yet connected to the flat sum law here. The missing comparison and power-reflection laws are the spectral-point axioms cited in the theorem index.
   - [ ] Joint convexity and translation invariance of a flat (Theorem A.11)
     - [x] [Split a tensor slice by creation and annihilation](src/Arithmetic/FermionSplit.agda). The two terms add entrywise to the slice times an identity matrix.
     - [x] [Choose occupied and vacant states](src/Arithmetic/FermionPrescribed.agda) and [recover a nonzero entry in each term](src/Arithmetic/FermionSplitWitness.agda) for degrees strictly between zero and the number of modes.
@@ -198,6 +199,7 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [Lift one alphabet comparison to the four-wire lower bound](src/Arithmetic/SquareAlphabetPrice.agda) (`Cost.Squares.lift`, Eto, Theorem 7.8, p. 34). The comparison, price congruence, power upper bound, wire grouping, monotonicity, growth, cancellation and the Archimedean law are assumptions.
     - [x] [Restrict a star centre onto any finite tensor](src/Arithmetic/StarRestriction.agda). The centre becomes a singleton (`prepare`). For a nonzero tensor, erasure and restriction monotonicity bound its price by the star.
     - [x] [Match the square price with the four-wire charge](src/Arithmetic/SquareValue.agda) (`Value.Bounds.exact`) when those laws hold for every positive alphabet with entrywise units, together with the star budget and ordered wire multiplication. The five-site comparison and logarithmic normalization remain open.
+    - [ ] Prove the five-leg action identity assumed by [SquareLeadingAction](src/Arithmetic/SquareLeadingAction.agda) and the single-alphabet comparison assumed by [SquareAlphabetPrice](src/Arithmetic/SquareAlphabetPrice.agda) and [SquareValue](src/Arithmetic/SquareValue.agda). Both are Eto, Theorem 7.8, [pp. 33–34](https://hexagonmath.org/pdf/2612.04265v1#page=33). Papers on support functionals explain the shape 4 log q and do not contain this identity.
 
 ### Arithmetic comparison
 

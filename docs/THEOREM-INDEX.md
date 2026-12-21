@@ -25,7 +25,7 @@ Every entry is machine-checked in Agda with `--safe --without-K`, with no postul
 | [`Lattice.BruhatPairing`](../src/Lattice/BruhatPairing.agda) | `bruhat-pair`, `bruhat-distance`: complete flag tables have equal margins, so the tableau comparison of [`Lattice.TableBruhat`](../src/Lattice/TableBruhat.agda) (u ≤B v iff v's table is entrywise smaller) gives pair(v) ≤ pair(u) and d²(u) ≤ d²(v) for nondecreasing grades: rising in the Bruhat order moves the flags apart, with equal flags closest. Tables only; no statement about realizing configurations. |
 | [`Arithmetic.TensorType`](../src/Arithmetic/TensorType.agda), [`Arithmetic.TensorTypeExample`](../src/Arithmetic/TensorTypeExample.agda) | Type of a tensor product as the decreasing sort of the pairwise grade sums: `pairSums`, `tensorType`, `tensorType-decreasing`, `tensorType-length` (m·n entries), `tensorType-total` (T(a⊗b) = n·T a + m·T b). `pairSums-comm`, `tensorType-comm`: symmetry up to permutation. `pairSums-assoc`: pairSums (pairSums a b) c ≡ pairSums a (pairSums b c). `pairSums-↭ˡ`, `pairSums-↭ʳ` (compatibility with permutations), `tensorType-assoc` (up to permutation). Not proved: identification with the type of an actual tensor-product filtration. |
 | [`Arithmetic.TransversePairing`](../src/Arithmetic/TransversePairing.agda), [`Arithmetic.TransversePairingExample`](../src/Arithmetic/TransversePairingExample.agda) | Cornut, Mazur's inequality and Laffaille's theorem, Thm 10 (numerical step). `tr μ z = W (reverse z) μ` is the anti-sorted pairing; `opp-decreasing` (opp z is decreasing for decreasing z), `W-opp` (W (opp z) μ = −tr μ z), `tr-anti`: ν ≼ μ and z decreasing give tr μ z ≤ tr ν z, by `Arithmetic.AbelMajorization.weights-mono`. Not proved: that tr is the transverse pairing of cocharacters. |
-| [`HN.Variational`](../src/HN/Variational.agda) | For the HN flag H and any integer-graded flag F (`Against`): `minimal` J(H) ≤ J(F); `gap` D2 ≤ J(F) − J(H); `optimal` J(F) ≤ J(H) ⇒ D2 = 0 and pair = ID; `grades-match` a minimiser has H's grades on every cell of positive multiplicity. Cornut Prop. 2.12 items (1)⇒(2) for flags; the converse (a minimiser has semistable factors) is open. `polygon-at-drop`: a minimiser has E = 0 (lies on the HN polygon) at each strict drop of its grades. |
+| [`HN.Variational`](../src/HN/Variational.agda) | For the HN flag H and any integer-graded flag F (`Against`): `minimal` J(H) ≤ J(F); `gap` D2 ≤ J(F) − J(H); `optimal` J(F) ≤ J(H) ⇒ D2 = 0 and pair = ID; `grades-match` a minimiser has H's grades on every cell of positive multiplicity. Cornut, Proposition 2.12, (1)⇒(2) for flags. The converse, (2)⇒(3), says a minimiser has semistable graded pieces of the matching slopes and is open. Source: C. Cornut, *On Harder–Narasimhan filtrations and their compatibility with tensor products*, Confluentes Math. 10 (2018), no. 2, 3–49, [doi:10.5802/cml.49](https://doi.org/10.5802/cml.49). André, *Slope filtrations*, Confluentes Math. 1 (2009), 1–85, [arXiv:0812.3921](https://arxiv.org/abs/0812.3921), states the semistability axiom used there; it is not this direction.  `polygon-at-drop`: a minimiser has E = 0 (lies on the HN polygon) at each strict drop of its grades. |
 | [`Presentation.F2VariationalExample`](../src/Presentation/F2VariationalExample.agda) | H against its own chain: `self-d2 : D2 ≡ 0`, `self-minimal`. |
 | [`Finite.CauchySchwarz`](../src/Finite/CauchySchwarz.agda) | ℕ-indexed integer Cauchy–Schwarz `(Σaᵢbᵢ)² ≤ (Σaᵢ²)(Σbᵢ²)` (induction with a partial Lagrange identity); `ratio-bound`: `Σu² ≤ N·Σuδ` ⇒ `Σu² ≤ N²·Σδ²`. Counterpart of [`Algebra.OrderedSums.cauchy-schwarz`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Algebra/OrderedSums.agda) (agda-linear-algebra, `Fin n`, abstract ordered ring). |
 | [`Finite.WeightedCS`](../src/Finite/WeightedCS.agda) | `weighted-cs`: `(Σᵢⱼ mᵢⱼaᵢⱼ)² ≤ (Σᵢⱼ mᵢⱼ)(Σᵢⱼ mᵢⱼaᵢⱼ²)` for ℕ-weights over a double index; proved from `0 ≤ Σ m(Wa−S)² = W(WQ−S²)`, no square roots. |
@@ -670,9 +670,10 @@ not yet about tensor restriction.
 ## Planar tensor geometry: finite route lemmas (Eto)
 
 Source: Tokuhiro Eto, *The Integers We Thought We Knew*, [arXiv:2612.04265v1](https://hexagonmath.org/pdf/2612.04265v1).
-These are the finite lemmas behind the direct planar proof route in the README; the mean-width
-and square-value theorems themselves (3.4, 3.5, 7.8, A.11) remain open, as do all limiting and
-real-analytic arguments. All entries are over ℤ or ℚ unless stated otherwise.
+These are the finite lemmas behind the direct planar proof route in the README. Many of those
+lemmas are proved. Theorems 3.4, 3.5, 7.8 and A.11 are not assembled, and the limiting and
+real-analytic arguments remain open. Sources for the open obligations are collected at the end
+of the polynomial-charge section. All entries are over ℤ or ℚ unless stated otherwise.
 
 * [Arithmetic.CopyRestriction](../src/Arithmetic/CopyRestriction.agda) (Eto E1, E2): `copy-restricts`
   synchronizes `m` direct copies of a tensor on a nonempty leg list, via `⟨ m ⟩⊗_` and `Family`/`stack`;
@@ -1125,8 +1126,12 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
 ## Polynomial charges, diagonal shifts and shared-label fusion
 
 Source: Tokuhiro Eto, *The Integers We Thought We Knew*, [arXiv:2612.04265v1](https://hexagonmath.org/pdf/2612.04265v1),
-Theorems 3.5 and 7.8. These lemmas do not assemble either theorem. The five-leg action, the outer
-alphabet argument and the variational characterization of canonical flags are not treated here.
+Theorems 3.5 and 7.8. These lemmas do not assemble either theorem.
+`SquareFilterInterchange.At.exchanged` moves both node sums past the centre sums.
+`SquareAlphabetPrice.Cost.Squares.lift` and `SquareValue.Bounds.exact` compare alphabets only under a
+five-site hypothesis. The five-leg action identity remains a hypothesis of
+`SquareLeadingAction.Agree.matched`. Logarithmic normalization is not treated. The variational
+characterization of canonical flags is not treated in this section.
 
 * [Arithmetic.LabelPower](../src/Arithmetic/LabelPower.agda): `B s n = (n + 1)^s ∸ 1`, `closed` is
   `1 + B s n = (1 + n)^s`, and `lift` sends `1 + n ≤ (1 + a)(1 + b)` to the same inequality for `B`.
@@ -1237,7 +1242,9 @@ alphabet argument and the variational characterization of canonical flags are no
 `CutExcess`, `CutInduction`, `SupportingCuts`, `FarPointSqueeze` and `ProjectionCut` are the one-cut, inductive and
 interval pieces of A.6–A.10. `SquareCentrePolynomial`, `SquarePowerWeights`, `SquareOffDiagonal`, `SquareFixedLoss`,
 `SquareResidual` and `SquareCoefficientShift` are coefficient identities for 7.8 and do not use Vandermonde inversion.
-The polynomial-action interchange, the analytic limits, and the assembly of 7.8 are open. The Smith–Eto comparison
+`SquareFilterInterchange.At.exchanged` is proved. The five-leg action identity, the five-site comparison
+assumed by `Cost.Squares.lift` and `Value.Bounds.exact`, logarithmic normalization, the analytic limits,
+and the assembly of 7.8 are open. The Smith–Eto comparison
 (Proposition 5.5) has the relative threshold `RankLossThreshold` and the two-site price `TwoSitePrice`; the
 division of a geometric functional by the distance remains open. For Theorem 3.5(a), `WordReassemblyGeneral` and
 `DegreeScatter` construct the padding and reassembly restrictions at every positive arity, and
@@ -1246,3 +1253,13 @@ by positive powers. Instantiating those normalized laws and order hypotheses fro
 remains open. For Theorem A.11, A.11(b) and A.11(c) are proved under explicit assumptions
 (`PlacementMotion`, `PlanarTranslation`); A.11(a) for a concrete tensor price is the remaining mathematical
 challenge.
+
+**Reading for the open obligations.** None of these sources is an Agda proof, and none discharges a hypothesis named above.
+
+* Five-leg action and five-site comparison. The calculation to formalize is Eto, Theorem 7.8, [pp. 33–34](https://hexagonmath.org/pdf/2612.04265v1#page=33). It remains a hypothesis of `SquareLeadingAction.Agree.matched`, `SquareAlphabetPrice.Cost.Squares.lift` and `SquareValue.Bounds.exact`. The star restriction used for the matching upper bound is Eto, Theorem 7.7, p. 33, and is `StarRestriction.prepare`. The several-segment and growing-alphabet extensions are the same argument in Eto; `SquareFixedLoss.fixed-loss` is only the one-letter Archimedean step.
+* Shape of the bound 4 log q. A spectral point with P(⟨q⟩) = log q assigns 4 log q to four such wires. The axioms are V. Strassen, *The asymptotic spectrum of tensors*, J. Reine Angew. Math. 384 (1988), 102–152, [doi:10.1515/crll.1988.384.102](https://doi.org/10.1515/crll.1988.384.102), open copy [eudml.org/doc/153001](https://eudml.org/doc/153001). Exposition: A. Wigderson and J. Zuiddam, *Asymptotic spectra: theory, applications, and extensions*, Bull. Amer. Math. Soc. 63 (2026), 199–331, [doi:10.1090/bull/1880](https://doi.org/10.1090/bull/1880). Support functionals, which are spectral points built from diagonal supports, are explained by M. Christandl, P. Vrana and J. Zuiddam, *Universal points in the asymptotic spectrum of tensors*, J. Amer. Math. Soc. 36 (2023), 31–79, [doi:10.1090/jams/996](https://doi.org/10.1090/jams/996), preprint [arXiv:1709.07851](https://arxiv.org/abs/1709.07851). Those papers do not contain the five-leg identity.
+* Logarithmic normalization in Theorem 3.5. The same Strassen axioms are the Archimedean comparison and the reflection of aⁿ ≤ bⁿ still assumed by `DirectSumAdditivity.Prices.additive`. `BalancedSumPrice` is the binary-tree bound and is not yet connected to a flat sum law.
+* Theorem 3.4, the progression-free family. `TriangleSupport` takes the set as an argument. A construction is M. Elkin, *An improved construction of progression-free sets*, Israel J. Math. 184 (2011), 93–128, [arXiv:0801.4310](https://arxiv.org/abs/0801.4310). F. A. Behrend, *On sets of integers which contain no three terms in arithmetical progression*, Proc. Natl. Acad. Sci. USA 32 (1946), 331–332, [doi:10.1073/pnas.32.12.331](https://doi.org/10.1073/pnas.32.12.331), is the classical construction. Z. Kelley and R. Meka, *Strong bounds for 3-progressions*, [arXiv:2302.05537](https://arxiv.org/abs/2302.05537), bound the density from above and do not supply the set.
+* Mean width and Lemma A.8. The finite width identity is Theorem 5.3, §5.2, of the [Euclidean preprint](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf#page=25) already cited for `ProjectionWidth` and `TriangleSupport`. `CutExcess`, `CutInduction`, `SupportingCuts`, `FarPointSqueeze` and `ProjectionCut` are the one-cut pieces. The limit that sends the excess to zero is open. This is separate from the midpoint convexity of Theorem A.11.
+* The synchronized-copy count `choose(n,k)` in Theorem 3.5(a) is internal to `WordShuffleProduct` and the word modules above it. No external source is cited for that finite identity.
+* HN converse. The missing direction is (2)⇒(3) of Cornut, Proposition 2.12, cited on the `HN.Variational` row. The proved direction is (1)⇒(2).
