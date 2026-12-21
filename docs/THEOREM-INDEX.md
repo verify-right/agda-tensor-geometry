@@ -871,9 +871,147 @@ real-analytic arguments. All entries are over ℤ or ℚ unless stated otherwise
   labels give zero by `WordTagDelta.tagged-zero`. [Arithmetic.GroupedWordProjectionExample](../src/Arithmetic/GroupedWordProjectionExample.agda)
   checks `n = 2, k = 1` over ℕ.
 
-**Remaining gaps.** The mean-width theorem (3.4), the universal-square-value theorem (7.8), the Smith–Eto
-two-site comparison (Proposition 5.5) and the joint-convexity/translation-invariance theorem (A.11) are not
-assembled from these finite pieces. For Theorem 3.5, `GroupedWordProjection` completes the finite route-lemma
-chain (`DirectEntry`, `WordCoordinates`, `WordTagDelta`, `WordShuffleProduct`, `BinomialGrouping`); normalizing
-by price and summing the binomial estimates to obtain superadditivity (and the reverse inequality via
-`BalancedSumPrice`'s balanced tree) remains open.
+## Planar assembly: transport, cuts, Eto 7.8 monomials and A.11(b)/(c)
+
+Source: Tokuhiro Eto, *The Integers We Thought We Knew*, [arXiv:2612.04265v1](https://hexagonmath.org/pdf/2612.04265v1).
+Continues the previous section with the tasks of `~/agda_research/PLANAR-ASSEMBLY-QUEUE.md`. All entries
+are over ℕ, ℤ or ℚ unless stated otherwise.
+
+* [Arithmetic.ConvexSites](../src/Arithmetic/ConvexSites.agda), [Arithmetic.ConvexSplit](../src/Arithmetic/ConvexSplit.agda),
+  [Arithmetic.ConvexCertificate](../src/Arithmetic/ConvexCertificate.agda) (Eto A.1–A.4): builds the segment
+  certificates `PathHull` needs from convex combinations on the rational plane. `ConvexSplit.split` produces
+  mix weights `u, v` with `u + v = 1` from two positive masses; `Blend.mix` is the resulting convex combination.
+  [Arithmetic.ConvexSitesExample](../src/Arithmetic/ConvexSitesExample.agda) checks an interior triangle point
+  with a zero-mass suffix.
+* [Arithmetic.MaskPrefix](../src/Arithmetic/MaskPrefix.agda) (Eto §3, A.1(a)): prepends `k` fresh outside sites
+  to a `Data.Fin.Subset.Subset` (`prefix = replicate k outside ++ A`), matching `ConvexSites`' growing-prefix
+  convention. `reflect-∈`/`reflect-∈⁻¹` give membership reflection at shifted indices via `Fin.raise`; `locate`
+  shows membership in `prefix k A` can only come from a shifted original index, driving inclusion, intersection,
+  union, singleton and inhabitedness transfer across the construction (`⊆-prefix`, `prefix-∩`, `prefix-∪`,
+  `prefix-⁅⁆`, `Nonempty-prefix`).
+* [Arithmetic.UnitPrefix](../src/Arithmetic/UnitPrefix.agda), [Arithmetic.UnitMapPrefix](../src/Arithmetic/UnitMapPrefix.agda)
+  (Eto A.1(a)): `UnitPrefix` extends a `Tensor.Finite` shape by `k` fresh singleton legs
+  (`unitPrefix = replicate k 1 ++ ds`), with `insert`/`drop` mutually inverse index maps (via `Fin 1`'s η-rule)
+  and `extend` (pullback along `drop`) preserving/reflecting nonzero entries (`extend-preserves-nonzero`,
+  `extend-reflects-nonzero`). `UnitMapPrefix.unitMaps` prepends identity matrices on those legs; `act-unitMaps-extend`
+  shows the extended action agrees pointwise with extending the original action (reducing to `Tensor.Finite`'s
+  `delta-left`), and `extend-restricts` lifts `Tensor.Restriction.Restricts` along `extend`.
+* [Arithmetic.TrianglePrice](../src/Arithmetic/TrianglePrice.agda), [Arithmetic.Paraboloid](../src/Arithmetic/Paraboloid.agda),
+  [Arithmetic.TriangleSizes](../src/Arithmetic/TriangleSizes.agda), [Arithmetic.TriangleSelection](../src/Arithmetic/TriangleSelection.agda),
+  [Arithmetic.TrianglePacking](../src/Arithmetic/TrianglePacking.agda), [Arithmetic.DigitConvexity](../src/Arithmetic/DigitConvexity.agda)
+  (Eto Lemma A.5, triangle bound): a constructive triangle bound using progression-free sets, without invoking
+  Behrend's density theorem or logarithmic limits. [Arithmetic.TriangleExample](../src/Arithmetic/TriangleExample.agda)
+  checks a numeric instance. Un-privates `GroupedWordProjection`'s `I-diag`/`I-off` for reuse.
+* [Arithmetic.CutMasks](../src/Arithmetic/CutMasks.agda) (Eto A.6–A.10, Lemma A.8 "Cuts"): the finite sign-based
+  abstraction, stripped of geometry. `Sign` (⊕/0s/⊖) gives `H⁺ H⁻ Z₀ : Vec Sign n → Subset n`; `cover∪`/`cover∩`
+  state the sign trichotomy. `cut-union` (`closedSide⁺ ∪ closedSide⁻ ≡ Z ∪ C`) and `cut-meet` (`meet ≡ zeroPart`)
+  reduce to distributive-lattice algebra on `Data.Fin.Subset`. Assumes `Z`, `C` and the sign assignment share
+  one fixed `Fin n`. [Arithmetic.CutMasksExample](../src/Arithmetic/CutMasksExample.agda) checks an instance.
+* [Arithmetic.ProjectionBlend](../src/Arithmetic/ProjectionBlend.agda) (constructive counterpart of Eto Corollary
+  A.4(c)): an `AffineForm` on `Point = ℚ × ℚ` commutes with `ConvexSplit.Blend.mix` (`commute`), and given bounds
+  `lo, hi` common to both endpoints (no ordering between them assumed), the blended value stays in `[lo, hi]`
+  (`lo-bound`, `hi-bound`, `between`).
+* [Arithmetic.CutIntersection](../src/Arithmetic/CutIntersection.agda) (Eto A.6–A.10): for an affine rational
+  form `f` with `f(p) > 0 > f(q)`, `ConvexSplit.split` on masses `a = -f(q)`, `b = f(p)` gives the unique segment
+  parameter hitting zero: `on-line` proves `eval f (Blend.mix s p q) ≡ 0`, via `ProjectionBlend.commute`.
+* [Arithmetic.CutCounts](../src/Arithmetic/CutCounts.agda) (Eto Lemma A.9 proof): `open-bound⁺`/`open-bound⁻`
+  prove `suc ∣ side ∪ E ∣ ≤ ∣ Z ∣` for either open side of `Z` (built on `CutMasks`), given `Z`'s own zero part
+  (`zeroOfZ = Z ∩ Z₀ ss`, not `CutMasks.zeroPart`, which also folds in a post-cut mask `C`) has at least 2 sites
+  and the other open side is nonempty, via a 3-way partition of `Z` and a new disjoint-union cardinality lemma
+  `∣∪∣-of-disjoint`. Matches the paper's actual use in Lemma A.9's proof (cutting along a line through two points
+  of `Z`), not the separate Cuts theorem A.6(c). [Arithmetic.CutCountsExample](../src/Arithmetic/CutCountsExample.agda)
+  checks a tight 5-site instance.
+* [Arithmetic.BudgetOrder](../src/Arithmetic/BudgetOrder.agda), [Arithmetic.UniformDeficit](../src/Arithmetic/UniformDeficit.agda),
+  [Arithmetic.BudgetDeficit](../src/Arithmetic/BudgetDeficit.agda), [Arithmetic.EnergyPowerBudget](../src/Arithmetic/EnergyPowerBudget.agda)
+  (Eto Proposition 5.5): `budget e qs = ∏ base(q)^(e q)` (`Arithmetic.PrimeBudget`) is monotone under pointwise
+  exponent bounds (`budget-mono-∣`/`budget-mono-≤`) and scales as `budget (e·t) qs ≡ (budget e qs)^t`
+  (`budget-scale`). `uniform-deficit` proves `D·ρ ≤ h·R ⇒ (D−h)·R ≤ D·(R∸ρ)` from unconditional natural-number
+  distributivity of truncated subtraction alone (`D > 0`, `h ≤ D` not needed), lifted over a listed prime family
+  by `uniform-deficit-list`. `budget-deficit` combines these: `budget e qs ^ ((D−h)·R) ≤ budget (e·(R∸ρ)) qs ^ D`
+  given the per-prime bound `D·ρ q ≤ h·R` for every `q`. `energy-power-budget` drops the leading rank factor of
+  `SmithComparison.power-comparison` for `r ≥ 1, k ≥ 1`, giving `b·b ≤ ∣energy X∣^(k·R)` via
+  `Matrix.KroneckerDeterminantPower`'s exponent arithmetic; no stronger factor survives (the dropped term is
+  exactly 1 at `r = 1`). [Arithmetic.BudgetOrderExample](../src/Arithmetic/BudgetOrderExample.agda) and
+  [Arithmetic.BudgetDeficitExample](../src/Arithmetic/BudgetDeficitExample.agda) check numeric instances.
+* [Arithmetic.SquareLocalDegree](../src/Arithmetic/SquareLocalDegree.agda) (Eto Theorems 7.7–7.8): for `h, v ≤ n`,
+  `local-degree-bound` proves `h² + 2hv ≤ 3n²`, so the truncated subtraction in `SquareFilterExponent`'s
+  ε-exponent never truncates (`local-degree-clear`); `local-epsilon-bound`/`local-epsilon-pair-bound` give the
+  coarse upper bounds `6n²` per diagonal and `12n²` for both diagonals combined, for every `h, v₁, v₂, g ≤ n`,
+  including `n = 0`. [Arithmetic.SquareLocalDegreeExample](../src/Arithmetic/SquareLocalDegreeExample.agda) checks
+  instances.
+* [Arithmetic.SquareWireDelta](../src/Arithmetic/SquareWireDelta.agda) (Eto Theorems 7.7–7.8): the identity delta
+  on the paired alphabet `Fin(q·q)` (via `Data.Fin.Base.combine`) factors into the two component deltas
+  (`I-combine`), using `combine`'s injectivity in each argument; `centre-combine` applies this to
+  `SquareWireProjection`'s four-wire centre, showing the trivial centre on `Q × Q` is the tensor of two opposite
+  identity wires. `central01` shows delta entries (always `0#` or `1#`) commute with everything, needing no
+  commutativity hypothesis on the ambient semiring.
+* [Arithmetic.SquareNodeWeights](../src/Arithmetic/SquareNodeWeights.agda) (Eto Theorem 7.8): supplies the
+  `L = 4n+1` rational nodes `1, …, 4n+1` and centre index `2n` that `SquareFilterPair`'s abstract Vandermonde
+  filter needs, reusing `RationalBini`'s existing separated node lists directly. `Instance n` instantiates
+  `SquareFilterPair.Pair.Both` on this concrete data; `paired-zero` and `square-exponent-zero` check the `n = 0`
+  base case.
+* [Arithmetic.SquareMonomials](../src/Arithmetic/SquareMonomials.agda) (Eto Theorem 7.8): isolates, at a fixed
+  row `h` and single node/weight, the product of one summand of the a-leg map and one summand of the a′-leg map
+  (`Diagonal.monomial`), showing it collapses to the `g = 0` monomial `ω · ℓ^P · ε^E` with `P`, `E` the exponents
+  already bounded by `SquareLocalDegree`/`SquareFilterExponent`; `Diagonal′` reuses this verbatim for the second
+  diagonal. [Arithmetic.SquareMonomialsExample](../src/Arithmetic/SquareMonomialsExample.agda) checks an instance.
+  Summing over `v, g` and combining all five legs into the full polynomial action remains open.
+* [Arithmetic.WordMass](../src/Arithmetic/WordMass.agda), [Arithmetic.LargestGroup](../src/Arithmetic/LargestGroup.agda)
+  (Eto Theorem 3.5): `mass w ≈ x^(degree w) · y^(n∸degree w)` (`mass-eq`), and `degree-term` shows the degree-k
+  group of word masses, summed via `BinomialGrouping.sumDegree`, equals the k-th binomial term of the standard
+  library's `Algebra.Properties.CommutativeSemiring.Binomial.theorem`. `LargestGroup.binomial-bound` shows a
+  common upper bound `U` on all `n+1` binomial summands gives `(x+y)^n ≲ (n+1)·U` over an abstract comparison
+  relation; `MaxIndex.binomial-bound-max` gives the maximizing-index version from totality alone.
+  [Arithmetic.WordMassExample](../src/Arithmetic/WordMassExample.agda) and
+  [Arithmetic.LargestGroupExample](../src/Arithmetic/LargestGroupExample.agda) check instances.
+* [Arithmetic.WordReassembly](../src/Arithmetic/WordReassembly.agda) (Eto Theorem 3.5, one-leg case): the
+  converse of `GroupedWordProjection.grouped-word-projection`. `reassembly-sumWords` shows `power (direct Z S T) n x`
+  equals `sumWords (pad n x)`, where `pad n x w` is `x`'s own block value when `w` is its own tag word and `0#`
+  for every mixed word (`pad-own`, `pad-mixed`), using `WordShuffleProduct`'s shuffle/power entries and the
+  join/merge tag-splitting lemmas; `reassembly` regroups this by degree via `BinomialGrouping`. Assumes exactly
+  one leg on each side; the general multi-leg case needs `GroupedWordProjection`'s full tag-synchronization
+  machinery and is left open.
+  [Arithmetic.WordReassemblyExample](../src/Arithmetic/WordReassemblyExample.agda) checks an instance.
+* [Arithmetic.NormalizedPrice](../src/Arithmetic/NormalizedPrice.agda), [Arithmetic.NormalizedRestriction](../src/Arithmetic/NormalizedRestriction.agda),
+  [Arithmetic.PolynomialFactor](../src/Arithmetic/PolynomialFactor.agda), [Arithmetic.PowerComparison](../src/Arithmetic/PowerComparison.agda),
+  [Arithmetic.WordPriceLower](../src/Arithmetic/WordPriceLower.agda) (Eto Theorem 3.5): the generic normalized-price
+  interface — restriction monotonicity plus copy, product and power laws stated abstractly for any tensor price —
+  resolving the gap previously blocking Theorem 3.5's superadditivity step. Proves exact superadditivity
+  `R(S) + R(T) ≤ R(S⊕T)` under explicit order assumptions, eliminating polynomial overhead constructively
+  (without logarithms or limits), and gives the finite lower comparison `(x+y)^n ≤ (n+1)·R(T⊕U)^n` combining
+  `GroupedWordProjection` and `LargestGroup`, with zero summands handled separately.
+  [Arithmetic.WordPriceLowerExample](../src/Arithmetic/WordPriceLowerExample.agda) checks instances.
+* [Arithmetic.CornerRoute](../src/Arithmetic/CornerRoute.agda), [Arithmetic.CornerIteration](../src/Arithmetic/CornerIteration.agda),
+  [Arithmetic.DegreePrice](../src/Arithmetic/DegreePrice.agda), [Arithmetic.MovingLegs](../src/Arithmetic/MovingLegs.agda),
+  [Arithmetic.DiscreteChord](../src/Arithmetic/DiscreteChord.agda), [Arithmetic.PricedDegree](../src/Arithmetic/PricedDegree.agda)
+  (Eto Theorem A.11, research-agent handoff): interior degree selection, mixed-corner induction, rational
+  convexity and translation invariance under explicit assumptions, replacing exponential degree selection with
+  direct price comparisons. [Arithmetic.DegreePriceExample](../src/Arithmetic/DegreePriceExample.agda) and
+  [Arithmetic.DiscreteChordExample](../src/Arithmetic/DiscreteChordExample.agda) check instances.
+* [Arithmetic.UnitLabelPrefix](../src/Arithmetic/UnitLabelPrefix.agda), [Arithmetic.TensorPrefixPush](../src/Arithmetic/TensorPrefixPush.agda),
+  [Arithmetic.PlacementPrefix](../src/Arithmetic/PlacementPrefix.agda), [Arithmetic.HullPrefix](../src/Arithmetic/HullPrefix.agda),
+  [Arithmetic.HullForget](../src/Arithmetic/HullForget.agda) (Eto §3, A.1(a), rows P4/P6/P8): realizes a shared
+  label on a mask and proves singleton extension and unit entries (`UnitLabelPrefix`); specifies the shared-label
+  push along an injection and derives inactive-prefix transport (`TensorPrefixPush`); characterizes the tensor
+  prefix push and iterates the single empty-fibre price law (`PlacementPrefix`); transports the convex
+  certificate back to the original mask via its exact image (`HullPrefix`); keeps the weighted point while
+  forgetting inactive convex sites (`HullForget`).
+* [Arithmetic.PlanarChord](../src/Arithmetic/PlanarChord.agda), [Arithmetic.PlacementMotion](../src/Arithmetic/PlacementMotion.agda),
+  [Arithmetic.PlanarTranslation](../src/Arithmetic/PlanarTranslation.agda) (Eto Theorem A.11(b),(c)): constructs
+  rational chords between arbitrary placements without dividing prices and telescopes one-leg transport estimates
+  over finite placements (`PlanarChord`); derives rational convexity from midpoint convexity without continuity
+  (`PlacementMotion`, A.11(b)); derives translation invariance from local motion bounds and joint midpoint
+  convexity (`PlanarTranslation`, A.11(c)). [Arithmetic.PlanarChordExample](../src/Arithmetic/PlanarChordExample.agda)
+  checks endpoint weights and a signed one-third planar chord. The remaining challenge is A.11(a) for concrete
+  tensor prices; these proofs explicitly identify the assumptions it must supply.
+
+**Remaining gaps.** The mean-width theorem (3.4) and the universal-square-value theorem (7.8) are not yet
+assembled from these finite pieces; `CutCounts`/`CutIntersection`/`ProjectionBlend`/`CutMasks` give the A.6–A.9
+counting and cut infrastructure, and `SquareMonomials`/`SquareNodeWeights`/`SquareWireDelta` give the Theorem 7.8
+vertex-map and filter data, but neither theorem's main argument is assembled. The Smith–Eto two-site comparison
+(Proposition 5.5) has `BudgetOrder`/`UniformDeficit`/`BudgetDeficit`/`EnergyPowerBudget`, but converting the
+uniform price gap to relative rank decay (the norm bound) remains open. For Theorem 3.5, `WordPriceLower` and
+`WordReassembly` give the finite lower comparison and the one-leg reassembly; the upper comparison and full
+equivalence remain open. For Theorem A.11, A.11(b) and A.11(c) are proved under explicit assumptions
+(`PlacementMotion`, `PlanarTranslation`); A.11(a) for a concrete tensor price is the remaining mathematical
+challenge.
