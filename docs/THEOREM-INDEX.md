@@ -1005,6 +1005,13 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
   leg. This is the padding direction. It does not specialize the injections to `emb`.
   [Arithmetic.ScatterRestrictionExample](../src/Arithmetic/ScatterRestrictionExample.agda) checks the same `Fin 2 → Fin 3`
   leg and the empty shape over ℕ.
+* [Arithmetic.WordClassification](../src/Arithmetic/WordClassification.agda): both round trips for
+  `GroupedWordProjection.emb`. `blockOf` reads the block index of a power coordinate, `emb-retract` rebuilds the
+  coordinate, and `emb-section` recovers the block from `emb w b` after transporting along `emb-word`.
+  `emb-injective` is the resulting dependence of the word and the block on the embedded coordinate. The successor
+  case copies the two alphabets and does not abstract `d + e`.
+  [Arithmetic.WordClassificationExample](../src/Arithmetic/WordClassificationExample.agda) checks `d = e = 1` over ℕ,
+  including both words of length 1.
 * [Arithmetic.CornerRoute](../src/Arithmetic/CornerRoute.agda), [Arithmetic.CornerIteration](../src/Arithmetic/CornerIteration.agda),
   [Arithmetic.DegreePrice](../src/Arithmetic/DegreePrice.agda), [Arithmetic.MovingLegs](../src/Arithmetic/MovingLegs.agda),
   [Arithmetic.DiscreteChord](../src/Arithmetic/DiscreteChord.agda), [Arithmetic.PricedDegree](../src/Arithmetic/PricedDegree.agda)
@@ -1038,8 +1045,9 @@ uniform price gap to relative rank decay (the norm bound) remains open. For Theo
 finite lower comparison and `WordReassembly` is the one-leg reassembly. `WordPriceUpper.Upper.additive` is the
 upper comparison once a padding `Restricts` and a reassembly `Restricts` are supplied; those two witnesses are
 open for arbitrary arity. `SelectionScatter`, `WordDisjoint` and `ScatterRestriction` are the matrix and shape
-ingredients of the padding witness. Still open: the round trip for `emb` (injectivity and block recovery), the
-specialization of scatter to `emb`, and the multi-leg reassembly. `WordTagDelta.tagged-zero` is already the
+ingredients of the padding witness. `WordClassification.emb-retract`, `emb-section` and `emb-injective` are the
+round trip for `emb`. Still open: the specialization of those injections to scatter matrices, and the multi-leg
+reassembly. `WordTagDelta.tagged-zero` is already the
 mixed-tag vanishing, and `FermionBasis.weight`, `complete` and `unique` are already the unique degree-and-copy
 index of a Boolean word. For Theorem A.11, A.11(b) and A.11(c) are proved under explicit assumptions
 (`PlacementMotion`, `PlanarTranslation`); A.11(a) for a concrete tensor price is the remaining mathematical
