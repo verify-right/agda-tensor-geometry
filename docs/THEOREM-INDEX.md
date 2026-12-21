@@ -687,6 +687,20 @@ real-analytic arguments. All entries are over ℤ or ℚ unless stated otherwise
   proving the kD+1-copy restriction for arbitrary polynomial local maps with automatic construction of rational
   interpolation nodes; extracts the leading coefficient of the nth power of a polynomial degeneration of residual
   degree D from nD+1 copies.
+* [Arithmetic.MapCoefficient](../src/Arithmetic/MapCoefficient.agda) and
+  [Arithmetic.MapDegeneration](../src/Arithmetic/MapDegeneration.agda) give division-free extraction for
+  polynomial local maps on an arbitrary source tensor. For m ≥ 1 legs, `bounded` extracts coefficient h
+  from (1+h)^(m−1) shared copies. The first exponent is either zero or positive. In the first case,
+  remove a leg from the recursion. In the second, drop its constant coefficient and decrement h.
+  If lower coefficients vanish, `Powers.restrict` obtains the kth power of the target from
+  (1+kh)^(m−1) copies of the kth power of the source. These proofs use commutative semirings with
+  `Tensor.Coefficients.Laws` and, for powers, a constant embedding preserving one and multiplication.
+  [ListMapDegeneration](../src/Arithmetic/ListMapDegeneration.agda) instantiates the laws over a
+  commutative ring. [Integer examples](../src/Arithmetic/ListMapDegenerationExample.agda) include
+  the linear coefficient of 3(1+X)².
+* [Arithmetic.DegenerationPrice](../src/Arithmetic/DegenerationPrice.agda) proves
+  `Monotone.degeneration` under normalized price laws, Archimedean comparison and positive-power
+  order reflection, without the sum law ([Eto, Theorem 3.5(a)](https://hexagonmath.org/pdf/2612.04265v1#page=10)).
 * [Arithmetic.CopyWitness](../src/Arithmetic/CopyWitness.agda), [Arithmetic.CopyWeights](../src/Arithmetic/CopyWeights.agda),
   [Arithmetic.CopyStages](../src/Arithmetic/CopyStages.agda), [Arithmetic.CopyBounds](../src/Arithmetic/CopyBounds.agda)
   (Eto A.2/A.3): the three-stage constructive copying restriction with exact output support and explicit
