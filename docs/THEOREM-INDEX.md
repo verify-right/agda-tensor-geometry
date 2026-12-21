@@ -1256,9 +1256,17 @@ interval pieces of A.6–A.10. `SquareCentrePolynomial`, `SquarePowerWeights`, `
 `SquareFilterInterchange.At.exchanged` is proved. The ten input lemmas
 `SquareFiniteWeight`, `SquareDeltaFin`, `SquarePairedTarget`, `SquareSupplyTensor`,
 `SquareSumAction`, `SquareMonomialProduct`, `SquareNodePowers`, `SquareNodeDegree`,
-`SquareCentreMap` and `SquareVertexMaps` are proved. The five-leg contraction, the five-site comparison
-assumed by `Cost.Squares.lift` and `Value.Bounds.exact`, logarithmic normalization, the analytic limits,
-and the assembly of 7.8 are open. The Smith–Eto comparison
+`SquareCentreMap` and `SquareVertexMaps` are in this revision. Six further lemmas are
+one commit each on top of `4e46983` and are not in this revision:
+`SquareTargetAlive.alive` (`09c9acf`, positive powers of `U` are nonzero at a matched index),
+`SquarePolynomialMaps.At.maps` (`fd399a0`, the five polynomial matrices as one `Maps`),
+`SquareRationalInputs.Inputs` (`6bc46e2`, the rational nodes and finite square weight),
+`SquareTargetLead.At.lead` (`17488f9`, `Expanded.leading` at the paired output entry),
+`SquareSupplyRestriction.At.supply-restricts` (`b866290`, `supply` as a `Restricts` witness),
+and `SquareTermProduct.At.summand≈term` (`35fcdb6`, one matched summand equals `Expanded.term`).
+`SquareNodeBlock` has not been started. The five-leg contraction (`SquareActionCollapse`,
+`SquareActionLead`), the five-site comparison assumed by `Cost.Squares.lift` and
+`Value.Bounds.exact`, logarithmic normalization, the analytic limits, and the assembly of 7.8 are open. The Smith–Eto comparison
 (Proposition 5.5) has the relative threshold `RankLossThreshold` and the two-site price `TwoSitePrice`; the
 division of a geometric functional by the distance remains open. For Theorem 3.5(a), `WordReassemblyGeneral` and
 `DegreeScatter` construct the padding and reassembly restrictions at every positive arity, and
