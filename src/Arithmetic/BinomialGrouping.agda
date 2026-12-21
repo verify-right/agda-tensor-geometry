@@ -180,13 +180,19 @@ at-family : ∀ {m es ds} (L : Maps es ds) (G : Fin m → Maps es ds) (i : Fin m
 at-family []      G i = η-[] (G i)
 at-family (_ ∷ L) G i = E.trans (E.cong (head (G i) ∷_) (at-family L (λ j → tail (G j)) i)) (η-∷ (G i))
 
+-- A shape witness L also covers empty copy alphabets.
+indexed-copy-restricts : ∀ {m es ds} (L : Maps es ds) (G : Fin m → Maps es ds) (U : Tensor ds) →
+  Restricts (⟨ m ⟩⊗ U) (λ y → sum (λ i → act (G i) U y))
+indexed-copy-restricts {m} L G U =
+  restricts-congʳ (λ y → sum-cong-≋ {m} λ i →
+    reflexive (E.cong (λ As → act As U y) (at-family L G i)))
+    (copy-restricts (family L G) U)
+
 fixed-degree-restricts : ∀ {n es ds} k (P : State n → Maps es ds) (U : Tensor ds) →
   Restricts (⟨ choose n k ⟩⊗ U) (λ y → sumDegree k (λ x → act (P x) U y))
 fixed-degree-restricts {n} k P U =
-  restricts-congʳ (λ y → trans (sum-cong-≋ {choose n k} λ i →
-                                  reflexive (E.cong (λ As → act As U y) (at-family (P vacuum) G i)))
-                               (sym (fixed-degree-sum k (λ x → act (P x) U y))))
-                  (copy-restricts (family (P vacuum) G) U)
+  restricts-congʳ (λ y → sym (fixed-degree-sum k (λ x → act (P x) U y)))
+    (indexed-copy-restricts (P vacuum) G U)
   where
   G : Fin (choose n k) → Maps _ _
   G i = P (decode {n} {k} i)

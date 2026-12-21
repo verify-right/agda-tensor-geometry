@@ -356,6 +356,20 @@ private
     with off-word z L W inj (λ i → proj₂ (F i)) (λ i → proj₂ (tg i)) i₀ ys o
   ... | a , ne = suc a , λ eq → ne (P.trans (P.sym (word-suc z n _ _ a)) eq)
 
+private
+  ones+zeros : ∀ {n} (w : Vec Bool n) → ones w +ₙ zeros w ≡ n
+  ones+zeros []          = P.refl
+  ones+zeros (true  ∷ w) = P.cong suc (ones+zeros w)
+  ones+zeros {suc n} (false ∷ w) = P.trans (+-suc (ones w) (zeros w)) (P.cong suc (ones+zeros w))
+
+module Counts (n k : ℕ) where
+  ones-k : ∀ i → ones (decode {n} {k} i) ≡ k
+  ones-k i = P.trans (ones≡degree (decode {n} {k} i)) (weight i)
+  zeros-k : ∀ i → zeros (decode {n} {k} i) ≡ n ∸ k
+  zeros-k i = P.trans (P.sym (m+n∸m≡n k (zeros (decode {n} {k} i))))
+                      (P.cong (_∸ k) (P.trans (P.cong (_+ₙ zeros (decode {n} {k} i)) (P.sym (ones-k i)))
+                                              (ones+zeros (decode {n} {k} i))))
+
 module _ {d e ds es fs} (z : Zip _+ₙ_ ds es fs) (S : Tensor (d ∷ ds)) (T : Tensor (e ∷ es)) where
   private
     Z = leg {d = d} {e = e} z
@@ -388,21 +402,9 @@ module _ {d e ds es fs} (z : Zip _+ₙ_ ds es fs) (S : Tensor (d ∷ ds)) (T : T
       where i₀ = proj₁ (remQuot {m} (d ^ k *ₙ e ^ l) y)
             t  = proj₂ (remQuot {m} (d ^ k *ₙ e ^ l) y)
 
-  private
-    ones+zeros : ∀ {n} (w : Vec Bool n) → ones w +ₙ zeros w ≡ n
-    ones+zeros []          = P.refl
-    ones+zeros (true  ∷ w) = P.cong suc (ones+zeros w)
-    ones+zeros {suc n} (false ∷ w) = P.trans (+-suc (ones w) (zeros w)) (P.cong suc (ones+zeros w))
-
   -- (S ⊕ T)^{⊗n} restricts to C(n,k) synchronized copies of S^{⊗k} ⊗ T^{⊗(n−k)}.
   grouped-word-projection : ∀ n k →
     Restricts (power (direct Z S T) n) (⟨ choose n k ⟩⊗ block Z S T k (n ∸ k))
   grouped-word-projection n k =
     words-restrict k (n ∸ k) (decode {n} {k}) unique ones-k zeros-k
-    where
-    ones-k : ∀ i → ones (decode {n} {k} i) ≡ k
-    ones-k i = P.trans (ones≡degree (decode {n} {k} i)) (weight i)
-    zeros-k : ∀ i → zeros (decode {n} {k} i) ≡ n ∸ k
-    zeros-k i = P.trans (P.sym (m+n∸m≡n k (zeros (decode {n} {k} i))))
-                        (P.cong (_∸ k) (P.trans (P.cong (_+ₙ zeros (decode {n} {k} i)) (P.sym (ones-k i)))
-                                                (ones+zeros (decode {n} {k} i))))
+    where open Counts n k
