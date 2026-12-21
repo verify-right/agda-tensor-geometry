@@ -1012,6 +1012,13 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
   case copies the two alphabets and does not abstract `d + e`.
   [Arithmetic.WordClassificationExample](../src/Arithmetic/WordClassificationExample.agda) checks `d = e = 1` over ℕ,
   including both words of length 1.
+* [Arithmetic.WordScatter](../src/Arithmetic/WordScatter.agda): for one fixed Boolean word `w`, `emb w` is injective
+  on the block index. `SelectionScatter.Injective` then gives `selection · scatter ≋ I`, together with `extend-hit`
+  and `extend-miss`, for that embedding. The word component of `WordClassification.emb-injective` is a loop
+  `w ≡ w`; decidable equality of `Vec Bool` makes that loop `refl` (`Decidable⇒UIP.≡-irrelevant`), so the
+  transported block equality is an equality of block indices.
+  [Arithmetic.WordScatterExample](../src/Arithmetic/WordScatterExample.agda) checks the diagonal entry 1 for
+  `d = e = 1` and the word `true ∷ []` over ℕ.
 * [Arithmetic.CornerRoute](../src/Arithmetic/CornerRoute.agda), [Arithmetic.CornerIteration](../src/Arithmetic/CornerIteration.agda),
   [Arithmetic.DegreePrice](../src/Arithmetic/DegreePrice.agda), [Arithmetic.MovingLegs](../src/Arithmetic/MovingLegs.agda),
   [Arithmetic.DiscreteChord](../src/Arithmetic/DiscreteChord.agda), [Arithmetic.PricedDegree](../src/Arithmetic/PricedDegree.agda)
@@ -1044,10 +1051,11 @@ vertex-map and filter data, but neither theorem's main argument is assembled. Th
 uniform price gap to relative rank decay (the norm bound) remains open. For Theorem 3.5, `WordPriceLower` is the
 finite lower comparison and `WordReassembly` is the one-leg reassembly. `WordPriceUpper.Upper.additive` is the
 upper comparison once a padding `Restricts` and a reassembly `Restricts` are supplied; those two witnesses are
-open for arbitrary arity. `SelectionScatter`, `WordDisjoint` and `ScatterRestriction` are the matrix and shape
-ingredients of the padding witness. `WordClassification.emb-retract`, `emb-section` and `emb-injective` are the
-round trip for `emb`. Still open: the specialization of those injections to scatter matrices, and the multi-leg
-reassembly. `WordTagDelta.tagged-zero` is already the
+open for arbitrary arity. `SelectionScatter`, `WordDisjoint`, `ScatterRestriction` and `WordScatter` are the matrix,
+shape and one-word ingredients of the padding witness. `WordClassification.emb-retract`, `emb-section` and
+`emb-injective` are the round trip for `emb`, and `WordScatter` is that injection as a scatter matrix.
+Still open: assembling those one-word scatter maps into the padding `Restricts` and the multi-leg reassembly
+`Restricts`. `WordTagDelta.tagged-zero` is already the
 mixed-tag vanishing, and `FermionBasis.weight`, `complete` and `unique` are already the unique degree-and-copy
 index of a Boolean word. For Theorem A.11, A.11(b) and A.11(c) are proved under explicit assumptions
 (`PlacementMotion`, `PlanarTranslation`); A.11(a) for a concrete tensor price is the remaining mathematical
