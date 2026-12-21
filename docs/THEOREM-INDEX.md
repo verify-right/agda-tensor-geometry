@@ -981,6 +981,30 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
   (without logarithms or limits), and gives the finite lower comparison `(x+y)^n ≤ (n+1)·R(T⊕U)^n` combining
   `GroupedWordProjection` and `LargestGroup`, with zero summands handled separately.
   [Arithmetic.WordPriceLowerExample](../src/Arithmetic/WordPriceLowerExample.agda) checks instances.
+* [Arithmetic.NormalizedSum](../src/Arithmetic/NormalizedSum.agda), [Arithmetic.BalancedTensorSum](../src/Arithmetic/BalancedTensorSum.agda),
+  [Arithmetic.WordPriceUpper](../src/Arithmetic/WordPriceUpper.agda) (Eto Theorem 3.5(a)): `NormalizedSum.Binary.Step`
+  bounds the price of an entrywise sum of two tensors by twice a common bound, with zero tensors removed by
+  `Tensor.Zero.test`. `BalancedTensorSum.Bounds.balanced` bounds `n+1` summands by `1+2n` copies of that bound.
+  `WordPriceUpper.Upper.upper` turns a padded reassembly of `(S⊕T)^{⊗n}` into `(price (S⊕T))^n ≤ (1+2n)·(price S + price T)^n`.
+  `Upper.additive` removes the factor under an Archimedean law and reflection of positive powers. Both conclusions
+  take three witnesses: a family `A n` of tensors on the full power shape, `pad` a `Restricts` from each unpadded
+  degree group to `A n i`, and `assemble` a `Restricts` from the entrywise sum of the `A n i` to the power. Those
+  witnesses are not constructed here. The padding witness is `Restricts` from the unpadded degree group to a tensor
+  on the power shape.
+* [Arithmetic.SelectionScatter](../src/Arithmetic/SelectionScatter.agda): for an injective `e : Fin m → Fin n` over a
+  commutative semiring, `selection i j = I (e i) j` and `scatter j i = I j (e i)`. `Injective.selection-scatter`
+  is `selection · scatter ≋ I`. `extend-hit` and `extend-miss` are the entrywise zero-extension formula.
+  Rectangular semiring form of the square identity in `Matrix.DeterminantReindex`.
+  [Arithmetic.SelectionScatterExample](../src/Arithmetic/SelectionScatterExample.agda) checks `Fin 2 → Fin 3` over ℕ.
+* [Arithmetic.WordDisjoint](../src/Arithmetic/WordDisjoint.agda): corollary of `GroupedWordProjection.emb-word`.
+  Distinct words have disjoint images under `emb` on one leg (`disjoint`).
+  [Arithmetic.WordDisjointExample](../src/Arithmetic/WordDisjointExample.agda) checks the two words of length 1 on `Fin 2`.
+* [Arithmetic.ScatterRestriction](../src/Arithmetic/ScatterRestriction.agda): legwise lift of `scatter`.
+  `zero-extend-restricts` is `Restricts T (act (scatterMaps es) T)`, so the unpadded tensor restricts to its zero
+  extension. `on-image` and `off-image` are the entrywise formula, including the empty shape and a zero-dimensional
+  leg. This is the padding direction. It does not specialize the injections to `emb`.
+  [Arithmetic.ScatterRestrictionExample](../src/Arithmetic/ScatterRestrictionExample.agda) checks the same `Fin 2 → Fin 3`
+  leg and the empty shape over ℕ.
 * [Arithmetic.CornerRoute](../src/Arithmetic/CornerRoute.agda), [Arithmetic.CornerIteration](../src/Arithmetic/CornerIteration.agda),
   [Arithmetic.DegreePrice](../src/Arithmetic/DegreePrice.agda), [Arithmetic.MovingLegs](../src/Arithmetic/MovingLegs.agda),
   [Arithmetic.DiscreteChord](../src/Arithmetic/DiscreteChord.agda), [Arithmetic.PricedDegree](../src/Arithmetic/PricedDegree.agda)
@@ -1010,8 +1034,13 @@ assembled from these finite pieces; `CutCounts`/`CutIntersection`/`ProjectionBle
 counting and cut infrastructure, and `SquareMonomials`/`SquareNodeWeights`/`SquareWireDelta` give the Theorem 7.8
 vertex-map and filter data, but neither theorem's main argument is assembled. The Smith–Eto two-site comparison
 (Proposition 5.5) has `BudgetOrder`/`UniformDeficit`/`BudgetDeficit`/`EnergyPowerBudget`, but converting the
-uniform price gap to relative rank decay (the norm bound) remains open. For Theorem 3.5, `WordPriceLower` and
-`WordReassembly` give the finite lower comparison and the one-leg reassembly; the upper comparison and full
-equivalence remain open. For Theorem A.11, A.11(b) and A.11(c) are proved under explicit assumptions
+uniform price gap to relative rank decay (the norm bound) remains open. For Theorem 3.5, `WordPriceLower` is the
+finite lower comparison and `WordReassembly` is the one-leg reassembly. `WordPriceUpper.Upper.additive` is the
+upper comparison once a padding `Restricts` and a reassembly `Restricts` are supplied; those two witnesses are
+open for arbitrary arity. `SelectionScatter`, `WordDisjoint` and `ScatterRestriction` are the matrix and shape
+ingredients of the padding witness. Still open: the round trip for `emb` (injectivity and block recovery), the
+specialization of scatter to `emb`, and the multi-leg reassembly. `WordTagDelta.tagged-zero` is already the
+mixed-tag vanishing, and `FermionBasis.weight`, `complete` and `unique` are already the unique degree-and-copy
+index of a Boolean word. For Theorem A.11, A.11(b) and A.11(c) are proved under explicit assumptions
 (`PlacementMotion`, `PlanarTranslation`); A.11(a) for a concrete tensor price is the remaining mathematical
 challenge.
