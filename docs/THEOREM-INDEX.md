@@ -1193,6 +1193,14 @@ alphabet argument and the variational characterization of canonical flags are no
 * [Arithmetic.DirectSumFold](../src/Arithmetic/DirectSumFold.agda): for equal nonempty shapes,
   `fold-restricts` realises the entrywise sum as a restriction of the direct sum by the fold matrix
   `[I I]` on each leg. A zero leg dimension is included. No entry is tested for zero.
+* [Arithmetic.AdditiveSumBound](../src/Arithmetic/AdditiveSumBound.agda): `Bound.step` is
+  `NormalizedSum.Binary.Step`. The argument is subadditivity of an equal direct sum.
+  `fold-restricts` and `Normalized.restriction` bound the entrywise sum by that direct sum, and
+  addition monotonicity doubles the price bound. `Sum` passes the step to
+  `DirectSumAdditivity.Prices.additive`. Archimedean comparison and reflection of the order along
+  positive powers remain hypotheses.
+  [Arithmetic.AdditiveSumBoundExample](../src/Arithmetic/AdditiveSumBoundExample.agda) checks that the
+  empty shape doubles to the empty zip and that `1 + 1 ≤ 2 + 2`.
 * [Arithmetic.NonzeroTensorPower](../src/Arithmetic/NonzeroTensorPower.agda): over a commutative semiring,
   `Powers.powered` repeats a nonzero entry through every positive legwise power when a product is zero only
   if a factor is zero. `Powers.present` turns one nonzero entry into the negation of `IsZero`. The zeroth
