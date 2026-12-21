@@ -17,7 +17,8 @@ open import Matrix.Base semiring using (sum; sum-cong-≋)
 open import Polynomial.ListRing R using (Poly; coeff; polyRing)
 open import Polynomial.UnitNodeVanishing R using (Sep)
 open import Arithmetic.SquareCentrePolynomial R using
-  (monomial; monomial-hit; monomial-miss; psum; coeff-psum)
+  (monomial; monomial-hit; monomial-miss)
+open import Arithmetic.CoefficientSum R using (psum; coeff-sum)
 open import Arithmetic.SquareWeights R using (Weight)
 open import Arithmetic.SquareFilterInterchange using (module Interchange)
 open import Arithmetic.SquareFilterSum using (module Diagonals)
@@ -42,7 +43,7 @@ sum-fin (suc n) f = trans (+-cong refl (sum-fin n (λ i → f (suc i)))) (sym (f
 
 coeff-range : ∀ n (f : ℕ → Poly) e →
   coeff (psum {n} (λ i → f (toℕ i))) e ≈ sum< n (λ g → coeff (f g) e)
-coeff-range n f e = trans (coeff-psum {n} (λ i → f (toℕ i)) e)
+coeff-range n f e = trans (coeff-sum {n} (λ i → f (toℕ i)) e)
   (sum-fin n (λ g → coeff (f g) e))
 
 coeff-pick : ∀ a d e (test : Dec (d ≡ e)) → coeff (monomial a d) e ≈ pick test a
@@ -87,8 +88,8 @@ module Expanded (as : List Carrier) (sep : Sep as) (n : ℕ)
         (A.degree g g′) e (A.degree g g′ ≟ e)))
 
   coeff-expanded : ∀ e → coeff expanded e ≈ A.outside e
-  coeff-expanded e = trans (coeff-psum (λ i → psum (at-nodes i)) e)
-    (sum-cong-≋ λ i → trans (coeff-psum (at-nodes i) e)
+  coeff-expanded e = trans (coeff-sum (λ i → psum (at-nodes i)) e)
+    (sum-cong-≋ λ i → trans (coeff-sum (at-nodes i) e)
       (sum-cong-≋ λ j → coeff-nodes i j e))
 
   leading : Lead (6 * n * n) expanded (δ v₁ v₂ · δ u₁ u₂)

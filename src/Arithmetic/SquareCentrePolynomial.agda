@@ -35,7 +35,8 @@ open import Function.Base using (_∘_)
 open import Relation.Nullary.Decidable.Core using (Dec; yes; no)
 import Relation.Binary.PropositionalEquality as PE
 open import Matrix.Base semiring using (sum; sum-cong-≋; sum-zero)
-open import Polynomial.ListRing R using (Poly; coeff; _+ₚ_; coeff-+)
+open import Polynomial.ListRing R using (Poly; coeff)
+open import Arithmetic.CoefficientSum R using (psum; coeff-sum)
 open import Polynomial.UnitNodeVanishing R using (Lt)
 open import Arithmetic.SquareWeights R using (Weight; entry; inverse; *-inverse)
 
@@ -78,16 +79,6 @@ private
   monomial-at : ∀ a k n → n PE.≡ k → coeff (monomial a k) n ≈ a
   monomial-at a k n eq =
     trans (reflexive (PE.cong (λ i → coeff (monomial a k) i) eq)) (monomial-hit a k)
-
-psum : ∀ {n} → (Fin n → Poly) → Poly
-psum {zero}  f = []
-psum {suc n} f = f fzero +ₚ psum (f ∘ fsuc)
-
-coeff-psum : ∀ {n} (f : Fin n → Poly) i → coeff (psum f) i ≈ sum (λ j → coeff (f j) i)
-coeff-psum {zero}  f i = refl
-coeff-psum {suc n} f i =
-  trans (coeff-+ (f fzero) (psum (f ∘ fsuc)) i)
-        (+-cong refl (coeff-psum (f ∘ fsuc) i))
 
 module Centre {q : ℕ} (w : Weight (Fin q × Fin q)) (ℓ m : Carrier) where
 
@@ -140,12 +131,12 @@ module Centre {q : ℕ} (w : Weight (Fin q × Fin q)) (ℓ m : Carrier) where
       match (no ne)  = monomial-miss (amplitude g g′) (deg g g′) d (λ d≡ → ne (PE.sym d≡))
 
     coeff-inner : ∀ g d → coeff (inner g) d ≈ sum (λ g′ → coeff (termPoly g g′) d)
-    coeff-inner g d = coeff-psum (termPoly g) d
+    coeff-inner g d = coeff-sum (termPoly g) d
 
   -- Coefficient of ε^d in the centre polynomial.
   coefficient : ∀ d → coeff centrePoly d ≈ sum (λ g → sum (λ g′ → term g g′ d))
   coefficient d =
-    trans (coeff-psum inner d)
+    trans (coeff-sum inner d)
       (sum-cong-≋ (λ g → trans (coeff-inner g d) (sum-cong-≋ (λ g′ → one g g′ d))))
 
   private

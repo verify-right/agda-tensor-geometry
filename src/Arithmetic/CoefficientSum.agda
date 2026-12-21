@@ -1,10 +1,7 @@
 {-# OPTIONS --safe --without-K #-}
 -- Coefficient of a finite sum of polynomials.
 --
--- SquareCentrePolynomial.coefficient extracts one degree from a sum of
--- monomials by the same recursion. That auxiliary statement, coeff-psum,
--- is private to the centre polynomial, so the identity is recorded here
--- for reuse. The empty sum is the zero polynomial.
+-- Used by the centre polynomial and the full node expansion.
 --
 -- The list representation is the one in Polynomial.ListRing, which needs
 -- a commutative ring. Addition of lists is coefficientwise.
