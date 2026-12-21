@@ -328,18 +328,17 @@ private
   legs end     a b n = []
   legs (leg z) a b n = next (legs z a b n)
 
-  word-zero : ∀ {d e ds es fs} (z : Zip _+ₙ_ ds es fs) k x xs →
-    word (leg {d = d} {e} z) k (x , xs) zero ≡ wordLeg {d} {e} k x
-  word-zero z zero    x xs = P.refl
-  word-zero {fs = fs} z (suc k) x xs =
-    P.cong₂ _∷_ P.refl (word-zero z k _ (proj₂ (unpair (power-step fs k) xs)))
-
-  word-suc : ∀ {d e ds es fs} (z : Zip _+ₙ_ ds es fs) k x xs a →
-    word (leg {d = d} {e} z) k (x , xs) (suc a) ≡ word z k xs a
-  word-suc z zero    x xs a = P.refl
-  word-suc {fs = fs} z (suc k) x xs a =
-    P.cong₂ _∷_ P.refl (word-suc z k _ (proj₂ (unpair (power-step fs k) xs)) a)
-
+word-zero : ∀ {d e ds es fs} (z : Zip _+ₙ_ ds es fs) k x xs →
+  word (leg {d = d} {e} z) k (x , xs) zero ≡ wordLeg {d} {e} k x
+word-zero z zero    x xs = P.refl
+word-zero {fs = fs} z (suc k) x xs =
+  P.cong₂ _∷_ P.refl (word-zero z k _ (proj₂ (unpair (power-step fs k) xs)))
+word-suc : ∀ {d e ds es fs} (z : Zip _+ₙ_ ds es fs) k x xs a →
+  word (leg {d = d} {e} z) k (x , xs) (suc a) ≡ word z k xs a
+word-suc z zero    x xs a = P.refl
+word-suc {fs = fs} z (suc k) x xs a =
+  P.cong₂ _∷_ P.refl (word-suc z k _ (proj₂ (unpair (power-step fs k) xs)) a)
+private
   -- A disagreeing copy label is a leg whose tag word differs from W i₀.
   off-word : ∀ {ds es fs gs m n} (z : Zip _+ₙ_ ds es fs) (L : Legs gs (map (_^ n) fs))
     (W : Fin m → Vec Bool n) (inj : ∀ i j → W i ≡ W j → i ≡ j)

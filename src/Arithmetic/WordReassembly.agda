@@ -94,6 +94,25 @@ private
 ------------------------------------------------------------------------
 -- One leg: classifying the n factors of a power coordinate by tag.
 
+sumWords-single : ∀ {n} (w : Vec Bool n) (f : Vec Bool n → Carrier) →
+  (∀ w′ → w′ ≢ w → f w′ ≈ 0#) → sumWords f ≈ f w
+sumWords-single []            f cond = refl
+sumWords-single {suc n} (true ∷ w) f cond =
+  trans (+-cong (sumWords-single w (λ x → f (true ∷ x))
+                   (λ x′ ne → cond (true ∷ x′) (λ eq → ne (∷-injectiveʳ eq))))
+                (sumWords-zero (λ x → cond (false ∷ x) (λ eq → case-bool (∷-injectiveˡ eq)))))
+        (+-identityʳ _)
+  where
+  case-bool : false ≡ true → _
+  case-bool ()
+sumWords-single {suc n} (false ∷ w) f cond =
+  trans (+-cong (sumWords-zero (λ x → cond (true ∷ x) (λ eq → case-bool (∷-injectiveˡ eq))))
+                (sumWords-single w (λ x → f (false ∷ x))
+                   (λ x′ ne → cond (false ∷ x′) (λ eq → ne (∷-injectiveʳ eq)))))
+        (+-identityˡ _)
+  where
+  case-bool : true ≡ false → _
+  case-bool ()
 module _ {d e : ℕ} (S : Tensor (d ∷ [])) (T : Tensor (e ∷ [])) where
   private
     Z : Zip _+ₙ_ (d ∷ []) (e ∷ []) (d +ₙ e ∷ [])
@@ -188,27 +207,6 @@ module _ {d e : ℕ} (S : Tensor (d ∷ [])) (T : Tensor (e ∷ [])) where
 
   ------------------------------------------------------------------------
   -- Summing the padded degree groups over all words reassembles the power.
-
-  private
-    sumWords-single : ∀ {n} (w : Vec Bool n) (f : Vec Bool n → Carrier) →
-      (∀ w′ → w′ ≢ w → f w′ ≈ 0#) → sumWords f ≈ f w
-    sumWords-single []            f cond = refl
-    sumWords-single {suc n} (true ∷ w) f cond =
-      trans (+-cong (sumWords-single w (λ x → f (true ∷ x))
-                       (λ x′ ne → cond (true ∷ x′) (λ eq → ne (∷-injectiveʳ eq))))
-                    (sumWords-zero (λ x → cond (false ∷ x) (λ eq → case-bool (∷-injectiveˡ eq)))))
-            (+-identityʳ _)
-      where
-      case-bool : false ≡ true → _
-      case-bool ()
-    sumWords-single {suc n} (false ∷ w) f cond =
-      trans (+-cong (sumWords-zero (λ x → cond (true ∷ x) (λ eq → case-bool (∷-injectiveˡ eq))))
-                    (sumWords-single w (λ x → f (false ∷ x))
-                       (λ x′ ne → cond (false ∷ x′) (λ eq → ne (∷-injectiveʳ eq)))))
-            (+-identityˡ _)
-      where
-      case-bool : true ≡ false → _
-      case-bool ()
 
   -- The entry of (S ⊕ T)^{⊗n} at x is the sum, over all 2ⁿ words, of x's entry in the
   -- padded word group: one term (x's own tag word) contributes the entry itself, every
