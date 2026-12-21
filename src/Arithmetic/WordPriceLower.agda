@@ -33,11 +33,11 @@ open import Arithmetic.PowerComparison V _≤_ ref chain mono using (remove)
 import Data.Nat.Properties as NP
 open import Arithmetic.LargestGroup V _≤_ (ref refl) chain ref mono using (binomial-bound)
 
-private
-  left-length : ∀ {op ds es fs} → Zip op ds es fs → length fs E.≡ length ds
-  left-length end = E.refl
-  left-length (leg z) = E.cong suc (left-length z)
+left-length : ∀ {op ds es fs} → Zip op ds es fs → length fs E.≡ length ds
+left-length end = E.refl
+left-length (leg z) = E.cong suc (left-length z)
 
+private
   right-length : ∀ {op ds es fs} → Zip op ds es fs → length es E.≡ length ds
   right-length end = E.refl
   right-length (leg z) = E.cong suc (right-length z)
