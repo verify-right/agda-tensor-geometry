@@ -190,6 +190,7 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [Keep a reciprocal witness under the fourth power of a nonzero rational square weight](src/Arithmetic/SquareWeightUnits.agda), including power zero.
     - [x] [Write the centre coefficient, after both diagonal monomials, as one double sum with a single total-degree test](src/Arithmetic/SquareCentreShift.agda). The node sums stay outside that identity.
     - [x] [Move both node sums outside the filtered centre sum](src/Arithmetic/SquareFilterInterchange.agda). The degree test does not use a node index, the separated factors are the paired diagonal filters, and the result is the coefficient of `SquareLeadingTerm`. The leading value is not recomputed.
+    - [x] [Turn that coefficient agreement into the Lead hypothesis of the list-polynomial degeneration](src/Arithmetic/SquareLeadingAction.agda), including the off-wire vanishing `action-off` and the paired-identity factorisation. No degree upper bound is imposed. The five-leg action identity remains a hypothesis.
 
 ### Arithmetic comparison
 

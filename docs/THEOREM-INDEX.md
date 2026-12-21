@@ -1169,6 +1169,14 @@ alphabet argument and the variational characterization of canonical flags are no
   value is not recomputed. The sum exchange is semiring distributivity; the filters use a commutative ring.
   [Arithmetic.SquareFilterInterchangeExample](../src/Arithmetic/SquareFilterInterchangeExample.agda) checks
   five nodes and `n = 1`: the node-outside sum is 1 at degree 6 and 0 at degree 5.
+* [Arithmetic.SquareLeadingAction](../src/Arithmetic/SquareLeadingAction.agda): `Agree.matched` is the
+  `Lead (6n²)` hypothesis of `ListMapDegeneration.restrict` for a list polynomial that agrees with
+  `SquareLeadingTerm.coefficient` through degree `6n²`. The value is `δ(v₁, v₂) · δ(u₁, u₂)`.
+  Coefficients above `6n²` are free. `off` uses `SquareOffDiagonal.action-off` when a wire label
+  differs, and `factor` uses `SquareWireDelta.I-combine`. The five-leg action identity is still a
+  hypothesis.
+  [Arithmetic.SquareLeadingActionExample](../src/Arithmetic/SquareLeadingActionExample.agda) checks
+  `ε⁶` on five nodes at `n = 1`: degree 0 is 0 and degree 6 is 1.
 * [Arithmetic.DirectSumFold](../src/Arithmetic/DirectSumFold.agda): for equal nonempty shapes,
   `fold-restricts` realises the entrywise sum as a restriction of the direct sum by the fold matrix
   `[I I]` on each leg. A zero leg dimension is included. No entry is tested for zero.
