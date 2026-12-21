@@ -985,8 +985,7 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
   equals `sumWords (pad n x)`, where `pad n x w` is `x`'s own block value when `w` is its own tag word and `0#`
   for every mixed word (`pad-own`, `pad-mixed`), using `WordShuffleProduct`'s shuffle/power entries and the
   join/merge tag-splitting lemmas; `reassembly` regroups this by degree via `BinomialGrouping`. Assumes exactly
-  one leg on each side; the general multi-leg case needs `GroupedWordProjection`'s full tag-synchronization
-  machinery and is left open.
+  one leg on each side. Arbitrary positive arity is `WordReassemblyGeneral`.
   [Arithmetic.WordReassemblyExample](../src/Arithmetic/WordReassemblyExample.agda) checks an instance.
 * [Arithmetic.NormalizedPrice](../src/Arithmetic/NormalizedPrice.agda), [Arithmetic.NormalizedRestriction](../src/Arithmetic/NormalizedRestriction.agda),
   [Arithmetic.PolynomialFactor](../src/Arithmetic/PolynomialFactor.agda), [Arithmetic.PowerComparison](../src/Arithmetic/PowerComparison.agda),
@@ -1065,14 +1064,182 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
   convexity (`PlanarTranslation`, A.11(c)). [Arithmetic.PlanarChordExample](../src/Arithmetic/PlanarChordExample.agda)
   checks endpoint weights and a signed one-third planar chord. The remaining challenge is A.11(a) for concrete
   tensor prices; these proofs explicitly identify the assumptions it must supply.
+* [Arithmetic.RankLossThreshold](../src/Arithmetic/RankLossThreshold.agda) (Eto Proposition 5.5): `relative-rank`
+  is the quotient comparison, and `rank-loss-threshold` feeds it to `rank-loss-budget`. The call does not turn a
+  price into a rank. [Arithmetic.RankLossThresholdExample](../src/Arithmetic/RankLossThresholdExample.agda) checks
+  the comparison at one tuple and `3 ^ 4 ≡ 81`.
+* [Arithmetic.TwoSiteNormalForm](../src/Arithmetic/TwoSiteNormalForm.agda): a matrix `X = U · V` with a left inverse
+  of `U` and a right inverse of `V` restricts both ways to the rank-sized identity (`from-identity`, `to-identity`).
+  [Arithmetic.TwoSiteNormalFormExample](../src/Arithmetic/TwoSiteNormalFormExample.agda) checks a 2×3 rank-1 factorization over ℕ.
+* [Arithmetic.TwoSitePrice](../src/Arithmetic/TwoSitePrice.agda) (Eto Proposition 5.5): both restrictions and
+  antisymmetry give `grouped`, identifying the price with `r` copies of the unit. `identity-price` is the shared-wire
+  law on the identity matrix. Positive width is used only by `unscale` to cancel a scaled comparison. `zero-approximant`
+  is the zero law. The division of a geometric functional by the distance is not performed.
+  [Arithmetic.TwoSitePriceExample](../src/Arithmetic/TwoSitePriceExample.agda) checks the identity entry and the two laws
+  against an arbitrary normalized price.
+* [Arithmetic.CutExcess](../src/Arithmetic/CutExcess.agda) (Eto A.6–A.10): `from-widths` is `e⁺ + e⁻ ≤ e(Z)` for one
+  inhabited cut, from width additivity, hull invariance, flatness and submodularity.
+  [Arithmetic.CutExcessExample](../src/Arithmetic/CutExcessExample.agda) checks one numerical cut.
+* [Arithmetic.CutInduction](../src/Arithmetic/CutInduction.agda): if every leaf excess is nonnegative and each parent
+  bounds the sum of its children, `nonnegative` holds at every node. `retainˡ` and `retainʳ` discard a nonnegative sibling.
+  [Arithmetic.CutInductionExample](../src/Arithmetic/CutInductionExample.agda) checks a two-leaf tree of excess 4.
+* [Arithmetic.SupportingCuts](../src/Arithmetic/SupportingCuts.agda): `supporting` keeps `e(target) ≤ e(initial)` along a
+  chain that retains a nonnegative sibling or skips a comparison already bounded by the excess. `at-hull` transports the
+  bound across an auxiliary region of equal excess.
+  [Arithmetic.SupportingCutsExample](../src/Arithmetic/SupportingCutsExample.agda) checks `1 ≤ 4` on the same tree.
+* [Arithmetic.FarPointSqueeze](../src/Arithmetic/FarPointSqueeze.agda): `squeeze` instantiates `LinearOverhead.Archimedean`
+  and concludes that a nonnegative excess bounded by one constant at every positive multiple is zero.
+  [Arithmetic.FarPointSqueezeExample](../src/Arithmetic/FarPointSqueezeExample.agda) checks the zero excess.
+* [Arithmetic.ProjectionCut](../src/Arithmetic/ProjectionCut.agda): `Interval.length-add` is
+  `(b − a) + (d − c) = (max(b, d) − min(a, c)) + (min(b, d) − max(a, c))` for overlapping ordered intervals.
+  `width-add` transports it along supplied projections.
+  [Arithmetic.ProjectionCutExample](../src/Arithmetic/ProjectionCutExample.agda) checks one overlap.
+* [Arithmetic.SquareResidual](../src/Arithmetic/SquareResidual.agda): if coefficients below `h` vanish and those from
+  `h + suc D` vanish, `residual h p` has degree at most `D` and `residual-constant` equates its constant term with
+  coefficient `h`. `residual-shift` is the factorization `X^h` times that residual. No Vandermonde inverse is used.
+  [Arithmetic.SquareResidualExample](../src/Arithmetic/SquareResidualExample.agda) checks a constant shift.
+* [Arithmetic.SquareCentrePolynomial](../src/Arithmetic/SquareCentrePolynomial.agda) (Eto Theorem 7.8): `centrePoly` is
+  `Σ c⁻¹(g,g′) · ℓ^g · m^{g′} · ε^{g²+g′²}`. `coefficient` is that sum at degree `d`. `degree-bound` vanishes above
+  `2(q ∸ 1)²`. `cleared` multiplies a coefficient back by the weight entry. The inverse is entrywise.
+  [Arithmetic.SquareCentrePolynomialExample](../src/Arithmetic/SquareCentrePolynomialExample.agda) checks the degree-0
+  value `+1` on `Fin 1` over ℤ.
+* [Arithmetic.SquarePowerWeights](../src/Arithmetic/SquarePowerWeights.agda): `power-entry` and `power-inverse` identify
+  the fourth Kronecker power of a weight with the product of two squares along the coordinate bijection
+  `Fin((q·q)·(q·q)) ≃ Fin(q⁴)`.
+  [Arithmetic.SquarePowerWeightsExample](../src/Arithmetic/SquarePowerWeightsExample.agda) checks the sign product `+1` on `Fin 2`.
+* [Arithmetic.SquareOffDiagonal](../src/Arithmetic/SquareOffDiagonal.agda): `supply-off-left` and `supply-off-right` send a
+  supply entry to zero when either opposite pair of labels differs. `action-off` keeps an arbitrary left factor at zero.
+  [Arithmetic.SquareOffDiagonalExample](../src/Arithmetic/SquareOffDiagonalExample.agda) checks a `Fin 2` mismatch over ℕ.
+* [Arithmetic.SquareFixedLoss](../src/Arithmetic/SquareFixedLoss.agda): `fixed-loss` is one call to the same
+  `Archimedean` field. Grouping charges `n + 1` letters, so the bound that remains is `output ≤ input ∙ L (q ∸ 1)`, not
+  `output ≤ input`.
+  [Arithmetic.SquareFixedLossExample](../src/Arithmetic/SquareFixedLossExample.agda) checks the case `q = 1`, where the
+  remaining charge is zero.
+* [Arithmetic.SquareCoefficientShift](../src/Arithmetic/SquareCoefficientShift.agda): `shifted-constant` moves a supplied
+  value of coefficient `6n²` to the constant term of the residual. `constant-wires` factors two identity entries on a
+  paired alphabet. `off-left-constant` and `off-right-constant` send that constant term to zero off either diagonal.
+  The equality of the leading coefficient with the filtered centre sum is a hypothesis.
+  [Arithmetic.SquareCoefficientShiftExample](../src/Arithmetic/SquareCoefficientShiftExample.agda) checks the zero cutoff
+  on `Fin 1` over ℤ.
 
-**Remaining gaps.** The mean-width theorem (3.4) and the universal-square-value theorem (7.8) are not yet
-assembled from these finite pieces; `CutCounts`/`CutIntersection`/`ProjectionBlend`/`CutMasks` give the A.6–A.9
-counting and cut infrastructure, and `SquareMonomials`/`SquareNodeWeights`/`SquareWireDelta` give the Theorem 7.8
-vertex-map and filter data, but neither theorem's main argument is assembled. The Smith–Eto two-site comparison
-(Proposition 5.5) has `BudgetOrder`/`UniformDeficit`/`BudgetDeficit`/`EnergyPowerBudget`, but converting the
-uniform price gap to relative rank decay (the norm bound) remains open. For Theorem 3.5(a), instantiating the normalized
-laws and order hypotheses from a real flat at positive width remains open.
-For Theorem A.11, A.11(b) and A.11(c) are proved under explicit assumptions
+## Polynomial charges, diagonal shifts and shared-label fusion
+
+Source: Tokuhiro Eto, *The Integers We Thought We Knew*, [arXiv:2612.04265v1](https://hexagonmath.org/pdf/2612.04265v1),
+Theorems 3.5 and 7.8. These lemmas do not assemble either theorem. The five-leg action, the outer
+alphabet argument and the variational characterization of canonical flags are not treated here.
+
+* [Arithmetic.LabelPower](../src/Arithmetic/LabelPower.agda): `B s n = (n + 1)^s ∸ 1`, `closed` is
+  `1 + B s n = (1 + n)^s`, and `lift` sends `1 + n ≤ (1 + a)(1 + b)` to the same inequality for `B`.
+  The case `s = 0` is included.
+  [Arithmetic.LabelPowerExample](../src/Arithmetic/LabelPowerExample.agda) checks `s = 0` and `s = 2`.
+* [Arithmetic.PowerGrouping](../src/Arithmetic/PowerGrouping.agda): `powers` transports `LinearOverhead.Grouping`
+  across `B s`.
+* [Arithmetic.PolynomialCharge](../src/Arithmetic/PolynomialCharge.agda): over an ordered commutative monoid,
+  `At.remove` deletes the grouped charge from every repetition, and `At.from-positive` does so from the
+  positive repetitions when the monoid unit is at most the charge of zero labels.
+* [Arithmetic.CoefficientSum](../src/Arithmetic/CoefficientSum.agda): `coeff-sum` commutes `coeff` with a
+  `Fin`-indexed sum of list polynomials, including the empty sum. The list representation needs a commutative ring.
+* [Arithmetic.LeadingProduct](../src/Arithmetic/LeadingProduct.agda): if `p` vanishes below `a` and `q` below `b`,
+  `below` says `pq` vanishes below `a + b` and `leading` says the coefficient there is the product of the
+  two coefficients. The product may still vanish. The cases `a = 0` and `b = 0` are included.
+* [Arithmetic.ResidualDegree](../src/Arithmetic/ResidualDegree.agda): `split` divides a sum over `Fin (cap + 1)`
+  into the prefix `i ≤ t` and a zero tail, for `t ≤ cap`. `prefix` is the convolution form. The cut is a
+  comparison, not truncated subtraction alone.
+* [Arithmetic.DegreeTuples](../src/Arithmetic/DegreeTuples.agda): `split` takes a label in
+  `Fin ((cap + 1)^(r + 1))` to a head digit and `r` residual digits, and `reindex` transports a finite sum
+  along that bijection. The identity is additive. It is invoked through `Matrix.Kronecker.sum-combine`, whose
+  ambient structure is a commutative semiring.
+* [Arithmetic.SquareFilterSum](../src/Arithmetic/SquareFilterSum.agda): `Product.separate` is
+  `Σᵢ Σⱼ fᵢ gⱼ = (Σᵢ fᵢ)(Σⱼ gⱼ)` over a commutative semiring. `Diagonals` instantiates it with the two
+  diagonal filters; that instance uses the list polynomials, hence a commutative ring.
+* [Arithmetic.SquareMonomialShift](../src/Arithmetic/SquareMonomialShift.agda): `below` and `carry` identify
+  the coefficient of `w · ε^a · p`. It is zero for degrees below `a` and `w` times the residual coefficient
+  otherwise. `Diagonals` supplies the two diagonal weights and degrees.
+* [Arithmetic.SquareWeightUnits](../src/Arithmetic/SquareWeightUnits.agda): `preserved` keeps a pointwise
+  reciprocal of a nonzero rational square weight under `SquarePowerWeights.power-entry` at the fourth power.
+  `at-zero` is the zeroth power. The index is the paired alphabet.
+* [Arithmetic.SquareCentreShift](../src/Arithmetic/SquareCentreShift.agda): `Shift.coefficient` writes the
+  coefficient of `(ω · ε^a) · O · (ω′ · ε^b)` as `Σ_g Σ_{g′} piece`. `piece` is `ω · ω′ · amplitude(g, g′)`
+  when `deg(g, g′) + a + b = t` and zero otherwise. `Centre.coefficient` supplies the inner double sum.
+  The node sums are not opened. The list product needs a commutative ring.
+  [Arithmetic.SquareCentreShiftExample](../src/Arithmetic/SquareCentreShiftExample.agda) checks alphabet 1:
+  degree 0 is 0 and degree 1 is 3.
+* [Arithmetic.SquareFilterInterchange](../src/Arithmetic/SquareFilterInterchange.agda): `At.exchanged`
+  moves both node sums past both centre sums. `degree` is `square-exponent` and takes no node index,
+  so `nodes-out` lets that test leave the node sums. `filters` identifies the separated product with
+  `SquareFilterPair.paired`. The resulting centre sum is `SquareLeadingTerm.coefficient`. The leading
+  value is not recomputed. The sum exchange is semiring distributivity; the filters use a commutative ring.
+  [Arithmetic.SquareFilterInterchangeExample](../src/Arithmetic/SquareFilterInterchangeExample.agda) checks
+  five nodes and `n = 1`: the node-outside sum is 1 at degree 6 and 0 at degree 5.
+* [Arithmetic.SquareLeadingAction](../src/Arithmetic/SquareLeadingAction.agda): `Agree.matched` is the
+  `Lead (6n²)` hypothesis of `ListMapDegeneration.restrict` for a list polynomial that agrees with
+  `SquareLeadingTerm.coefficient` through degree `6n²`. The value is `δ(v₁, v₂) · δ(u₁, u₂)`.
+  Coefficients above `6n²` are free. `off` uses `SquareOffDiagonal.action-off` when a wire label
+  differs, and `factor` uses `SquareWireDelta.I-combine`. The five-leg action identity is still a
+  hypothesis.
+  [Arithmetic.SquareLeadingActionExample](../src/Arithmetic/SquareLeadingActionExample.agda) checks
+  `ε⁶` on five nodes at `n = 1`: degree 0 is 0 and degree 6 is 1.
+* [Arithmetic.SquarePowerRestriction](../src/Arithmetic/SquarePowerRestriction.agda): `Five.restricted`
+  is `ListMapDegeneration.restrict` for five source legs and five target legs. The copy count is
+  `(1 + k·6n²)⁴`. The entrywise `Lead (6n²)` hypothesis remains an argument. The alphabet is the
+  leg dimensions.
+  [Arithmetic.SquarePowerRestrictionExample](../src/Arithmetic/SquarePowerRestrictionExample.agda) checks
+  that one power at cutoff 6 uses `7⁴ = 2401` copies.
+* [Arithmetic.SquarePreflatBound](../src/Arithmetic/SquarePreflatBound.agda): `Prices.Five.compared` is
+  `PreflatDegeneration.Prices.monotone` at cutoff `6n²`. `route` is the `(1 + k·6n²)⁴` restriction.
+  A nonzero entry and the absence of zero divisors give the positive-power witnesses. No normalized
+  price and no sum law are used. The alphabet is the leg dimensions. `SquareFixedLoss.fixed-loss`
+  remains the later replacement of that alphabet by a power.
+  [Arithmetic.SquarePreflatBoundExample](../src/Arithmetic/SquarePreflatBoundExample.agda) checks the
+  zero price of the constant tensor 3 on five constant legs at cutoff 0.
+* [Arithmetic.DirectSumFold](../src/Arithmetic/DirectSumFold.agda): for equal nonempty shapes,
+  `fold-restricts` realises the entrywise sum as a restriction of the direct sum by the fold matrix
+  `[I I]` on each leg. A zero leg dimension is included. No entry is tested for zero.
+* [Arithmetic.AdditiveSumBound](../src/Arithmetic/AdditiveSumBound.agda): `Bound.step` is
+  `NormalizedSum.Binary.Step`. The argument is subadditivity of an equal direct sum.
+  `fold-restricts` and `Normalized.restriction` bound the entrywise sum by that direct sum, and
+  addition monotonicity doubles the price bound. `Sum` passes the step to
+  `DirectSumAdditivity.Prices.additive`. Archimedean comparison and reflection of the order along
+  positive powers remain hypotheses.
+  [Arithmetic.AdditiveSumBoundExample](../src/Arithmetic/AdditiveSumBoundExample.agda) checks that the
+  empty shape doubles to the empty zip and that `1 + 1 ≤ 2 + 2`.
+* [Arithmetic.NonzeroTensorPower](../src/Arithmetic/NonzeroTensorPower.agda): over a commutative semiring,
+  `Powers.powered` repeats a nonzero entry through every positive legwise power when a product is zero only
+  if a factor is zero. `Powers.present` turns one nonzero entry into the negation of `IsZero`. The zeroth
+  power is the constant 1 and is not claimed to be nonzero.
+  [Arithmetic.NonzeroTensorPowerExample](../src/Arithmetic/NonzeroTensorPowerExample.agda) checks the values
+  3 and 9 on `Fin 2`.
+* [Arithmetic.PreflatDegeneration](../src/Arithmetic/PreflatDegeneration.agda): `Prices.monotone` bounds the
+  additive price of the target by the price of the source. The argument is `MapDegeneration.Powers.restrict`,
+  the restriction law on nonzeros, scaling of positive powers, and the shared copy charge
+  `L(B(m − 1, k·h))`. Nonzero witnesses are supplied for every positive power. No normalized price and no
+  sum law are used.
+  [Arithmetic.PreflatDegenerationExample](../src/Arithmetic/PreflatDegenerationExample.agda) checks the zero
+  price of the constant tensor 3 under multiplication by `X`.
+* [Arithmetic.UnitFusion](../src/Arithmetic/UnitFusion.agda): `Δ q ds` is `CopyRestriction.unit q ds`.
+  `contracted` is `Σᵢ Δ(i, x) Δ(i, y) ≈ Δ(x, y)` by `unit-entry` and concatenation of the pure diagonal
+  values. Either external shape may be empty, and `q = 0` is included. `scalar` says the empty shape is
+  `q × 1#`, and `closed` is the fully contracted case.
+  [Arithmetic.UnitFusionExample](../src/Arithmetic/UnitFusionExample.agda) checks the scalars 2 and 0 and one
+  matching external letter.
+* [Arithmetic.UnitFusionClient](../src/Arithmetic/UnitFusionClient.agda): `fusion` is that contraction as a
+  one-branch `WireRewrite`, and `spectator` is `WireRewrite.substitute` applied to it.
+  `SquareWireSupply.restrictO` sums the centre selector `δ(a,c)·δ(b,d)`, not `CopyRestriction.unit`.
+  `PayloadSplit` equates a concatenated vector with a product of blocks and has no coefficient sum.
+  Neither is rewritten.
+  [Arithmetic.UnitFusionClientExample](../src/Arithmetic/UnitFusionClientExample.agda) checks that a
+  spectator 3 sends both sides to 6 on alphabet 2.
+
+**Remaining gaps.** The mean-width theorem (3.4) and the universal-square-value theorem (7.8) are not assembled.
+`CutExcess`, `CutInduction`, `SupportingCuts`, `FarPointSqueeze` and `ProjectionCut` are the one-cut, inductive and
+interval pieces of A.6–A.10. `SquareCentrePolynomial`, `SquarePowerWeights`, `SquareOffDiagonal`, `SquareFixedLoss`,
+`SquareResidual` and `SquareCoefficientShift` are coefficient identities for 7.8 and do not use Vandermonde inversion.
+The polynomial-action interchange, the analytic limits, and the assembly of 7.8 are open. The Smith–Eto comparison
+(Proposition 5.5) has the relative threshold `RankLossThreshold` and the two-site price `TwoSitePrice`; the
+division of a geometric functional by the distance remains open. For Theorem 3.5(a), `WordReassemblyGeneral` and
+`DegreeScatter` construct the padding and reassembly restrictions at every positive arity, and
+`DirectSumAdditivity.Prices.additive` gives `R(S⊕T) ≈ R(S)+R(T)` under Archimedean comparison and order reflection
+by positive powers. Instantiating those normalized laws and order hypotheses from a real flat at positive width
+remains open. For Theorem A.11, A.11(b) and A.11(c) are proved under explicit assumptions
 (`PlacementMotion`, `PlanarTranslation`); A.11(a) for a concrete tensor price is the remaining mathematical
 challenge.
