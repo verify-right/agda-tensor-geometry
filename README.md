@@ -111,9 +111,14 @@ and understanding the geometry of the whole spectrum remain goals of the
 The lists below track mathematical objectives. The [theorem index](docs/THEOREM-INDEX.md#planar-tensor-geometry-finite-route-lemmas-eto)
 records individual proofs and their assumptions.
 
+Generalization idea: study which tensor transformations can be built from local maps and
+how many shared labels they cost. The square theorem tests this approach
+on polynomial maps.
+
 ### Direct planar proofs
 
 * [x] **Shared finite tools.** [Select levels by rational interpolation](src/Arithmetic/RationalLevel.agda), [extract a degeneration on powers](src/Arithmetic/RationalBini.agda) and [remove linear label overhead](src/Arithmetic/LinearOverhead.agda) under explicit grouping and Archimedean order assumptions.
+* [x] **Extract coefficients without division.** For `m ≥ 1` legs, `MapCoefficient.bounded` on `develop` extracts degree `h` from `(h+1)^(m−1)` shared copies of any source tensor. It uses commutative semirings with coefficient laws. The list-polynomial instance works over commutative rings.
 * [ ] **Recover geometry from wires** (A.1–A.4). Derive label prices from the preflat laws and transport them across regrouping, renaming and insertion of trivial legs.
   - [x] [Copy a label](src/Arithmetic/CopyPrice.agda) under explicit price and order assumptions and deduce [intersecting submodularity](src/Arithmetic/Intersecting.agda).
   - [x] [Bound paths and prove hull invariance](src/Arithmetic/PathHull.agda) given endpoint and segment certificates.
@@ -129,9 +134,8 @@ records individual proofs and their assumptions.
 * [ ] **Characterize spectral points at positive width** (Theorem 3.5).
   - [x] [Extract one synchronized copy per word of fixed weight](src/Arithmetic/GroupedWordProjection.agda) from a power of a direct sum.
   - [x] [Identify the degree-k group of word masses with the k-th binomial term](src/Arithmetic/WordMass.agda) of the weighted sum, and [bound the weighted sum by the largest group](src/Arithmetic/LargestGroup.agda).
-  - [x] [Reassemble the padded fixed-degree groups back to one leg's direct-sum power](src/Arithmetic/WordReassembly.agda), the converse of GroupedWordProjection, for a single leg on each side.
-  - [x] [State a generic normalized-price interface](src/Arithmetic/NormalizedPrice.agda) (restriction monotonicity plus copy, product and power laws) and [lift restriction comparison to it](src/Arithmetic/NormalizedRestriction.agda); [eliminate polynomial overhead constructively](src/Arithmetic/PolynomialFactor.agda) and [compare powers without logarithms or limits](src/Arithmetic/PowerComparison.agda) to prove [the finite lower comparison](src/Arithmetic/WordPriceLower.agda) (x+y)ⁿ ≤ (n+1)R(T⊕U)ⁿ.
-  - [ ] Prove the finite upper comparison. This needs a subadditivity (step) law for the normalized price under tensor direct sum, plus a decidable-zero test on tensors, neither of which exists yet; no merged lemma supplies it.
+  - [x] Reassemble the degree groups at every positive arity and prove direct-sum additivity (`DirectSumAdditivity.Prices.additive` on `develop`) from the normalized price laws, a binary bound on entrywise sums, Archimedean comparison and order reflection by positive powers.
+  - [ ] Derive these normalized laws from a flat at positive width.
   - [ ] Transfer preflat monotonicity to degeneration, catalytic restriction and asymptotic restriction.
   - [ ] Prove that the sum law is equivalent to additivity of the normalized value on direct sums.
 * [ ] **Prove joint convexity and translation invariance for flats** (Theorem A.11).
@@ -142,7 +146,7 @@ records individual proofs and their assumptions.
   - [x] [Supply the synchronized source](src/Arithmetic/SquareWireSupply.agda), [identify the leading coefficient of the filtered sum](src/Arithmetic/SquareLeadingTerm.agda) and [bound the local ε-exponent degree](src/Arithmetic/SquareLocalDegree.agda).
   - [x] [Factor the identity delta on the paired alphabet](src/Arithmetic/SquareWireDelta.agda) into two opposite identity wires, and [supply the Vandermonde node and weight data](src/Arithmetic/SquareNodeWeights.agda) the filter needs.
   - [x] [Show matching entries of the two vertex maps on one diagonal multiply to a single monomial](src/Arithmetic/SquareMonomials.agda), reused for the other diagonal.
-  - [ ] Match the star upper bound by a five-site degeneration for rational matrices with every entry nonzero. Connect the polynomial action to the filtered sum and apply [interpolation](src/Arithmetic/RationalBini.agda).
+  - [ ] Match the star upper bound by a five-site degeneration for rational matrices with every entry nonzero. Identify the polynomial action with the filtered sum. Extract its leading coefficient by the general construction above or by [rational interpolation](src/Arithmetic/RationalBini.agda).
   - [ ] Apply the construction to powers and eliminate the constant loss to obtain 4 log q. This branch is independent of the mean-width law.
 
 ### Arithmetic comparison
