@@ -985,12 +985,19 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
   [Arithmetic.WordPriceUpper](../src/Arithmetic/WordPriceUpper.agda) (Eto Theorem 3.5(a)): `NormalizedSum.Binary.Step`
   bounds the price of an entrywise sum of two tensors by twice a common bound, with zero tensors removed by
   `Tensor.Zero.test`. `BalancedTensorSum.Bounds.balanced` bounds `n+1` summands by `1+2n` copies of that bound.
-  `WordPriceUpper.Upper.upper` turns a padded reassembly of `(S⊕T)^{⊗n}` into `(price (S⊕T))^n ≤ (1+2n)·(price S + price T)^n`.
-  `Upper.additive` removes the factor under an Archimedean law and reflection of positive powers. Both conclusions
-  take three witnesses: a family `A n` of tensors on the full power shape, `pad` a `Restricts` from each unpadded
-  degree group to `A n i`, and `assemble` a `Restricts` from the entrywise sum of the `A n i` to the power. Those
-  witnesses are not constructed here. The padding witness is `Restricts` from the unpadded degree group to a tensor
-  on the power shape.
+  `WordPriceUpper.Upper.Assembly` uses restrictions for padding and reassembly to bound powers of direct sums.
+* [Arithmetic.WordReassemblyGeneral](../src/Arithmetic/WordReassemblyGeneral.agda) and
+  [Arithmetic.DegreeScatter](../src/Arithmetic/DegreeScatter.agda) construct those restrictions over any
+  commutative semiring at every positive arity. In `Words.reassemble`, the first leg selects a word.
+  If another leg disagrees, the entry vanishes. Otherwise the coordinate lies in the image of the word scatter.
+  `Groups.pad` uses one shared copy label to select the same word on all legs. `Groups.equality` sums
+  the resulting tensors by degree, and `Groups.assemble` converts that equality into a restriction.
+  [Examples](../src/Arithmetic/DegreeScatterExample.agda) check the empty word and two distinct words of weight one.
+* [Arithmetic.DirectSumAdditivity](../src/Arithmetic/DirectSumAdditivity.agda) proves the normalized algebraic
+  implication in [Eto, Theorem 3.5(a)](https://hexagonmath.org/pdf/2612.04265v1#page=10).
+  Given `Normalized` and `Binary.Step`, `Prices.upper` bounds `R(S⊕T)^n` by `(1+2n)·(R(S)+R(T))^n`.
+  Under Archimedean comparison and order reflection by positive powers, `Prices.additive` gives
+  `R(S⊕T) ≈ R(S)+R(T)`, including zero summands. Neither proof requires deciding tensor equality.
 * [Arithmetic.SelectionScatter](../src/Arithmetic/SelectionScatter.agda): for an injective `e : Fin m → Fin n` over a
   commutative semiring, `selection i j = I (e i) j` and `scatter j i = I j (e i)`. `Injective.selection-scatter`
   is `selection · scatter ≋ I`. `extend-hit` and `extend-miss` are the entrywise zero-extension formula.
@@ -1048,15 +1055,8 @@ assembled from these finite pieces; `CutCounts`/`CutIntersection`/`ProjectionBle
 counting and cut infrastructure, and `SquareMonomials`/`SquareNodeWeights`/`SquareWireDelta` give the Theorem 7.8
 vertex-map and filter data, but neither theorem's main argument is assembled. The Smith–Eto two-site comparison
 (Proposition 5.5) has `BudgetOrder`/`UniformDeficit`/`BudgetDeficit`/`EnergyPowerBudget`, but converting the
-uniform price gap to relative rank decay (the norm bound) remains open. For Theorem 3.5, `WordPriceLower` is the
-finite lower comparison and `WordReassembly` is the one-leg reassembly. `WordPriceUpper.Upper.additive` is the
-upper comparison once a padding `Restricts` and a reassembly `Restricts` are supplied; those two witnesses are
-open for arbitrary arity. `SelectionScatter`, `WordDisjoint`, `ScatterRestriction` and `WordScatter` are the matrix,
-shape and one-word ingredients of the padding witness. `WordClassification.emb-retract`, `emb-section` and
-`emb-injective` are the round trip for `emb`, and `WordScatter` is that injection as a scatter matrix.
-Still open: assembling those one-word scatter maps into the padding `Restricts` and the multi-leg reassembly
-`Restricts`. `WordTagDelta.tagged-zero` is already the
-mixed-tag vanishing, and `FermionBasis.weight`, `complete` and `unique` are already the unique degree-and-copy
-index of a Boolean word. For Theorem A.11, A.11(b) and A.11(c) are proved under explicit assumptions
+uniform price gap to relative rank decay (the norm bound) remains open. For Theorem 3.5(a), instantiating the normalized
+laws and order hypotheses from a real flat at positive width remains open.
+For Theorem A.11, A.11(b) and A.11(c) are proved under explicit assumptions
 (`PlacementMotion`, `PlanarTranslation`); A.11(a) for a concrete tensor price is the remaining mathematical
 challenge.
