@@ -1184,6 +1184,7 @@ characterization of canonical flags is not treated in this section.
   hypothesis.
   [Arithmetic.SquareLeadingActionExample](../src/Arithmetic/SquareLeadingActionExample.agda) checks
   `ε⁶` on five nodes at `n = 1`: degree 0 is 0 and degree 6 is 1.
+* [Arithmetic.SquareNodePolynomial](../src/Arithmetic/SquareNodePolynomial.agda) proves `Expanded.coeff-expanded` at every degree by converting finite matrix sums to bounded natural sums. For separated nodes, a centre at index 2n, more than 4n nodes, entrywise units and labels at most n, `Expanded.leading` gives leading value δ(v₁,v₂)·δ(u₁,u₂) at degree 6n². [Two-label example](../src/Arithmetic/SquareNodePolynomialExample.agda). The equality of this polynomial with the matched five-leg action remains open.
 * [Arithmetic.SquarePowerRestriction](../src/Arithmetic/SquarePowerRestriction.agda): `Five.restricted`
   is `ListMapDegeneration.restrict` for five source legs and five target legs. The copy count is
   `(1 + k·6n²)⁴`. The entrywise `Lead (6n²)` hypothesis remains an argument. The alphabet is the

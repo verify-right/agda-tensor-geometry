@@ -79,15 +79,15 @@ private
   monomial-at a k n eq =
     trans (reflexive (PE.cong (λ i → coeff (monomial a k) i) eq)) (monomial-hit a k)
 
-  psum : ∀ {n} → (Fin n → Poly) → Poly
-  psum {zero}  f = []
-  psum {suc n} f = f fzero +ₚ psum (f ∘ fsuc)
+psum : ∀ {n} → (Fin n → Poly) → Poly
+psum {zero}  f = []
+psum {suc n} f = f fzero +ₚ psum (f ∘ fsuc)
 
-  coeff-psum : ∀ {n} (f : Fin n → Poly) i → coeff (psum f) i ≈ sum (λ j → coeff (f j) i)
-  coeff-psum {zero}  f i = refl
-  coeff-psum {suc n} f i =
-    trans (coeff-+ (f fzero) (psum (f ∘ fsuc)) i)
-          (+-cong refl (coeff-psum (f ∘ fsuc) i))
+coeff-psum : ∀ {n} (f : Fin n → Poly) i → coeff (psum f) i ≈ sum (λ j → coeff (f j) i)
+coeff-psum {zero}  f i = refl
+coeff-psum {suc n} f i =
+  trans (coeff-+ (f fzero) (psum (f ∘ fsuc)) i)
+        (+-cong refl (coeff-psum (f ∘ fsuc) i))
 
 module Centre {q : ℕ} (w : Weight (Fin q × Fin q)) (ℓ m : Carrier) where
 
