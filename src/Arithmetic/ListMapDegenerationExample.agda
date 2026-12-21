@@ -1,5 +1,5 @@
 {-# OPTIONS --safe --without-K #-}
--- Two distinguishable uses of extraction over the integers.
+-- Extract a middle coefficient and the leading coefficient of every power.
 module Arithmetic.ListMapDegenerationExample where
 
 open import Algebra.Bundles using (CommutativeRing)

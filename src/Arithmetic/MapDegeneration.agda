@@ -17,9 +17,7 @@ open import Tensor.Legwise using (module Ops; power-step; unpair)
 open Ops R using (power)
 private module B = Ops P
 open import Tensor.Restriction R using (Restricts; restricts-congʳ)
-open import Tensor.Extraction R P L using (slots)
-open import Tensor.Amplification R P L using (overhead)
-open import Arithmetic.MapCoefficient R P L using (extract-with)
+open import Arithmetic.MapCoefficient R P L using (bounded)
 open import Arithmetic.RestrictionPower P using (power-maps; act-power)
 open import Arithmetic.CopyRestriction R using (⟨_⟩⊗_)
 open import Data.Nat.Base using (ℕ; suc; zero; _^_) renaming (_*_ to _*ₙ_)
@@ -50,9 +48,9 @@ module Powers (one : C 1# S.≈ S.1#) (mul : ∀ a b → C (a * b) S.≈ (C a S.
   restrict {ds = ds} {h = h} As T U lead k =
     restricts-congʳ (λ x → proj₂ (change (equality x) refl
       (leading-power (F.act As lifted) U lead k x)))
-      (extract-with (k *ₙ h) (power-maps As k) (power T k) _
-        (E.subst (λ t → slots (length (map (_^ k) ds)) (k *ₙ h) Data.Nat.Base.≤ suc (k *ₙ h) ^ t)
-          (length-map (_^ k) ds) (overhead (length (map (_^ k) ds)) (k *ₙ h))))
+      (E.subst (λ t → Restricts (⟨ suc (k *ₙ h) ^ t ⟩⊗ power T k)
+        (λ x → coeff (F.act (power-maps As k) (λ i → C (power T k i)) x) (k *ₙ h)))
+        (length-map (_^ k) ds) (bounded (k *ₙ h) (power-maps As k) (power T k)))
     where
     lifted : F.Tensor _
     lifted i = C (T i)

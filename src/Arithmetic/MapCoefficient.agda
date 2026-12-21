@@ -14,6 +14,7 @@ open Tensor.Coefficients.Laws L
 open import Tensor.Finite R
 import Tensor.Finite P as F
 open import Tensor.Extraction R P L using (slots)
+open import Tensor.Amplification R P L using (overhead)
 open import Tensor.Restriction R using (Restricts; restricts-congʳ)
 open import Arithmetic.CopyRestriction R using (⟨_⟩⊗_)
 open import Arithmetic.BinomialGrouping R using (indexed-copy-restricts)
@@ -142,3 +143,8 @@ extract-with : ∀ {d ds es} h (As : F.Maps es (d ∷ ds)) (T : Tensor (d ∷ ds
 extract-with h As T m le with Data.Nat.Properties.m≤n⇒∃[o]m+o≡n le
 ... | k , E.refl = restricts-congʳ (proj₂ (expand h As) T)
   (pad k (atZero As) (proj₁ (expand h As)) T)
+
+-- With m legs there are m−1 free exponents. Each is at most h.
+bounded : ∀ {d ds es} h (As : F.Maps es (d ∷ ds)) (T : Tensor (d ∷ ds)) →
+  Restricts (⟨ suc h N.^ length ds ⟩⊗ T) (λ x → coeff (F.act As (lift T) x) h)
+bounded {ds = ds} h As T = extract-with h As T _ (overhead (length ds) h)
