@@ -189,6 +189,7 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [Shift a coefficient by one diagonal monomial](src/Arithmetic/SquareMonomialShift.agda): it vanishes below the monomial degree and is the weight times the residual coefficient otherwise.
     - [x] [Keep a reciprocal witness under the fourth power of a nonzero rational square weight](src/Arithmetic/SquareWeightUnits.agda), including power zero.
     - [x] [Write the centre coefficient, after both diagonal monomials, as one double sum with a single total-degree test](src/Arithmetic/SquareCentreShift.agda). The node sums stay outside that identity.
+    - [x] [Move both node sums outside the filtered centre sum](src/Arithmetic/SquareFilterInterchange.agda). The degree test does not use a node index, the separated factors are the paired diagonal filters, and the result is the coefficient of `SquareLeadingTerm`. The leading value is not recomputed.
 
 ### Arithmetic comparison
 
