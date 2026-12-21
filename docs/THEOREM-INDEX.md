@@ -1183,6 +1183,13 @@ alphabet argument and the variational characterization of canonical flags are no
   leg dimensions.
   [Arithmetic.SquarePowerRestrictionExample](../src/Arithmetic/SquarePowerRestrictionExample.agda) checks
   that one power at cutoff 6 uses `7⁴ = 2401` copies.
+* [Arithmetic.SquarePreflatBound](../src/Arithmetic/SquarePreflatBound.agda): `Prices.Five.compared` is
+  `PreflatDegeneration.Prices.monotone` at cutoff `6n²`. `route` is the `(1 + k·6n²)⁴` restriction.
+  A nonzero entry and the absence of zero divisors give the positive-power witnesses. No normalized
+  price and no sum law are used. The alphabet is the leg dimensions. `SquareFixedLoss.fixed-loss`
+  remains the later replacement of that alphabet by a power.
+  [Arithmetic.SquarePreflatBoundExample](../src/Arithmetic/SquarePreflatBoundExample.agda) checks the
+  zero price of the constant tensor 3 on five constant legs at cutoff 0.
 * [Arithmetic.DirectSumFold](../src/Arithmetic/DirectSumFold.agda): for equal nonempty shapes,
   `fold-restricts` realises the entrywise sum as a restriction of the direct sum by the fold matrix
   `[I I]` on each leg. A zero leg dimension is included. No entry is tested for zero.

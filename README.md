@@ -192,6 +192,7 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [Move both node sums outside the filtered centre sum](src/Arithmetic/SquareFilterInterchange.agda). The degree test does not use a node index, the separated factors are the paired diagonal filters, and the result is the coefficient of `SquareLeadingTerm`. The leading value is not recomputed.
     - [x] [Turn that coefficient agreement into the Lead hypothesis of the list-polynomial degeneration](src/Arithmetic/SquareLeadingAction.agda), including the off-wire vanishing `action-off` and the paired-identity factorisation. No degree upper bound is imposed. The five-leg action identity remains a hypothesis.
     - [x] [Restrict each five-leg power by (1 + k·6n²)⁴ shared copies](src/Arithmetic/SquarePowerRestriction.agda). The entrywise Lead hypothesis remains an argument. The alphabet is the one fixed by the leg dimensions.
+    - [x] [Bound the additive price of that five-leg square by the source price](src/Arithmetic/SquarePreflatBound.agda) at cutoff 6n². One nonzero entry supplies the positive powers. No normalized price and no sum law are used. The alphabet stays the leg dimensions. The four-wire charge is a later step.
 
 ### Arithmetic comparison
 
