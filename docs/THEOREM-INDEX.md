@@ -1120,6 +1120,78 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
   [Arithmetic.SquareCoefficientShiftExample](../src/Arithmetic/SquareCoefficientShiftExample.agda) checks the zero cutoff
   on `Fin 1` over ℤ.
 
+## Polynomial charges, diagonal shifts and shared-label fusion
+
+Source: Tokuhiro Eto, *The Integers We Thought We Knew*, [arXiv:2612.04265v1](https://hexagonmath.org/pdf/2612.04265v1),
+Theorems 3.5 and 7.8. These lemmas do not assemble either theorem. The five-leg action, the outer
+alphabet argument and the variational characterization of canonical flags are not treated here.
+
+* [Arithmetic.LabelPower](../src/Arithmetic/LabelPower.agda): `B s n = (n + 1)^s ∸ 1`, `closed` is
+  `1 + B s n = (1 + n)^s`, and `lift` sends `1 + n ≤ (1 + a)(1 + b)` to the same inequality for `B`.
+  The case `s = 0` is included.
+  [Arithmetic.LabelPowerExample](../src/Arithmetic/LabelPowerExample.agda) checks `s = 0` and `s = 2`.
+* [Arithmetic.PowerGrouping](../src/Arithmetic/PowerGrouping.agda): `powers` transports `LinearOverhead.Grouping`
+  across `B s`.
+* [Arithmetic.PolynomialCharge](../src/Arithmetic/PolynomialCharge.agda): over an ordered commutative monoid,
+  `At.remove` deletes the grouped charge from every repetition, and `At.from-positive` does so from the
+  positive repetitions when the monoid unit is at most the charge of zero labels.
+* [Arithmetic.CoefficientSum](../src/Arithmetic/CoefficientSum.agda): `coeff-sum` commutes `coeff` with a
+  `Fin`-indexed sum of list polynomials, including the empty sum. The list representation needs a commutative ring.
+* [Arithmetic.LeadingProduct](../src/Arithmetic/LeadingProduct.agda): if `p` vanishes below `a` and `q` below `b`,
+  `below` says `pq` vanishes below `a + b` and `leading` says the coefficient there is the product of the
+  two coefficients. The product may still vanish. The cases `a = 0` and `b = 0` are included.
+* [Arithmetic.ResidualDegree](../src/Arithmetic/ResidualDegree.agda): `split` divides a sum over `Fin (cap + 1)`
+  into the prefix `i ≤ t` and a zero tail, for `t ≤ cap`. `prefix` is the convolution form. The cut is a
+  comparison, not truncated subtraction alone.
+* [Arithmetic.DegreeTuples](../src/Arithmetic/DegreeTuples.agda): `split` takes a label in
+  `Fin ((cap + 1)^(r + 1))` to a head digit and `r` residual digits, and `reindex` transports a finite sum
+  along that bijection. The identity is additive. It is invoked through `Matrix.Kronecker.sum-combine`, whose
+  ambient structure is a commutative semiring.
+* [Arithmetic.SquareFilterSum](../src/Arithmetic/SquareFilterSum.agda): `Product.separate` is
+  `Σᵢ Σⱼ fᵢ gⱼ = (Σᵢ fᵢ)(Σⱼ gⱼ)` over a commutative semiring. `Diagonals` instantiates it with the two
+  diagonal filters; that instance uses the list polynomials, hence a commutative ring.
+* [Arithmetic.SquareMonomialShift](../src/Arithmetic/SquareMonomialShift.agda): `below` and `carry` identify
+  the coefficient of `w · ε^a · p`. It is zero for degrees below `a` and `w` times the residual coefficient
+  otherwise. `Diagonals` supplies the two diagonal weights and degrees.
+* [Arithmetic.SquareWeightUnits](../src/Arithmetic/SquareWeightUnits.agda): `preserved` keeps a pointwise
+  reciprocal of a nonzero rational square weight under `SquarePowerWeights.power-entry` at the fourth power.
+  `at-zero` is the zeroth power. The index is the paired alphabet.
+* [Arithmetic.SquareCentreShift](../src/Arithmetic/SquareCentreShift.agda): `Shift.coefficient` writes the
+  coefficient of `(ω · ε^a) · O · (ω′ · ε^b)` as `Σ_g Σ_{g′} piece`. `piece` is `ω · ω′ · amplitude(g, g′)`
+  when `deg(g, g′) + a + b = t` and zero otherwise. `Centre.coefficient` supplies the inner double sum.
+  The node sums are not opened. The list product needs a commutative ring.
+  [Arithmetic.SquareCentreShiftExample](../src/Arithmetic/SquareCentreShiftExample.agda) checks alphabet 1:
+  degree 0 is 0 and degree 1 is 3.
+* [Arithmetic.DirectSumFold](../src/Arithmetic/DirectSumFold.agda): for equal nonempty shapes,
+  `fold-restricts` realises the entrywise sum as a restriction of the direct sum by the fold matrix
+  `[I I]` on each leg. A zero leg dimension is included. No entry is tested for zero.
+* [Arithmetic.NonzeroTensorPower](../src/Arithmetic/NonzeroTensorPower.agda): over a commutative semiring,
+  `Powers.powered` repeats a nonzero entry through every positive legwise power when a product is zero only
+  if a factor is zero. `Powers.present` turns one nonzero entry into the negation of `IsZero`. The zeroth
+  power is the constant 1 and is not claimed to be nonzero.
+  [Arithmetic.NonzeroTensorPowerExample](../src/Arithmetic/NonzeroTensorPowerExample.agda) checks the values
+  3 and 9 on `Fin 2`.
+* [Arithmetic.PreflatDegeneration](../src/Arithmetic/PreflatDegeneration.agda): `Prices.monotone` bounds the
+  additive price of the target by the price of the source. The argument is `MapDegeneration.Powers.restrict`,
+  the restriction law on nonzeros, scaling of positive powers, and the shared copy charge
+  `L(B(m − 1, k·h))`. Nonzero witnesses are supplied for every positive power. No normalized price and no
+  sum law are used.
+  [Arithmetic.PreflatDegenerationExample](../src/Arithmetic/PreflatDegenerationExample.agda) checks the zero
+  price of the constant tensor 3 under multiplication by `X`.
+* [Arithmetic.UnitFusion](../src/Arithmetic/UnitFusion.agda): `Δ q ds` is `CopyRestriction.unit q ds`.
+  `contracted` is `Σᵢ Δ(i, x) Δ(i, y) ≈ Δ(x, y)` by `unit-entry` and concatenation of the pure diagonal
+  values. Either external shape may be empty, and `q = 0` is included. `scalar` says the empty shape is
+  `q × 1#`, and `closed` is the fully contracted case.
+  [Arithmetic.UnitFusionExample](../src/Arithmetic/UnitFusionExample.agda) checks the scalars 2 and 0 and one
+  matching external letter.
+* [Arithmetic.UnitFusionClient](../src/Arithmetic/UnitFusionClient.agda): `fusion` is that contraction as a
+  one-branch `WireRewrite`, and `spectator` is `WireRewrite.substitute` applied to it.
+  `SquareWireSupply.restrictO` sums the centre selector `δ(a,c)·δ(b,d)`, not `CopyRestriction.unit`.
+  `PayloadSplit` equates a concatenated vector with a product of blocks and has no coefficient sum.
+  Neither is rewritten.
+  [Arithmetic.UnitFusionClientExample](../src/Arithmetic/UnitFusionClientExample.agda) checks that a
+  spectator 3 sends both sides to 6 on alphabet 2.
+
 **Remaining gaps.** The mean-width theorem (3.4) and the universal-square-value theorem (7.8) are not assembled.
 `CutExcess`, `CutInduction`, `SupportingCuts`, `FarPointSqueeze` and `ProjectionCut` are the one-cut, inductive and
 interval pieces of A.6–A.10. `SquareCentrePolynomial`, `SquarePowerWeights`, `SquareOffDiagonal`, `SquareFixedLoss`,
