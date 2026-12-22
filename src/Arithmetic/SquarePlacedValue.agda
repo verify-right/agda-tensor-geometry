@@ -165,7 +165,11 @@ module Prices
 
     -- The four unit wires of the source at (a, a′, b, b′, O).
     module Wires
-      (wire-bound : ∀ n → LA.wire-charge n ≤ W (length (as n)))
+      (wire-bound : ∀ n →
+        (F last5 (Source.At.wire₁ (suc n) (length (as n))) ∙
+         (F last5 (Source.At.wire₂ (suc n) (length (as n))) ∙
+          (F last5 (Source.At.wire₃ (suc n) (length (as n))) ∙
+           F last5 (Source.At.wire₄ (suc n) (length (as n)))))) ≤ W (length (as n)))
       (bound4 : ∀ q → 1 ≤ⁿ q →
         (F first5 (Radial.At.wire₁ q) ∙ (F first5 (Radial.At.wire₂ q) ∙
          (F first5 (Radial.At.wire₃ q) ∙ F first5 (Radial.At.wire₄ q)))) ≤ W q)
