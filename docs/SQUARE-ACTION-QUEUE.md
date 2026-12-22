@@ -30,7 +30,7 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection. S3 and S4 are unblocked and not started.
 
-S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. Sonnet 5 hit the weekly limit on D1, G1 and S4. The limit resets at 2026-12-24 10:00 Europe/Warsaw. D1 and S4 have no proof. G1 left an untracked draft of `ProjectionCutSum.agda` in `atg-sq-cut-sum`. S3 was still running when the limit was reported. Do not restart the stopped workers until the window resets. H1 and H3 have empty branches at `b02a7e2`. Opus 5.6 and Sonnet 5.6 refused them. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
+S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. Sonnet 5 hit the weekly limit on S3, D1, G1 and S4. The limit resets at 2026-12-24 10:00 Europe/Warsaw. S3, D1 and S4 have no proof. G1 left an untracked draft of `ProjectionCutSum.agda` in `atg-sq-cut-sum`. Do not restart these workers until the window resets. H1 and H3 have empty branches at `b02a7e2`. Opus 5.6 and Sonnet 5.6 refused them. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
 
 | ID | Branch | Output |
 |---|---|---|
