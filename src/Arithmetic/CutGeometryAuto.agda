@@ -172,8 +172,8 @@ module _ (π f : AffineForm) (V′ : List Point) where
     cut-irr p p′ q q′ = cong₂ (λ a b → Cut.cut f a b) (Q.<-irrelevant p p′) (Q.<-irrelevant q q′)
 
     cross-here : ∀ {u v} (mu : u ∈ V′) (mv : v ∈ V′) d₁ d₂ (p : 0ℚ < ef u) (q : ef v < 0ℚ) →
-      ∃ λ c → c ∈ crossCand mu mv d₁ d₂ × eπ (proj₁ c) ≡ eπ (Cut.cut f p q)
-    cross-here mu mv (yes p′) (yes q′) p q = _ , here refl , cong eπ (cut-irr p′ p q′ q)
+      ∃ λ c → c ∈ crossCand mu mv d₁ d₂ × proj₁ c ≡ Cut.cut f p q
+    cross-here mu mv (yes p′) (yes q′) p q = _ , here refl , cut-irr p′ p q′ q
     cross-here mu mv (yes p′) (no ¬q) p q = ⊥-elim (¬q q)
     cross-here mu mv (no ¬p) _ p q = ⊥-elim (¬p p)
 
@@ -183,7 +183,7 @@ module _ (π f : AffineForm) (V′ : List Point) where
         (λ p → retCand (proj₁ p) (proj₂ p) (0ℚ Q.≤? ef (proj₁ p))) (members-complete m) cm) , e
 
   cross-complete : ∀ {u v} (mu : u ∈ V′) (mv : v ∈ V′) (p : 0ℚ < ef u) (q : ef v < 0ℚ) →
-    ∃ λ c → c ∈ generators × eπ (proj₁ c) ≡ eπ (Cut.cut f p q)
+    ∃ λ c → c ∈ generators × proj₁ c ≡ Cut.cut f p q
   cross-complete {u} {v} mu mv p q with cross-here mu mv (0ℚ Q.<? ef u) (ef v Q.<? 0ℚ) p q
   ... | c , cm , e = c , ∈-++⁺ʳ retAll (concatMap-∈
         (λ p → concatMap (λ q →
@@ -203,7 +203,7 @@ module _ (π f : AffineForm) (V′ : List Point) where
   min-from : (cs : List Cand) →
     (∀ {v} (m : v ∈ V′) → 0ℚ ≤ ef v → ∃ λ c → c ∈ cs × proj₁ c ≡ v) →
     (∀ {u v} (mu : u ∈ V′) (mv : v ∈ V′) (p : 0ℚ < ef u) (q : ef v < 0ℚ) →
-      ∃ λ c → c ∈ cs × eπ (proj₁ c) ≡ eπ (Cut.cut f p q)) →
+      ∃ λ c → c ∈ cs × proj₁ c ≡ Cut.cut f p q) →
     MinOrEmpty π U
   min-from [] Rc Xc = inj₁ (λ {x} Ux → no-succ (eπ x)
     (upper-lower-bound π f V′ (eπ x + 1ℚ)
@@ -221,8 +221,8 @@ module _ (π f : AffineForm) (V′ : List Point) where
       where
       case-R : ∀ {v} → (∃ λ c′ → c′ ∈ c ∷ cs × proj₁ c′ ≡ v) → a ≤ eπ v
       case-R (c′ , cm , e) = Q.≤-trans (wmin cm) (Q.≤-reflexive (cong eπ e))
-      case-X : ∀ {t} → (∃ λ c′ → c′ ∈ c ∷ cs × eπ (proj₁ c′) ≡ t) → a ≤ t
-      case-X (c′ , cm , e) = Q.≤-trans (wmin cm) (Q.≤-reflexive e)
+      case-X : ∀ {p} → (∃ λ c′ → c′ ∈ c ∷ cs × proj₁ c′ ≡ p) → a ≤ eπ p
+      case-X (c′ , cm , e) = Q.≤-trans (wmin cm) (Q.≤-reflexive (cong eπ e))
 
   -- Minimum of π on the upper piece, or the piece is empty.
   min-upper : MinOrEmpty π U
