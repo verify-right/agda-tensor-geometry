@@ -10,8 +10,9 @@
 --   * the (i ⊠ k, j ⊠ l) minor of A ⊗ B is the Kronecker product of the (i, j) minor of A and the (k, l) minor of B,
 --     entrywise up to propositional equality                                                 (`minor-⊗`);
 --   * i ⊠ k is injective when i and k are                                                    (`⊠-injective`);
---   * for an r × r minor of A : m × m and an s × s minor of B : n × n,
---     det (the (i ⊠ k, j ⊠ l) minor of A ⊗ B) ≈ det (A-minor) ^ s · det (B-minor) ^ r       (`det-minor-⊗`).
+--   * for an r × r minor of A and an s × s minor of B,
+--     det (the (i ⊠ k, j ⊠ l) minor of A ⊗ B) ≈ det (A-minor) ^ s · det (B-minor) ^ r       (`det-minor-⊗`);
+--     A and B may be rectangular.
 -- `minor-⊗` holds because both sides have the entry A (i a) (j b) · B (k c) (l d) at the row (a , c) and column
 -- (b , d): it is `Matrix.Kronecker.entry` read at the selected indices. `det-minor-⊗` is `minor-⊗` followed by
 -- `Matrix.KroneckerDeterminant.det-⊗`.
@@ -60,8 +61,8 @@ minor-⊗ A B i j k l x y = entry A B _ _ _ _
                            (i (proj₁ (remQuot {r} r′ y))) (k (proj₂ (remQuot {r} r′ y))) eq
 
 -- The determinant of a square product minor.
-det-minor-⊗ : ∀ {m n r s} (A : Matrix m m) (B : Matrix n n)
-  (i j : Fin r → Fin m) (k l : Fin s → Fin n) →
+det-minor-⊗ : ∀ {m m′ n n′ r s} (A : Matrix m m′) (B : Matrix n n′)
+  (i : Fin r → Fin m) (j : Fin r → Fin m′) (k : Fin s → Fin n) (l : Fin s → Fin n′) →
   det (λ x y → (A ⊗ B) ((i ⊠ k) x) ((j ⊠ l) y)) ≈
     det (λ a b → A (i a) (j b)) ^ s * det (λ c d → B (k c) (l d)) ^ r
 det-minor-⊗ A B i j k l = trans (det-cong (λ x y → reflexive (minor-⊗ A B i j k l x y)))
