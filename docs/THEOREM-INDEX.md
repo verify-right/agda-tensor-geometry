@@ -1213,6 +1213,7 @@ characterization of canonical flags is not treated in this section.
 * [Arithmetic.SquareActionCollapse](../src/Arithmetic/SquareActionCollapse.agda): `At.action` evaluates `SquarePolynomialMaps` on `SquareSupplyTensor.S`. `Output.collapse` is the double sum of the ordered vertex product when the centre coefficient equals `s`. `Output.off` is the zero polynomial when that coefficient is zero. `sum-poly` converts the semiring sum to `CoefficientSum.psum`.
 * [Arithmetic.SquareActionMatched](../src/Arithmetic/SquareActionMatched.agda): `At.matched` identifies a matched action entry with `Expanded.expanded`. `Block.agree` is the node-block step: `O-decoded`, `psum-mul₂`, `pw-^` and `summand≈term`, with `g` outermost.
 * [Arithmetic.SquareActionLead](../src/Arithmetic/SquareActionLead.agda): `At.leading` is `Lead (6n²)` for every output entry, with value `SquarePairedTarget.U`. A primary mismatch uses `Output.off` and `PairedTarget.off`. A match uses `matched` and `SquareTargetLead.At.lead`. An arbitrary output is decoded by `remQuot`. `At.restricted` is `SquarePowerRestriction.Five.restricted` at that leading relation. [Example](../src/Arithmetic/SquareActionLeadExample.agda) at `n = 0` over ℚ: direct evaluation and `leading` both give the degree-0 coefficient `1ℚ`. `SquareTermProduct.monomial-≈` is exported for the centre-coefficient step.
+* [Arithmetic.SquareRationalLead](../src/Arithmetic/SquareRationalLead.agda): for `Inputs n C nz`, `At.leading` is `Lead (6n²)` of the action on `S C`, with value `U`. `entry-agrees` identifies `C` with the weight matrix `Mw`. `SquareStar.centre` and `supply-entry` preserve that equality, `const` and `act-cong` carry it through the maps of `w`, and `Leading.change` transports `SquareActionLead.At.leading`. [Example](../src/Arithmetic/SquareRationalLeadExample.agda) at `n = 0`: the degree-0 coefficient of the constant matrix `2` is `1ℚ`.
 * [Arithmetic.SquarePowerRestriction](../src/Arithmetic/SquarePowerRestriction.agda): `Five.restricted`
   is `ListMapDegeneration.restrict` for five source legs and five target legs. The copy count is
   `(1 + k·6n²)⁴`. The entrywise `Lead (6n²)` hypothesis remains an argument. The alphabet is the
@@ -1281,7 +1282,9 @@ interval pieces of A.6–A.10. `SquareCentrePolynomial`, `SquarePowerWeights`, `
 `SquareMaskedSum`.
 `SquareActionPair`, `SquareActionCentre`, `SquareActionCollapse`, `SquareActionMatched`
 and `SquareActionLead` prove the five-leg action: every output satisfies `Lead (6n²)` with value `U`,
-and `At.restricted` instantiates the power restriction. The additive price comparison, the
+and `At.restricted` instantiates the power restriction. `SquareRationalLead` transports that
+relation to the supplied rational matrix by `entry-agrees`. The concrete additive price comparison,
+the composition of the source restriction with the power restriction, the
 single-alphabet comparison assumed by `Cost.Squares.lift` and `Value.Bounds.exact`, logarithmic
 normalization, the analytic limits, and the assembly of 7.8 are open. The Smith–Eto comparison
 (Proposition 5.5) has the relative threshold `RankLossThreshold` and the two-site price `TwoSitePrice`; the
