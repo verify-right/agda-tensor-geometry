@@ -28,7 +28,9 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 ### In progress
 
-Started from develop `5078b77`. A1–A3 stay on develop. Each row owns only its new module and example.
+Started from develop `5078b77`. A1–A3 stay on develop. The three branches exist at `b02a7e2` and contain no new proof.
+
+Claude Opus 5.6 and Sonnet 5.6 refused H1, H3 and S1 before a commit. The stop reason is the cryptanalysis safeguard, not a mathematical gap. The seven-day window was at 99% with overage disabled. These rows are not proved. P1–P4 still wait on H1.
 
 | ID | Branch | Output expected |
 |---|---|---|
