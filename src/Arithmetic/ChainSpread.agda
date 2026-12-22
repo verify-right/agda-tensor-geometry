@@ -36,6 +36,8 @@ open import Data.List.Relation.Unary.All.Properties using (++⁺)
 open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _-_; _*_; -_; _≤_; _⊔_; _⊓_; ∣_∣)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
+open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
+open import Relation.Nullary.Negation.Core using (contradiction)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 
 ------------------------------------------------------------------------
@@ -57,6 +59,13 @@ vmin s (a ∷ as) = s ⊓ vmin (s + a) as
 
 spread : ℚ → List ℚ → ℚ
 spread s as = vmax s as - vmin s as
+
+-- Doubling is injective.
+double-inj : ∀ {a b} → a + a ≡ b + b → a ≡ b
+double-inj {a} {b} eq with Q.<-cmp a b
+... | tri≈ _ ab _ = ab
+... | tri< a<b _ _ = contradiction eq (Q.<⇒≢ (Q.+-mono-< a<b a<b))
+... | tri> _ _ b<a = contradiction (sym eq) (Q.<⇒≢ (Q.+-mono-< b<a b<a))
 
 ------------------------------------------------------------------------
 -- Sums and concatenation

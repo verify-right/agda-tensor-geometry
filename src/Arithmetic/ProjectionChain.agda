@@ -333,12 +333,6 @@ minProj-attained P u p with ∈-map⁻ (dot u) (subst (minProj P u p ∈_) (sym 
 -- Segments
 
 private
-  double-inj : ∀ {a b} → a + a ≡ b + b → a ≡ b
-  double-inj {a} {b} eq with Q.<-cmp a b
-  ... | tri≈ _ ab _ = ab
-  ... | tri< a<b _ _ = contradiction eq (Q.<⇒≢ (Q.+-mono-< a<b a<b))
-  ... | tri> _ _ b<a = contradiction (sym eq) (Q.<⇒≢ (Q.+-mono-< b<a b<a))
-
   neg-neg : ∀ p → - (- p) ≡ p
   neg-neg = solve-∀
 
