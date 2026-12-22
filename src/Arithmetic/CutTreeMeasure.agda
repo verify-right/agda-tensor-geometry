@@ -17,13 +17,12 @@ module Arithmetic.CutTreeMeasure where
 
 open import Arithmetic.CutMasks using (Sign; ⊕; 0s; ⊖)
 open import Data.Fin.Base using (Fin)
-open import Data.Bool.Base using (_∧_)
 open import Data.Fin.Subset
-  using (Subset; ⁅_⁆; _∪_; Side; inside; outside; ∣_∣)
+  using (Subset; ⁅_⁆; _∪_; _∩_; Side; inside; outside; ∣_∣)
 open import Data.Fin.Subset.Properties using (∣⁅x⁆∣≡1)
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _≤_; _<_; s≤s; z≤n)
 import Data.Nat.Properties as N
-open import Data.Vec.Base using (Vec; []; _∷_)
+open import Data.Vec.Base using (Vec; []; _∷_; map)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym)
 
 private
@@ -41,8 +40,7 @@ isSide _ _ = outside
 
 -- Z ∩ {sign = s}.
 part : Sign → Vec Sign n → Subset n → Subset n
-part s [] [] = []
-part s (t ∷ ss) (z ∷ Z) = (z ∧ isSide s t) ∷ part s ss Z
+part s ss Z = Z ∩ map (isSide s) ss
 
 -- Z ∩ {sign = ⊕}, Z ∩ {sign = 0}, Z ∩ {sign = ⊖}.
 open⁺ online open⁻ : Vec Sign n → Subset n → Subset n
