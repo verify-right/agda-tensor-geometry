@@ -127,6 +127,12 @@ private
       trans (act-copies m As S i)
         (*-cong refl (h (proj₂ (unpair (copies m es) i))))
 
+-- The copy step on its own. It does not mention the copy count that the
+-- five-leg witness uses, so any count can be supplied.
+copy-restricts : ∀ m {es ds} {S : Tensor ds} {T : Tensor es} →
+  Restricts S T → Restricts (⟨ m ⟩⊗ S) (⟨ m ⟩⊗ T)
+copy-restricts = restricts-copies
+
 module At (as : List (CommutativeRing.Carrier R)) (sep : Sep as) (n : ℕ)
           (r : Fin (length as)) (er : toℕ r ≡ 2 ×ₙ n)
           (enough : 4 ×ₙ n < length as) (w : Weight (ℕ × ℕ)) where
