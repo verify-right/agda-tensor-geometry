@@ -28,15 +28,15 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 ### In progress
 
-Started from develop `5078b77`. A1–A3 stay on develop. The three branches exist at `b02a7e2` and contain no new proof.
+S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection. Sonnet 5 produced that commit. S3 and S4 are unblocked and not started.
 
-Claude Opus 5.6 and Sonnet 5.6 refused H1, H3 and S1 before a commit. The stop reason is the cryptanalysis safeguard, not a mathematical gap. The seven-day window was at 99% with overage disabled. These rows are not proved. P1–P4 still wait on H1.
+H1 and H3 have empty branches at `b02a7e2`. Opus 5.6 and Sonnet 5.6 refused them. P1–P4 still wait on H1.
 
-| ID | Branch | Output expected |
+| ID | Branch | Output |
 |---|---|---|
-| H1 | `atg-sq-price-transport` | Exact transport types in `SquarePriceTransport`. Prove the singleton-at-end case first. P1–P4 wait on those types. |
-| H3 | `atg-sq-degree-profile` | `DegreeProfileExpansion` against `MapCoefficient.expand`, without replacing the recursion. |
-| S1 | `atg-sq-centre-packing` | `SquareCentrePacking` for the source order `(o, o′, p, p′)`, both `remQuot-combine` directions. |
+| H1 | `atg-sq-price-transport` | No proof. Exact transport types still required before P1–P4. |
+| H3 | `atg-sq-degree-profile` | No proof. `DegreeProfileExpansion` is not started. |
+| S1 | `atg-sq-centre-packing` | `d326036`. Both `remQuot-combine` directions, checked at `L = 3`. |
 
 ## Batch 1 · source and target tensors
 
