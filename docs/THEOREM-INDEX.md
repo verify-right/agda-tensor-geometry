@@ -972,7 +972,7 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
   (`Diagonal.monomial`), showing it collapses to the `g = 0` monomial `ω · ℓ^P · ε^E` with `P`, `E` the exponents
   already bounded by `SquareLocalDegree`/`SquareFilterExponent`; `Diagonal′` reuses this verbatim for the second
   diagonal. [Arithmetic.SquareMonomialsExample](../src/Arithmetic/SquareMonomialsExample.agda) checks an instance.
-  Summing over `v, g` and combining all five legs into the full polynomial action remains open.
+  The full five-leg action is `SquareActionLead.At.leading`.
 * [Arithmetic.WordMass](../src/Arithmetic/WordMass.agda), [Arithmetic.LargestGroup](../src/Arithmetic/LargestGroup.agda)
   (Eto Theorem 3.5): `mass w ≈ x^(degree w) · y^(n∸degree w)` (`mass-eq`), and `degree-term` shows the degree-k
   group of word masses, summed via `BinomialGrouping.sumDegree`, equals the k-th binomial term of the standard
@@ -1185,12 +1185,13 @@ characterization of canonical flags is not treated in this section.
   hypothesis.
   [Arithmetic.SquareLeadingActionExample](../src/Arithmetic/SquareLeadingActionExample.agda) checks
   `ε⁶` on five nodes at `n = 1`: degree 0 is 0 and degree 6 is 1.
-* [Arithmetic.SquareNodePolynomial](../src/Arithmetic/SquareNodePolynomial.agda) proves `Expanded.coeff-expanded` at every degree by converting finite matrix sums to bounded natural sums. For separated nodes, a centre at index 2n, more than 4n nodes, entrywise units and labels at most n, `Expanded.leading` gives leading value δ(v₁,v₂)·δ(u₁,u₂) at degree 6n². [Two-label example](../src/Arithmetic/SquareNodePolynomialExample.agda). The equality of this polynomial with the matched five-leg action remains open.
+* [Arithmetic.SquareNodePolynomial](../src/Arithmetic/SquareNodePolynomial.agda) proves `Expanded.coeff-expanded` at every degree by converting finite matrix sums to bounded natural sums. For separated nodes, a centre at index 2n, more than 4n nodes, entrywise units and labels at most n, `Expanded.leading` gives leading value δ(v₁,v₂)·δ(u₁,u₂) at degree 6n². [Two-label example](../src/Arithmetic/SquareNodePolynomialExample.agda). `SquareActionMatched.At.matched` identifies that polynomial with the matched action entry.
 * [Arithmetic.SquareFiniteWeight](../src/Arithmetic/SquareFiniteWeight.agda): `weight` extends `C` and `D` with `C i j * D i j ≈ 1#` to a `Weight (ℕ × ℕ)`. `entry-agrees` and `inverse-agrees` hold at `(toℕ i, toℕ j)`. Both components are `1#` outside that square, and for `q = 0` the square is empty. [Example](../src/Arithmetic/SquareFiniteWeightExample.agda) over ℤ.
 * [Arithmetic.SquareDeltaFin](../src/Arithmetic/SquareDeltaFin.agda): `δ≈I` is `Leading.δ (toℕ i) (toℕ j) ≈ I i j`, by injectivity of `toℕ`, `I-diag` and `I-off`. [Example](../src/Arithmetic/SquareDeltaFinExample.agda) checks one equal pair and one unequal pair over ℤ by `refl`.
 * [Arithmetic.SquarePairedTarget](../src/Arithmetic/SquarePairedTarget.agda): `U` is the product of the two identity matrices on `Fin (q·q)`. The legs are a, a′, b, b′ and a singleton at O. `decoded` is four component deltas by `I-combine`. `off` is `0#` when either primary label differs. `one` is `1#` on a fully matched index. [Example](../src/Arithmetic/SquarePairedTargetExample.agda) over ℕ.
 * [Arithmetic.SquareSupplyTensor](../src/Arithmetic/SquareSupplyTensor.agda): `At.S` is `supply-entry` on indices packed by `combine`, outer component first. `decoded` and `combine-eq` are that reading. `matched` is `C(h, k)` when the primary labels agree and the node labels equal the centre labels. `off` is `0#` on either primary mismatch, by `supply-off-left` and `supply-off-right`. `SquareWireSupply.supply` is not re-proved. [Example](../src/Arithmetic/SquareSupplyTensorExample.agda) over ℕ with `q = 2` and `L = 1`.
 * [Arithmetic.SquareSumAction](../src/Arithmetic/SquareSumAction.agda): for a commutative semiring and any `f : Fin q → Fin L → Carrier`, `node-sum` is `Σ_p δ(h₀, h(p)) · f(h(p), i(p)) ≈ Σ_i f(h₀, i)`, by `sum-combine` and `delta-left`. [Example](../src/Arithmetic/SquareSumActionExample.agda) is the row sum 17.
+* [Arithmetic.SquareMaskedSum](../src/Arithmetic/SquareMaskedSum.agda): over a commutative semiring, `masked-sum` is `Σ_p G p ≈ Σ_i G (combine h₀ i)` when `G (combine h i) ≈ 0#` for every `h ≢ h₀`. The proof uses `sum-combine`, `SquareStar.I-diag`, `I-off` and `SquareSumAction.node-sum`. [Example](../src/Arithmetic/SquareMaskedSumExample.agda) over ℕ: the empty sum is 0, and a selected row whose other fibre is 0 sums to 4.
 * [Arithmetic.SquareMonomialProduct](../src/Arithmetic/SquareMonomialProduct.agda): `monomial-product` is `M(a, r) · M(b, s) ≈ₚ M(a·b, r + s)` at every degree, by `below`, `carry`, `monomial-hit` and `monomial-miss`. A zero factor and unequal list lengths are included. [Example](../src/Arithmetic/SquareMonomialProductExample.agda) over ℤ.
 * [Arithmetic.SquareNodePowers](../src/Arithmetic/SquareNodePowers.agda): `pw-^` is `pw x n ≈ x ^ n`. `nodeˡ` and `nodeʳ` identify the paired vertex powers times `x ^ g` with the exponent in `filter-power`, by `pw-+`. `Factors.atˡ` and `Factors.atʳ` are `Nodes.factorˡ` and `factorʳ`. [Example](../src/Arithmetic/SquareNodePowersExample.agda) over ℤ.
 * [Arithmetic.SquareNodeDegree](../src/Arithmetic/SquareNodeDegree.agda): `node-exponent≡` equates the four vertex ε-exponents plus `g² + g′²` with `square-exponent`. `WithDegree.degree≡` uses `Centre.deg`. Both sides use the same truncated subtractions, so the exactness hypotheses of `square-exponent-identity` are not required. [Example](../src/Arithmetic/SquareNodeDegreeExample.agda) is 0 at `n = 0` and 26 at one exact positive tuple.
@@ -1276,7 +1277,8 @@ interval pieces of A.6–A.10. `SquareCentrePolynomial`, `SquarePowerWeights`, `
 `SquareCentreMap` and `SquareVertexMaps` are in this revision, as are
 `SquareTargetAlive`, `SquarePolynomialMaps`, `SquareRationalInputs`, `SquareTargetLead`,
 `SquareSupplyRestriction` and `SquareTermProduct`, together with `SquarePolySum`,
-`SquareSupplyNodeOff`, `SlotCount`, `SquareCentreSelect` and `SquareNodeBlock`.
+`SquareSupplyNodeOff`, `SlotCount`, `SquareCentreSelect`, `SquareNodeBlock` and
+`SquareMaskedSum`.
 `SquareActionPair`, `SquareActionCentre`, `SquareActionCollapse`, `SquareActionMatched`
 and `SquareActionLead` prove the five-leg action: every output satisfies `Lead (6n²)` with value `U`,
 and `At.restricted` instantiates the power restriction. The additive price comparison, the
