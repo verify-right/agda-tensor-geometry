@@ -65,3 +65,10 @@ thereAndBack = (one ∷ []) ++ (minusOne ∷ []) ++ []
 
 twice₃ : spread 0ℚ thereAndBack + spread 0ℚ thereAndBack ≡ absSum thereAndBack
 twice₃ = spread-twice (pnp (0≤one ∷ []) (minusOne≤0 ∷ []) []) refl 0ℚ
+
+-- The extreme values are vertices of the chain, and bound all vertices.
+chain₁ : chain 0ℚ riseRiseFall ≡ 0ℚ ∷ one ∷ two ∷ 0ℚ ∷ []
+chain₁ = refl
+
+max₁ : All (_≤ vmax 0ℚ riseRiseFall) (chain 0ℚ riseRiseFall)
+max₁ = vmax-ub 0ℚ riseRiseFall

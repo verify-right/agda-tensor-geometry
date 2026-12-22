@@ -28,11 +28,15 @@ module Arithmetic.ChainSpread where
 
 open import Data.List.Base using (List; []; _∷_; _++_; foldr)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
+import Data.List.Relation.Unary.All as All
+open import Data.List.Membership.Propositional using (_∈_)
+open import Data.List.Relation.Unary.Any using (here; there)
+open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.List.Relation.Unary.All.Properties using (++⁺)
 open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _-_; _*_; -_; _≤_; _⊔_; _⊓_; ∣_∣)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 
 ------------------------------------------------------------------------
 -- Definitions
@@ -306,3 +310,33 @@ spread-twice (pnp {X} {Y} {Z} hX hY hZ) tot s =
   PNP.spread-twice-pnp hX hY hZ s (trans (sym (sum3 X Y Z)) tot)
 spread-twice (npn {X} {Y} {Z} hX hY hZ) tot s =
   NPN.spread-twice-npn hX hY hZ s (trans (sym (sum3 X Y Z)) tot)
+
+------------------------------------------------------------------------
+-- vmax and vmin are the extreme vertices
+
+-- The vertices of the chain from s.
+chain : ℚ → List ℚ → List ℚ
+chain s []       = s ∷ []
+chain s (a ∷ as) = s ∷ chain (s + a) as
+
+vmax-ub : ∀ s as → All (_≤ vmax s as) (chain s as)
+vmax-ub s []       = Q.≤-refl ∷ []
+vmax-ub s (a ∷ as) =
+  Q.p≤p⊔q s _ ∷ All.map (λ {z} (h : z ≤ vmax (s + a) as) → Q.≤-trans h (Q.p≤q⊔p s (vmax (s + a) as))) (vmax-ub (s + a) as)
+
+vmin-lb : ∀ s as → All (vmin s as ≤_) (chain s as)
+vmin-lb s []       = Q.≤-refl ∷ []
+vmin-lb s (a ∷ as) =
+  Q.p⊓q≤p s _ ∷ All.map (λ {z} (h : vmin (s + a) as ≤ z) → Q.≤-trans (Q.p⊓q≤q s (vmin (s + a) as)) h) (vmin-lb (s + a) as)
+
+vmax-mem : ∀ s as → vmax s as ∈ chain s as
+vmax-mem s []       = here refl
+vmax-mem s (a ∷ as) with Q.⊔-sel s (vmax (s + a) as)
+... | inj₁ eq = here eq
+... | inj₂ eq = there (subst (_∈ chain (s + a) as) (sym eq) (vmax-mem (s + a) as))
+
+vmin-mem : ∀ s as → vmin s as ∈ chain s as
+vmin-mem s []       = here refl
+vmin-mem s (a ∷ as) with Q.⊓-sel s (vmin (s + a) as)
+... | inj₁ eq = here eq
+... | inj₂ eq = there (subst (_∈ chain (s + a) as) (sym eq) (vmin-mem (s + a) as))
