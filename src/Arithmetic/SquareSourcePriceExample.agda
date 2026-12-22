@@ -49,7 +49,7 @@ adj : Placed.Adjoin _≤_ ≤-refl ≤-trans price
 adj = record { splice-price = λ ds es T i nz y → z≤n }
 
 open Prices +-0-commutativeMonoid _≤_ ≤-refl ≤-trans (λ p q → +-mono-≤ p q) price
-  (λ _ _ y → z≤n) (λ S T is js nzS nzT y → z≤n) adj using (source-price)
+  (λ _ _ y → z≤n) (λ S T is js nzS nzT y → z≤n) (Placed.Adjoin.end4 adj) using (source-price)
 
 -- price (source C) ≤ price (square C) + 0, with C 1 1 = 5 apart from zero and label m = 0.
 bound : price sitesLast (source C) ≤ 0

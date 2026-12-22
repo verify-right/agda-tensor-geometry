@@ -108,7 +108,7 @@ module Prices
     where
 
     private
-      module LA = PL.At merge-lower merge-upper adj W split diagonal-law as sep len split-zero
+      module LA = PL.At merge-lower merge-upper (Placed.Adjoin.end4 adj) W split diagonal-law as sep len split-zero
       module UP = Upper.Prices price kept front
         (λ S T is js nzS nzT → merge-upper S T is js nzS nzT (Order.At.sitesLast 1)) W
 
