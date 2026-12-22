@@ -240,6 +240,11 @@ module At (L : ℕ) where
         (price sitesFirst wire₁ ∙ (price sitesFirst wire₂ ∙ (price sitesFirst wire₃ ∙ price sitesFirst wire₄)))
     radial-price = radial-price-at sitesFirst
 
+    radial-budget-at : ∀ (y : Fin 5 → Order.Site) (m : Fin L) {W} →
+      (price y wire₁ ∙ (price y wire₂ ∙ (price y wire₃ ∙ price y wire₄))) ≤ W →
+      price y (star legs) ≤ W
+    radial-budget-at y m bound = ≤-trans (radial-price-at y m) bound
+
     -- Against any charge dominating the sum of the four wire prices.
     radial-budget : ∀ (m : Fin L) {W} →
       (price sitesFirst wire₁ ∙ (price sitesFirst wire₂ ∙ (price sitesFirst wire₃ ∙ price sitesFirst wire₄))) ≤ W →
