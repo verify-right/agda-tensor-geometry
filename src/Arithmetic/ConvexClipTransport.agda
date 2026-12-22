@@ -176,3 +176,105 @@ module Clip (M : QModule) (L : Linear M) (b : ℚ) where
   f-comb ws m1 = trans (cong (_- b) (ℓ-comb ws))
     (trans (cong (λ t → hsum ℓ ws - t) (sym (trans (cong (b *_) m1) (Q.*-identityʳ b))))
       (sym (hsum-f ws)))
+
+  ⊙-𝟎 : ∀ s → s ⊙ 𝟎 ≡ 𝟎
+  ⊙-𝟎 s = trans (cong (s ⊙_) (sym (⊙-zero 𝟎))) (trans (sym (⊙-assoc s 0ℚ 𝟎))
+    (trans (cong (_⊙ 𝟎) (Q.*-zeroʳ s)) (⊙-zero 𝟎)))
+
+  ---------------------------------------------------------------------
+  -- Nonnegative sums
+
+  hsum-nn : ∀ {W h} → (∀ {p} → W p → 0ℚ ≤ h p) → (ws : List (Item W)) → 0ℚ ≤ hsum h ws
+  hsum-nn hp [] = Q.≤-refl
+  hsum-nn hp (i ∷ ws) = nn+ (nn* (nn i) (hp (mem i))) (hsum-nn hp ws)
+
+  hsum-neg : ∀ {W} (ws : List (Item W)) → hsum (λ p → - f p) ws ≡ - hsum f ws
+  hsum-neg [] = refl
+  hsum-neg (i ∷ ws) = trans (cong₂ _+_ (neg-mul (w i) (f (pt i))) (hsum-neg ws)) (neg-add (w i * f (pt i)) (hsum f ws))
+    where
+    neg-mul : ∀ a c → a * (- c) ≡ - (a * c)
+    neg-mul = solve-∀
+    neg-add : ∀ a c → (- a) + (- c) ≡ - (a + c)
+    neg-add = solve-∀
+
+  -- a vanishing positive-height sum has no mass
+  vanish : ∀ {W h} → (∀ {p} → W p → 0ℚ < h p) → (ws : List (Item W)) →
+    hsum h ws ≡ 0ℚ → ⟦ ws ⟧ ≡ 𝟎 × mass ws ≡ 0ℚ
+  vanish hp [] _ = refl , refl
+  vanish {h = h} hp (i ∷ ws) e with both-zero t≥0 r≥0 e
+    where
+    t≥0 = nn* (nn i) (Q.<⇒≤ (hp (mem i)))
+    r≥0 = hsum-nn (λ m → Q.<⇒≤ (hp m)) ws
+    both-zero : ∀ {a c} → 0ℚ ≤ a → 0ℚ ≤ c → a + c ≡ 0ℚ → a ≡ 0ℚ × c ≡ 0ℚ
+    both-zero {a} {c} a≥ c≥ s = Q.≤-antisym (Q.≤-trans (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ a)))
+        (Q.+-monoʳ-≤ a c≥)) (Q.≤-reflexive s)) a≥ ,
+      Q.≤-antisym (Q.≤-trans (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityˡ c))) (Q.+-monoˡ-≤ c a≥))
+        (Q.≤-reflexive s)) c≥
+  ... | tz , rz with vanish hp ws rz
+  ...   | c0 , m0 = trans (cong₂ _⊕_ (trans (cong (_⊙ pt i) w0) (⊙-zero _)) c0) (⊕-identityˡ 𝟎) ,
+                    trans (cong₂ _+_ w0 m0) (Q.+-identityˡ 0ℚ)
+    where
+    w0 : w i ≡ 0ℚ
+    w0 with Q.<-cmp 0ℚ (w i)
+    ... | tri< p _ _ = ⊥-elim (Q.<-irrefl (sym tz) (pos-mul p (hp (mem i))))
+      where pos-mul : ∀ {a c} → 0ℚ < a → 0ℚ < c → 0ℚ < a * c
+            pos-mul {a} {c} pa pc = Q.positive⁻¹ (a * c) {{Q.pos*pos⇒pos a {{positive pa}} c {{positive pc}}}}
+    ... | tri≈ _ e _ = sym e
+    ... | tri> _ _ n = ⊥-elim (Q.≤⇒≯ (nn i) n)
+
+  ---------------------------------------------------------------------
+  -- Clipping data
+
+  module Transport (V : P → Set) where
+    Pos Neg Zer : P → Set
+    Pos p = V p × 0ℚ < f p
+    Neg p = V p × f p < 0ℚ
+    Zer p = V p × f p ≡ 0ℚ
+
+    -- the point where the segment u v meets f = 0; κ is 1/(f u − f v)
+    Cross : P → Set
+    Cross x = ∃ λ u → ∃ λ v → V u × V v × 0ℚ < f u × f v < 0ℚ ×
+      Σ ℚ λ κ → κ * (f u - f v) ≡ 1ℚ × x ≡ κ ⊙ ((- f v) ⊙ u ⊕ f u ⊙ v)
+
+    V₊ : P → Set
+    V₊ x = (V x × 0ℚ ≤ f x) ⊎ Cross x
+
+    -- splitting a combination by the sign of f
+    record Split3 (ws : List (Item V)) : Set where
+      constructor s3
+      field
+        Z : List (Item Zer)
+        Pp : List (Item Pos)
+        Nn : List (Item Neg)
+        comb : ⟦ ws ⟧ ≡ ⟦ Z ⟧ ⊕ (⟦ Pp ⟧ ⊕ ⟦ Nn ⟧)
+        tot : mass ws ≡ mass Z + (mass Pp + mass Nn)
+        fs : hsum f ws ≡ hsum f Pp + hsum f Nn
+
+    private
+      ext : ∀ {r} (i : Item V) → Split3 r → Tri (f (pt i) < 0ℚ) (f (pt i) ≡ 0ℚ) (0ℚ < f (pt i)) → Split3 (i ∷ r)
+      ext i (s3 Z Pp Nn c t s) (tri< n _ _) = s3 Z Pp (item (w i) (nn i) (pt i) (mem i , n) ∷ Nn)
+        (trans (cong (w i ⊙ pt i ⊕_) c) (trans (swap _ _ _) (cong (⟦ Z ⟧ ⊕_) (swap _ _ _))))
+        (trans (cong (w i +_) t) (re1 (w i) (mass Z) (mass Pp) (mass Nn)))
+        (trans (cong (w i * f (pt i) +_) s) (re2 (w i * f (pt i)) (hsum f Pp) (hsum f Nn)))
+        where
+        re1 : ∀ a z p n → a + (z + (p + n)) ≡ z + (p + (a + n))
+        re1 = solve-∀
+        re2 : ∀ a p n → a + (p + n) ≡ p + (a + n)
+        re2 = solve-∀
+      ext i (s3 Z Pp Nn c t s) (tri≈ _ e _) = s3 (item (w i) (nn i) (pt i) (mem i , e) ∷ Z) Pp Nn
+        (trans (cong (w i ⊙ pt i ⊕_) c) (sym (⊕-assoc _ _ _)))
+        (trans (cong (w i +_) t) (sym (Q.+-assoc (w i) _ _)))
+        (trans (cong (w i * f (pt i) +_) s)
+          (trans (cong (_+ (hsum f Pp + hsum f Nn)) (trans (cong (w i *_) e) (Q.*-zeroʳ (w i))))
+            (Q.+-identityˡ _)))
+      ext i (s3 Z Pp Nn c t s) (tri> _ _ p) = s3 Z (item (w i) (nn i) (pt i) (mem i , p) ∷ Pp) Nn
+        (trans (cong (w i ⊙ pt i ⊕_) c) (trans (swap _ _ _) (cong (⟦ Z ⟧ ⊕_) (sym (⊕-assoc _ _ _)))))
+        (trans (cong (w i +_) t) (re1 (w i) (mass Z) (mass Pp) (mass Nn)))
+        (trans (cong (w i * f (pt i) +_) s) (sym (Q.+-assoc (w i * f (pt i)) _ _)))
+        where
+        re1 : ∀ a z p n → a + (z + (p + n)) ≡ z + ((a + p) + n)
+        re1 = solve-∀
+
+    split-sign : (ws : List (Item V)) → Split3 ws
+    split-sign [] = s3 [] [] [] (sym (trans (cong (𝟎 ⊕_) (⊕-identityˡ 𝟎)) (⊕-identityˡ 𝟎))) refl refl
+    split-sign (i ∷ r) = ext i (split-sign r) (Q.<-cmp (f (pt i)) 0ℚ)
