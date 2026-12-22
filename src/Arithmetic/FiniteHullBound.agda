@@ -167,3 +167,16 @@ module Over
     supporting-v v (keepʳ l≥0 c) =
       Q.≤-trans (supporting-v (valid-right v) c) (retainʳ-v v l≥0)
     supporting-v v (skip vu le c) = Q.≤-trans (supporting-v vu c) le
+
+    -- A full Decomposition validates every tree, and a ValidChain forgets to
+    -- a Chain, so `supporting` (global) recovers `supporting-v`.
+    module _ (D : Decomposition A region) where
+      valid : ∀ t → Valid t
+      valid (leaf a) = vleaf a (Decomposition.leaf-nonneg D a)
+      valid (join l r) = vjoin (Decomposition.join-cut D l r) (valid l) (valid r)
+
+      forget : ∀ {t s} → ValidChain t s → Chain E t s
+      forget here = here
+      forget (keepˡ h c) = keepˡ h (forget c)
+      forget (keepʳ h c) = keepʳ h (forget c)
+      forget (skip _ le c) = skip le (forget c)
