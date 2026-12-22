@@ -321,7 +321,7 @@ module Clip (M : QModule) (L : Linear M) (b : ℚ) where
       (trans (interchange ((β * w n * (- f v)) ⊙ u) ((β * w n * f u) ⊙ v) ((β * hN) ⊙ u) ((β * f u) ⊙ ⟦ N ⟧))
       (cong₂ _⊕_ (trans (lc _ _ u) (cong (_⊙ u) (sc1 β (w n) (f v) hN)))
         (trans (cong (_⊕ (β * f u) ⊙ ⟦ N ⟧) (trans (cong (_⊙ v) (sc2 β (w n) (f u))) (⊙-assoc (β * f u) (w n) v)))
-          (trans (sym (⊙-distribˡ (β * f u) (w n ⊙ v) ⟦ N ⟧)) refl))))
+          (sym (⊙-distribˡ (β * f u) (w n ⊙ v) ⟦ N ⟧)))))
       where
       v = pt n
       hN = hsum (λ p → - f p) N
@@ -341,3 +341,68 @@ module Clip (M : QModule) (L : Linear M) (b : ℚ) where
       sc : ∀ β w fu fv h m → β * w * (fu - fv) + (β * h + β * fu * m)
            ≡ β * (w * (- fv) + h) + β * fu * (w + m)
       sc = solve-∀
+
+    sub-nn : ∀ {a c} → a ≤ c → 0ℚ ≤ c - a
+    sub-nn {a} {c} h = Q.≤-trans (Q.≤-reflexive (sym (Q.+-inverseʳ a))) (Q.+-monoˡ-≤ (- a) h)
+
+    -- All rows: u ∈ P keeps w (1 − α b) and crosses with every v ∈ N.
+    module Rows (N : List (Item Neg)) (α : ℚ) (α≥ : 0ℚ ≤ α)
+        (cap : α * hsum (λ p → - f p) N ≤ 1ℚ) where
+      private hb = hsum (λ p → - f p) N
+
+      keep : Item Pos → Item V₊
+      keep i = item (w i - w i * α * hb) nnμ (pt i)
+        (inj₁ (proj₁ (mem i) , Q.<⇒≤ (proj₂ (mem i))))
+        where
+        fac : ∀ w α h → w * (1ℚ - α * h) ≡ w - w * α * h
+        fac = solve-∀
+        nnμ : 0ℚ ≤ w i - w i * α * hb
+        nnμ = subst (0ℚ ≤_) (fac (w i) α hb) (nn* (nn i) (sub-nn cap))
+
+      rowFor : Item Pos → List (Item V₊)
+      rowFor i = keep i ∷ tail (pt i) (proj₁ (mem i)) (proj₂ (mem i)) (w i * α) (nn* (nn i) α≥) N
+
+      rows : List (Item Pos) → List (Item V₊)
+      rows [] = []
+      rows (i ∷ r) = rowFor i ++ rows r
+
+      rows-comb : ∀ Pp → ⟦ rows Pp ⟧ ≡ ⟦ Pp ⟧ ⊕ (α * hsum f Pp) ⊙ ⟦ N ⟧
+      rows-comb [] = sym (trans (cong (𝟎 ⊕_) (trans (cong (_⊙ ⟦ N ⟧) (Q.*-zeroʳ α)) (⊙-zero _)))
+        (⊕-identityˡ 𝟎))
+      rows-comb (i ∷ r) =
+        trans (⟦++⟧ (rowFor i) (rows r))
+        (trans (cong₂ _⊕_ (cong (μ ⊙ u ⊕_) (tail-comb u Vu pu β β≥ N)) (rows-comb r))
+        (trans (cong (_⊕ (⟦ r ⟧ ⊕ S)) (trans (sym (⊕-assoc _ _ _)) (cong (_⊕ T2)
+                 (trans (lc μ (β * hb) u) (cong (_⊙ u) (sc0 (w i) α hb))))))
+        (trans (interchange (w i ⊙ u) T2 ⟦ r ⟧ S)
+        (cong₂ _⊕_ refl (trans (lc (β * f u) (α * hsum f r) ⟦ N ⟧) (cong (_⊙ ⟦ N ⟧) (sc3 (w i) α (f u) (hsum f r))))))))
+        where
+        u = pt i
+        Vu = proj₁ (mem i)
+        pu = proj₂ (mem i)
+        β = w i * α
+        β≥ = nn* (nn i) α≥
+        μ = w i - w i * α * hb
+        T2 = (β * f u) ⊙ ⟦ N ⟧
+        S = (α * hsum f r) ⊙ ⟦ N ⟧
+        sc0 : ∀ w α h → (w - w * α * h) + (w * α) * h ≡ w
+        sc0 = solve-∀
+        sc3 : ∀ w α fu h → (w * α) * fu + α * h ≡ α * (w * fu + h)
+        sc3 = solve-∀
+
+      rows-mass : ∀ Pp → mass (rows Pp) ≡ mass Pp + α * hsum f Pp * mass N
+      rows-mass [] = sym (trans (cong (0ℚ +_) (cong (_* mass N) (Q.*-zeroʳ α))) (trans (cong (0ℚ +_) (Q.*-zeroˡ (mass N))) (Q.+-identityˡ 0ℚ)))
+      rows-mass (i ∷ r) = trans (mass++ (rowFor i) (rows r))
+        (trans (cong₂ _+_ (cong (μ +_) (tail-mass u Vu pu β β≥ N)) (rows-mass r))
+          (sc (w i) α hb (f u) (hsum f r) (mass N) (mass r)))
+        where
+        u = pt i
+        Vu = proj₁ (mem i)
+        pu = proj₂ (mem i)
+        β = w i * α
+        β≥ = nn* (nn i) α≥
+        μ = w i - w i * α * hb
+        sc : ∀ w α h fu hr m mr →
+          ((w - w * α * h) + (w * α * h + w * α * fu * m)) + (mr + α * hr * m)
+          ≡ (w + mr) + α * (w * fu + hr) * m
+        sc = solve-∀
