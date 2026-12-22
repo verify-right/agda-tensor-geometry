@@ -20,11 +20,13 @@
 -- there is no recursion over a matching, and a = 0 is a separate branch
 -- in which P and N have weight zero.
 --
--- Source: elementary; Sutherland–Hodgman clipping and the double
--- description method clip the vertex list of a polygon or polytope in the
--- same way (Fukuda, "Frequently Asked Questions in Polyhedral Computation",
--- §2.22).  The all-pairs formulation with Σ-witnesses is a constructive
--- statement proved here.
+-- The identity is standard in polyhedral computation (clipping the vertex
+-- list of a polytope by a halfspace); it is stated here for all rational
+-- modules, for any set V of generators, with explicit rational weights in both
+-- directions.  The transport argument is a direct proof; no source for this
+-- exact formulation has been checked.  Planar precedent: the Sutherland-Hodgman
+-- clipping step; for the hull operator see Arithmetic.CutGeometryClipping,
+-- which proves the planar case by induction on the hull (a different proof).
 module Arithmetic.ConvexClipTransport where
 
 open import Data.Empty using (⊥; ⊥-elim)
@@ -557,6 +559,6 @@ module Clip (M : QModule) (L : Linear M) (b : ℚ) where
       (expand ws , trans (expand-mass ws) m1 , expand-comb ws) ,
       subst (0ℚ ≤_) (sym (f-comb ws m1)) (hsum-nn f-V₊ ws)
 
-    -- The clip identity: conv V ∩ {f ≥ 0} = conv V₊.
+    -- conv V ∩ {f ≥ 0} ⊆ conv V₊ (the converse is clip⊇).
     clip-identity : ∀ {x} → (Conv V x × 0ℚ ≤ f x) → Conv V₊ x
     clip-identity (c , h) = clip⊆ c h
