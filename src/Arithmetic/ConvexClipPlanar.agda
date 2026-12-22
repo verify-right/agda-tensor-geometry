@@ -260,3 +260,17 @@ module Planar (φ : AffineForm) where
       q′ = subst (_< 0ℚ) (f≡ef v) q
       κd′ : κ * (ef u - ef v) ≡ 1ℚ
       κd′ = trans (cong₂ (λ a b → κ * (a - b)) (sym (f≡ef u)) (sym (f≡ef v))) κd
+
+  ---------------------------------------------------------------------
+  -- The planar clip identity as a corollary
+
+  hull-map : ∀ {V W : Point → Set} → (∀ {g} → V g → W g) → ∀ {x} → Hull V x → Hull W x
+  hull-map ψ (gen v) = gen (ψ v)
+  hull-map ψ (mix s hp hq) = mix s (hull-map ψ hp) (hull-map ψ hq)
+
+  -- Same statement as Arithmetic.CutGeometryClipping.clip.
+  clip-planar : ∀ (V′ : List Point) {x} → Upper φ (Hull (_∈ V′)) x → Hull (Gen⁺ φ V′) x
+  clip-planar V′ (hx , 0≤fx) =
+    hull-map V₊→gen⁺ (conv→hull (clip-identity (hull→conv hx , subst (0ℚ ≤_) (sym (f≡ef _)) 0≤fx)))
+    where open Bridge V′
+          open Transport (_∈ V′)
