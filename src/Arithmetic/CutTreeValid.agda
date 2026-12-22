@@ -35,23 +35,27 @@ open import Data.Product.Base using (Σ; _,_; proj₂)
 open import Arithmetic.CutMasks using (0s)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
 
+open import Arithmetic.OrderedGroup using (ℚ-group; module OrderedAbelianGroup)
+
 private
+  ℚCM = OrderedAbelianGroup.commutativeMonoid ℚ-group
+
   Mask = Subset n
   Site = Fin n
 
 module OnTrees
   (δ : Mask → ℚ)
-  (sub : Prices.Intersecting (Q.+-0-commutativeMonoid) _≤_ Q.≤-reflexive Q.≤-trans Q.+-mono-≤ δ)
+  (sub : Prices.Intersecting (ℚCM) _≤_ Q.≤-reflexive Q.≤-trans Q.+-mono-≤ δ)
   (point : ∀ p → δ ⁅ p ⁆ ≡ 0ℚ)
   (grows : ∀ {A B} → Nonempty A → A ⊆ B → δ A ≤ δ B)
-  (cancel : Prices.Cancel (Q.+-0-commutativeMonoid) _≤_ Q.≤-reflexive Q.≤-trans Q.+-mono-≤ δ)
+  (cancel : Prices.Cancel (ℚCM) _≤_ Q.≤-reflexive Q.≤-trans Q.+-mono-≤ δ)
   (w : Mask → ℚ) where
 
   module O = Over δ sub point grows cancel w
   open O using (CutWitness; cut-split)
   open O.St using (e; Hull; Between; d)
   private
-    module P = Price (Q.+-0-commutativeMonoid) _≤_ Q.≤-reflexive Q.≤-trans
+    module P = Price (ℚCM) _≤_ Q.≤-reflexive Q.≤-trans
       Q.+-mono-≤ δ sub point grows cancel Q.≤-antisym
 
   -- Hull invariance of the excess: Y ⊆ X ⊆ hull Y and w X = w Y give e X = e Y.
