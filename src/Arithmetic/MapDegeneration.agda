@@ -17,10 +17,12 @@ open import Tensor.Legwise using (module Ops; power-step; unpair)
 open Ops R using (power)
 private module B = Ops P
 open import Tensor.Restriction R using (Restricts; restricts-congʳ)
-open import Arithmetic.MapCoefficient R P L using (bounded)
+open import Arithmetic.MapCoefficient R P L using (extract-with)
 open import Arithmetic.RestrictionPower P using (power-maps; act-power)
 open import Arithmetic.CopyRestriction R using (⟨_⟩⊗_)
-open import Data.Nat.Base using (ℕ; suc; zero; _^_) renaming (_*_ to _*ₙ_)
+open import Tensor.Amplification R P L using (overhead)
+open import Tensor.Extraction R P L using (slots)
+open import Data.Nat.Base using (ℕ; suc; zero; _^_; _≤_) renaming (_*_ to _*ₙ_)
 open import Data.List.Base using (length; _∷_; map)
 open import Data.List.Properties using (length-map)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
@@ -42,15 +44,15 @@ module Powers (one : C 1# S.≈ S.1#) (mul : ∀ a b → C (a * b) S.≈ (C a S.
       (S.*-cong S.refl (constants T k (proj₂ p)))
       where p = unpair (power-step ds k) x
 
-  restrict : ∀ {d ds es h} (As : F.Maps es (d ∷ ds)) (T : Tensor (d ∷ ds)) (U : Tensor es) →
-    (∀ x → Lead h (F.act As (λ i → C (T i)) x) (U x)) → ∀ k →
-    Restricts (⟨ suc (k *ₙ h) ^ length ds ⟩⊗ power T k) (power U k)
-  restrict {ds = ds} {h = h} As T U lead k =
+  restrict-with : ∀ {d ds es h} (As : F.Maps es (d ∷ ds)) (T : Tensor (d ∷ ds)) (U : Tensor es) →
+    (∀ x → Lead h (F.act As (λ i → C (T i)) x) (U x)) → ∀ k budget →
+    slots (length ds) (k *ₙ h) ≤ budget →
+    Restricts (⟨ budget ⟩⊗ power T k) (power U k)
+  restrict-with {ds = ds} {h = h} As T U lead k budget le =
     restricts-congʳ (λ x → proj₂ (change (equality x) refl
       (leading-power (F.act As lifted) U lead k x)))
-      (E.subst (λ t → Restricts (⟨ suc (k *ₙ h) ^ t ⟩⊗ power T k)
-        (λ x → coeff (F.act (power-maps As k) (λ i → C (power T k i)) x) (k *ₙ h)))
-        (length-map (_^ k) ds) (bounded (k *ₙ h) (power-maps As k) (power T k)))
+      (extract-with (k *ₙ h) (power-maps As k) (power T k) budget
+        (E.subst (λ t → slots t (k *ₙ h) ≤ budget) (E.sym (length-map (_^ k) ds)) le))
     where
     lifted : F.Tensor _
     lifted i = C (T i)
@@ -58,3 +60,9 @@ module Powers (one : C 1# S.≈ S.1#) (mul : ∀ a b → C (a * b) S.≈ (C a S.
       B.power (F.act As lifted) k x
     equality x = S.trans (F.act-cong {As = power-maps As k} F.≋ᵐ-refl (constants T k) x)
       (act-power As lifted k x)
+
+  restrict : ∀ {d ds es h} (As : F.Maps es (d ∷ ds)) (T : Tensor (d ∷ ds)) (U : Tensor es) →
+    (∀ x → Lead h (F.act As (λ i → C (T i)) x) (U x)) → ∀ k →
+    Restricts (⟨ suc (k *ₙ h) ^ length ds ⟩⊗ power T k) (power U k)
+  restrict {ds = ds} {h = h} As T U lead k =
+    restrict-with As T U lead k (suc (k *ₙ h) ^ length ds) (overhead (length ds) (k *ₙ h))
