@@ -81,6 +81,12 @@ private
       (trans (sum-cong-≋ (λ i → sym (step (a i) (b i) h)))
         (coeff-sum (λ i → a i S.* b i) (suc h))))
 
+-- The degree-zero family: every leg keeps its constant coefficient.
+-- It is the single slot of `expand 0`, named for clients identifying the
+-- slots of `expand` with degree profiles.
+constants : ∀ {es ds} → F.Maps es ds → Maps es ds
+constants = atZero
+
 -- The maps depend only on the polynomial matrices and degree.
 -- The same family works for every input tensor T.
 expand : ∀ {d ds es} h (As : F.Maps es (d ∷ ds)) →
