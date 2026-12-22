@@ -4,7 +4,7 @@
 
 The first target is [Eto, Theorem 7.8, pp. 33–34](https://hexagonmath.org/pdf/2612.04265v1#page=33). For a nonempty alphabet of size q and a rational q-by-q matrix C with no zero entries, prove that the placed weighted square has value 4 log q for every preflat. The [five-leg action](../src/Arithmetic/SquareActionLead.agda) supplies the algebraic degeneration. The main gap is deriving the two prices from the geometry of the sites.
 
-Use [the theorem index](THEOREM-INDEX.md) for existing results and the [research roadmap](../README.md#roadmap) for the other proof routes. Base for this plan is local develop at 3f44a61. Reconcile later commits before assigning work.
+Use [the theorem index](THEOREM-INDEX.md) for existing results and the [research roadmap](../README.md#roadmap) for the other proof routes. A1, A2 and A3 are on develop. Reconcile later commits before assigning work.
 
 ### Dispatch
 
@@ -14,15 +14,15 @@ Use [the theorem index](THEOREM-INDEX.md) for existing results and the [research
 * Work from a common reviewed base in separate branches. Check affected examples and existing clients with Agda 2.9.0, --safe --without-K, under /tmp/agda-research.lock. Check exit status and interfaces. Verify the combined tree before handoff. Preserve dirty worktrees. Local commits only. Human review before integration into develop. No pushes, PRs or external messages.
 * Each handoff gives the declaration, exact assumptions, base and tip, verification result and next unblocked rows. A proof taking its own target as an assumption fails review. Do not spend a worker on a renamed theorem, standalone record or numerical identity without a client.
 
-### Existing assignments
+### Integrated assignments
 
-Inspect these branches and their worktrees before starting. Their owners retain the work until released. Reuse integrated equivalents if commit hashes differ.
+A1, A2 and A3 are on develop. Do not reassign them. Later rows that name them use these modules.
 
-| ID | Owner branch | Required output |
+| ID | Develop | Output |
 |---|---|---|
-| A1 | atg-sq-rational-lead | Instantiate SquareActionLead over ℚ and transfer the finite weight back to C using SquareRationalInputs.Inputs.entry-agrees. |
-| A2 | atg-sq-concrete-preflat | Supply leading and the witnessed target entry to SquarePreflatBound.Prices.Five. Expose exactly the outstanding price laws. |
-| A3 | atg-sq-supply-power | Compose SquareSupplyRestriction.supply-restricts with powers and the shared copy factor. Retain the actual source and output shapes. |
+| A1 | `493c667` | `SquareRationalLead.At.leading` transfers the five-leg relation to the supplied rational matrix by `entry-agrees`. |
+| A2 | `b8ba1d3` | `SquareConcretePreflat.Prices.At.compared` is `price U ≤ price (S C)` at `leading`. The price laws stay hypotheses. |
+| A3 | `4e112d3` | `SquareSupplyPower.At.composed` composes `supply-restricts` with `At.restricted`. The legs stay a, a′, b, b′, O. |
 
 SquareActionMatched and SquareNodeBlock both address the matched node sum. Do not dispatch another derivation. The same applies to the primary masks and centre selection. Reconcile overlaps only after checking signatures.
 
