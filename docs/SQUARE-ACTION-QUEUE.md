@@ -30,7 +30,7 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection. S3 and S4 are unblocked and not started.
 
-S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. H1 and S4 are assigned to Claude 5. S3 and G1 are assigned to Sonnet 5. G1 continues the untracked draft in `atg-sq-cut-sum`. D1 has no proof and is not in this batch. H3 is not started. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
+S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. Claude 5 and Sonnet 5 share the seven-day limit. A four-worker attempt on H1, S4, S3 and G1 was rejected at once. The window resets at 2026-12-24 10:00 Europe/Warsaw. H1, S4, S3 and D1 have no proof. G1’s untracked draft remains in `atg-sq-cut-sum`. H3 is not started. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
 
 | ID | Branch | Output |
 |---|---|---|
