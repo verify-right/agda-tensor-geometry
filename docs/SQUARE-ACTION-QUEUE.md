@@ -28,14 +28,15 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 ### In progress
 
-S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection. S3 and S4 are unblocked and not started.
+S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection.
 
-S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. After the new login the seven-day window is open. G1 is on develop at `45db5d9`. S4 is on develop at `19d2e42`. S3 is on develop at `57c4383`. H1 is on develop at `4e9c773`. `at-end-4` is the singleton-at-end price instance under `Adjoin.splice-price`. `relabel-price` and `merge-price` are types only. D1 is on develop at `cbd9b89`. S5 is on develop at `cb5eb0d`. `At.factors` and `At.assembles` are the two entry directions. T4 is on develop at `6f16559`. `At.reorder` is the centre-first to centre-last permutation, and `At.entry-centre` is the entry equality. The centre dimension is `size legs`, so no price follows. P1 and T3 are running. H3 is running. P2–P4 wait on the remaining transport hypotheses.
+S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. After the new login the seven-day window is open. G1 is on develop at `45db5d9`. S4 is on develop at `19d2e42`. S3 is on develop at `57c4383`. H1 is on develop at `4e9c773`. `at-end-4` is the singleton-at-end price instance under `Adjoin.splice-price`. `relabel-price` and `merge-price` are types only. D1 is on develop at `cbd9b89`. S5 is on develop at `cb5eb0d`. `At.factors` and `At.assembles` are the two entry directions. T4 is on develop at `6f16559`. `At.reorder` is the centre-first to centre-last permutation, and `At.entry-centre` is the entry equality. The centre dimension is `size legs`, so no price follows. P1 is on develop at `0028700`. `singleton-at-O` is `at-end-4` on the four vertex legs of `U`, under `Adjoin`. The radial centre is not dimension 1. T3 is on develop at `1250a43`. `removeA` and `removeB` delete the unit factors, and `restricts-agrees` is the entry equality on `U`. H3 and D2 are running. D3 and G2 are running. P2–P4 wait on the unproved wire law and on `merge-price`.
 
 | ID | Branch | Output |
 |---|---|---|
 | H1 | `atg-sq-price-transport` | `4e9c773`. Index splice is proved. `at-end-4` is the singleton-at-end instance of `splice-price`. Relabel and merge stay fields. |
-| P1 | `atg-sq-singleton-price` | `at-end-4` at the centre of the five-leg target. The radial centre is not dimension 1. |
+| P1 | `atg-sq-singleton-price` | `0028700`. `singleton-at-O` is `at-end-4` at O. `splice-price` stays a field. The radial centre is not covered. |
+| T3 | `atg-sq-pair-product` | `1250a43`. `section-transport` and `restricts-agrees`. Nonvanishing uses `1# ≉ 0#`. |
 | T4 | `atg-sq-star-order` | `6f16559`. `At.pos` is `1,2,3,4,0`. `At.entry-centre` reads `SquareRadialStar.At.entry` through `move`. No price. |
 | H3 | `atg-sq-degree-profile` | Running. `DegreeProfileExpansion` refines the slots of `MapCoefficient.expand` and does not replace it. |
 | S1 | `atg-sq-centre-packing` | `d326036`. Both `remQuot-combine` directions, checked at `L = 3`. |
