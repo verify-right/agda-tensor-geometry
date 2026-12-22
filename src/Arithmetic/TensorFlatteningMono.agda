@@ -17,7 +17,6 @@ open import Tensor.Index using (Shape; Index)
 open import Arithmetic.TensorFlattening
 open import Arithmetic.RationalRank using (Rank)
 open import Arithmetic.RationalRankMono using (mono; rank-cong)
-open import Arithmetic.RationalRankCompute using (rank-value; rank-certificate)
 import Data.Rational.Properties as Q
 open import Algebra.Bundles using (CommutativeRing)
 open import Tensor.Finite (CommutativeRing.commutativeSemiring Q.+-*-commutativeRing)
@@ -34,6 +33,6 @@ flat-act-matrix {es} {ds} As bs T i j = trans
 
 -- rk (flat_G (act As T)) ≤ rk (flat_G T).
 rank-act : ∀ {es ds} (As : Maps es ds) (bs : Sel ds) (T : Tensor ds) →
-  rank-value (Flat (retarget As bs) (act As T)) ≤ rank-value (Flat bs T)
-rank-act As bs T = mono (Lhat As bs) (Flat bs T) (Rhat As bs) (rank-certificate (Flat bs T))
-  (rank-cong (flat-act-matrix As bs T) (rank-certificate (Flat (retarget As bs) (act As T))))
+  rk (retarget As bs) (act As T) ≤ rk bs T
+rank-act As bs T = mono (Lhat As bs) (Flat bs T) (Rhat As bs) (rk-cert bs T)
+  (rank-cong (flat-act-matrix As bs T) (rk-cert (retarget As bs) (act As T)))

@@ -26,13 +26,17 @@ open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.Unit.Base using (⊤; tt)
 open import Data.Rational.Base using (ℚ; 1ℚ; _*_)
 import Data.Rational.Properties as Q
-open import Algebra.Bundles using (CommutativeRing)
+open import Algebra.Bundles using (CommutativeRing; CommutativeSemiring)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Tensor.Index using (Shape; Index)
+open import Arithmetic.RationalRank using (Rank)
+open import Arithmetic.RationalRankCompute using (rank-value; rank-certificate)
 
-private
-  QR = Q.+-*-commutativeRing
-  QS = CommutativeRing.commutativeSemiring QR
+QR : CommutativeRing _ _
+QR = Q.+-*-commutativeRing
+
+QS : CommutativeSemiring _ _
+QS = CommutativeRing.commutativeSemiring QR
 
 open import Tensor.Finite QS using (Tensor; Matrix; Maps; _∷_; []; act; tail-at; sum; sum-cong-≋; ∑-comm; *-distribˡ-sum; *-distribʳ-sum; _·_; _≋_)
 open import Matrix.Kronecker QS using (sum-combine)
@@ -147,6 +151,18 @@ flatI {ds} bs T r c = T (merge ds bs r c)
 
 Flat : ∀ {ds} (bs : Sel ds) → Tensor ds → Matrix (size (inS ds bs)) (size (outS ds bs))
 Flat {ds} bs T i j = flatI bs T (enum (inS ds bs) i) (enum (outS ds bs) j)
+
+-- The rank of the flattening.  It is abstract so that conversion checking never evaluates the
+-- search of `rank-value`; `rk-computes` exposes the definition for executable examples.
+abstract
+  rk : ∀ {ds} → Sel ds → Tensor ds → ℕ
+  rk bs T = rank-value (Flat bs T)
+
+  rk-cert : ∀ {ds} (bs : Sel ds) (T : Tensor ds) → Rank (Flat bs T) (rk bs T)
+  rk-cert bs T = rank-certificate (Flat bs T)
+
+  rk-computes : ∀ {ds} (bs : Sel ds) (T : Tensor ds) → rk bs T ≡ rank-value (Flat bs T)
+  rk-computes bs T = refl
 
 ------------------------------------------------------------------------
 -- Flattening commutes with the legwise action
