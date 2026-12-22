@@ -50,6 +50,9 @@ private
   weighted : ∀ x y t → (y - t) * x + (t - x) * y ≡ (y - x) * t
   weighted = solve-∀
 
+  zero-comb : ∀ u v → u * 0ℚ + v * 0ℚ ≡ 0ℚ
+  zero-comb = solve-∀
+
   regroup : ∀ d u v x y → d * (u * x + v * y) ≡ (d * u) * x + (d * v) * y
   regroup = solve-∀
 
@@ -84,3 +87,64 @@ module _ (π : AffineForm) {H : Point → Set} (conv : Convex H) where
     value = Q.≤-antisym
       (Q.*-cancelˡ-≤-pos d (Q.≤-reflexive combined))
       (Q.*-cancelˡ-≤-pos d (Q.≤-reflexive (sym combined)))
+
+  -- Strip bounds on a convex hull follow from bounds on its generators.
+  hull-bounds : ∀ {V lo hi} → (∀ {v} → V v → lo ≤ eπ v × eπ v ≤ hi) →
+    ∀ {x} → Hull V x → lo ≤ eπ x × eπ x ≤ hi
+  hull-bounds gv (gen v) = gv v
+  hull-bounds gv (mix s hp hq) with hull-bounds gv hp | hull-bounds gv hq
+  ... | lp , up | lq , uq =
+    Projection.lo-bound s π _ _ lp lq , Projection.hi-bound s π _ _ up uq
+
+-- The closed halves of a convex set are convex.
+module _ (f : AffineForm) {H : Point → Set} (conv : Convex H) where
+  private ef = AffineForm.eval f
+
+  upper-convex : Convex (Upper f H)
+  upper-convex s (Hp , 0≤p) (Hq , 0≤q) = conv s Hp Hq ,
+    Q.≤-trans (Q.≤-reflexive (sym (zero-comb u v)))
+      (Q.≤-trans (Q.+-mono-≤ (Q.*-monoˡ-≤-nonNeg u {{nonNegative left⁺}} 0≤p)
+                             (Q.*-monoˡ-≤-nonNeg v {{nonNegative right⁺}} 0≤q))
+        (Q.≤-reflexive (sym (Projection.commute s f _ _))))
+    where open Split s
+
+  lower-convex : Convex (Lower f H)
+  lower-convex s (Hp , p≤0) (Hq , q≤0) = conv s Hp Hq ,
+    Q.≤-trans (Q.≤-reflexive (Projection.commute s f _ _))
+      (Q.≤-trans (Q.+-mono-≤ (Q.*-monoˡ-≤-nonNeg u {{nonNegative left⁺}} p≤0)
+                             (Q.*-monoˡ-≤-nonNeg v {{nonNegative right⁺}} q≤0))
+        (Q.≤-reflexive (zero-comb u v)))
+    where open Split s
+
+-- Endpoint witnesses (Arithmetic.CutGeometryWidth.Endpoints) from
+--   * bounds on each piece: π ∈ [ι a, ι b] on Upper, [ι c, ι d] on Lower;
+--   * points of each piece attaining both bounds.
+-- The values between the bounds then come from `intermediate`.
+module _ (π f : AffineForm) {H : Point → Set} (conv : Convex H)
+         (a b c d : ℤ) where
+  private eπ = AffineForm.eval π
+
+  record Extremes : Set where
+    field
+      upper-bound : ∀ {x} → Upper f H x → ι a ≤ eπ x × eπ x ≤ ι b
+      lower-bound : ∀ {x} → Lower f H x → ι c ≤ eπ x × eπ x ≤ ι d
+      upper-min : ∃ λ x → Upper f H x × eπ x ≡ ι a
+      upper-max : ∃ λ x → Upper f H x × eπ x ≡ ι b
+      lower-min : ∃ λ x → Lower f H x × eπ x ≡ ι c
+      lower-max : ∃ λ x → Lower f H x × eπ x ≡ ι d
+
+  open Extremes
+
+  endpoints : Extremes → Endpoints π f conv a b c d
+  endpoints E = record
+    { upper-in  = λ { (x , Ux , e) → subst (λ t → ι a ≤ t × t ≤ ι b) e (upper-bound E Ux) }
+    ; lower-in  = λ { (x , Lx , e) → subst (λ t → ι c ≤ t × t ≤ ι d) e (lower-bound E Lx) }
+    ; upper-out = λ a≤t t≤b → between (upper-convex f conv) (upper-min E) (upper-max E) a≤t t≤b
+    ; lower-out = λ c≤t t≤d → between (lower-convex f conv) (lower-min E) (lower-max E) c≤t t≤d
+    }
+    where
+    between : ∀ {P : Point → Set} → Convex P → ∀ {lo hi : ℚ} {t} →
+      (∃ λ x → P x × eπ x ≡ lo) → (∃ λ x → P x × eπ x ≡ hi) →
+      lo ≤ t → t ≤ hi → Values π P t
+    between cv (x , Px , ex) (y , Py , ey) lo≤t t≤hi =
+      intermediate π cv Px Py (subst (_≤ _) (sym ex) lo≤t) (subst (_ ≤_) (sym ey) t≤hi)
