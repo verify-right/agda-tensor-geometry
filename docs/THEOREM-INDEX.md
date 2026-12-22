@@ -1230,6 +1230,7 @@ characterization of canonical flags is not treated in this section.
   leg dimensions.
   [Arithmetic.SquarePowerRestrictionExample](../src/Arithmetic/SquarePowerRestrictionExample.agda) checks
   that one power at cutoff 6 uses `7⁴ = 2401` copies.
+* [Arithmetic.SquarePriceTransport](../src/Arithmetic/SquarePriceTransport.agda): `insert-mid` and `drop-mid` are inverse on indices when a dimension-1 leg is inserted after a prefix. `splice` reads the original tensor through `drop-mid`. `Placed.Adjoin.splice-price` is the price hypothesis for that insertion at a nonzero entry. `at-front` and `at-end-4` are its instances at the front and after four legs. `Relabel.relabel-price` and `Merge.merge-price` are published types and are not proved. A price equality under a permutation of legs with the sites held fixed is not stated. [Example](../src/Arithmetic/SquarePriceTransportExample.agda) over ℕ: adjoining a free centre leg to a four-leg tensor of price 100 leaves the price 100, at the end and at the front.
 * [Arithmetic.SquarePreflatBound](../src/Arithmetic/SquarePreflatBound.agda): `Prices.Five.compared` is
   `PreflatDegeneration.Prices.monotone` at cutoff `6n²`. `route` is the `(1 + k·6n²)⁴` restriction.
   A nonzero entry and the absence of zero divisors give the positive-power witnesses. No normalized

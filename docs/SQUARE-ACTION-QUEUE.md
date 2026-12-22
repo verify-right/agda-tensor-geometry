@@ -30,11 +30,13 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection. S3 and S4 are unblocked and not started.
 
-S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. After the new login the seven-day window is open. G1 is on develop at `45db5d9`. S4 is on develop at `19d2e42`. S3 is on develop at `57c4383`. H1 is running on Claude 5. D1 is running on Sonnet 5. S5 is assigned to the free slot on Claude 5. H3 is not started. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
+S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. After the new login the seven-day window is open. G1 is on develop at `45db5d9`. S4 is on develop at `19d2e42`. S3 is on develop at `57c4383`. H1 is on develop at `4e9c773`. `at-end-4` is the singleton-at-end price instance under `Adjoin.splice-price`. `relabel-price` and `merge-price` are types only. D1 is running on Sonnet 5. S5 is running on Claude 5. P1 is assigned to the free slot. H3 is not started. P2–P4 wait on the remaining transport hypotheses. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
 
 | ID | Branch | Output |
 |---|---|---|
-| H1 | `atg-sq-price-transport` | No proof. Exact transport types still required before P1–P4. |
+| H1 | `atg-sq-price-transport` | `4e9c773`. Index splice is proved. `at-end-4` is the singleton-at-end instance of `splice-price`. Relabel and merge stay fields. |
+| P1 | `atg-sq-singleton-price` | `at-end-4` at the centre of the five-leg target. The radial centre is not dimension 1. |
+| T4 | `atg-sq-star-order` | Move the four-leg star centre from first to last and place it at O. Record the permutation. |
 | H3 | `atg-sq-degree-profile` | No proof. `DegreeProfileExpansion` is not started. |
 | S1 | `atg-sq-centre-packing` | `d326036`. Both `remQuot-combine` directions, checked at `L = 3`. |
 | S2 | `atg-sq-supply-alive` | `928c68e`. `Alive.alive` is `¬ IsZero (S C)` from `At.matched` when `C h k ≉ 0#`. |
