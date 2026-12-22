@@ -9,8 +9,8 @@ the cost of a nonzero rational tensor is distance times log matrix rank
 This is where tensor geometry meets the library’s work on integer matrices.
 
 Filtrations, Harder–Narasimhan theory and arithmetic descent form a parallel
-development. The [roadmap](#roadmap) separates planar price laws, spectral existence
-and arithmetic comparison.
+development. The [tensor roadmap](docs/TENSOR-ROADMAP.md) separates shared
+finite proofs from spectral existence and arithmetic comparison.
 
 All proofs are constructive and checked with `--safe --without-K`, with no postulates or holes.
 
@@ -99,71 +99,36 @@ All proofs are constructive and checked with `--safe --without-K`, with no postu
   - [ ] Certified bit complexity
   - [ ] General algorithmic complexity
 
-### Planar tensor geometry
+### Constructive tensor transformations
 
-**Active route.** Start with a price on rational tensors and derive what
-the planar axioms force. [Eto, *The Integers We Thought We Knew*](https://hexagonmath.org/pdf/2612.04265v1)
-gives a shorter proof of the shared-label formula and a direct proof of
-joint convexity. Both start with a supplied price. Constructing such prices
-and understanding the geometry of the whole spectrum remain goals of the
-[longer route](#general-spectral-geometry).
+* [ ] Count the shared copies in coefficient extraction. For m+1 legs and power k at leading degree h, construct the restriction using exactly binom(kh+m,m) slots. This counts the construction. Minimal cost may be smaller.
+* [ ] Remove unused slots using proofs of vanishing. First handle a single surviving degree profile, then finite support. Keep the existing polynomial bound for price estimates.
+* [ ] Test finite label aggregation on the square contraction. A fibre sum needs a bound on the whole fibre. Entrywise bounds alone can incur a multiplicity factor.
 
-The lists below track mathematical objectives. The [theorem index](docs/THEOREM-INDEX.md#planar-tensor-geometry-finite-route-lemmas-eto)
-records individual proofs and their assumptions.
+The [work plan](docs/SQUARE-ACTION-QUEUE.md#next-proofs) separates the square calculation from improvements to the general copy bound.
 
-Generalization idea: study which tensor transformations can be built from local maps and
-how many shared labels they cost. The square theorem tests this approach
-on polynomial maps.
+### Two proof routes to planar tensor geometry
 
-### Direct planar proofs
+The [spectral geometry route](docs/TENSOR-ROADMAP.md#euclidean-geometry) aims to
+construct compatible prices and prove that Euclidean flats exist. The
+[direct planar route](docs/TENSOR-ROADMAP.md#which-proofs-can-be-shortened)
+starts with a price on rational tensors and asks which axioms force its values.
+Both routes aim at the two results below. Checked items are finite proofs on
+local `develop`. The full price theorems remain open in Agda. Sources for the
+open obligations are in the [theorem index](docs/THEOREM-INDEX.md).
 
-* [x] **Shared finite tools.** [Select levels by rational interpolation](src/Arithmetic/RationalLevel.agda), [extract a degeneration on powers](src/Arithmetic/RationalBini.agda) and [remove linear label overhead](src/Arithmetic/LinearOverhead.agda) under explicit grouping and Archimedean order assumptions.
-* [x] **Extract coefficients without division.** For `m ≥ 1` legs, `MapCoefficient.bounded` on `develop` extracts degree `h` from `(h+1)^(m−1)` shared copies of any source tensor. It uses commutative semirings with coefficient laws. The list-polynomial instance works over commutative rings.
-* [ ] **Recover geometry from wires** (A.1–A.4). Derive label prices from the preflat laws and transport them across regrouping, renaming and insertion of trivial legs.
-  - [x] [Copy a label](src/Arithmetic/CopyPrice.agda) under explicit price and order assumptions and deduce [intersecting submodularity](src/Arithmetic/Intersecting.agda).
-  - [x] [Bound paths and prove hull invariance](src/Arithmetic/PathHull.agda) given endpoint and segment certificates.
-  - [x] [Construct the certificates from convex combinations](src/Arithmetic/ConvexSites.agda), with [the convex split](src/Arithmetic/ConvexSplit.agda) and [certificate witnesses](src/Arithmetic/ConvexCertificate.agda).
-  - [x] [Extend a shape and its map families by singleton legs](src/Arithmetic/UnitPrefix.agda), [lifting identity actions and restriction](src/Arithmetic/UnitMapPrefix.agda), at [a fresh-site prefix](src/Arithmetic/MaskPrefix.agda) on the index set.
-  - [x] [Realize a shared label on a mask](src/Arithmetic/UnitLabelPrefix.agda) and [push its tensor along an injection to transport it across an inactive prefix](src/Arithmetic/TensorPrefixPush.agda), [identify the pushforward placement with the extension](src/Arithmetic/PlacementPrefix.agda), [transport the hull price along it](src/Arithmetic/HullPrefix.agda) and [forget inactive auxiliary sites while keeping the weighted point](src/Arithmetic/HullForget.agda).
-  - [x] [Move the distinguished fresh site past the other auxiliary sites](src/Arithmetic/ExchangePrefix.agda) via an explicit permutation, with mask transport and the pointwise tensor reindexing law.
-* [ ] **Identify the shared-label price with half the hull perimeter times log alphabet size** (Theorem 3.4). This requires only a preflat.
-  - [x] [Prove the triangle bound using progression-free sets](src/Arithmetic/TrianglePrice.agda) (A.5), via a [paraboloid bound](src/Arithmetic/Paraboloid.agda), [triangle sizes](src/Arithmetic/TriangleSizes.agda), [site selection](src/Arithmetic/TriangleSelection.agda) and [packing](src/Arithmetic/TrianglePacking.agda).
-  - [x] [Establish the cut width identity](src/Arithmetic/CutMasks.agda) for lines, triangles and cuts (A.6).
-  - [ ] Split a noncollinear hull into smaller pieces. Show that the excess of mean width over normalized price is nonnegative (A.7–A.9). [Blending an affine form between bounds](src/Arithmetic/ProjectionBlend.agda), [locating the zero-crossing of a cut](src/Arithmetic/CutIntersection.agda) and [bounding an open side plus two extremes by the hull size](src/Arithmetic/CutCounts.agda) (Lemma A.9) are available but not yet connected.
-  - [ ] Add two distant points, cut back along supporting lines and drive the excess to zero (A.10).
-* [ ] **Characterize spectral points at positive width** (Theorem 3.5).
-  - [x] [Extract one synchronized copy per word of fixed weight](src/Arithmetic/GroupedWordProjection.agda) from a power of a direct sum.
-  - [x] [Identify the degree-k group of word masses with the k-th binomial term](src/Arithmetic/WordMass.agda) of the weighted sum, and [bound the weighted sum by the largest group](src/Arithmetic/LargestGroup.agda).
-  - [x] Reassemble the degree groups at every positive arity and prove direct-sum additivity (`DirectSumAdditivity.Prices.additive` on `develop`) from the normalized price laws, a binary bound on entrywise sums, Archimedean comparison and order reflection by positive powers.
-  - [ ] Derive these normalized laws from a flat at positive width.
-  - [ ] Transfer preflat monotonicity to degeneration, catalytic restriction and asymptotic restriction.
-  - [ ] Prove that the sum law is equivalent to additivity of the normalized value on direct sums.
-* [ ] **Prove joint convexity and translation invariance for flats** (Theorem A.11).
-  - [x] [Price the two adjacent exterior degrees](src/Arithmetic/CornerRoute.agda) from the [fermionic split](src/Arithmetic/FermionSplit.agda) with uniform error, [iterated to interior degrees](src/Arithmetic/CornerIteration.agda), [priced](src/Arithmetic/DegreePrice.agda) and [induced on moving legs](src/Arithmetic/MovingLegs.agda).
-  - [x] [Derive midpoint convexity](src/Arithmetic/DiscreteChord.agda) and [rational convexity with translation invariance](src/Arithmetic/PricedDegree.agda) under explicit assumptions, replacing exponential degree selection with direct price comparisons.
-  - [x] [Construct rational chords between arbitrary placements without dividing prices](src/Arithmetic/PlanarChord.agda) and derive [rational convexity from midpoint convexity without continuity](src/Arithmetic/PlacementMotion.agda) (A.11(b)) and [translation invariance from local motion bounds and joint midpoint convexity](src/Arithmetic/PlanarTranslation.agda) (A.11(c)). The remaining challenge is A.11(a) for concrete tensor prices; these proofs state exactly the assumptions it must supply.
-* [ ] **Determine the square value for every preflat** (Theorems 7.7–7.8).
-  - [x] [Supply the synchronized source](src/Arithmetic/SquareWireSupply.agda), [identify the leading coefficient of the filtered sum](src/Arithmetic/SquareLeadingTerm.agda) and [bound the local ε-exponent degree](src/Arithmetic/SquareLocalDegree.agda).
-  - [x] [Factor the identity delta on the paired alphabet](src/Arithmetic/SquareWireDelta.agda) into two opposite identity wires, and [supply the Vandermonde node and weight data](src/Arithmetic/SquareNodeWeights.agda) the filter needs.
-  - [x] [Show matching entries of the two vertex maps on one diagonal multiply to a single monomial](src/Arithmetic/SquareMonomials.agda), reused for the other diagonal.
-  - [ ] Match the star upper bound by a five-site degeneration for rational matrices with every entry nonzero. Identify the polynomial action with the filtered sum. Extract its leading coefficient by the general construction above or by [rational interpolation](src/Arithmetic/RationalBini.agda).
-  - [ ] Apply the construction to powers and eliminate the constant loss to obtain 4 log q. This branch is independent of the mean-width law.
+[General spectral geometry](#general-spectral-geometry) · [Direct planar proofs](#direct-planar-proofs) · [Arithmetic comparison](#arithmetic-comparison)
 
-### Arithmetic comparison
+| Result | Spectral geometry | Direct planar proof |
+|---|---|---|
+| A shared label of size q costs half the hull perimeter times log q | OpenAI, Theorem 5.3. Use spectral additivity, projection averages and approximation by triangle support functions. | Eto, Theorem 3.4. Copy labels by interpolation and cut the hull along supporting lines. The preflat axioms suffice, even without the sum law. |
+| Joint convexity as the legs move | OpenAI, Proposition 3.3. Control index motion along geodesics using exterior powers. | Eto, Theorem A.11. For a given flat, split one moving leg into two adjacent exterior degrees and apply the sum law. |
 
-* [ ] **Two sites** (Eto, Theorem 3.12 and Proposition 5.5). Identify price with distance times log rank and prove both the one-prime and simultaneous finite-prime estimates.
-  - [x] [Compress integral matrices and combine prime budgets on powers](src/Arithmetic/SmithComparison.agda).
-  - [x] [Prove monotonicity and scaling of the prime budget](src/Arithmetic/BudgetOrder.agda) under pointwise exponent bounds, and [the uniform-deficit bound](src/Arithmetic/UniformDeficit.agda) it combines with to give [the two-site budget comparison](src/Arithmetic/BudgetDeficit.agda), with [the leading rank factor dropped from the power comparison](src/Arithmetic/EnergyPowerBudget.agda), [squared and reflected to cancel the common exponent](src/Arithmetic/RankLossBudget.agda) using [the linear growth gap between consecutive powers](src/Arithmetic/GeometricRankGap.agda).
-  - [ ] Convert a uniform price gap to relative rank decay and obtain the norm bound. A two-site result does not imply comparison at all placements.
-* [ ] **Arithmetic preorders** (Eto, Theorem 4.3). Convert between the two arithmetic witnesses on integral tensors using sign expansions, height bounds and interpolation. Keep ordinary versus modular asymptotic restriction open.
-* [ ] **Arithmetic input for a single functional** (Eto, §§5–6). Track the hypotheses needed to pass from [finite CRT bounds](src/Arithmetic/CRTPriceBound.agda) to global comparison. Test which implications survive for a fixed functional.
+Both convexity proofs use fermionic identities. The [shifted crossing
+estimate](docs/TENSOR-ROADMAP.md#euclidean-geometry) serves the stronger
+CAT(0) curvature theorem. Neither convexity proof requires that theorem.
 
 ### General spectral geometry
-
-**Longer route, retained for later study.** The two OpenAI papers address
-existence, curvature and arithmetic transfer. The direct planar proofs
-above can replace parts of the argument once the required price laws are
-available. They leave these stronger objectives open.
 
 * [ ] [Euclidean geometry in the asymptotic spectrum of tensors](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf)
   - [ ] Flattening rank as a spectral point (§2)
@@ -183,8 +148,8 @@ available. They leave these stronger objectives open.
     - [x] [Conditional bounds for natural-number charges](src/Arithmetic/TensorCharge.agda) and [finite kernel composition](src/Arithmetic/CrossingCharge.agda)
     - [ ] Prove that wire contraction is a local restriction. Use product prices and binary wire normalization to derive the triangle inequality.
     - [ ] Derive geodesic extension and joint convexity of placement. Combine these with shifted crossing and norm rigidity to prove the squared midpoint inequality and CAT(0) curvature for complete geodesic spectral spaces (Theorem 4.3).
-    - [ ] Instantiate the [intersecting-set argument](src/Arithmetic/Intersecting.agda) with spectral copying (Proposition 5.2). Use progression-free sets to restrict three triangle wires to a large diagonal.
-    - [ ] Lift the [finite projected triangle identity](src/Arithmetic/ProjectionWidth.agda) to real directions. Combine normalized averaging, convex-hull invariance and approximation by triangle support functions to obtain mean width on spectral flats (Theorem 5.3).
+    - [ ] Derive submodularity for intersecting site sets from the copying bound (Proposition 5.2). Use progression-free sets to restrict three triangle wires to a large diagonal.
+    - [ ] Prove the projected triangle identity. Combine normalized averaging, convex-hull invariance and approximation by triangle support functions to obtain mean width on spectral flats (Theorem 5.3).
     - [ ] Combine the shifted upper bound with a lower bound from a spectral plane supplied by Theorem 1.2 to obtain the sharp common crossing exponent (Corollary 6.2).
   - [ ] Existence of spectral flats and Euclidean prices (§§7–16)
     - [ ] Extend [exact substitution under contraction](src/Arithmetic/WireRewrite.agda) to a bound on approximation gaps (Lemma 8.2). Under a maximal flat dimension, derive routing and approximation of tagged permutations.
@@ -193,12 +158,69 @@ available. They leave these stronger objectives open.
     - [ ] Combine descent, grid reuse and simulation to rule out a maximal flat dimension over finite fields (§§14–16).
     - [ ] Transfer flat existence to every field and construct isometry-invariant prices on real Hilbert spaces (Theorems 1.2, 6.1 and 1.1).
 
-### Modular spectral geometry and arithmetic transfer
+### Direct planar proofs
 
-The second OpenAI paper develops the modular analogue, including
-two-error approximation and existence of modular flats. Its single-cut
-bounds share determinant methods with [two-site comparison](#arithmetic-comparison).
+* [ ] [Tokuhiro Eto, *The Integers We Thought We Knew*](https://hexagonmath.org/pdf/2612.04265v1#page=8)
+  - [ ] Shared restriction and interpolation lemmas (§§2–3, Lemma A.2)
+    - [x] [Synchronize copies and absorb a scalar on one leg](src/Arithmetic/CopyRestriction.agda) for a nonempty leg set.
+    - [x] [Contract two diagonal units on one shared label](src/Arithmetic/UnitFusion.agda). Either external shape may be empty, and the alphabet may be empty. With no external legs the value is q copies of 1. [A spectator factor passes through that identity](src/Arithmetic/UnitFusionClient.agda). The centre selector of [SquareWireSupply](src/Arithmetic/SquareWireSupply.agda) and the vector concatenation of [PayloadSplit](src/Arithmetic/PayloadSplit.agda) are not this contraction.
+    - [x] [Extract a coefficient with a Vandermonde inverse](src/Arithmetic/EqualitySelector.agda) given separated nodes.
+    - [x] [For integer weights on a subset of legs whose sum on the support lies in [0,D], select one level by evaluating at D+1 nonzero rational nodes](src/Arithmetic/LevelRestriction.agda), charging only the participating legs for the shared label ([UnitPowers](src/Arithmetic/UnitPowers.agda), [RationalLevel](src/Arithmetic/RationalLevel.agda), [LevelPower](src/Arithmetic/LevelPower.agda)).
+    - [x] [For a polynomial degeneration with residual degree D, extract the leading coefficient of the nth power from nD+1 copies](src/Arithmetic/RationalBini.agda), via [constructive Bini interpolation](src/Arithmetic/Bini.agda) and [the kD+1-copy restriction](src/Arithmetic/RestrictionPower.agda).
+  - [ ] Mean width for a preflat (Theorem 3.4, Appendix A.1)
+    - [ ] Assume monotonicity under restriction, additivity on nonzero products, regrouping at equal positions and the Euclidean binary wire law. Derive the cost of a q-letter wire by comparison with powers of two.
+    - [x] [Use level selection to copy a shared label](src/Arithmetic/CopyWitness.agda) and [price the copies](src/Arithmetic/CopyPrice.agda). [Prove submodularity on intersecting site sets](src/Arithmetic/CopySubmodular.agda) from [a copying inequality](src/Arithmetic/CopyPrice.agda) ([Eto A.3–A.4](src/Arithmetic/Intersecting.agda)); invariance under adding sites in the convex hull remains open.
+    - [x] [Filter triangle assignments using a supplied progression-free set](src/Arithmetic/TriangleSupport.agda) and [turn survivors into the three-filter coefficient identity on triangle wires](src/Arithmetic/TriangleWireMap.agda).
+    - [ ] Supply a sufficiently dense family of such sets and pass to powers to bound the triangle cost by half its perimeter per unit of log alphabet size. Elkin, [arXiv:0801.4310](https://arxiv.org/abs/0801.4310), constructs the sets. Kelley–Meka, [arXiv:2302.05537](https://arxiv.org/abs/2302.05537), only bounds their size.
+    - [ ] Prove that the normalized label cost minus half the perimeter is nonnegative and cannot increase under the supporting-line cuts of Lemma A.8. Add two distant points, cut back to the original hull and let the excess tend to zero. The finite width identity is Theorem 5.3 of the Euclidean preprint cited for [ProjectionWidth](src/Arithmetic/ProjectionWidth.agda).
+  - [ ] From a preflat to a spectral point at positive width (Theorem 3.5)
+    - [x] [Realize a sum of supplied local maps indexed by fixed-weight words](src/Arithmetic/BinomialGrouping.agda) using one copy per word.
+    - [x] [Prove 1 + B(s, n) = (1 + n)^s and lift a product bound to B](src/Arithmetic/LabelPower.agda), including s = 0. [Transport a grouping across B](src/Arithmetic/PowerGrouping.agda). [Remove the label charge from a positive-power inequality](src/Arithmetic/PolynomialCharge.agda) when the charge of zero labels is at least the monoid unit.
+    - [x] [Retain one nonzero entry in every positive legwise power](src/Arithmetic/NonzeroTensorPower.agda) when a product of nonzeros is nonzero.
+    - [x] [Compare additive prices of a leading degeneration by the shared copy charge](src/Arithmetic/PreflatDegeneration.agda). The witnesses that positive powers are nonzero are arguments. No normalized price and no sum law are used.
+    - [x] [Restrict an equal direct sum to the entrywise sum](src/Arithmetic/DirectSumFold.agda) by the fold matrix [I I] on each leg, including a zero dimension.
+    - [x] [Derive the binary price step from direct-sum subadditivity and restriction monotonicity](src/Arithmetic/AdditiveSumBound.agda) by addition monotonicity. [DirectSumAdditivity](src/Arithmetic/DirectSumAdditivity.agda) then gives the normalized equivalence. Archimedean comparison and reflection along positive powers remain hypotheses.
+    - [x] Construct the projections from the nth power of a block direct sum: [compute entries of the direct sum on left/right/mixed legs](src/Arithmetic/DirectEntry.agda), [split and merge vectors along a word, preserving order](src/Arithmetic/WordCoordinates.agda), [show mixed tags force a zero entry](src/Arithmetic/WordTagDelta.agda), and [select the entries with exactly k choices of the first block, reordered as a product](src/Arithmetic/WordShuffleProduct.agda). Assembling the restriction to `choose(n,k)` synchronized copies is open. That count is internal to these word modules.
+    - [ ] Normalize by exponentiating price divided by width. Sum the n+1 binomial estimates to obtain superadditivity. For the reverse inequality add the padded groups in a balanced tree using the flat sum law — [the depth-d binary-tree price bound](src/Arithmetic/BalancedSumPrice.agda) is available, but not yet connected to the flat sum law here. The missing comparison and power-reflection laws are the spectral-point axioms cited in the theorem index.
+  - [ ] Joint convexity and translation invariance of a flat (Theorem A.11)
+    - [x] [Split a tensor slice by creation and annihilation](src/Arithmetic/FermionSplit.agda). The two terms add entrywise to the slice times an identity matrix.
+    - [x] [Choose occupied and vacant states](src/Arithmetic/FermionPrescribed.agda) and [recover a nonzero entry in each term](src/Arithmetic/FermionSplitWitness.agda) for degrees strictly between zero and the number of modes.
+    - [x] [Construct grouped local maps at endpoints and interior points](src/Arithmetic/CrossingRoute.agda) while fixing all spectator legs. [Check both signs over the integers](src/Arithmetic/FermionSplitExample.agda).
+    - [x] [Bracket a rational target by adjacent binomial ratios](src/Arithmetic/DegreeBracket.agda) with a factor-four bound, [extract its interior witnesses](src/Arithmetic/DegreeInterior.agda) and [transfer a rational-approximation slack into two-sided factor-eight bounds](src/Arithmetic/DegreeSlack.agda).
+    - [x] Transport the grouped maps to placements: [price each route by its two wire lengths after subtracting the base wire cost](src/Arithmetic/SplitCost.agda), [combine the four corner costs by max with one shared binary penalty](src/Arithmetic/SplitMidpointCost.agda), and [move a leg through an identity wire](src/Arithmetic/WireMove.agda). Bounding the binary sum penalty independently of the tensor power is open.
+    - [ ] Approximate the real target ratio with controlled slack. Pass to powers, induct on moving legs and halve the mixed-corner weight to prove midpoint convexity — [the abstract dyadic-grid chord bound](src/Arithmetic/MidpointGrid.agda) is available but not yet applied here. Use Lipschitz continuity for general segments and boundedness along translation lines for invariance.
+    - [x] [Clear denominators in the corner-halving identity and prove the common-error inequality with no sign premise on Γ](src/Arithmetic/CornerHalving.agda).
+  - [ ] Universal square value for a preflat (Theorem 7.8)
+    - [x] [Complete the two squares in the exponent and characterize equality at the cutoff](src/Arithmetic/SquareFilterExponent.agda), [multiply two filtered-sum results](src/Arithmetic/SquareFilterPair.agda) and [prove the converse at the diagonal cutoff](src/Arithmetic/SquareCutoffReverse.agda), with [cancellation under supplied entrywise weight inverses](src/Arithmetic/SquareWeights.agda).
+    - [x] For q labels and nonzero rational weights on every pair of diagonal labels, introduce the centre as a fifth site: [the centre selector on four wire ends](src/Arithmetic/SquareWireProjection.agda), [the centre coefficient map realizing T_C](src/Arithmetic/SquareStar.agda), and [the restriction supplying the synchronized tensor S](src/Arithmetic/SquareWireSupply.agda). Cancelling the weights by reciprocals at the centre uses [SquareWeights.cancel](src/Arithmetic/SquareWeights.agda).
+    - [x] [Extract two opposite wires of size q² at the leading degree](src/Arithmetic/SquareLeadingTerm.agda): all coefficients below degree 6n² vanish and the coefficient at 6n² is the two output deltas. Applying the bound to powers to match the upper bound of 4 log q remains open.
+    - [x] [Commute coefficient extraction with a finite polynomial sum](src/Arithmetic/CoefficientSum.agda), [record the lowest degree of a product](src/Arithmetic/LeadingProduct.agda), [split a bounded degree sum into a live prefix and a zero tail](src/Arithmetic/ResidualDegree.agda), and [reindex a degree sum along a head digit and a residual tuple](src/Arithmetic/DegreeTuples.agda). List polynomials need a commutative ring. The digit split itself is additive; the library sum is stated for a commutative semiring.
+    - [x] [Factor a product of independent finite node sums](src/Arithmetic/SquareFilterSum.agda) and instantiate it with the two diagonal filters.
+    - [x] [Shift a coefficient by one diagonal monomial](src/Arithmetic/SquareMonomialShift.agda): it vanishes below the monomial degree and is the weight times the residual coefficient otherwise.
+    - [x] [Keep a reciprocal witness under the fourth power of a nonzero rational square weight](src/Arithmetic/SquareWeightUnits.agda), including power zero.
+    - [x] [Write the centre coefficient, after both diagonal monomials, as one double sum with a single total-degree test](src/Arithmetic/SquareCentreShift.agda). The node sums stay outside that identity.
+    - [x] [Move both node sums outside the filtered centre sum](src/Arithmetic/SquareFilterInterchange.agda). The degree test does not use a node index, the separated factors are the paired diagonal filters, and the result is the coefficient of `SquareLeadingTerm`. The leading value is not recomputed.
+    - [x] [Turn that coefficient agreement into the Lead hypothesis of the list-polynomial degeneration](src/Arithmetic/SquareLeadingAction.agda), including the off-wire vanishing `action-off` and the paired-identity factorisation. No degree upper bound is imposed. The five-leg action identity remains a hypothesis.
+    - [ ] Evaluate the five matrices on the supplied tensor. Eliminate the centre labels, reduce the four vertex sums to two node sums and prove the leading term on every output. Then instantiate the power restriction below.
+    - [x] [Restrict each five-leg power by (1 + k·6n²)⁴ shared copies](src/Arithmetic/SquarePowerRestriction.agda). The entrywise Lead hypothesis remains an argument. The alphabet is the one fixed by the leg dimensions.
+    - [x] [Bound the additive price of that five-leg square by the source price](src/Arithmetic/SquarePreflatBound.agda) at cutoff 6n². One nonzero entry supplies the positive powers. No normalized price and no sum law are used. The alphabet stays the leg dimensions.
+    - [x] [Factor a weighted square power across unequal alphabet sizes](src/Arithmetic/SquareAlphabet.agda) (`square-power`) and carry a supplied entrywise inverse through every power (`units`). The coefficient semiring is commutative.
+    - [x] [Lift one alphabet comparison to the four-wire lower bound](src/Arithmetic/SquareAlphabetPrice.agda) (`Cost.Squares.lift`, Eto, Theorem 7.8, p. 34). The comparison, price congruence, power upper bound, wire grouping, monotonicity, growth, cancellation and the Archimedean law are assumptions.
+    - [x] [Restrict a star centre onto any finite tensor](src/Arithmetic/StarRestriction.agda). The centre becomes a singleton (`prepare`). For a nonzero tensor, erasure and restriction monotonicity bound its price by the star.
+    - [x] [Match the square price with the four-wire charge](src/Arithmetic/SquareValue.agda) (`Value.Bounds.exact`) when those laws hold for every positive alphabet with entrywise units, together with the star budget and ordered wire multiplication. The five-site comparison and logarithmic normalization remain open.
+    - [ ] Prove the five-leg action identity assumed by [SquareLeadingAction](src/Arithmetic/SquareLeadingAction.agda) and the single-alphabet comparison assumed by [SquareAlphabetPrice](src/Arithmetic/SquareAlphabetPrice.agda) and [SquareValue](src/Arithmetic/SquareValue.agda). Both are Eto, Theorem 7.8, [pp. 33–34](https://hexagonmath.org/pdf/2612.04265v1#page=33). The ten input lemmas are in this revision, as are `SquareTargetAlive`, `SquarePolynomialMaps`, `SquareRationalInputs`, `SquareTargetLead`, `SquareSupplyRestriction`, `SquareTermProduct`, `SquarePolySum`, `SquareSupplyNodeOff` and `SlotCount`. `SquareNodeBlock` is not started. The contraction is open. Papers on support functionals explain the shape 4 log q and do not contain this identity.
 
+### Arithmetic comparison
+
+* [ ] [Two-site comparison and arithmetic preorders](docs/TENSOR-ROADMAP.md#two-site-arithmetic-comparison)
+  - [x] [Finite Smith comparison](src/Arithmetic/AdelicComparison.agda) with explicit valuation and minor witnesses.
+  - [ ] Group all legs at each of two sites. Reduce the rational matrix to an identity block and back to derive distance times log rank (Eto, Theorem 3.12).
+  - [x] [Prove divisibility of minors from rank loss under congruence](src/Arithmetic/MinorCongruence.agda) and [combine different approximants at distinct primes in one Smith index](src/Arithmetic/MinorPrimePower.agda).
+  - [ ] Combine the resulting product with [the Smith index bound](src/Arithmetic/SmithAMGM.agda). Reuse the minor lemma after clearing denominators in OpenAI Theorem 2.1 below.
+  - [x] [Select Kronecker minors](src/Matrix/KroneckerMinor.agda) and [compute determinants of Kronecker powers](src/Matrix/KroneckerDeterminantPower.agda).
+  - [ ] Choose a valuation-minimizing maximal minor for each prime. Apply the power formula and let the relative ranks of the approximants decay to obtain the two-site estimate (Eto, Proposition 5.5). [Strengthened multi-prime Smith comparison](src/Arithmetic/SmithComparison.agda) proves the finite case by integral compression instead, avoiding the separate valuation-minimizing minor search; [compressed power bounds](src/Arithmetic/SmithPowerBudget.agda) support it.
+  - [x] [Bound a Chinese remainder lift given multipliers and price laws](src/Arithmetic/CRTPriceBound.agda) (Eto, Lemma 6.3), and [absorb its prime-count multiplier into a slightly larger exponential rate past an explicit threshold](src/Arithmetic/CRTLoss.agda).
+  - [x] Compare sign restrictions on integral tensors (Eto, Theorem 4.3): [bound each output entry of a sign-restricted action by the input's ℓ₁ norm](src/Arithmetic/SignEntry.agda) (E3), [the ℓ₁ norm is multiplicative under Kronecker products and powers](src/Arithmetic/SignNormPower.agda), [expand an integer as k signed binary digits](src/Arithmetic/SignedDigits.agda) (E4), [count the resulting terms exactly](src/Arithmetic/SignTermCount.agda) and [bound the discarded high-height terms](src/Arithmetic/SignTail.agda). Dyadic two-error witnesses remain open. Keep the [ordinary versus modular restriction question](docs/TENSOR-ROADMAP.md#research-questions) separate.
 * [ ] [Arithmetic tensor geometry](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf)
   - [ ] Rank across one cut under a norm error and a divisible error (§2)
     - [x] [Integer matrix decompositions and decidable relative error tests](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Integer/TwoError.agda), with [squared Frobenius norms of Kronecker products and powers](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Matrix/Frobenius.agda)
@@ -206,7 +228,7 @@ bounds share determinant methods with [two-site comparison](#arithmetic-comparis
     - [ ] Decompose the flattening of a product of shared labels into disjoint identity blocks after removing zero rows and columns. Select a block with small relative error and construct its kernel projector.
     - [ ] Use a nonzero minor from [rational determinantal rank](src/Arithmetic/RationalRank.agda). Bound its absolute value below by divisibility and above by the Frobenius norm to obtain Theorem 2.1.
   - [ ] From ordinary to modular spectral points (§§3–5)
-    - [ ] Reuse ordinary spectral comparison, scalar extension and the curvature argument from [spectral geometry](#general-spectral-geometry). Extend the shared-label formula from whole Euclidean flats to convex regions (Theorem 4.2).
+    - [ ] Reuse ordinary spectral comparison, scalar extension and the curvature argument based on the fermionic crossing above. Extend the shared-label formula from whole Euclidean flats to convex regions (Theorem 4.2).
     - [ ] Prove that dyadic approximation defines a semiring preorder. Track denominator loss and growth of the small error under local maps using [integer height bounds](src/Arithmetic/HeightCalculus.agda).
     - [ ] Characterize this preorder by weak inequalities at every modular spectral point (Lemma 5.3). Show that comparison in any even radix implies binary comparison.
     - [ ] Preserve modular monotonicity when inserting points on segments and passing to a complete geodesic extension. Derive a uniform cube obstruction if the next flat dimension is missing.
