@@ -1205,6 +1205,8 @@ characterization of canonical flags is not treated in this section.
 * [Arithmetic.SquarePolySum](../src/Arithmetic/SquarePolySum.agda): `psum-cong` and `psum-mul` are the congruence and left-multiplication laws for `CoefficientSum.psum`. `psum-mul₂` is one `psum-mul` followed by `psum-cong` of `psum-mul`, so one polynomial passes through two nested sums. The empty sum is `*-zeroʳ`. [Example](../src/Arithmetic/SquarePolySumExample.agda) `empty-inner`: the degree-0 coefficient of `1` times a one-term sum of an empty sum is `+ 0`.
 * [Arithmetic.SquareSupplyNodeOff](../src/Arithmetic/SquareSupplyNodeOff.agda): `node-pair-off` is `I ℓ c * I ℓ′ c ≈ 0#` whenever `ℓ ≢ ℓ′`, at every centre index `c`, by `I-off` and transitivity of `_≡_`. `supply-node-off-left` and `supply-node-off-right` send `supply-entry` to `0#` when the first or the second vertex node pair differs. The centre coefficient and the primary labels stay arbitrary. Primary-label vanishing remains `SquareOffDiagonal`. [Example](../src/Arithmetic/SquareSupplyNodeOffExample.agda) over ℕ on `Fin 2`, with the second node pair mismatched.
 * [Arithmetic.SlotCount](../src/Arithmetic/SlotCount.agda): for any `Tensor.Coefficients.Laws`, `slots≡choose` is `Tensor.Extraction.slots m t ≡ Probability.FixedWeight.choose (t + m) m`. The diagonal `choose n n ≡ 1` uses `choose-above`. [Example](../src/Arithmetic/SlotCountExample.agda) checks `slots 0 3`, `slots 4 0 ≡ 1`, and `slots 4 6 ≡ 210` by `refl`. `210` is `C(10, 4)`.
+* [Arithmetic.SquareCentreSelect](../src/Arithmetic/SquareCentreSelect.agda): over a commutative semiring, `selected` sums `F(o)` against the four node deltas on a packed centre index. `agreed` returns `F(combine ℓ m)` when both node pairs agree. `differ` returns `0#` when either pair differs, by `node-pair-off` and `sum-zero`. The sum splits by `sum-combine`, and each squared diagonal collapses by `delta-left`. `SquareWireSupply.select` is the unpacked four-wire contraction. [Example](../src/Arithmetic/SquareCentreSelectExample.agda) over ℕ, `L = 2`: the agreed column is 5 and a mismatched first pair is 0.
+* [Arithmetic.SquareNodeBlock](../src/Arithmetic/SquareNodeBlock.agda): `At.block` is `paired i j *ₚ Centre.centrePoly ≈ₚ Expanded.at-nodes i j`. The outer sum is indexed by `g`. `psum-mul₂` moves the paired product inside the double sum. `pw-^` matches each centre monomial with `summand`, and `summand≈term` matches that summand with `Expanded.term`. This is the double sum, not the five-leg contraction. [Example](../src/Arithmetic/SquareNodeBlockExample.agda) at `n = 0` over ℚ: the degree-0 coefficient is `1ℚ`.
 * [Arithmetic.SquarePowerRestriction](../src/Arithmetic/SquarePowerRestriction.agda): `Five.restricted`
   is `ListMapDegeneration.restrict` for five source legs and five target legs. The copy count is
   `(1 + k·6n²)⁴`. The entrywise `Lead (6n²)` hypothesis remains an argument. The alphabet is the
@@ -1269,8 +1271,8 @@ interval pieces of A.6–A.10. `SquareCentrePolynomial`, `SquarePowerWeights`, `
 `SquareCentreMap` and `SquareVertexMaps` are in this revision, as are
 `SquareTargetAlive`, `SquarePolynomialMaps`, `SquareRationalInputs`, `SquareTargetLead`,
 `SquareSupplyRestriction` and `SquareTermProduct`, together with `SquarePolySum`,
-`SquareSupplyNodeOff` and `SlotCount`.
-`SquareNodeBlock` has not been started. The five-leg contraction (`SquareActionCollapse`,
+`SquareSupplyNodeOff`, `SlotCount`, `SquareCentreSelect` and `SquareNodeBlock`.
+The five-leg contraction (`SquareActionCollapse`,
 `SquareActionLead`), the five-site comparison assumed by `Cost.Squares.lift` and
 `Value.Bounds.exact`, logarithmic normalization, the analytic limits, and the assembly of 7.8 are open. The Smith–Eto comparison
 (Proposition 5.5) has the relative threshold `RankLossThreshold` and the two-site price `TwoSitePrice`; the
