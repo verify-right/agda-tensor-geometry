@@ -36,7 +36,7 @@ import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.Definitions using (Tri; tri<; tri≈; tri>)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym; subst; subst₂)
 
 ------------------------------------------------------------------------
 -- Rational modules and linear forms
@@ -436,3 +436,49 @@ module Clip (M : QModule) (L : Linear M) (b : ℚ) where
         nv = vanish (λ m → neg-pos (proj₂ m)) Nn nf≤
         cn = proj₁ nv
         mn = proj₂ nv
+
+      move : ∀ a n → 0ℚ ≤ a + n → - n ≤ a
+      move a n h = subst₂ _≤_ (e1 n) (e2 a n) (Q.+-monoˡ-≤ (- n) h)
+        where
+        e1 : ∀ n → 0ℚ + - n ≡ - n
+        e1 = solve-∀
+        e2 : ∀ a n → (a + n) + - n ≡ a
+        e2 = solve-∀
+
+      -- a > 0: proportional transport with α = 1/a
+      proportional : ∀ Z Pp Nn → 0ℚ < hsum f Pp → 0ℚ ≤ hsum f Pp + hsum f Nn → Out Z Pp Nn
+      proportional Z Pp Nn 0<a ok = Z′ ++ R ,
+        trans (mass++ Z′ R) (cong₂ _+_ (mass-map zeroV₊ Z) rm) ,
+        trans (⟦++⟧ Z′ R) (cong₂ _⊕_ (⟦map⟧ zeroV₊ Z) rc)
+        where
+        a = hsum f Pp
+        Z′ = map (mapItem {Zer} {V₊} zeroV₊) Z
+        α = proj₁ (inv 0<a)
+        αa = proj₁ (proj₂ (inv 0<a))
+        α≥ = proj₂ (proj₂ (inv 0<a))
+        cap : α * hsum (λ p → - f p) Nn ≤ 1ℚ
+        cap = Q.≤-trans (Q.*-monoˡ-≤-nonNeg α {{nonNegative α≥}}
+                (subst (_≤ a) (sym (hsum-neg Nn)) (move a (hsum f Nn) ok)))
+              (Q.≤-reflexive αa)
+        R = Rows.rows Nn α α≥ cap Pp
+        rm : mass R ≡ mass Pp + mass Nn
+        rm = trans (Rows.rows-mass Nn α α≥ cap Pp)
+          (trans (cong (λ k → mass Pp + k * mass Nn) αa) (cong (mass Pp +_) (Q.*-identityˡ _)))
+        rc : ⟦ R ⟧ ≡ ⟦ Pp ⟧ ⊕ ⟦ Nn ⟧
+        rc = trans (Rows.rows-comb Nn α α≥ cap Pp)
+          (cong (⟦ Pp ⟧ ⊕_) (trans (cong (_⊙ ⟦ Nn ⟧) αa) (⊙-one _)))
+
+      transport : ∀ Z Pp Nn → 0ℚ ≤ hsum f Pp + hsum f Nn → Out Z Pp Nn
+      transport Z Pp Nn ok with Q.<-cmp 0ℚ (hsum f Pp)
+      ... | tri< 0<a _ _ = proportional Z Pp Nn 0<a ok
+      ... | tri≈ _ e _ = degenerate Z Pp Nn (sym e) ok
+      ... | tri> _ _ n = ⊥-elim (Q.≤⇒≯ (hsum-nn (λ m → Q.<⇒≤ (proj₂ m)) Pp) n)
+
+    -- Σ-witness map for  conv V ∩ {f ≥ 0} ⊆ conv V₊
+    clip⊆ : ∀ {x} → Conv V x → 0ℚ ≤ f x → Conv V₊ x
+    clip⊆ (ws , m1 , refl) fx = go (split-sign ws)
+      where
+      go : Split3 ws → Conv V₊ ⟦ ws ⟧
+      go (s3 Z Pp Nn comb tot fs) with transport Z Pp Nn
+          (subst (0ℚ ≤_) (trans (f-comb ws m1) fs) fx)
+      ... | out , om , oc = out , trans om (trans (sym tot) m1) , trans oc (sym comb)
