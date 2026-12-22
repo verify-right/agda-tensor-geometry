@@ -1074,6 +1074,7 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
 * [Arithmetic.TwoSiteNormalForm](../src/Arithmetic/TwoSiteNormalForm.agda): a matrix `X = U · V` with a left inverse
   of `U` and a right inverse of `V` restricts both ways to the rank-sized identity (`from-identity`, `to-identity`).
   [Arithmetic.TwoSiteNormalFormExample](../src/Arithmetic/TwoSiteNormalFormExample.agda) checks a 2×3 rank-1 factorization over ℕ.
+* [Arithmetic.TwoSiteSplitFactors](../src/Arithmetic/TwoSiteSplitFactors.agda): if `P` and `Q` are invertible and `P · X · Q` is the rectangular identity block of rank `r`, the top rows of `P`, the first columns of `P⁻¹`, the top rows of `Q⁻¹` and the first columns of `Q` satisfy `L · U ≋ I`, `V · Rgt ≋ I` and `X ≋ U · V`. The inverses are hypotheses, so a field is not required. Rank 0 makes the block the zero matrix and the inverse laws vacuous. [Example](../src/Arithmetic/TwoSiteSplitFactorsExample.agda) over ℕ: a 2×3 rank-1 corner, and a 1×1 zero matrix at rank 0.
 * [Arithmetic.TwoSitePrice](../src/Arithmetic/TwoSitePrice.agda) (Eto Proposition 5.5): both restrictions and
   antisymmetry give `grouped`, identifying the price with `r` copies of the unit. `identity-price` is the shared-wire
   law on the identity matrix. Positive width is used only by `unscale` to cancel a scaled comparison. `zero-approximant`
