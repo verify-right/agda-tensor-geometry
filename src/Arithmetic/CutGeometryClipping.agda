@@ -12,23 +12,26 @@
 module Arithmetic.CutGeometryClipping where
 
 open import Arithmetic.ConvexSplit using (Point; Split; split; scale; add; module Blend)
-open import Arithmetic.ProjectionBlend using (AffineForm; module Projection)
+open import Arithmetic.ProjectionBlend using (AffineForm; affine; module Projection)
 open import Arithmetic.CutGeometry
-open import Arithmetic.CutGeometryAuto using (neg; eval-neg)
+open import Arithmetic.CutGeometryAuto using (neg; eval-neg; Lower⇔Upper)
 open import Arithmetic.CutGeometryClip
 open import Arithmetic.CutGeometryCross
 open import Arithmetic.CutGeometryDecomp
 open import Arithmetic.CutGeometryDual using (hull-lo; hull-hi)
+open import Arithmetic.CutGeometryHull using (lower-convex)
 open import Arithmetic.CutIntersection using (module Cut)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.List.Base using (List)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
-open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _+_; _*_; -_; _≤_; _<_)
+open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _+_; _-_; _*_; -_; _≤_; _<_)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
-open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
+open import Relation.Binary.Definitions using (Tri; tri<; tri≈; tri>)
+open import Relation.Nullary.Decidable using (toWitness)
+open import Data.Unit.Base using (tt)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym; subst)
 
 private
@@ -143,3 +146,212 @@ module _ (f : AffineForm) (V′ : List Point) where
     c≡ = IsX-unique {m = (- ef z)} {n = u * ef y1 + v * ef y2} (Q.<-≤-trans (neg-pos z<0) (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ _)))
            (Q.+-monoʳ-≤ (- ef z) (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityˡ 0ℚ)))
              (Q.+-mono-≤ (nn-mul left⁺ (hull-nn h1)) (nn-mul right⁺ (hull-nn h2))))))) X′ Z
+
+------------------------------------------------------------------------
+-- The clipped hull
+
+hull-map : ∀ {V W : Point → Set} → (∀ {g} → V g → W g) → ∀ {x} → Hull V x → Hull W x
+hull-map φ (gen v) = gen (φ v)
+hull-map φ (mix s hp hq) = mix s (hull-map φ hp) (hull-map φ hq)
+
+private
+  cancel : ∀ {t a b} → 0ℚ < t → t * a ≡ t * b → a ≡ b
+  cancel {t} {a} {b} 0<t h = Q.≤-antisym
+    (Q.*-cancelˡ-≤-pos t {{Data.Rational.Base.positive 0<t}} (Q.≤-reflexive h))
+    (Q.*-cancelˡ-≤-pos t {{Data.Rational.Base.positive 0<t}} (Q.≤-reflexive (sym h)))
+
+  -- Evaluation of an affine form on a blend with total weight 1.
+  ef-blend : ∀ (f : AffineForm) P N y z → P + N ≡ 1ℚ →
+    AffineForm.eval f (add (scale P y) (scale N z)) ≡ P * AffineForm.eval f y + N * AffineForm.eval f z
+  ef-blend (affine cx cy c0) P N (y1 , y2) (z1 , z2) h =
+    trans (alg cx cy c0 P N y1 y2 z1 z2)
+      (trans (cong (λ t → (P * (cx * y1 + cy * y2 + c0) + N * (cx * z1 + cy * z2 + c0)) + (1ℚ - t) * c0) h)
+        (trans (cong (λ t → (P * (cx * y1 + cy * y2 + c0) + N * (cx * z1 + cy * z2 + c0)) + t * c0) (Q.+-inverseʳ 1ℚ))
+          (trans (cong (λ t → (P * (cx * y1 + cy * y2 + c0) + N * (cx * z1 + cy * z2 + c0)) + t) (Q.*-zeroˡ c0))
+            (Q.+-identityʳ _))))
+    where
+    alg : ∀ cx cy c0 P N y1 y2 z1 z2 →
+      cx * (P * y1 + N * z1) + cy * (P * y2 + N * z2) + c0 ≡
+      (P * (cx * y1 + cy * y2 + c0) + N * (cx * z1 + cy * z2 + c0)) + (1ℚ - (P + N)) * c0
+    alg = solve-∀
+
+private
+  clip-scalar : ∀ α β P N a x y z c → x ≡ P * y + N * z → (β + α) * c ≡ β * y + α * z →
+    a ≡ P * α + N * (- β) → α * x ≡ a * y + (N * (α + β)) * c
+  clip-scalar α β P N a x y z c hx hc ha =
+    trans (cong (α *_) hx) (trans (reg α β P N y z)
+      (trans (cong₂ _+_ (cong (_* y) (sym ha)) (cong (N *_) (sym hc)))
+        (cong (a * y +_) (by2 N α β c))))
+    where
+    by2 : ∀ N α β c → N * ((β + α) * c) ≡ (N * (α + β)) * c
+    by2 = solve-∀
+    reg : ∀ α β P N y z → α * (P * y + N * z) ≡ (P * α + N * (- β)) * y + N * (β * y + α * z)
+    reg = solve-∀
+
+  ab-sum : ∀ α β P N a → P + N ≡ 1ℚ → a ≡ P * α + N * (- β) → a + N * (α + β) ≡ α
+  ab-sum α β P N a unit ha = trans (cong (_+ N * (α + β)) ha)
+    (trans (alg α β P N) (trans (cong (_* α) unit) (Q.*-identityˡ α)))
+    where alg : ∀ α β P N → (P * α + N * (- β)) + N * (α + β) ≡ (P + N) * α
+          alg = solve-∀
+
+  blend-one : ∀ P N (y z : Point) → P ≡ 1ℚ → N ≡ 0ℚ → add (scale P y) (scale N z) ≡ y
+  blend-one P N (y1 , y2) (z1 , z2) refl refl = pt≡ (alg y1 z1) (alg y2 z2)
+    where alg : ∀ a b → 1ℚ * a + 0ℚ * b ≡ a
+          alg = solve-∀
+
+  blend-zero : ∀ P N (y z : Point) → P ≡ 0ℚ → N ≡ 1ℚ → add (scale P y) (scale N z) ≡ z
+  blend-zero P N (y1 , y2) (z1 , z2) refl refl = pt≡ (alg y1 z1) (alg y2 z2)
+    where alg : ∀ a b → 0ℚ * a + 1ℚ * b ≡ b
+          alg = solve-∀
+
+  -- A split of weights summing to 1 is the blend.
+  blend-unit : ∀ {P N} (h1 : 0ℚ ≤ P) (h2 : 0ℚ ≤ N) (y z : Point) → P + N ≡ 1ℚ →
+    Blend.mix (split P N h1 h2) y z ≡ add (scale P y) (scale N z)
+  blend-unit {P} {N} h1 h2 (y1 , y2) (z1 , z2) unit = pt≡ (coord (cong proj₁ mom)) (coord (cong proj₂ mom))
+    where
+    mom = Blend.moment (split P N h1 h2) (y1 , y2) (z1 , z2)
+    coord : ∀ {r a b} → (P + N) * r ≡ P * a + N * b → r ≡ P * a + N * b
+    coord {r} e = trans (sym (Q.*-identityˡ r)) (trans (cong (_* r) (sym unit)) e)
+
+  neg-neg : ∀ w → - (- w) ≡ w
+  neg-neg = solve-∀
+
+  neg-term : ∀ P N w → 0ℚ ≤ P → 0ℚ < N → w < 0ℚ → P * 0ℚ + N * w < 0ℚ
+  neg-term P N w 0≤P 0<N w<0 = subst (_< 0ℚ) (sym e)
+    (Q.<-≤-trans (Q.*-monoʳ-<-pos N {{Data.Rational.Base.positive 0<N}} w<0) (Q.≤-reflexive (Q.*-zeroʳ N)))
+    where e : P * 0ℚ + N * w ≡ N * w
+          e = trans (cong (_+ N * w) (Q.*-zeroʳ P)) (Q.+-identityˡ (N * w))
+
+module _ (f : AffineForm) (V′ : List Point) where
+  private
+    ef = AffineForm.eval f
+    G⁺ = Gen⁺ f V′
+
+  -- Points of Hull Gen⁻ on the line f = 0 are in Hull Gen⁺.
+  seam⁻⁺ : ∀ {z} → Hull (Gen⁻ f V′) z → ef z ≡ 0ℚ → Hull G⁺ z
+  seam⁻⁺ {z} hz e = hull-map (λ { (Gg , e′) → zero⁻⁺ f V′ Gg (trans (sym (neg-neg (ef _))) (cong -_ (trans (sym (eval-neg f _)) e′))) })
+    (seam-hull (neg f) nn hz (trans (eval-neg f z) (cong -_ e)))
+    where
+    nn : ∀ {g} → Gen⁻ f V′ g → 0ℚ ≤ AffineForm.eval (neg f) g
+    nn {g} Gg = Q.≤-trans (Q.neg-antimono-≤ (gen⁻-np f V′ Gg)) (Q.≤-reflexive (sym (eval-neg f g)))
+
+  clip-decomp : ∀ {x} → Decomp (Hull G⁺) (Hull (Gen⁻ f V′)) x → 0ℚ ≤ ef x → Hull G⁺ x
+  clip-decomp {x} D 0≤fx = case-N (pos-or-zero D.N⁺)
+    where
+    module D = Decomp D
+    case-N : (0ℚ < D.N) ⊎ (D.N ≡ 0ℚ) → Hull G⁺ x
+    case-N (inj₂ N0) = subst (Hull G⁺) (sym (trans D.blend (blend-one D.P D.N D.y D.z P1 N0)))
+      (D.inA (subst (0ℚ <_) (sym P1) (toWitness {a? = 0ℚ Q.<? 1ℚ} tt)))
+      where P1 : D.P ≡ 1ℚ
+            P1 = trans (sym (Q.+-identityʳ D.P)) (trans (cong (D.P +_) (sym N0)) D.unit)
+    case-N (inj₁ 0<N) = case-P (pos-or-zero D.P⁺)
+      where
+      hz : Hull (Gen⁻ f V′) D.z
+      hz = D.inB 0<N
+      case-P : (0ℚ < D.P) ⊎ (D.P ≡ 0ℚ) → Hull G⁺ x
+      case-P (inj₂ P0) = subst (Hull G⁺) (sym x≡z) (seam⁻⁺ hz (Q.≤-antisym (hull-np f V′ hz)
+          (subst (λ w → 0ℚ ≤ ef w) x≡z 0≤fx)))
+        where
+        N1 : D.N ≡ 1ℚ
+        N1 = trans (sym (Q.+-identityˡ D.N)) (trans (cong (_+ D.N) (sym P0)) D.unit)
+        x≡z : x ≡ D.z
+        x≡z = trans D.blend (blend-zero D.P D.N D.y D.z P0 N1)
+      case-P (inj₁ 0<P) = case-F (Q.<-cmp (ef D.z) 0ℚ)
+        where
+        hy : Hull G⁺ D.y
+        hy = D.inA 0<P
+        fx : ef x ≡ D.P * ef D.y + D.N * ef D.z
+        fx = trans (cong ef D.blend) (ef-blend f D.P D.N D.y D.z D.unit)
+        case-F : Tri (ef D.z < 0ℚ) (ef D.z ≡ 0ℚ) (0ℚ < ef D.z) → Hull G⁺ x
+        case-F (tri≈ _ e _) = subst (Hull G⁺) (sym (trans D.blend (sym (blend-unit D.P⁺ D.N⁺ D.y D.z D.unit))))
+          (mix (split D.P D.N D.P⁺ D.N⁺) hy (seam⁻⁺ hz e))
+        case-F (tri> _ _ 0<z) = ⊥-elim (Q.≤⇒≯ (hull-np f V′ hz) 0<z)
+        case-F (tri< z<0 _ _) = main
+          where
+          α = ef D.y
+          β = - ef D.z
+          α⁺ : 0ℚ ≤ α
+          α⁺ = hull-nn f V′ hy
+          β>0 : 0ℚ < β
+          β>0 = neg-pos z<0
+          X : ∃ λ c → IsX β α D.y D.z c
+          X = exists-X (Q.<⇒≤ β>0) α⁺ D.y D.z
+          c = proj₁ X
+          hc : Hull G⁺ c
+          hc = cp-left f V′ hz z<0 hy (proj₂ X)
+          -- α > 0, otherwise f x < 0.
+          α>0 : 0ℚ < α
+          α>0 = case-α (pos-or-zero α⁺)
+            where
+            case-α : (0ℚ < α) ⊎ (α ≡ 0ℚ) → 0ℚ < α
+            case-α (inj₁ p) = p
+            case-α (inj₂ α0) = ⊥-elim (Q.≤⇒≯ 0≤fx neg-fx)
+              where
+              neg-fx : ef x < 0ℚ
+              neg-fx = subst (_< 0ℚ) (sym (trans fx (cong (λ t → D.P * t + D.N * ef D.z) α0)))
+                (neg-term D.P D.N (ef D.z) D.P⁺ 0<N z<0)
+          b⁺ : 0ℚ ≤ D.N * (α + β)
+          b⁺ = nn-mul D.N⁺ (nn-sum α⁺ (Q.<⇒≤ β>0))
+          s2 = split (ef x) (D.N * (α + β)) 0≤fx b⁺
+          ha : ef x ≡ D.P * α + D.N * (- β)
+          ha = trans fx (cong (λ t → D.P * α + D.N * t) (sym (neg-neg (ef D.z))))
+          sum≡ : ef x + D.N * (α + β) ≡ α
+          sum≡ = ab-sum α β D.P D.N (ef x) D.unit ha
+          mom = Blend.moment s2 D.y c
+          co : ∀ {r xv yv zv cv} → (ef x + D.N * (α + β)) * r ≡ ef x * yv + (D.N * (α + β)) * cv →
+            xv ≡ D.P * yv + D.N * zv → (β + α) * cv ≡ β * yv + α * zv → α * r ≡ α * xv
+          co {r} {xv} {yv} {zv} {cv} m hx hcv = trans (cong (_* r) (sym sum≡)) (trans m
+            (sym (clip-scalar α β D.P D.N (ef x) xv yv zv cv hx hcv ha)))
+          main : Hull G⁺ x
+          main = subst (Hull G⁺) mix≡x (mix s2 hy hc)
+            where
+            mix≡x : Blend.mix s2 D.y c ≡ x
+            mix≡x = pt≡ (cancel α>0 (co (cong proj₁ mom) (cong proj₁ D.blend) (cong proj₁ (proj₂ X))))
+                        (cancel α>0 (co (cong proj₂ mom) (cong proj₂ D.blend) (cong proj₂ (proj₂ X))))
+
+  -- Upper f (Hull V) ⊆ Hull Gen⁺.
+  clip : ∀ {x} → Upper f (Hull (_∈ V′)) x → Hull G⁺ x
+  clip (hx , 0≤fx) = clip-decomp (hull-split (hull-map side hx)) 0≤fx
+    where
+    side : ∀ {v} → v ∈ V′ → G⁺ v ⊎ Gen⁻ f V′ v
+    side {v} m = by (Q.≤-total 0ℚ (ef v))
+      where by : (0ℚ ≤ ef v) ⊎ (ef v ≤ 0ℚ) → G⁺ v ⊎ Gen⁻ f V′ v
+            by (inj₁ p) = inj₁ (inj₁ (m , p))
+            by (inj₂ p) = inj₂ (inj₁ (m , p))
+
+  -- Upper f (Hull V) = Hull Gen⁺.
+  upper-hull : ∀ {x} → (Upper f (Hull (_∈ V′)) x → Hull G⁺ x) × (Hull G⁺ x → Upper f (Hull (_∈ V′)) x)
+  upper-hull = clip , gen⁺-upper f V′
+
+  -- Hull Gen⁻ ⊆ Lower f (Hull V).
+  gen⁻-lower : ∀ {x} → Hull (Gen⁻ f V′) x → Lower f (Hull (_∈ V′)) x
+  gen⁻-lower (gen (inj₁ (m , p))) = gen m , p
+  gen⁻-lower (gen (inj₂ (u , v , mu , mv , p , q , refl))) =
+    mix (Cut.s f p q) (gen mu) (gen mv) , Q.≤-reflexive (Cut.on-line f p q)
+  gen⁻-lower (mix s hp hq) = lower-convex f hull-convex s (gen⁻-lower hp) (gen⁻-lower hq)
+
+  -- The generators for the cut form −f are generators for Gen⁻.
+  neg-gen : ∀ {g} → Gen⁺ (neg f) V′ g → Gen⁻ f V′ g
+  neg-gen {g} (inj₁ (m , p)) = inj₁ (m , Q.≤-trans (Q.≤-reflexive (sym (neg-neg (ef g))))
+    (Q.≤-trans (Q.neg-antimono-≤ (Q.≤-trans p (Q.≤-reflexive (eval-neg f g)))) Q.≤-refl))
+  neg-gen (inj₂ (u , v , mu , mv , p , q , refl)) = inj₂ (v , u , mv , mu , p′ , q′ , eq)
+    where
+    q′ : ef u < 0ℚ
+    q′ = subst (_< 0ℚ) (neg-neg (ef u)) (Q.neg-antimono-< (subst (0ℚ <_) (eval-neg f u) p))
+    p′ : 0ℚ < ef v
+    p′ = subst (0ℚ <_) (neg-neg (ef v)) (Q.neg-antimono-< (subst (_< 0ℚ) (eval-neg f v) q))
+    X1 : IsX (AffineForm.eval (neg f) u) (- AffineForm.eval (neg f) v) v u (Cut.cut (neg f) {u} {v} p q)
+    X1 = IsX-sym {(- AffineForm.eval (neg f) v)} {AffineForm.eval (neg f) u} (cut-X (neg f) V′ {u} {v} p q)
+    eq : Cut.cut (neg f) {u} {v} p q ≡ Cut.cut f {v} {u} p′ q′
+    eq = IsX-unique {m = (- ef u)} {n = ef v} (pos-sum (Q.<⇒≤ (neg-pos q′)) p′)
+      (IsX-mass (eval-neg f u) (trans (cong -_ (eval-neg f v)) (neg-neg (ef v))) X1)
+      (cut-X f V′ {v} {u} p′ q′)
+
+module _ (f : AffineForm) (V′ : List Point) where
+  -- Lower f (Hull V) ⊆ Hull Gen⁻, by the cut form −f.
+  clip⁻ : ∀ {x} → Lower f (Hull (_∈ V′)) x → Hull (Gen⁻ f V′) x
+  clip⁻ Lx = hull-map (neg-gen f V′) (clip (neg f) V′ (proj₁ (Lower⇔Upper f (Hull (_∈ V′))) Lx))
+
+  -- Lower f (Hull V) = Hull Gen⁻.
+  lower-hull : ∀ {x} → (Lower f (Hull (_∈ V′)) x → Hull (Gen⁻ f V′) x) × (Hull (Gen⁻ f V′) x → Lower f (Hull (_∈ V′)) x)
+  lower-hull = clip⁻ , gen⁻-lower f V′
