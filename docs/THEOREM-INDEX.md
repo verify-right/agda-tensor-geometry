@@ -1144,6 +1144,7 @@ characterization of canonical flags is not treated in this section.
   positive repetitions when the monoid unit is at most the charge of zero labels.
 * [Arithmetic.CoefficientSum](../src/Arithmetic/CoefficientSum.agda): `coeff-sum` commutes `coeff` with a
   `Fin`-indexed sum of list polynomials, including the empty sum. The list representation needs a commutative ring.
+  Multiplication through that sum is [Arithmetic.SquarePolySum](../src/Arithmetic/SquarePolySum.agda).
 * [Arithmetic.LeadingProduct](../src/Arithmetic/LeadingProduct.agda): if `p` vanishes below `a` and `q` below `b`,
   `below` says `pq` vanishes below `a + b` and `leading` says the coefficient there is the product of the
   two coefficients. The product may still vanish. The cases `a = 0` and `b = 0` are included.
@@ -1201,6 +1202,9 @@ characterization of canonical flags is not treated in this section.
 * [Arithmetic.SquareTargetLead](../src/Arithmetic/SquareTargetLead.agda): `At.lead` is a `Lead (6n²)` for the expanded polynomial at the paired output entry `U`. Matching primaries reduce `U` by `decoded` and `I-diag`, and `δ≈I` replaces the two secondary identities by `δ(v₁, v₂) · δ(u₁, u₂)`. The bounds `h ≤ n` through `u₂ ≤ n` come from `Fin (suc n)`. The node-count and centre-index hypotheses stay separate. [Example](../src/Arithmetic/SquareTargetLeadExample.agda) at `n = 0` over ℚ.
 * [Arithmetic.SquareSupplyRestriction](../src/Arithmetic/SquareSupplyRestriction.agda): `At.supply-restricts` is a `Tensor.Restriction.Restricts` from `source` to `SquareSupplyTensor.At.S`. The four vertex matrices are identities on `Fin (q·L)`. The centre matrix is indexed by `Fin (((L·L)·L)·L)`, in the order `(o, o′, p, p′)`. `∑-comm` swaps the two middle sums. [Example](../src/Arithmetic/SquareSupplyRestrictionExample.agda) over ℕ, `q = 2`, `L = 1`.
 * [Arithmetic.SquareTermProduct](../src/Arithmetic/SquareTermProduct.agda): `At.summand≈term` equates `C(h, k) · A · A′ · B · B′ · centreMonomial` with `Expanded.term i j (toℕ g) (toℕ g′)`. Each node weight appears once in `A` and once in `B`. The coefficient uses `monomial-product`, one `pw-^`, and `Factors.atˡ` and `atʳ`. The degree is `WithDegree.degree≡`. [Example](../src/Arithmetic/SquareTermProductExample.agda) at `n = 0` over ℚ, degree-0 coefficient `1ℚ` by `refl`.
+* [Arithmetic.SquarePolySum](../src/Arithmetic/SquarePolySum.agda): `psum-cong` and `psum-mul` are the congruence and left-multiplication laws for `CoefficientSum.psum`. `psum-mul₂` is one `psum-mul` followed by `psum-cong` of `psum-mul`, so one polynomial passes through two nested sums. The empty sum is `*-zeroʳ`. [Example](../src/Arithmetic/SquarePolySumExample.agda) `empty-inner`: the degree-0 coefficient of `1` times a one-term sum of an empty sum is `+ 0`.
+* [Arithmetic.SquareSupplyNodeOff](../src/Arithmetic/SquareSupplyNodeOff.agda): `node-pair-off` is `I ℓ c * I ℓ′ c ≈ 0#` whenever `ℓ ≢ ℓ′`, at every centre index `c`, by `I-off` and transitivity of `_≡_`. `supply-node-off-left` and `supply-node-off-right` send `supply-entry` to `0#` when the first or the second vertex node pair differs. The centre coefficient and the primary labels stay arbitrary. Primary-label vanishing remains `SquareOffDiagonal`. [Example](../src/Arithmetic/SquareSupplyNodeOffExample.agda) over ℕ on `Fin 2`, with the second node pair mismatched.
+* [Arithmetic.SlotCount](../src/Arithmetic/SlotCount.agda): for any `Tensor.Coefficients.Laws`, `slots≡choose` is `Tensor.Extraction.slots m t ≡ Probability.FixedWeight.choose (t + m) m`. The diagonal `choose n n ≡ 1` uses `choose-above`. [Example](../src/Arithmetic/SlotCountExample.agda) checks `slots 0 3`, `slots 4 0 ≡ 1`, and `slots 4 6 ≡ 210` by `refl`. `210` is `C(10, 4)`.
 * [Arithmetic.SquarePowerRestriction](../src/Arithmetic/SquarePowerRestriction.agda): `Five.restricted`
   is `ListMapDegeneration.restrict` for five source legs and five target legs. The copy count is
   `(1 + k·6n²)⁴`. The entrywise `Lead (6n²)` hypothesis remains an argument. The alphabet is the
@@ -1264,7 +1268,8 @@ interval pieces of A.6–A.10. `SquareCentrePolynomial`, `SquarePowerWeights`, `
 `SquareSumAction`, `SquareMonomialProduct`, `SquareNodePowers`, `SquareNodeDegree`,
 `SquareCentreMap` and `SquareVertexMaps` are in this revision, as are
 `SquareTargetAlive`, `SquarePolynomialMaps`, `SquareRationalInputs`, `SquareTargetLead`,
-`SquareSupplyRestriction` and `SquareTermProduct`.
+`SquareSupplyRestriction` and `SquareTermProduct`, together with `SquarePolySum`,
+`SquareSupplyNodeOff` and `SlotCount`.
 `SquareNodeBlock` has not been started. The five-leg contraction (`SquareActionCollapse`,
 `SquareActionLead`), the five-site comparison assumed by `Cost.Squares.lift` and
 `Value.Bounds.exact`, logarithmic normalization, the analytic limits, and the assembly of 7.8 are open. The Smith–Eto comparison
