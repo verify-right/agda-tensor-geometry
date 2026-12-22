@@ -482,3 +482,81 @@ module Clip (M : QModule) (L : Linear M) (b : ℚ) where
       go (s3 Z Pp Nn comb tot fs) with transport Z Pp Nn
           (subst (0ℚ ≤_) (trans (f-comb ws m1) fs) fx)
       ... | out , om , oc = out , trans om (trans (sym tot) m1) , trans oc (sym comb)
+
+    ---------------------------------------------------------------------
+    -- conv V₊ ⊆ conv V ∩ {f ≥ 0}
+
+    private
+      inv-nn : ∀ {d κ} → 0ℚ < d → κ * d ≡ 1ℚ → 0ℚ ≤ κ
+      inv-nn {d} {κ} pd κd with Q.<-cmp κ 0ℚ
+      ... | tri< neg _ _ = ⊥-elim (Q.<-asym (Q.positive⁻¹ 1ℚ) 1<0)
+        where 1<0 : 1ℚ < 0ℚ
+              1<0 = subst₂ _<_ κd (Q.*-zeroˡ d) (Q.*-monoˡ-<-pos d {{positive pd}} neg)
+      ... | tri≈ _ e _ = Q.≤-reflexive (sym e)
+      ... | tri> _ _ p = Q.<⇒≤ p
+
+      -- f vanishes at a crossing
+      f-cross : ∀ u v κ → κ * (f u - f v) ≡ 1ℚ → f (κ ⊙ ((- f v) ⊙ u ⊕ f u ⊙ v)) ≡ 0ℚ
+      f-cross u v κ κd = trans (cong (_- b) (trans (ℓ-⊙ κ _) (cong (κ *_) (trans (ℓ-⊕ _ _)
+          (cong₂ _+_ (ℓ-⊙ _ _) (ℓ-⊙ _ _))))))
+        (trans (alg κ (ℓ u) (ℓ v) b) (trans (cong (λ k → k * b - b) κd) (fin b)))
+        where
+        alg : ∀ κ lu lv b → κ * ((- (lv - b)) * lu + (lu - b) * lv) - b ≡ (κ * ((lu - b) - (lv - b))) * b - b
+        alg = solve-∀
+        fin : ∀ b → 1ℚ * b - b ≡ 0ℚ
+        fin = solve-∀
+
+      f-V₊ : ∀ {p} → V₊ p → 0ℚ ≤ f p
+      f-V₊ (inj₁ (_ , h)) = h
+      f-V₊ (inj₂ (u , v , _ , _ , _ , _ , κ , κd , e)) = Q.≤-reflexive (sym (trans (cong f e) (f-cross u v κ κd)))
+
+      -- a point of V₊ as a combination of two points of V, or itself
+      expandItem : Item V₊ → List (Item V)
+      expandItem (item w nn p (inj₁ (v , _))) = item w nn p v ∷ []
+      expandItem (item w nn p (inj₂ (u , v , Vu , Vv , pu , nv , κ , κd , e))) =
+        item (w * κ * (- f v)) (nn* (nn* nn κ≥) (Q.<⇒≤ (neg-pos nv))) u Vu ∷
+        item (w * κ * f u) (nn* (nn* nn κ≥) (Q.<⇒≤ pu)) v Vv ∷ []
+        where κ≥ = inv-nn (gap pu nv) κd
+
+      ⊕-identityʳ : ∀ x → x ⊕ 𝟎 ≡ x
+      ⊕-identityʳ x = trans (⊕-comm x 𝟎) (⊕-identityˡ x)
+
+      expandItem-comb : ∀ i → ⟦ expandItem i ⟧ ≡ w i ⊙ pt i
+      expandItem-comb (item w nn p (inj₁ _)) = ⊕-identityʳ _
+      expandItem-comb (item w nn p (inj₂ (u , v , Vu , Vv , pu , nv , κ , κd , e))) =
+        trans (cong (_ ⊕_) (⊕-identityʳ _))
+          (trans (cong₂ _⊕_ (⊙-assoc (w * κ) (- f v) u) (⊙-assoc (w * κ) (f u) v))
+            (trans (sym (⊙-distribˡ (w * κ) _ _))
+              (trans (⊙-assoc w κ _) (cong (w ⊙_) (sym e)))))
+
+      expandItem-mass : ∀ i → mass (expandItem i) ≡ w i
+      expandItem-mass (item w nn p (inj₁ _)) = Q.+-identityʳ w
+      expandItem-mass (item w nn p (inj₂ (u , v , Vu , Vv , pu , nv , κ , κd , e))) =
+        trans (cong (w * κ * (- f v) +_) (Q.+-identityʳ _)) (trans (sc w κ (f u) (f v)) (trans (cong (w *_) κd) (Q.*-identityʳ w)))
+        where
+        sc : ∀ w κ fu fv → w * κ * (- fv) + w * κ * fu ≡ w * (κ * (fu - fv))
+        sc = solve-∀
+
+      expand : List (Item V₊) → List (Item V)
+      expand [] = []
+      expand (i ∷ r) = expandItem i ++ expand r
+
+      expand-comb : ∀ ws → ⟦ expand ws ⟧ ≡ ⟦ ws ⟧
+      expand-comb [] = refl
+      expand-comb (i ∷ r) = trans (⟦++⟧ (expandItem i) (expand r))
+        (cong₂ _⊕_ (expandItem-comb i) (expand-comb r))
+
+      expand-mass : ∀ ws → mass (expand ws) ≡ mass ws
+      expand-mass [] = refl
+      expand-mass (i ∷ r) = trans (mass++ (expandItem i) (expand r))
+        (cong₂ _+_ (expandItem-mass i) (expand-mass r))
+
+    -- Σ-witness map for  conv V₊ ⊆ conv V ∩ {f ≥ 0}
+    clip⊇ : ∀ {x} → Conv V₊ x → Conv V x × 0ℚ ≤ f x
+    clip⊇ (ws , m1 , refl) =
+      (expand ws , trans (expand-mass ws) m1 , expand-comb ws) ,
+      subst (0ℚ ≤_) (sym (f-comb ws m1)) (hsum-nn f-V₊ ws)
+
+    -- The clip identity: conv V ∩ {f ≥ 0} = conv V₊.
+    clip-identity : ∀ {x} → (Conv V x × 0ℚ ≤ f x) → Conv V₊ x
+    clip-identity (c , h) = clip⊆ c h
