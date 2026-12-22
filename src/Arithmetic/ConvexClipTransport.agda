@@ -406,3 +406,33 @@ module Clip (M : QModule) (L : Linear M) (b : ℚ) where
           ((w - w * α * h) + (w * α * h + w * α * fu * m)) + (mr + α * hr * m)
           ≡ (w + mr) + α * (w * fu + hr) * m
         sc = solve-∀
+
+    ---------------------------------------------------------------------
+    -- The clipped hull contains conv V ∩ {f ≥ 0}
+
+    private
+      zeroV₊ : ∀ {p} → Zer p → V₊ p
+      zeroV₊ (v , e) = inj₁ (v , Q.≤-reflexive (sym e))
+
+      Out : List (Item Zer) → List (Item Pos) → List (Item Neg) → Set
+      Out Z Pp Nn = Σ (List (Item V₊)) λ out →
+        mass out ≡ mass Z + (mass Pp + mass Nn) × ⟦ out ⟧ ≡ ⟦ Z ⟧ ⊕ (⟦ Pp ⟧ ⊕ ⟦ Nn ⟧)
+
+      -- a = 0: the positive and negative parts carry no mass
+      degenerate : ∀ Z Pp Nn → hsum f Pp ≡ 0ℚ → 0ℚ ≤ hsum f Pp + hsum f Nn → Out Z Pp Nn
+      degenerate Z Pp Nn a0 ok = map (mapItem {Zer} {V₊} zeroV₊) Z ,
+        trans (mass-map zeroV₊ Z) (sym (trans (cong₂ (λ p n → mass Z + (p + n)) mp mn) (trans (cong (mass Z +_) (Q.+-identityˡ 0ℚ)) (Q.+-identityʳ _)))) ,
+        trans (⟦map⟧ zeroV₊ Z) (sym (trans (cong₂ (λ p n → ⟦ Z ⟧ ⊕ (p ⊕ n)) cp cn) (trans (cong (⟦ Z ⟧ ⊕_) (⊕-identityˡ 𝟎)) (trans (⊕-comm _ 𝟎) (⊕-identityˡ _)))))
+        where
+        pv = vanish (λ m → proj₂ m) Pp a0
+        cp = proj₁ pv
+        mp = proj₂ pv
+        nb≥ : 0ℚ ≤ hsum f Nn
+        nb≥ = subst (0ℚ ≤_) (trans (cong (_+ hsum f Nn) a0) (Q.+-identityˡ _)) ok
+        nf≤ : hsum (λ p → - f p) Nn ≡ 0ℚ
+        nf≤ = Q.≤-antisym
+          (subst (_≤ 0ℚ) (sym (hsum-neg Nn)) (Q.neg-antimono-≤ nb≥))
+          (hsum-nn (λ m → Q.<⇒≤ (neg-pos (proj₂ m))) Nn)
+        nv = vanish (λ m → neg-pos (proj₂ m)) Nn nf≤
+        cn = proj₁ nv
+        mn = proj₂ nv
