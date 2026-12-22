@@ -58,15 +58,16 @@ private
 
   open _≈ₚ_ using (at)
 
-  -- A coefficient moves across a monomial without changing its degree.
-  monomial-≈ : (a b : Carrier) (d : ℕ) → a ≈ b → monomial a d ≈ₚ monomial b d
-  monomial-≈ a b ℕ.zero eq = coeffs λ
-    { ℕ.zero → eq
-    ; (ℕ.suc _) → refl }
-  monomial-≈ a b (ℕ.suc d) eq = coeffs λ
-    { ℕ.zero → refl
-    ; (ℕ.suc t) → at (monomial-≈ a b d eq) t }
+-- A coefficient moves across a monomial without changing its degree.
+monomial-≈ : (a b : Carrier) (d : ℕ) → a ≈ b → monomial a d ≈ₚ monomial b d
+monomial-≈ a b ℕ.zero eq = coeffs λ
+  { ℕ.zero → eq
+  ; (ℕ.suc _) → refl }
+monomial-≈ a b (ℕ.suc d) eq = coeffs λ
+  { ℕ.zero → refl
+  ; (ℕ.suc t) → at (monomial-≈ a b d eq) t }
 
+private
   ≡⇒≈ₚ : ∀ {p q} → p ≡ q → p ≈ₚ q
   ≡⇒≈ₚ PE.refl = ≈-refl
 
