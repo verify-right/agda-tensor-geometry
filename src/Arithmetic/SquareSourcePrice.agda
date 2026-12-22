@@ -26,7 +26,7 @@
 --   `merge`  the price of a legwise product of two tensors with a nonzero
 --            entry each is at most the sum of their prices at one placement;
 --   `adj`    adjoining a singleton leg after four legs, the instance
---            `Arithmetic.SquarePriceTransport.Placed.Adjoin.at-end-4`.
+--            `Arithmetic.SquarePriceTransport.Placed.End4` (the end instance of `Adjoin`).
 --
 -- `source-price` is  price (source C) ≤ price (square C) ∙ W  at the placement
 -- (a, a′, b, b′, O), for any W dominating the sum of the four wire prices.  The
@@ -203,7 +203,7 @@ module At (q L : ℕ) where
     (merge : ∀ {d₀ d₁ d₂ d₃ d₄ e₀ e₁ e₂ e₃ e₄}
       (S : Tensor (shape5 d₀ d₁ d₂ d₃ d₄)) (T : Tensor (shape5 e₀ e₁ e₂ e₃ e₄)) is js →
       ¬ (S is ≈ 0#) → ¬ (T js ≈ 0#) → ∀ y → price y (kron zip5 S T) ≤ (price y S ∙ price y T))
-    (adj : Placed.Adjoin _≤_ ≤-refl ≤-trans price)
+    (adj : Placed.End4 _≤_ ≤-refl ≤-trans price)
     where
 
     -- Source price ≤ price of square C at the first four sites, plus any charge W
@@ -217,7 +217,7 @@ module At (q L : ℕ) where
         (merge (base C) wires′ ix (pairIx zip5 i₁ (pairIx zip5 i₂ (pairIx zip5 i₃ i₄)))
           (λ z → nz (trans (sym base-entry) z)) (one-nonzero one₁₂₃₄) sitesLast)
         (∙-mono
-          (Placed.Adjoin.at-end-4 adj (square C) (h , h , k , k , tt)
+          (Placed.End4.at-end-4 adj (square C) (h , h , k , k , tt)
             (λ z → nz (trans (sym base-entry) z)) sitesLast)
           (≤-trans
             (merge wire₁ wire₂₃₄ i₁ (pairIx zip5 i₂ (pairIx zip5 i₃ i₄))

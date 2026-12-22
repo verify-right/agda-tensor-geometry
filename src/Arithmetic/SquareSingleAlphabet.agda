@@ -22,7 +22,7 @@
 --             `W`, `split`, `diagonal-law`.
 --   source:   `arch`, `charge`, `group`, `floor`, `lower`, `upper`, `shared`, and
 --             `split-zero` (no zero divisors in the five-site weights), `nz` (C h k ≠ 0).
---   price:    `merge-upper` (the reverse inequality), `adj` (Placed.Adjoin: adjoining a
+--   price:    `merge-upper` (the reverse inequality), `adj` (Placed.End4: adjoining a
 --             singleton leg), and `wire-bound`: the four unit wires at the placement
 --             (a, a′, b, b′, O) have price product at most W L.  `wire-bound` is a field,
 --             not proved here.
@@ -120,7 +120,7 @@ module Prices
       (S : Tensor (shape5 d₀ d₁ d₂ d₃ d₄)) (T : Tensor (shape5 e₀ e₁ e₂ e₃ e₄)) is js →
       ¬ (S is K.≈ K.0#) → ¬ (T js K.≈ K.0#) → ∀ y →
       placed y (kron zip5 S T) ≤ (placed y S ∙ placed y T))
-    (adj : Placed.Adjoin _≤_ ≤-refl ≤-trans placed)
+    (adj : Placed.End4 _≤_ ≤-refl ≤-trans placed)
     (W : ℕ → Carrier)
     (split : ∀ m n → 1 ≤ⁿ m → 1 ≤ⁿ n → (W m ∙ W n) ≤ W (m * n))
     (diagonal-law : ∀ q → Fin q →

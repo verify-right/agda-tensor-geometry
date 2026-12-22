@@ -29,7 +29,7 @@ open Prices counts charge groups z≤n (λ _ → 0)
   (λ _ _ → z≤n)
 
 open At (λ _ _ _ _ _ _ _ → ≤-reflexive refl) (λ _ _ _ _ _ _ _ → ≤-reflexive refl)
-  (record { splice-price = λ _ _ _ _ _ _ → ≤-reflexive refl })
+  (record { at-end-4 = λ _ _ _ _ → ≤-reflexive refl })
   (λ _ → 0) (λ _ _ _ _ → ≤-reflexive refl) (λ _ _ → z≤n)
   as sep 0 fzero refl (s≤s z≤n) w
   (λ x y eq → p*q≡0⇒p≡0∨q≡0 {x} {y} eq) fzero fzero 1≢0 refl

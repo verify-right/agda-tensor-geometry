@@ -161,7 +161,7 @@ module Prices
       (S : Tensor (shape5 d₀ d₁ d₂ d₃ d₄)) (T : Tensor (shape5 e₀ e₁ e₂ e₃ e₄)) is js →
       ¬ (S is K.≈ K.0#) → ¬ (T js K.≈ K.0#) → ∀ y →
       PR.placed y (kron zip5 S T) ≤ (PR.placed y S ∙ PR.placed y T))
-    (adj : Placed.Adjoin _≤_ (≤-refl) ≤-trans PR.placed)
+    (adj : Placed.End4 _≤_ (≤-refl) ≤-trans PR.placed)
     (W : ℕ → Carrier)
     (split : ∀ m n → 1 ≤ⁿ m → 1 ≤ⁿ n → (W m ∙ W n) ≤ W (m * n))
     (diagonal-law : ∀ q → Fin q →

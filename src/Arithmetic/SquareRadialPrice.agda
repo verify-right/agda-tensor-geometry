@@ -217,21 +217,28 @@ module At (L : ℕ) where
       ¬ (S is ≈ 0#) → ¬ (T js ≈ 0#) → ∀ y → price y (kron zip5 S T) ≤ (price y S ∙ price y T))
     where
 
-    -- The price of the star is at most the sum of the prices of its four unit wires.
+    -- The price of the star is at most the sum of the prices of its four unit wires,
+    -- at any placement of the five legs.
+    radial-price-at : (y : Fin 5 → Order.Site) (m : Fin L) →
+      price y (star legs) ≤
+        (price y wire₁ ∙ (price y wire₂ ∙ (price y wire₃ ∙ price y wire₄)))
+    radial-price-at y m = ≤-trans
+      (kept radial-restricts star-nonzero y)
+      (≤-trans
+        (merge wire₁ wire₂₃₄ i₁ (pairIx zip5 i₂ (pairIx zip5 i₃ i₄))
+               (one-nonzero one₁) (one-nonzero one₂₃₄) y)
+        (∙-mono ≤-refl
+          (≤-trans
+            (merge wire₂ wire₃₄ i₂ (pairIx zip5 i₃ i₄) (one-nonzero one₂) (one-nonzero one₃₄) y)
+            (∙-mono ≤-refl
+              (merge wire₃ wire₄ i₃ i₄ (one-nonzero one₃) (one-nonzero one₄) y)))))
+      where open Nonzero m
+
+    -- The same at the centre-first placement (O, a, a′, b, b′).
     radial-price : (m : Fin L) →
       price sitesFirst (star legs) ≤
         (price sitesFirst wire₁ ∙ (price sitesFirst wire₂ ∙ (price sitesFirst wire₃ ∙ price sitesFirst wire₄)))
-    radial-price m = ≤-trans
-      (kept radial-restricts star-nonzero sitesFirst)
-      (≤-trans
-        (merge wire₁ wire₂₃₄ i₁ (pairIx zip5 i₂ (pairIx zip5 i₃ i₄))
-               (one-nonzero one₁) (one-nonzero one₂₃₄) sitesFirst)
-        (∙-mono ≤-refl
-          (≤-trans
-            (merge wire₂ wire₃₄ i₂ (pairIx zip5 i₃ i₄) (one-nonzero one₂) (one-nonzero one₃₄) sitesFirst)
-            (∙-mono ≤-refl
-              (merge wire₃ wire₄ i₃ i₄ (one-nonzero one₃) (one-nonzero one₄) sitesFirst)))))
-      where open Nonzero m
+    radial-price = radial-price-at sitesFirst
 
     -- Against any charge dominating the sum of the four wire prices.
     radial-budget : ∀ (m : Fin L) {W} →

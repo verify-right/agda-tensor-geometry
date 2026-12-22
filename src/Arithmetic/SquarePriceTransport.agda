@@ -162,6 +162,18 @@ module Placed {p a b} {P : Set p} {C : Set a} (_~_ : C → C → Set b)
   (ref : ∀ {x} → x ~ x) (chain : ∀ {x y z} → x ~ y → y ~ z → x ~ z)
   (price : ∀ {ds} → (Fin (length ds) → P) → Tensor ds → C) where
 
+  -- The end instance alone: the centre leg O adjoined after the four vertex legs
+  -- a, a′, b, b′.  This is all that the five-leg square argument uses, so clients
+  -- that need only it take this weaker interface; every `Adjoin` supplies one.
+  record End4 : Set (p ⊔ a ⊔ b ⊔ c ⊔ ℓ) where
+    field
+      at-end-4 : ∀ {d₀ d₁ d₂ d₃}
+        (T : Tensor (d₀ ∷ d₁ ∷ d₂ ∷ d₃ ∷ []))
+        (i : Index (d₀ ∷ d₁ ∷ d₂ ∷ d₃ ∷ [])) → ¬ (T i ≈ 0#) →
+        (y : Fin 5 → P) →
+        price y (splice (d₀ ∷ d₁ ∷ d₂ ∷ d₃ ∷ []) [] T) ~
+        price (λ k → y (skip (d₀ ∷ d₁ ∷ d₂ ∷ d₃ ∷ []) [] k)) T
+
   -- (1) Adjoining a leg of dimension 1 at a chosen position.  The fresh leg
   -- may be placed at any site; the old legs keep theirs.  The nonzero entry is
   -- the same hypothesis the push law of Arithmetic.TensorPrefixPush carries.
@@ -188,6 +200,9 @@ module Placed {p a b} {P : Set p} {C : Set a} (_~_ : C → C → Set b)
       price (λ k → y (skip (d₀ ∷ d₁ ∷ d₂ ∷ d₃ ∷ []) [] k)) T
     at-end-4 {d₀} {d₁} {d₂} {d₃} T i nz y =
       splice-price (d₀ ∷ d₁ ∷ d₂ ∷ d₃ ∷ []) [] T i nz y
+
+    end4 : End4
+    end4 = record { at-end-4 = at-end-4 }
 
   -- (2) Simultaneous permutation of legs and of sites.  The sites travel with
   -- the legs: the site of leg `k` of the relabelled tensor is the site of leg
