@@ -5,7 +5,7 @@
 -- https://hexagonmath.org/pdf/2612.04265v1#page=44
 --
 -- Sites are Fin n with positions pts. The price geometry is that of
--- Arithmetic.HullCutPrice.Price over (ℚ, +, 0, ≤), with the pair price
+-- Arithmetic.HullCutPrice.Price over an ordered abelian group G (ℚ in `Sites`), with the pair price
 -- the length of the positions:  δ {p,q} = ℓ (pts p) (pts q).
 --
 --   between-split   pts z = mix s (pts p) (pts q)  gives  Between p z q
@@ -21,12 +21,12 @@ module Arithmetic.CutSiteHullPrice {n : ℕ} where
 
 open import Arithmetic.ConvexSplit using (Point; Split; module Blend)
 open import Arithmetic.CutGeometry using (gen; mix) renaming (Hull to GHull)
-open import Arithmetic.CutSiteHull
+open import Arithmetic.CutSiteHull using (module Over)
+open import Arithmetic.OrderedGroup using (OrderedAbelianGroup; Scaling; ℚ-group; ℚ-scaling)
+open import Level using () renaming (zero to lzero)
 open import Arithmetic.CutSeamSites using (Located)
 open import Arithmetic.Intersecting {n} using (module Prices)
 open import Arithmetic.HullCutPrice {n} using (module Price)
-import Data.Rational.Properties as Q
-open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _≤_)
 open import Data.Fin.Base using (Fin)
 open import Data.Fin.Subset using (Subset; ⁅_⁆; _∈_; Nonempty; _⊆_)
 open import Data.Product.Base using (_,_; _×_; ∃)
@@ -35,19 +35,20 @@ open import Data.Vec.Properties using (lookup⇒[]=)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
 
 private
-  M = Q.+-0-commutativeMonoid
   Site = Fin n
   Mask = Subset n
 
-module Sites (pts : Vec Point n) (ℓ : Point → Point → ℚ) (L : LengthLaws ℓ)
-  (δ : Mask → ℚ)
-  (sub : Prices.Intersecting M _≤_ Q.≤-reflexive Q.≤-trans Q.+-mono-≤ δ)
-  (point : ∀ p → δ ⁅ p ⁆ ≡ 0ℚ)
+module SitesOver (G : OrderedAbelianGroup lzero lzero) (S : Scaling G)
+  (let open OrderedAbelianGroup G renaming (Carrier to V))
+  (pts : Vec Point n) (ℓ : Point → Point → V) (L : Over.LengthLawsG G S ℓ)
+  (δ : Mask → V)
+  (sub : Prices.Intersecting commutativeMonoid _≤_ ≤-reflexive ≤-trans +-mono-≤ δ)
+  (point : ∀ p → δ ⁅ p ⁆ ≡ 0#)
   (grows : ∀ {A B} → Nonempty A → A ⊆ B → δ A ≤ δ B)
-  (cancel : Prices.Cancel M _≤_ Q.≤-reflexive Q.≤-trans Q.+-mono-≤ δ) where
+  (cancel : Prices.Cancel commutativeMonoid _≤_ ≤-reflexive ≤-trans +-mono-≤ δ) where
 
-  open Price M _≤_ Q.≤-reflexive Q.≤-trans Q.+-mono-≤ δ sub
-    point grows cancel Q.≤-antisym public
+  open Price commutativeMonoid _≤_ ≤-reflexive ≤-trans +-mono-≤ δ sub
+    point grows cancel ≤-antisym public
     using (d; Between; Hull; given; segment)
 
   -- The pair price is the length of the positions.
@@ -56,12 +57,12 @@ module Sites (pts : Vec Point n) (ℓ : Point → Point → ℚ) (L : LengthLaws
     between-split : ∀ {a b} (s : Split a b) {p z q} →
       lookup pts z ≡ Blend.mix s (lookup pts p) (lookup pts q) → Between p z q
     between-split s {p} {z} {q} at =
-      Q.≤-trans (Q.≤-reflexive (trans (cong₂+ (pair-length p z) (pair-length z q))
+      ≤-trans (≤-reflexive (trans (cong₂+ (pair-length p z) (pair-length z q))
         (trans (cong₂+ (cong (ℓ _) at) (cong (λ x → ℓ x _) at))
-          (trans (segment-sum L s _ _) (sym (pair-length p q))))))
-        Q.≤-refl
+          (trans (Over.segment-sumG G S L s _ _) (sym (pair-length p q))))))
+        ≤-refl
       where
-      cong₂+ : ∀ {x x′ y y′ : ℚ} → x ≡ x′ → y ≡ y′ → x + y ≡ x′ + y′
+      cong₂+ : ∀ {x x′ y y′ : V} → x ≡ x′ → y ≡ y′ → x + y ≡ x′ + y′
       cong₂+ refl refl = refl
 
     segment-split : ∀ {Z a b} (s : Split a b) {p z q} →
@@ -82,3 +83,6 @@ module Sites (pts : Vec Point n) (ℓ : Point → Point → ℚ) (L : LengthLaws
       cong₂mix : ∀ {a b} (s′ : Split a b) {p p′ q q′} → p′ ≡ p → q′ ≡ q →
         Blend.mix s′ p q ≡ Blend.mix s′ p′ q′
       cong₂mix _ refl refl = refl
+
+-- Rational lengths.
+module Sites = SitesOver ℚ-group ℚ-scaling

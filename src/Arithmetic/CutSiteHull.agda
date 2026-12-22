@@ -15,39 +15,52 @@
 --
 -- `affine-length g p q = |g p − g q|` satisfies LengthLaws for every
 -- affine form g. This is the width of Arithmetic.CutGeometryWidth. The
--- Euclidean length satisfies the same laws over the reals but takes
--- irrational values on ℚ², so it is not an instance here; matching δ to
--- it is a separate hypothesis (`pair-length`) and is not proved here.
+-- Euclidean length satisfies the same laws but takes irrational values on
+-- ℚ²: `Over.LengthLawsG` states the laws for values in any ordered abelian
+-- group with rational scaling, and Arithmetic.QuadraticLength instantiates
+-- it with a + b√2. `LengthLaws` is the rational case. Matching δ to a
+-- length is the hypothesis `pair-length` of Arithmetic.CutSiteHullPrice.
 module Arithmetic.CutSiteHull where
 
 open import Arithmetic.ConvexSplit using (Point; Split; module Blend)
 open import Arithmetic.ProjectionBlend using (AffineForm; module Projection)
+open import Arithmetic.OrderedGroup using (OrderedAbelianGroup; Scaling; ℚ-group; ℚ-scaling)
+open import Level using () renaming (zero to lzero)
 open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _-_; _*_; _≤_; ∣_∣)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; trans; sym)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym)
 
--- A length on points that is linear along segments.
-record LengthLaws (ℓ : Point → Point → ℚ) : Set where
-  field
-    near : ∀ {a b} (s : Split a b) p q →
-      ℓ p (Blend.mix s p q) ≡ Split.v s * ℓ p q
-    far  : ∀ {a b} (s : Split a b) p q →
-      ℓ (Blend.mix s p q) q ≡ Split.u s * ℓ p q
+-- A length on points with values in an ordered abelian group G, linear
+-- along segments: the blend coefficients act through a Scaling of G.
+module Over (G : OrderedAbelianGroup lzero lzero) (S : Scaling G)
+  (let open OrderedAbelianGroup G renaming (Carrier to V; _+_ to _⊕_; _≤_ to _≼_; _-_ to _⊖_; -_ to ⊝_; 0# to 0ᵥ))
+  (let open Scaling S) where
 
--- Linearity along a segment gives the segment equality, hence Between.
+  record LengthLawsG (ℓ : Point → Point → V) : Set where
+    field
+      near : ∀ {a b} (s : Split a b) p q →
+        ℓ p (Blend.mix s p q) ≡ Split.v s ⊙ ℓ p q
+      far  : ∀ {a b} (s : Split a b) p q →
+        ℓ (Blend.mix s p q) q ≡ Split.u s ⊙ ℓ p q
+
+  -- Linearity along a segment gives the segment equality, hence Between.
+  segment-sumG : ∀ {ℓ} → LengthLawsG ℓ → ∀ {a b} (s : Split a b) p q →
+    ℓ p (Blend.mix s p q) ⊕ ℓ (Blend.mix s p q) q ≡ ℓ p q
+  segment-sumG {ℓ} L s p q =
+    trans (cong₂ _⊕_ (near s p q) (far s p q))
+      (trans (+-comm _ _)
+        (trans (sym (⊙-+ (Split.u s) (Split.v s) (ℓ p q)))
+          (trans (cong (_⊙ ℓ p q) (Split.unit s)) (⊙-one (ℓ p q)))))
+    where open LengthLawsG L
+
+-- Rational lengths.
+LengthLaws : (Point → Point → ℚ) → Set
+LengthLaws = Over.LengthLawsG ℚ-group ℚ-scaling
+
 segment-sum : ∀ {ℓ} → LengthLaws ℓ → ∀ {a b} (s : Split a b) p q →
   ℓ p (Blend.mix s p q) + ℓ (Blend.mix s p q) q ≡ ℓ p q
-segment-sum {ℓ} L s p q =
-  trans (cong₂+ (near s p q) (far s p q))
-    (trans (comm (Split.v s) (Split.u s) (ℓ p q))
-      (trans (cong (_* ℓ p q) (Split.unit s)) (Q.*-identityˡ (ℓ p q))))
-  where
-  open LengthLaws L
-  cong₂+ : ∀ {x x′ y y′} → x ≡ x′ → y ≡ y′ → x + y ≡ x′ + y′
-  cong₂+ refl refl = refl
-  comm : ∀ v u l → v * l + u * l ≡ (u + v) * l
-  comm = solve-∀
+segment-sum = Over.segment-sumG ℚ-group ℚ-scaling
 
 private
   left-diff : ∀ u v a b → (u + v) * a - (u * a + v * b) ≡ v * (a - b)
