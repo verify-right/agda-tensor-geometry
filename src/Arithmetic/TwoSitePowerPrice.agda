@@ -42,6 +42,7 @@ open import Integer.Smith using (Result)
 import Data.Rational.Base as QR
 open import Arithmetic.IntegerRational using (ι; *-homo)
 open import Arithmetic.SmithChangeOfScalars using (ιM)
+open import Arithmetic.NatMultiplesOrder using (inj-from-reflect)
 open import Arithmetic.SmithRankPrice using (QS; rank; module Price)
 import Arithmetic.TwoSiteNormalForm QS as NF
 import Arithmetic.TwoSiteTransfer as TST
@@ -124,10 +125,18 @@ module Price-of-power {cv ℓv o} (Pr : CommutativeSemiring cv ℓv)
     -- For a Smith result sk of the power, rank-price for sk and power-price
     -- identify the pivot count with r ^ suc k, whenever natural-number
     -- multiples of 1# are injective in the value semiring.
-    rank-power : (inj : ∀ {a b} → (a × 1#) ≈ (b × 1#) → a ≡ b) →
+    rank-power-inj : (inj : ∀ {a b} → (a × 1#) ≈ (b × 1#) → a ≡ b) →
       ∀ k (sk : Result (KZ.power (suc k) X)) → rank sk ≡ rank s ^ suc k
-    rank-power inj k sk = inj (trans (sym (RK.rank-price)) (power-price k))
+    rank-power-inj inj k sk = inj (trans (sym (RK.rank-price)) (power-price k))
       where module RK = Price.Of Pr _≤ᵥ_ sk Pn anti
+
+    -- The same, from reflection of ≤ᵥ on multiples of 1#
+    -- (Arithmetic.NatMultiplesOrder) instead of injectivity.
+    rank-power : (reflexive : ∀ {a b} → a ≈ b → a ≤ᵥ b) →
+      (reflect : ∀ {a b} → (a × 1#) ≤ᵥ (b × 1#) → a ≤ b) →
+      ∀ k (sk : Result (KZ.power (suc k) X)) → rank sk ≡ rank s ^ suc k
+    rank-power reflexive reflect =
+      rank-power-inj (λ {a} {b} → inj-from-reflect (CommutativeSemiring.semiring Pr) _≤ᵥ_ reflexive (λ {m} {n} → reflect {m} {n}))
 
     -- The price hypothesis of Arithmetic.TwoSiteTransfer for the power is met
     -- by the price of the power itself.
