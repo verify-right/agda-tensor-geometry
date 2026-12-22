@@ -39,7 +39,7 @@ private
 Vanish : ∀ {m n} → ℕ → Matrix m n → Set
 Vanish {m} {n} k A = ∀ (i : Fin k → Fin m) (j : Fin k → Fin n) → det (λ a b → A (i a) (j b)) ≡ 0ℚ
 
-private
+module _ where
   -- the word minor is the determinant of the selected submatrix
   bridge : ∀ {m n d} (A : Matrix m n) (I : Vec (Fin m) d) (J : Vec (Fin n) d) →
     C.minor A I J ≡ det (λ a b → A (lookup I a) (lookup J b))
