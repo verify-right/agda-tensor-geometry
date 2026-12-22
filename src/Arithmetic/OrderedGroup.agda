@@ -13,6 +13,7 @@ module Arithmetic.OrderedGroup where
 open import Algebra.Bundles using (CommutativeMonoid)
 open import Algebra.Structures using (IsCommutativeMonoid; IsMonoid; IsSemigroup; IsMagma)
 import Data.Rational.Base as R
+import Level
 import Data.Rational.Properties as Q
 open import Level using (Level; suc; _⊔_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; isEquivalence)
@@ -84,3 +85,19 @@ record OrderedAbelianGroup (c ℓ : Level) : Set (suc (c ⊔ ℓ)) where
   ; +-assoc = Q.+-assoc ; +-comm = Q.+-comm ; +-identityˡ = Q.+-identityˡ
   ; +-inverseʳ = Q.+-inverseʳ ; ≤-reflexive = Q.≤-reflexive
   ; ≤-trans = Q.≤-trans ; ≤-antisym = Q.≤-antisym ; +-mono-≤ = Q.+-mono-≤ }
+
+-- A rational scaling of the carrier: the blend coefficients of
+-- Arithmetic.ConvexSplit act on lengths. Only distributivity over the
+-- sum of coefficients and the unit are needed for segment equalities.
+record Scaling (G : OrderedAbelianGroup Level.zero Level.zero) : Set where
+  open OrderedAbelianGroup G
+  field
+    _⊙_  : R.ℚ → Carrier → Carrier
+    ⊙-+  : ∀ a b x → (a R.+ b) ⊙ x ≡ (a ⊙ x) + (b ⊙ x)
+    ⊙-one : ∀ x → R.1ℚ ⊙ x ≡ x
+
+ℚ-scaling : Scaling ℚ-group
+ℚ-scaling = record
+  { _⊙_ = R._*_
+  ; ⊙-+ = λ a b x → Q.*-distribʳ-+ x a b
+  ; ⊙-one = Q.*-identityˡ }
