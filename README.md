@@ -14,19 +14,24 @@ All proofs are constructive and checked with `--safe --without-K`, with no postu
 
 ## How the mathematics fits together
 
-```text
-             Constructive algebra · matrices, tensors, lattices
-                        /                          \
-          Tensor transformations              Filtered modules
-          restriction, copies,                subspaces, degrees,
-          polynomial degeneration             valuation profiles
-               /            \                    /          \
-      Spectral prices    Modular restriction   HN geometry   Local modifications
-             |                 |              stability      and descent
-      Euclidean geometry       |                                  |
-      wires, mean width        |                           Arithmetic shtukas
-               \              /
-               Adelic comparison
+```mermaid
+flowchart TD
+A["Constructive algebra<br/>(matrices, tensors, lattices)"]
+
+    A --> B["Tensor transformations<br/>(restriction, copies,<br/>polynomial degeneration)"]
+    A --> C["Filtered modules<br/>Subspaces, degrees,<br/>valuation profiles"]
+
+    B --> D["Spectral prices"]
+    B --> E["Modular restriction"]
+
+    C --> F["Harder–Narasimhan geometry<br/>Stability"]
+    C --> G["Local modifications<br/>and descent"]
+
+    D --> H["Euclidean geometry<br/>(wires, mean width)"]
+    G --> I["Arithmetic shtukas"]
+
+    H --> J["Adelic comparison"]
+    E --> J
 ```
 
 The branches group research questions. The [roadmap](#roadmap) marks which
