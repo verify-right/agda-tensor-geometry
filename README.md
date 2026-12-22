@@ -101,11 +101,11 @@ All proofs are constructive and checked with `--safe --without-K`, with no postu
 
 ### Constructive tensor transformations
 
-* [ ] Count the shared copies in coefficient extraction. For m+1 legs and power k at leading degree h, construct the restriction using exactly binom(kh+m,m) slots. This counts the construction. Minimal cost may be smaller.
+* [ ] Use the [binomial slot count](src/Arithmetic/SlotCount.agda) in the power restriction. For m+1 legs, power k and leading degree h, the construction uses binom(kh+m,m) slots before pruning.
 * [ ] Remove unused slots using proofs of vanishing. First handle a single surviving degree profile, then finite support. Keep the existing polynomial bound for price estimates.
 * [ ] Test finite label aggregation on the square contraction. A fibre sum needs a bound on the whole fibre. Entrywise bounds alone can incur a multiplicity factor.
 
-The [work plan](docs/SQUARE-ACTION-QUEUE.md#next-proofs) separates the square calculation from improvements to the general copy bound.
+The [work queue](docs/SQUARE-ACTION-QUEUE.md#next-proofs) separates the square price comparison, coefficient extraction, finite geometry and two-site arithmetic. Each batch lists prerequisites and open mathematical questions.
 
 ### Two proof routes to planar tensor geometry
 
@@ -169,9 +169,10 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [For a polynomial degeneration with residual degree D, extract the leading coefficient of the nth power from nD+1 copies](src/Arithmetic/RationalBini.agda), via [constructive Bini interpolation](src/Arithmetic/Bini.agda) and [the kD+1-copy restriction](src/Arithmetic/RestrictionPower.agda).
   - [ ] Mean width for a preflat (Theorem 3.4, Appendix A.1)
     - [ ] Assume monotonicity under restriction, additivity on nonzero products, regrouping at equal positions and the Euclidean binary wire law. Derive the cost of a q-letter wire by comparison with powers of two.
-    - [x] [Use level selection to copy a shared label](src/Arithmetic/CopyWitness.agda) and [price the copies](src/Arithmetic/CopyPrice.agda). [Prove submodularity on intersecting site sets](src/Arithmetic/CopySubmodular.agda) from [a copying inequality](src/Arithmetic/CopyPrice.agda) ([Eto A.3–A.4](src/Arithmetic/Intersecting.agda)); invariance under adding sites in the convex hull remains open.
+    - [x] [Use level selection to copy a shared label](src/Arithmetic/CopyWitness.agda) and [price the copies](src/Arithmetic/CopyPrice.agda). [Prove submodularity on intersecting site sets](src/Arithmetic/CopySubmodular.agda) from [a copying inequality](src/Arithmetic/CopyPrice.agda) ([Eto A.3–A.4](src/Arithmetic/Intersecting.agda)). [Adding sites with hull certificates preserves the label price](src/Arithmetic/PathHull.agda) under the segment and order laws.
     - [x] [Filter triangle assignments using a supplied progression-free set](src/Arithmetic/TriangleSupport.agda) and [turn survivors into the three-filter coefficient identity on triangle wires](src/Arithmetic/TriangleWireMap.agda).
-    - [ ] Supply a sufficiently dense family of such sets and pass to powers to bound the triangle cost by half its perimeter per unit of log alphabet size. Elkin, [arXiv:0801.4310](https://arxiv.org/abs/0801.4310), constructs the sets. Kelley–Meka, [arXiv:2302.05537](https://arxiv.org/abs/2302.05537), only bounds their size.
+    - [x] [Construct the triangle packing](src/Arithmetic/TrianglePacking.agda) and [derive the half-perimeter bound](src/Arithmetic/TrianglePrice.agda) under explicit shared-label, restriction, grouping and wire price laws.
+    - [ ] Derive these price laws for the placed triangle and supply the seam and hull certificates for each cut.
     - [ ] Prove that the normalized label cost minus half the perimeter is nonnegative and cannot increase under the supporting-line cuts of Lemma A.8. Add two distant points, cut back to the original hull and let the excess tend to zero. The finite width identity is Theorem 5.3 of the Euclidean preprint cited for [ProjectionWidth](src/Arithmetic/ProjectionWidth.agda).
   - [ ] From a preflat to a spectral point at positive width (Theorem 3.5)
     - [x] [Realize a sum of supplied local maps indexed by fixed-weight words](src/Arithmetic/BinomialGrouping.agda) using one copy per word.
@@ -212,7 +213,7 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [Transfer that leading relation to the supplied rational matrix](src/Arithmetic/SquareRationalLead.agda). `Inputs.entry-agrees` identifies the matrix with the weight, and `Leading.change` transports `SquareActionLead.At.leading`. At `n = 0` the degree-0 coefficient of the constant matrix `2` is `1ℚ`.
     - [x] [Instantiate the additive price comparison](src/Arithmetic/SquareConcretePreflat.agda). `Prices.At.compared` is `price U ≤ price (S C)` at `SquareActionLead.At.leading`, using the matched entry `1#`. The ordered monoid, the price laws and splitting of a zero product stay hypotheses. At `n = 0` over ℚ with price 0, the inequality is `0 ≤ 0`.
     - [x] [Compose the source restriction with that power restriction](src/Arithmetic/SquareSupplyPower.agda). `At.composed` restricts `⟨(1 + k·6n²)⁴⟩` copies of the powered wire-label source to the powered paired target. The legs stay a, a′, b, b′, O. At `n = 0` and `k = 0` the copy count is 1 and the single entry is `1ℚ`.
-    - [ ] Prove the single-alphabet comparison assumed by [SquareAlphabetPrice](src/Arithmetic/SquareAlphabetPrice.agda) and [SquareValue](src/Arithmetic/SquareValue.agda). Eto, Theorem 7.8, [p. 34](https://hexagonmath.org/pdf/2612.04265v1#page=34). Logarithmic normalization remains open.
+    - [ ] Factor the source into the weighted square and four radial wires. Price the target as two diagonal pairs. [Combine these bounds](docs/SQUARE-ACTION-QUEUE.md#placed-prices-and-the-square) to supply the comparison in [SquareValue](src/Arithmetic/SquareValue.agda), then discharge the preflat and logarithmic assumptions.
 
 ### Arithmetic comparison
 
