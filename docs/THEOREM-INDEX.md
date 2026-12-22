@@ -700,6 +700,7 @@ of the polynomial-charge section. All entries are over ℤ or ℚ unless stated 
   [ListMapDegeneration](../src/Arithmetic/ListMapDegeneration.agda) instantiates the laws over a
   commutative ring. [Integer examples](../src/Arithmetic/ListMapDegenerationExample.agda) include
   the linear coefficient of 3(1+X)².
+* [Arithmetic.SingleSlotRestriction](../src/Arithmetic/SingleSlotRestriction.agda): if every slot of `MapCoefficient.expand` other than `t` acts by zero on `T`, `single-slot` is a `Restricts` from `T` to the degree-`h` coefficient, with the map at slot `t`. The proof is `SelectionScatter.sum-single` applied to the expansion equation. No unique degree profile is assumed. [Example](../src/Arithmetic/SingleSlotRestrictionExample.agda): one leg at degree 0 extracts 15, and a two-leg degree-1 case with the other slot zero extracts 3.
 * [Arithmetic.DegenerationPrice](../src/Arithmetic/DegenerationPrice.agda) proves
   `Monotone.degeneration` under normalized price laws, Archimedean comparison and positive-power
   order reflection, without the sum law ([Eto, Theorem 3.5(a)](https://hexagonmath.org/pdf/2612.04265v1#page=10)).

@@ -30,7 +30,7 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection. S3 and S4 are unblocked and not started.
 
-S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. After the new login the seven-day window is open. G1 is on develop at `45db5d9`. S4 is on develop at `19d2e42`. S3 is on develop at `57c4383`. H1 is on develop at `4e9c773`. `at-end-4` is the singleton-at-end price instance under `Adjoin.splice-price`. `relabel-price` and `merge-price` are types only. D1 is running on Sonnet 5. S5 is running on Claude 5. P1 is assigned to the free slot. H3 is not started. P2–P4 wait on the remaining transport hypotheses. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
+S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. After the new login the seven-day window is open. G1 is on develop at `45db5d9`. S4 is on develop at `19d2e42`. S3 is on develop at `57c4383`. H1 is on develop at `4e9c773`. `at-end-4` is the singleton-at-end price instance under `Adjoin.splice-price`. `relabel-price` and `merge-price` are types only. D1 is on develop at `cbd9b89`. S5, P1, T3 and T4 are running. H3 is not started. P2–P4 wait on the remaining transport hypotheses. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
 
 | ID | Branch | Output |
 |---|---|---|
@@ -44,7 +44,7 @@ S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop a
 | S6 | `atg-sq-source-bound` | `b4891c3`. `At.bound` is `price U ≤ price (source C)` by `kept` at `supply-restricts`. The price laws stay hypotheses. |
 | T2 | `atg-sq-diagonal-split` | `0e8afeb`. `split` is `U` at the packed q-letter indices, by `I-combine` twice. |
 | G1 | `atg-sq-cut-sum` | `45db5d9`. `weighted-cut-sum` sums `Interval.width-add`. Touching weight 3 gives 15; a zero weight contributes 0. |
-| D1 | `atg-sq-single-slot` | `Restricts` for one slot of `MapCoefficient.expand`, by `sum-single`. |
+| D1 | `atg-sq-single-slot` | `cbd9b89`. `single-slot` restricts `T` to the degree-`h` coefficient when every other slot acts by zero. |
 | S4 | `atg-sq-radial-star` | `19d2e42`. `At.entry` moves the four wire deltas’ centre from last to the first leg of `star`. |
 | S5 | `atg-sq-source-product` | `source C` factors as the coefficient of `C` times the four-leg star, with the index map. |
 | S3 | `atg-sq-source-alive` | `57c4383`. `At.entry` is the source entry `C h k` at independent node labels and a matching centre. |
