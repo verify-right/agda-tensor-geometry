@@ -138,3 +138,32 @@ module Over
     retainˡ-v {l} {r} (vjoin W _ _) r≥0 = Q.≤-trans
       (Q.≤-reflexive (sym (Q.+-identityʳ (E l))))
       (Q.≤-trans (Q.+-monoʳ-≤ (E l) r≥0) (cut-split W))
+
+    retainʳ-v : ∀ {l r} → Valid (join l r) → 0ℚ ≤ E l → E r ≤ E (join l r)
+    retainʳ-v {l} {r} (vjoin W _ _) l≥0 = Q.≤-trans
+      (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityˡ (E r))))
+        (Q.+-monoˡ-≤ (E r) l≥0))
+      (cut-split W)
+
+    valid-left : ∀ {l r} → Valid (join l r) → Valid l
+    valid-left (vjoin _ vl _) = vl
+
+    valid-right : ∀ {l r} → Valid (join l r) → Valid r
+    valid-right (vjoin _ _ vr) = vr
+
+    -- A chain whose skipped steps carry a valid intermediate tree, so that
+    -- the induction never leaves the valid part of the decomposition.
+    data ValidChain : Tree A → Tree A → Set where
+      here  : ∀ {t} → ValidChain t t
+      keepˡ : ∀ {l r t} → 0ℚ ≤ E r → ValidChain t l → ValidChain t (join l r)
+      keepʳ : ∀ {l r t} → 0ℚ ≤ E l → ValidChain t r → ValidChain t (join l r)
+      skip  : ∀ {s u t} → Valid u → E u ≤ E s → ValidChain t u → ValidChain t s
+
+    supporting-v : ∀ {target initial} → Valid initial → ValidChain target initial →
+      E target ≤ E initial
+    supporting-v v here = Q.≤-refl
+    supporting-v v (keepˡ r≥0 c) =
+      Q.≤-trans (supporting-v (valid-left v) c) (retainˡ-v v r≥0)
+    supporting-v v (keepʳ l≥0 c) =
+      Q.≤-trans (supporting-v (valid-right v) c) (retainʳ-v v l≥0)
+    supporting-v v (skip vu le c) = Q.≤-trans (supporting-v vu c) le
