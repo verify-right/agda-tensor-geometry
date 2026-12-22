@@ -2,20 +2,56 @@
 
 Constructive Agda proofs about finite tensors, filtrations and integer lattices.
 
-Tensor restriction asks which tensors can be obtained by a linear map at each leg.
-Placing the legs in the plane assigns a cost to sharing a label. At two sites
-the cost of a nonzero rational tensor is distance times log matrix rank
-([Eto, Theorem 3.12](https://hexagonmath.org/pdf/2612.04265v1)).
-This is where tensor geometry meets the library’s work on integer matrices.
-
-Filtrations, Harder–Narasimhan theory and arithmetic descent form a parallel
-development. The [tensor roadmap](docs/TENSOR-ROADMAP.md) separates shared
-finite proofs from spectral existence and arithmetic comparison.
+A tensor transformation gives a linear map at each leg. We want to construct
+these maps, compose them and count the resources they use. A price assigns a
+number to each tensor. If the price cannot increase under a transformation,
+it gives a way to rule out transformations or bound their cost.
 
 All proofs are constructive and checked with `--safe --without-K`, with no postulates or holes.
 
 - [Tutorial](docs/ATG-TEXTBOOK.md): definitions, motivation and examples, in order of dependency.
 - [Theorem index](docs/THEOREM-INDEX.md): indexed results and assumptions, with links to the source.
+
+## How the mathematics fits together
+
+```text
+             Constructive algebra · matrices, tensors, lattices
+                        /                          \
+          Tensor transformations              Filtered modules
+          restriction, copies,                subspaces, degrees,
+          polynomial degeneration             valuation profiles
+               /            \                    /          \
+      Spectral prices    Modular restriction   HN geometry   Local modifications
+             |                 |              stability      and descent
+      Euclidean geometry       |                                  |
+      wires, mean width        |                           Arithmetic shtukas
+               \              /
+               Adelic comparison
+```
+
+The branches group research questions. The [roadmap](#roadmap) marks which
+results have Agda proofs.
+
+| Direction | Question | Example of the result we seek |
+|---|---|---|
+| [Constructive calculus](#constructive-tensor-transformations) | Which local maps produce the target? | Turn a polynomial degeneration into an explicit restriction of tensor powers. Count shared copies and remove terms proved to vanish. |
+| [Euclidean geometry in the asymptotic spectrum of tensors](#direct-planar-proofs) | How does the cost depend on where the legs sit? | Express the cost of sharing a label through the mean width of the convex hull. Determine the value of a weighted square. |
+| [Arithmetic tensor geometry](#arithmetic-comparison) | What does a transformation modulo prime powers imply about prices over the rationals? | Bound the combined precision of local approximations by a global arithmetic quantity. |
+| [Filtrations and arithmetic shtukas](src/Arithmetic/ShtukaExact.agda) | How do subspaces and lattices change under a map? | Control slopes of filtrations and compute how defects of local modifications compose, including the kernel correction. |
+
+### Where the branches meet
+
+Take the integer matrix diag(1,p) for a prime p. Its rational rank is two,
+just like the identity. Both therefore have the same two-site price,
+distance times log 2, by [Eto, Theorem 3.12](https://hexagonmath.org/pdf/2612.04265v1).
+Modulo p their ranks differ. The Smith valuations (0,1) explain the lost
+rank and record that the image lattice has index p.
+
+The same matrix thus gives a tensor restriction problem and a lattice
+inclusion. The [arithmetic comparison](#arithmetic-comparison) asks how much
+rank can be lost across many primes at once. Harder–Narasimhan geometry and
+arithmetic shtukas develop the filtration and lattice questions independently
+of the existence of spectral points.
 
 ## Roadmap
 
