@@ -28,6 +28,8 @@ open import Data.Maybe.Base using (Maybe; just; nothing)
 open import Data.Nat.Base using (_≤_; _<_)
 open import Data.Nat.Induction using (<-rec)
 open import Data.Vec.Base using (Vec)
+open import Data.Product.Base using (Σ; _,_; proj₁)
+open import Data.Unit.Base using (⊤; tt)
 
 private
   Mask = Subset n
@@ -59,12 +61,25 @@ data CutTree : Mask → Set where
   leaf : ∀ Z → CutTree Z
   node : ∀ {Z} (c : Cut Z) → CutTree (Y⁺ᶜ c) → CutTree (Y⁻ᶜ c) → CutTree Z
 
--- A.9: recursion on |Z|. The size is the index of the recursion.
-build : (choose : ∀ Z → Maybe (Cut Z)) → ∀ Z → CutTree Z
-build choose Z = <-rec (λ m → ∀ Z → ∣ Z ∣ ≡ m → CutTree Z) step ∣ Z ∣ Z refl
+-- A.9: recursion on |Z|, carrying a property Q of the subtrees. The size
+-- is the index of the recursion. `Q` is how a client proves validity of the
+-- tree it builds, since the unfolding equation of `<-rec` is not available.
+buildWith : (choose : ∀ Z → Maybe (Cut Z))
+  (Q : ∀ {Z} → CutTree Z → Set)
+  (qleaf : ∀ Z → choose Z ≡ nothing → Q (leaf Z))
+  (qnode : ∀ Z (c : Cut Z) → choose Z ≡ just c →
+           ∀ {l r} → Q l → Q r → Q (node c l r)) →
+  ∀ Z → Σ (CutTree Z) Q
+buildWith choose Q qleaf qnode Z =
+  <-rec (λ m → ∀ Z → ∣ Z ∣ ≡ m → Σ (CutTree Z) Q) step ∣ Z ∣ Z refl
   where
-  step : ∀ m → (∀ {k} → k < m → ∀ Z → ∣ Z ∣ ≡ k → CutTree Z) →
-    ∀ Z → ∣ Z ∣ ≡ m → CutTree Z
-  step m rec Z refl with choose Z
-  ... | nothing = leaf Z
-  ... | just c = node c (rec (child⁺< c) _ refl) (rec (child⁻< c) _ refl)
+  step : ∀ m → (∀ {k} → k < m → ∀ Z → ∣ Z ∣ ≡ k → Σ (CutTree Z) Q) →
+    ∀ Z → ∣ Z ∣ ≡ m → Σ (CutTree Z) Q
+  step m rec Z refl with choose Z in eq
+  ... | nothing = leaf Z , qleaf Z eq
+  ... | just c with rec (child⁺< c) _ refl | rec (child⁻< c) _ refl
+  ...   | l , ql | r , qr = node c l r , qnode Z c eq ql qr
+
+-- The tree without a property.
+build : (choose : ∀ Z → Maybe (Cut Z)) → ∀ Z → CutTree Z
+build choose Z = proj₁ (buildWith choose (λ _ → ⊤) (λ _ _ → tt) (λ _ _ _ _ _ → tt) Z)
