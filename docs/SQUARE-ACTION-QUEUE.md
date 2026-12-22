@@ -30,7 +30,7 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection. S3 and S4 are unblocked and not started.
 
-S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. After the new login the seven-day window is open. H1 and S4 are running on Claude 5. S3 and G1 are running on Sonnet 5. G1 continues the draft in `atg-sq-cut-sum`. D1 has no proof and is not in this batch. H3 is not started. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
+S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. After the new login the seven-day window is open. G1 is on develop at `45db5d9`. H1 and S4 are running on Claude 5. S3 is running on Sonnet 5. D1 is assigned to the free slot. H3 is not started. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
 
 | ID | Branch | Output |
 |---|---|---|
@@ -41,10 +41,10 @@ S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop a
 | T1 | `atg-sq-diagonal-pairs` | `43a70b5`. `transport-agrees` sends the legwise product of the two identity tensors to `U`. |
 | S6 | `atg-sq-source-bound` | `b4891c3`. `At.bound` is `price U ≤ price (source C)` by `kept` at `supply-restricts`. The price laws stay hypotheses. |
 | T2 | `atg-sq-diagonal-split` | `0e8afeb`. `split` is `U` at the packed q-letter indices, by `I-combine` twice. |
-| G1 | `atg-sq-cut-sum` | Weighted sum of `Interval.width-add`, including a touching interval and a zero weight. |
+| G1 | `atg-sq-cut-sum` | `45db5d9`. `weighted-cut-sum` sums `Interval.width-add`. Touching weight 3 gives 15; a zero weight contributes 0. |
+| D1 | `atg-sq-single-slot` | `Restricts` for one slot of `MapCoefficient.expand`, by `sum-single`. |
 | S4 | `atg-sq-radial-star` | Four source deltas related to `StarRestriction.star` on four `L`-legs, centre moved from first to last. |
 | S3 | `atg-sq-source-alive` | One nonzero source entry at independent node labels and a matching centre. |
-| D1 | `atg-sq-single-slot` | `Restricts` for one slot of `MapCoefficient.expand`, by `sum-single`. |
 
 ## Batch 1 · source and target tensors
 

@@ -1095,6 +1095,7 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
   `(b − a) + (d − c) = (max(b, d) − min(a, c)) + (min(b, d) − max(a, c))` for overlapping ordered intervals.
   `width-add` transports it along supplied projections.
   [Arithmetic.ProjectionCutExample](../src/Arithmetic/ProjectionCutExample.agda) checks one overlap.
+* [Arithmetic.ProjectionCutSum](../src/Arithmetic/ProjectionCutSum.agda): `fromInterval` builds a weighted item from an overlapping pair by `Interval.width-add`. `weighted-cut-sum` is `Σ wᵢ · (piece⁺ᵢ + piece⁻ᵢ) ≡ Σ wᵢ · (hullᵢ + seamᵢ)`. [Example](../src/Arithmetic/ProjectionCutSumExample.agda): touching intervals `[0, 2]` and `[2, 5]` at weight 3 give 15 on both sides, and a second pair at weight 0 contributes 0.
 * [Arithmetic.SquareResidual](../src/Arithmetic/SquareResidual.agda): if coefficients below `h` vanish and those from
   `h + suc D` vanish, `residual h p` has degree at most `D` and `residual-constant` equates its constant term with
   coefficient `h`. `residual-shift` is the factorization `X^h` times that residual. No Vandermonde inverse is used.
