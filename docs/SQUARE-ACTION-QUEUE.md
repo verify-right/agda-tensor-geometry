@@ -30,14 +30,14 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection. S3 and S4 are unblocked and not started.
 
-S2 and T1 are assigned to Sonnet 5. H1 and H3 have empty branches at `b02a7e2`. Opus 5.6 and Sonnet 5.6 refused them. P1–P4 still wait on H1.
+S2 is on develop at `928c68e`. T1 is still assigned to Sonnet 5. H1 and H3 have empty branches at `b02a7e2`. Opus 5.6 and Sonnet 5.6 refused them. P1–P4 still wait on H1. S6 still needs the price transport through `supply-restricts`; `Alive.alive` is only the nonzero witness.
 
 | ID | Branch | Output |
 |---|---|---|
 | H1 | `atg-sq-price-transport` | No proof. Exact transport types still required before P1–P4. |
 | H3 | `atg-sq-degree-profile` | No proof. `DegreeProfileExpansion` is not started. |
 | S1 | `atg-sq-centre-packing` | `d326036`. Both `remQuot-combine` directions, checked at `L = 3`. |
-| S2 | `atg-sq-supply-alive` | `¬ IsZero (S C)` from `At.matched` when `C h k` is apart from zero. |
+| S2 | `atg-sq-supply-alive` | `928c68e`. `Alive.alive` is `¬ IsZero (S C)` from `At.matched` when `C h k ≉ 0#`. |
 | T1 | `atg-sq-diagonal-pairs` | `U` as the product of two identity tensors, singleton at O. |
 
 ## Batch 1 · source and target tensors
