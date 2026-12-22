@@ -30,7 +30,7 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection. S3 and S4 are unblocked and not started.
 
-S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. Sonnet 5 workers remain on S6, S3 and D1. G1 is assigned to the free slot. H1 and H3 have empty branches at `b02a7e2`. Opus 5.6 and Sonnet 5.6 refused them. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
+S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop at `0e8afeb`. S6 is on develop at `b4891c3`. `At.bound` is `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of `C`. Sonnet 5 workers remain on S3, D1 and G1. H1 and H3 have empty branches at `b02a7e2`. Opus 5.6 and Sonnet 5.6 refused them. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
 
 | ID | Branch | Output |
 |---|---|---|
@@ -39,7 +39,7 @@ S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. T2 is on develop a
 | S1 | `atg-sq-centre-packing` | `d326036`. Both `remQuot-combine` directions, checked at `L = 3`. |
 | S2 | `atg-sq-supply-alive` | `928c68e`. `Alive.alive` is `¬ IsZero (S C)` from `At.matched` when `C h k ≉ 0#`. |
 | T1 | `atg-sq-diagonal-pairs` | `43a70b5`. `transport-agrees` sends the legwise product of the two identity tensors to `U`. |
-| S6 | `atg-sq-source-bound` | `price U ≤ price (source C)` by `kept` and `supply-restricts`, in one five-site context. |
+| S6 | `atg-sq-source-bound` | `b4891c3`. `At.bound` is `price U ≤ price (source C)` by `kept` at `supply-restricts`. The price laws stay hypotheses. |
 | T2 | `atg-sq-diagonal-split` | `0e8afeb`. `split` is `U` at the packed q-letter indices, by `I-combine` twice. |
 | G1 | `atg-sq-cut-sum` | Weighted sum of `Interval.width-add`, including a touching interval and a zero weight. |
 | S3 | `atg-sq-source-alive` | One nonzero source entry at independent node labels and a matching centre. |
