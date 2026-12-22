@@ -35,7 +35,7 @@ open Poly using (polyRing; const; coeff; _*ₚ_; _≈ₚ_; ≈-refl; coeffs)
 open import Arithmetic.LabelPower using (B)
 open import Arithmetic.LinearOverhead M _≤_ ≤-reflexive ≤-trans ∙-mono
   using (Archimedean; Grouping)
-open import Arithmetic.ListMapDegeneration R using (laws)
+open import Arithmetic.ListMapDegeneration R using (laws; one; mul)
 import Arithmetic.SquarePowerRestriction R as Square
 open Square using (cutoff)
 
@@ -55,16 +55,6 @@ open import Tensor.Legwise using (module Ops)
 open Ops K using (power)
 open import Arithmetic.CopyRestriction K using (⟨_⟩⊗_)
 import Arithmetic.NonzeroTensorPower K as NZ
-
-one : C RK.1# ≈ₚ CommutativeSemiring.1# P
-one = ≈-refl
-
-mul : ∀ a b → C (a RK.* b) ≈ₚ (C a *ₚ C b)
-mul a b = coeffs proof
-  where
-  proof : ∀ n → coeff (const (a RK.* b)) n RK.≈ coeff (const a *ₚ const b) n
-  proof zero = RK.sym (constant a (const b) zero)
-  proof (suc i) = RK.sym (RK.trans (constant a (const b) (suc i)) (RK.zeroʳ a))
 
 import Arithmetic.PreflatDegeneration M _≤_ ≤-reflexive ≤-trans ∙-mono
   K P laws one mul as PD

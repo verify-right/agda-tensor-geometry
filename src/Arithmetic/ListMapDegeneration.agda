@@ -53,12 +53,14 @@ laws = record
   ; unit = refl
   }
 
-private
-  mul : ∀ a b → const (a * b) ≈ₚ (const a *ₚ const b)
-  mul a b = B.coeffs proof
-    where
-    proof : ∀ n → coeff (const (a * b)) n ≈ coeff (const a *ₚ const b) n
-    proof zero = sym (constant a (const b) zero)
-    proof (suc i) = sym (trans (constant a (const b) (suc i)) (zeroʳ a))
+one : const 1# ≈ₚ CommutativeRing.1# B.polyRing
+one = B.≈-refl
 
-open Maps.Powers commutativeSemiring P laws B.≈-refl mul public using (restrict)
+mul : ∀ a b → const (a * b) ≈ₚ (const a *ₚ const b)
+mul a b = B.coeffs proof
+  where
+  proof : ∀ n → coeff (const (a * b)) n ≈ coeff (const a *ₚ const b) n
+  proof zero = sym (constant a (const b) zero)
+  proof (suc i) = sym (trans (constant a (const b) (suc i)) (zeroʳ a))
+
+open Maps.Powers commutativeSemiring P laws one mul public using (restrict)
