@@ -362,3 +362,7 @@ segment-width e ue u p = double-inj
   (trans (projection-width-twice (segment e ue) u p)
          (trans (cong (λ w → ∣ dot u e ∣ + (w + 0ℚ)) (trans (cong ∣_∣ (dot-neg′ u e)) (Q.∣-p∣≡∣p∣ (dot u e))))
                 (trans (cong (∣ dot u e ∣ +_) (Q.+-identityʳ ∣ dot u e ∣)) refl)))
+
+-- The edge projections of a closed polygon sum to zero.
+edge-sum-zero : ∀ P u → sumℚ (map (dot u) (edges P)) ≡ 0ℚ
+edge-sum-zero = closed-sum

@@ -34,3 +34,17 @@ for _ in range(20000):
             if gi>0>gj and not v[1]<0: bad+=1
             if gi<0<gj and not v[1]>0: bad+=1
 print("violations",bad)
+
+# R26 support form: max over subset sums of <u,s> equals max-min over vertices.
+import itertools
+bad=0
+for _ in range(2000):
+    P,M=poly(); u=(rnd(),rnd()); E=P+M
+    if len(E)>8: continue
+    g=[u[0]*e[0]+u[1]*e[1] for e in E]
+    z=sum(max(x,0) for x in g)
+    best=max(sum(g[i] for i in range(len(E)) if m>>i&1) for m in range(1<<len(E)))
+    pts=[F(0)]
+    for x in g: pts.append(pts[-1]+x)
+    if best!=z or max(pts)-min(pts)!=z: bad+=1
+print("support violations",bad)
