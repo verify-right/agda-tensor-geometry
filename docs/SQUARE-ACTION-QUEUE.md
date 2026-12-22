@@ -26,6 +26,16 @@ A1, A2 and A3 are on develop. Do not reassign them. Later rows that name them us
 
 SquareActionMatched and SquareNodeBlock both address the matched node sum. Do not dispatch another derivation. The same applies to the primary masks and centre selection. Reconcile overlaps only after checking signatures.
 
+### In progress
+
+Started from develop `5078b77`. A1–A3 stay on develop. Each row owns only its new module and example.
+
+| ID | Branch | Output expected |
+|---|---|---|
+| H1 | `atg-sq-price-transport` | Exact transport types in `SquarePriceTransport`. Prove the singleton-at-end case first. P1–P4 wait on those types. |
+| H3 | `atg-sq-degree-profile` | `DegreeProfileExpansion` against `MapCoefficient.expand`, without replacing the recursion. |
+| S1 | `atg-sq-centre-packing` | `SquareCentrePacking` for the source order `(o, o′, p, p′)`, both `remQuot-combine` directions. |
+
 ## Batch 1 · source and target tensors
 
 Use vertex order a,a′,b,b′ followed by O. Put q = n+1 and L = 4n+1. The source of [supply-restricts](../src/Arithmetic/SquareSupplyRestriction.agda) has four dimensions qL and centre dimension ((L·L)·L)·L. Its image S has centre dimension L². The target U has four dimensions q² and a singleton centre. StarRestriction places its centre **first** and uses a recursive product ending in 1. Exhibit all index changes explicitly.
