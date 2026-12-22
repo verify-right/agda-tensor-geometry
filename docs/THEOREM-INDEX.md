@@ -1195,6 +1195,12 @@ characterization of canonical flags is not treated in this section.
 * [Arithmetic.SquareNodeDegree](../src/Arithmetic/SquareNodeDegree.agda): `node-exponent≡` equates the four vertex ε-exponents plus `g² + g′²` with `square-exponent`. `WithDegree.degree≡` uses `Centre.deg`. Both sides use the same truncated subtractions, so the exactness hypotheses of `square-exponent-identity` are not required. [Example](../src/Arithmetic/SquareNodeDegreeExample.agda) is 0 at `n = 0` and 26 at one exact positive tuple.
 * [Arithmetic.SquareCentreMap](../src/Arithmetic/SquareCentreMap.agda): `restrict` reads a weight on `ℕ × ℕ` through `toℕ`. `Leg.decoded` places `Centre.centrePoly` at the `remQuot` column of a `1 × (L·L)` matrix. `entry-bound` is `Centre.degree-bound`. [Example](../src/Arithmetic/SquareCentreMapExample.agda) is the constant `+ 1` on `Fin 1`.
 * [Arithmetic.SquareVertexMaps](../src/Arithmetic/SquareVertexMaps.agda): `A`, `A′`, `B` and `B′` are matrices over `R[ε]`. A matching primary label stores the `Diagonal` monomial, and a mismatch stores the zero polynomial. `a-hit` and `a′-hit` evaluate to `a-entry` and `a′-entry`. `B` and `B′` reuse those proofs through `Diagonal′`. [Example](../src/Arithmetic/SquareVertexMapsExample.agda) over ℚ. The five-leg contraction is not formed.
+* [Arithmetic.SquareTargetAlive](../src/Arithmetic/SquareTargetAlive.agda): `alive` feeds the matched entry `1#` of `SquarePairedTarget.U` to `NonzeroTensorPower.Powers.powered`. Under `1# ≉ 0#` and zero-product splitting, `nonzero` says every positive legwise power is not the zero tensor at that index. The zeroth power is not claimed nonzero. [Example](../src/Arithmetic/SquareTargetAliveExample.agda) over ℕ, `q = 1`, first power `1` by `refl`.
+* [Arithmetic.SquarePolynomialMaps](../src/Arithmetic/SquarePolynomialMaps.agda): `At.maps` is one `Tensor.Finite.Maps` over the list-polynomial semiring, in the order a, a′, b, b′, O. Output dimensions are `q·q` four times and `1`. Input dimensions are `q·L` four times and `L·L`. The vertex entries are the `SquareVertexMaps` hit and miss lemmas. `O-decoded` is `Centre.centrePoly`. There is no price or `Lead` hypothesis. [Example](../src/Arithmetic/SquarePolynomialMapsExample.agda) over ℚ, `n = 0`.
+* [Arithmetic.SquareRationalInputs](../src/Arithmetic/SquareRationalInputs.agda): for every `q = suc n` and a matrix of nonzero rationals, `Inputs` packages the `SquareNodeWeights` list of length `4n+1` with centre `2n`, and `w` is `SquareFiniteWeight.weight` whose reciprocal is `SquareWeightUnits.weight`. The product of an entry and its reciprocal is `*-inverseʳ`. [Example](../src/Arithmetic/SquareRationalInputsExample.agda) is `n = 0` and the entry `2`.
+* [Arithmetic.SquareTargetLead](../src/Arithmetic/SquareTargetLead.agda): `At.lead` is a `Lead (6n²)` for the expanded polynomial at the paired output entry `U`. Matching primaries reduce `U` by `decoded` and `I-diag`, and `δ≈I` replaces the two secondary identities by `δ(v₁, v₂) · δ(u₁, u₂)`. The bounds `h ≤ n` through `u₂ ≤ n` come from `Fin (suc n)`. The node-count and centre-index hypotheses stay separate. [Example](../src/Arithmetic/SquareTargetLeadExample.agda) at `n = 0` over ℚ.
+* [Arithmetic.SquareSupplyRestriction](../src/Arithmetic/SquareSupplyRestriction.agda): `At.supply-restricts` is a `Tensor.Restriction.Restricts` from `source` to `SquareSupplyTensor.At.S`. The four vertex matrices are identities on `Fin (q·L)`. The centre matrix is indexed by `Fin (((L·L)·L)·L)`, in the order `(o, o′, p, p′)`. `∑-comm` swaps the two middle sums. [Example](../src/Arithmetic/SquareSupplyRestrictionExample.agda) over ℕ, `q = 2`, `L = 1`.
+* [Arithmetic.SquareTermProduct](../src/Arithmetic/SquareTermProduct.agda): `At.summand≈term` equates `C(h, k) · A · A′ · B · B′ · centreMonomial` with `Expanded.term i j (toℕ g) (toℕ g′)`. Each node weight appears once in `A` and once in `B`. The coefficient uses `monomial-product`, one `pw-^`, and `Factors.atˡ` and `atʳ`. The degree is `WithDegree.degree≡`. [Example](../src/Arithmetic/SquareTermProductExample.agda) at `n = 0` over ℚ, degree-0 coefficient `1ℚ` by `refl`.
 * [Arithmetic.SquarePowerRestriction](../src/Arithmetic/SquarePowerRestriction.agda): `Five.restricted`
   is `ListMapDegeneration.restrict` for five source legs and five target legs. The copy count is
   `(1 + k·6n²)⁴`. The entrywise `Lead (6n²)` hypothesis remains an argument. The alphabet is the
@@ -1256,14 +1262,9 @@ interval pieces of A.6–A.10. `SquareCentrePolynomial`, `SquarePowerWeights`, `
 `SquareFilterInterchange.At.exchanged` is proved. The ten input lemmas
 `SquareFiniteWeight`, `SquareDeltaFin`, `SquarePairedTarget`, `SquareSupplyTensor`,
 `SquareSumAction`, `SquareMonomialProduct`, `SquareNodePowers`, `SquareNodeDegree`,
-`SquareCentreMap` and `SquareVertexMaps` are in this revision. Six further lemmas are
-one commit each on top of `4e46983` and are not in this revision:
-`SquareTargetAlive.alive` (`09c9acf`, positive powers of `U` are nonzero at a matched index),
-`SquarePolynomialMaps.At.maps` (`fd399a0`, the five polynomial matrices as one `Maps`),
-`SquareRationalInputs.Inputs` (`6bc46e2`, the rational nodes and finite square weight),
-`SquareTargetLead.At.lead` (`17488f9`, `Expanded.leading` at the paired output entry),
-`SquareSupplyRestriction.At.supply-restricts` (`b866290`, `supply` as a `Restricts` witness),
-and `SquareTermProduct.At.summand≈term` (`35fcdb6`, one matched summand equals `Expanded.term`).
+`SquareCentreMap` and `SquareVertexMaps` are in this revision, as are
+`SquareTargetAlive`, `SquarePolynomialMaps`, `SquareRationalInputs`, `SquareTargetLead`,
+`SquareSupplyRestriction` and `SquareTermProduct`.
 `SquareNodeBlock` has not been started. The five-leg contraction (`SquareActionCollapse`,
 `SquareActionLead`), the five-site comparison assumed by `Cost.Squares.lift` and
 `Value.Bounds.exact`, logarithmic normalization, the analytic limits, and the assembly of 7.8 are open. The Smith–Eto comparison
