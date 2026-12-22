@@ -30,7 +30,7 @@ SquareActionMatched and SquareNodeBlock both address the matched node sum. Do no
 
 S1 is on develop at `d326036`. `SquareCentrePacking.parts-pack` and `pack-parts` are the source-order bijection. S3 and S4 are unblocked and not started.
 
-S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. S6 and T2 are assigned to Sonnet 5. H1 and H3 have empty branches at `b02a7e2`. Opus 5.6 and Sonnet 5.6 refused them. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
+S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. Four Sonnet 5 workers are assigned: S6, T2, S3 and D1. H1 and H3 have empty branches at `b02a7e2`. Opus 5.6 and Sonnet 5.6 refused them. P1–P4 still wait on H1. T3 can use `SquareDiagonalPairs.transport-agrees` and is not started.
 
 | ID | Branch | Output |
 |---|---|---|
@@ -41,6 +41,8 @@ S2 is on develop at `928c68e`. T1 is on develop at `43a70b5`. S6 and T2 are assi
 | T1 | `atg-sq-diagonal-pairs` | `43a70b5`. `transport-agrees` sends the legwise product of the two identity tensors to `U`. |
 | S6 | `atg-sq-source-bound` | `price U ≤ price (source C)` by `kept` and `supply-restricts`, in one five-site context. |
 | T2 | `atg-sq-diagonal-split` | `U` as two q-letter paired targets by `I-combine`, with the singleton transport. |
+| S3 | `atg-sq-source-alive` | One nonzero source entry at independent node labels and a matching centre. |
+| D1 | `atg-sq-single-slot` | `Restricts` for one slot of `MapCoefficient.expand`, by `sum-single`. |
 
 ## Batch 1 · source and target tensors
 
