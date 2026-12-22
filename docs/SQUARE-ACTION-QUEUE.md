@@ -140,6 +140,8 @@ Independent of geometry. Work over the commutative semirings and coefficient law
 
 **H5 · research owner, Euclidean completion.** Construct a terminating polygon cut tree and the supporting chains for the two added distant points. Derive a uniform excess estimate by rationalizing the length difference, then extract an explicit threshold for G10. Prove Euclidean width calibration separately. Check the triangle and segment normalizations against [Eto, Appendix A.1](https://hexagonmath.org/pdf/2612.04265v1#page=44) before changing scalar domains.
 
+*H5 status (open).* Proved: far-point excess ([EuclidNewton](../src/Arithmetic/EuclidNewton.agda)), projection-chain identity over ℚ ([ProjectionChain](../src/Arithmetic/ProjectionChain.agda)), witness-style lengths ([EuclidLength](../src/Arithmetic/EuclidLength.agda)), clip identity ([ConvexClipTransport](../src/Arithmetic/ConvexClipTransport.agda)). Open: terminating cut tree (recursion on hull-reduced Y±, A.9), zonogon identity as sets, width calibration (no polygon-level width functional yet), ordered-group carrier for `CutStep`/`FiniteHullBound`/`CutSiteHull`, universal `pair-length`.
+
 ## Batch 5 · two-site arithmetic comparison
 
 The target is [Eto, Proposition 5.5](https://hexagonmath.org/pdf/2612.04265v1). Keep the integer Smith calculation, the field rank calculation and the normalization by distance separate. Start with supplied normal forms.
