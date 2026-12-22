@@ -278,3 +278,66 @@ module Clip (M : QModule) (L : Linear M) (b : ℚ) where
     split-sign : (ws : List (Item V)) → Split3 ws
     split-sign [] = s3 [] [] [] (sym (trans (cong (𝟎 ⊕_) (⊕-identityˡ 𝟎)) (⊕-identityˡ 𝟎))) refl refl
     split-sign (i ∷ r) = ext i (split-sign r) (Q.<-cmp (f (pt i)) 0ℚ)
+
+    ---------------------------------------------------------------------
+    -- Transport of one positive point u against the negative part N
+
+    -- the crossing of u with a negative point, weighted β w (f u − f v)
+    crossItem : (u : P) → V u → 0ℚ < f u → (β : ℚ) → 0ℚ ≤ β → Item Neg → Item V₊
+    crossItem u Vu pu β β≥ n = item (β * w n * (f u - f (pt n)))
+      (nn* (nn* β≥ (nn n)) (Q.<⇒≤ dpos)) (κ ⊙ ((- f (pt n)) ⊙ u ⊕ f u ⊙ pt n))
+      (inj₂ (u , pt n , Vu , proj₁ (mem n) , pu , proj₂ (mem n) , κ , κd , refl))
+      where
+      dpos = gap pu (proj₂ (mem n))
+      κ = proj₁ (inv dpos)
+      κd = proj₁ (proj₂ (inv dpos))
+
+    crossItem-comb : ∀ u Vu pu β β≥ (n : Item Neg) →
+      w (crossItem u Vu pu β β≥ n) ⊙ pt (crossItem u Vu pu β β≥ n)
+        ≡ (β * w n * (- f (pt n))) ⊙ u ⊕ (β * w n * f u) ⊙ pt n
+    crossItem-comb u Vu pu β β≥ n =
+      trans (sym (⊙-assoc (β * w n * (f u - f v)) κ A))
+      (trans (cong (_⊙ A) (trans (cancel (β * w n) (f u - f v) κ) (trans (cong (β * w n *_) κd) (Q.*-identityʳ (β * w n)))))
+      (trans (⊙-distribˡ (β * w n) _ _)
+        (cong₂ _⊕_ (sym (⊙-assoc (β * w n) (- f v) u)) (sym (⊙-assoc (β * w n) (f u) v)))))
+      where
+      v = pt n
+      A = (- f v) ⊙ u ⊕ f u ⊙ v
+      dpos = gap pu (proj₂ (mem n))
+      κ = proj₁ (inv dpos)
+      κd = proj₁ (proj₂ (inv dpos))
+      cancel : ∀ s d k → s * d * k ≡ s * (k * d)
+      cancel = solve-∀
+
+    tail : ∀ u Vu pu β β≥ → List (Item Neg) → List (Item V₊)
+    tail u Vu pu β β≥ = map (crossItem u Vu pu β β≥)
+
+    tail-comb : ∀ u Vu pu β β≥ (N : List (Item Neg)) →
+      ⟦ tail u Vu pu β β≥ N ⟧ ≡ (β * hsum (λ p → - f p) N) ⊙ u ⊕ (β * f u) ⊙ ⟦ N ⟧
+    tail-comb u Vu pu β β≥ [] = trans (sym (⊕-identityˡ 𝟎))
+      (cong₂ _⊕_ (sym (trans (cong (_⊙ u) (Q.*-zeroʳ β)) (⊙-zero u))) (sym (⊙-𝟎 (β * f u))))
+    tail-comb u Vu pu β β≥ (n ∷ N) =
+      trans (cong₂ _⊕_ (crossItem-comb u Vu pu β β≥ n) (tail-comb u Vu pu β β≥ N))
+      (trans (interchange ((β * w n * (- f v)) ⊙ u) ((β * w n * f u) ⊙ v) ((β * hN) ⊙ u) ((β * f u) ⊙ ⟦ N ⟧))
+      (cong₂ _⊕_ (trans (lc _ _ u) (cong (_⊙ u) (sc1 β (w n) (f v) hN)))
+        (trans (cong (_⊕ (β * f u) ⊙ ⟦ N ⟧) (trans (cong (_⊙ v) (sc2 β (w n) (f u))) (⊙-assoc (β * f u) (w n) v)))
+          (trans (sym (⊙-distribˡ (β * f u) (w n ⊙ v) ⟦ N ⟧)) refl))))
+      where
+      v = pt n
+      hN = hsum (λ p → - f p) N
+      sc1 : ∀ β w fv h → β * w * (- fv) + β * h ≡ β * (w * (- fv) + h)
+      sc1 = solve-∀
+      sc2 : ∀ β w fu → β * w * fu ≡ (β * fu) * w
+      sc2 = solve-∀
+
+    tail-mass : ∀ u Vu pu β β≥ (N : List (Item Neg)) →
+      mass (tail u Vu pu β β≥ N) ≡ β * hsum (λ p → - f p) N + β * f u * mass N
+    tail-mass u Vu pu β β≥ [] = z β (f u)
+      where z : ∀ β fu → 0ℚ ≡ β * 0ℚ + β * fu * 0ℚ
+            z = solve-∀
+    tail-mass u Vu pu β β≥ (n ∷ N) = trans (cong (β * w n * (f u - f (pt n)) +_) (tail-mass u Vu pu β β≥ N))
+      (sc β (w n) (f u) (f (pt n)) (hsum (λ p → - f p) N) (mass N))
+      where
+      sc : ∀ β w fu fv h m → β * w * (fu - fv) + (β * h + β * fu * m)
+           ≡ β * (w * (- fv) + h) + β * fu * (w + m)
+      sc = solve-∀
