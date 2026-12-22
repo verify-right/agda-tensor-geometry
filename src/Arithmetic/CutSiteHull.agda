@@ -15,9 +15,11 @@
 --
 -- `affine-length g p q = |g p − g q|` satisfies LengthLaws for every
 -- affine form g. This is the width of Arithmetic.CutGeometryWidth. The
--- Euclidean length satisfies the same laws over the reals but takes
--- irrational values on ℚ², so it is not an instance here; matching δ to
--- it is a separate hypothesis (`pair-length`) and is not proved here.
+-- Euclidean length satisfies the same laws but takes irrational values on
+-- ℚ²: `Over.LengthLawsG` states the laws for values in any ordered abelian
+-- group with rational scaling, and Arithmetic.QuadraticLength instantiates
+-- it with a + b√2. `LengthLaws` is the rational case. Matching δ to a
+-- length is the hypothesis `pair-length` of Arithmetic.CutSiteHullPrice.
 module Arithmetic.CutSiteHull where
 
 open import Arithmetic.ConvexSplit using (Point; Split; module Blend)
