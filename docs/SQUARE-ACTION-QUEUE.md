@@ -10,7 +10,7 @@ Use the order a, a′, b, b′, O. Set q = suc n, L = length as for a separated 
 
 Use a commutative ring R for list polynomials. Write M(c,d) for SquareCentrePolynomial.monomial c d, and use polynomial setoid equality. Work with w : Weight (ℕ × ℕ) for the filtered expansion. Restrict its two functions to Fin q by toℕ. Use the same restriction for C and its entrywise inverse. Use n = 0 for small computational checks and a two-letter case for mismatches. Keep large list expressions abstract until the final application.
 
-## Independent starts
+## Input specifications (implemented)
 
 | Module | Effort | Acceptance criterion |
 |---|---|---|
@@ -37,6 +37,41 @@ Use a commutative ring R for list polynomials. Write M(c,d) for SquareCentrePoly
 | SquareSupplyRestriction | SupplyTensor, SumAction | Turn SquareWireSupply.supply into Tensor.Restriction.Restricts from the four independent wire labels at O to S. Keep identity matrices on the vertices. Use the actual Fin index order, explicitly permuting sums where necessary. |
 | SquareRationalInputs | FiniteWeight | Instantiate the finite weight and node assumptions over ℚ for arbitrary q = suc n and nonzero entries. Reuse SquareNodeWeights, its length theorem and existing rational inverses. |
 
-## Reserved for Codex
+## Next proofs
 
-I will prove the contraction of the actual five-leg action to the double node sum, including all mismatches, in SquareActionCollapse and SquareActionLead. The inputs are PolynomialMaps, SupplyTensor, SumAction, NodeBlock and TargetLead. The price comparison still needs transport to placed tensors and wire pricing. Keep those assumptions separate. Do not discharge any row by taking its conclusion as a field.
+Start at f35f88f or a descendant. The preceding tables specify interfaces. Only SquareNodeBlock still needs implementation from those tables. Check the [six separate commits](THEOREM-INDEX.md#polynomial-charges-diagonal-shifts-and-shared-label-fusion) before dispatch. Grok should combine 09c9acf, fd399a0, 6bc46e2, 17488f9, b866290 and 35fcdb6 on a review branch, skipping any already present. Check their examples together. Keep the shared index edits with the coordinator.
+
+### Grok · finite square calculation
+
+Each row owns its module and matching Example under src/Arithmetic. Start independent rows on the base. Use the combined branch for rows requiring a separate commit. Search for reusable lemmas first. If one already suffices, give its application to the next worker and skip the file.
+
+| Module | Needs | Proof and small check |
+|---|---|---|
+| SquarePolySum | Base | Transport SymmetricPower.psum-mul and psum-cong to CoefficientSum.psum by induction equating the two sums if needed. Derive multiplication through two nested sums. Test an empty inner sum. |
+| SquareNodeBlock | SquarePolySum, 35fcdb6 | Apply the preceding law to Centre.centrePoly, then summand≈term twice under sum congruence. Match Expanded.at-nodes with g outermost. Check n = 0. |
+| SquareSupplyNodeOff | Base | From supply-entry prove zero when either pair of vertex node indices differs, for every centre index. Use transitivity through that centre and I-off. Check a mismatched second pair. |
+| SquareCentreSelect | Base | For arbitrary F on Fin (L·L), sum F(o) times the four node deltas over o. Derive F(combine i j) when the pairs agree and zero otherwise. Reuse SquareWireSupply.select if its types fit. Test both outcomes. |
+| SquareMaskedSum | Base | Generalize SquareSumAction.node-sum to any packed summand G with G(combine h i) zero for h ≠ h₀. Recover the sum of G(combine h₀ i) over i. Check L = 0. |
+| SquareTargetZero | Base | Reuse SquareLeadingAction for the off-wire case where possible. Prove Lead d [] z given z ≈ 0, then apply to PairedTarget.U on a primary mismatch for any d. Check d = 0. |
+| SquareMapRows | fd399a0, SquareMaskedSum | Reduce a vertex row acting on arbitrary polynomial data to the selected primary slice using hit and miss. Prove one generic lemma applicable to all four rows. Test a nonconstant slice. |
+
+### Grok · copy count, independent of the square
+
+| Module | Needs | Proof and small check |
+|---|---|---|
+| SlotCount | Base | Prove Tensor.Extraction.slots m t ≡ Probability.FixedWeight.choose (t + m) m by Pascal induction. Check m = 0, t = 0 and slots 4 6 = 210. |
+| MapDegeneration | Base | In Powers factor the existing restrict proof through restrict-with taking slots (length ds) (k·h) ≤ budget. Use MapCoefficient.extract-with, transport length-map once and recover restrict by overhead. Preserve the old signature and check its clients. |
+| BinomialPower | Both preceding rows | Instantiate restrict-with at the binomial count. Export the list-polynomial specialization through ListMapDegeneration if its private constants are needed. Check k = 0 and a one-leg map. |
+| SquareBinomialPower | BinomialPower | Specialize to five legs with the same action premise as SquarePowerRestriction. At n = k = 1 check 210 slots versus the previous budget 2401. Neither number measures runtime. |
+
+### Codex · hard proofs and next handoffs
+
+1. **SquareActionCollapse.** Expand Tensor.Finite.act in its recursive order. At fixed four vertex indices eliminate the innermost O sum by SquareCentreSelect after lifting the scalar supply through the constant embedding. Apply SquareMapRows to each remaining sum. Primary mismatches give zero. In the matched case select the second node of each pair by its delta. The result is a double sum over i,j of the ordered vertex product times the centre polynomial and C(h,k). Keep reordering of the six polynomial factors in a separate lemma. This proof can proceed before SquareNodeBlock.
+2. **SquareActionLead.** Use SquareNodeBlock and SquareTargetLead on matched outputs and SquareTargetZero elsewhere. Decode arbitrary outputs by remQuot, including the unique centre output. Hand the resulting unconditional action equality to Grok for the concrete restriction and preflat comparison. Placement, wire prices and alphabet growth remain separate obligations.
+3. **Support-sensitive extraction.** Refine MapCoefficient.expand with a degree profile for each slot and prove that its map is the corresponding coefficient action. First prove that a single surviving slot gives a restriction with one copy. Then let Grok enumerate a supplied subset of slots, prove omitted actions vanish and reindex the sum. A leading term of the total action alone does not ensure a single surviving profile. Require positive arity and explicit vanishing evidence.
+
+### Scope of the generalizations
+
+[Perrone, definition of a square](https://arxiv.org/abs/2612.30931v1) groups a row over the fibres of the column map. For natural costs, a fibre of size r with each entry ≤ b has sum ≤ r·b, attained by a constant row. Folding the row (1,1) gives 2. Folding either row of the identity gives 1. A direct fibre bound already pays for the sum. Before defining general descent, test whether the same finite sum proof simplifies a second client beyond SquareMaskedSum. A scalar inequality alone supplies no tensor map.
+
+Keep shape reindexing distinct from copying a tensor. A direct sum of tensors has mixed blocks, so a biproduct argument for individual legs needs a proof that mixed entries vanish. Retain the current shape witnesses and coefficient laws. Revisit semiring polynomial instances when a client needs them. Truncation at degree D only preserves coefficients through D, so powers need precision at least kh or an additional proof.

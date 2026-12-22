@@ -99,6 +99,14 @@ All proofs are constructive and checked with `--safe --without-K`, with no postu
   - [ ] Certified bit complexity
   - [ ] General algorithmic complexity
 
+### Constructive tensor transformations
+
+* [ ] Count the shared copies in coefficient extraction. For m+1 legs and power k at leading degree h, construct the restriction using exactly binom(kh+m,m) slots. This counts the construction. Minimal cost may be smaller.
+* [ ] Remove unused slots using proofs of vanishing. First handle a single surviving degree profile, then finite support. Keep the existing polynomial bound for price estimates.
+* [ ] Test finite label aggregation on the square contraction. A fibre sum needs a bound on the whole fibre. Entrywise bounds alone can incur a multiplicity factor.
+
+The [work plan](docs/SQUARE-ACTION-QUEUE.md#next-proofs) separates the square calculation from improvements to the general copy bound.
+
 ### Two proof routes to planar tensor geometry
 
 The [spectral geometry route](docs/TENSOR-ROADMAP.md#euclidean-geometry) aims to
@@ -193,6 +201,7 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [Write the centre coefficient, after both diagonal monomials, as one double sum with a single total-degree test](src/Arithmetic/SquareCentreShift.agda). The node sums stay outside that identity.
     - [x] [Move both node sums outside the filtered centre sum](src/Arithmetic/SquareFilterInterchange.agda). The degree test does not use a node index, the separated factors are the paired diagonal filters, and the result is the coefficient of `SquareLeadingTerm`. The leading value is not recomputed.
     - [x] [Turn that coefficient agreement into the Lead hypothesis of the list-polynomial degeneration](src/Arithmetic/SquareLeadingAction.agda), including the off-wire vanishing `action-off` and the paired-identity factorisation. No degree upper bound is imposed. The five-leg action identity remains a hypothesis.
+    - [ ] Evaluate the five matrices on the supplied tensor. Eliminate the centre labels, reduce the four vertex sums to two node sums and prove the leading term on every output. Then instantiate the power restriction below.
     - [x] [Restrict each five-leg power by (1 + k·6n²)⁴ shared copies](src/Arithmetic/SquarePowerRestriction.agda). The entrywise Lead hypothesis remains an argument. The alphabet is the one fixed by the leg dimensions.
     - [x] [Bound the additive price of that five-leg square by the source price](src/Arithmetic/SquarePreflatBound.agda) at cutoff 6n². One nonzero entry supplies the positive powers. No normalized price and no sum law are used. The alphabet stays the leg dimensions.
     - [x] [Factor a weighted square power across unequal alphabet sizes](src/Arithmetic/SquareAlphabet.agda) (`square-power`) and carry a supplied entrywise inverse through every power (`units`). The coefficient semiring is commutative.
