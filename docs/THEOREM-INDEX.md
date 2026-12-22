@@ -694,8 +694,7 @@ of the polynomial-charge section. All entries are over ℤ or ℚ unless stated 
   polynomial local maps on an arbitrary source tensor. For m ≥ 1 legs, `bounded` extracts coefficient h
   from (1+h)^(m−1) shared copies. The first exponent is either zero or positive. In the first case,
   remove a leg from the recursion. In the second, drop its constant coefficient and decrement h.
-  If lower coefficients vanish, `Powers.restrict` obtains the kth power of the target from
-  (1+kh)^(m−1) copies of the kth power of the source. These proofs use commutative semirings with
+  If lower coefficients vanish, `Powers.restrict-with` accepts any budget at least `slots (length ds) (k·h)`. `Powers.restrict` is that call at `overhead`, which is `(1+kh)^(m−1)` copies of the kth power of the source. These proofs use commutative semirings with
   `Tensor.Coefficients.Laws` and, for powers, a constant embedding preserving one and multiplication.
   [ListMapDegeneration](../src/Arithmetic/ListMapDegeneration.agda) instantiates the laws over a
   commutative ring. [Integer examples](../src/Arithmetic/ListMapDegenerationExample.agda) include
