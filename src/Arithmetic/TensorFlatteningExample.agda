@@ -31,3 +31,10 @@ EPR-rank = trans (rk-computes cut EPR) refl
 
 ones-rank : rk cut ones ≡ 1
 ones-rank = trans (rk-computes cut ones) refl
+
+-- The flattening rank of the 2 × 2 identity is at most its number of rows, and a nonzero tensor has rank ≥ 1.
+open import Data.Nat.Base using (_≤_; s≤s; z≤n)
+open import Arithmetic.TensorFlatteningPure using (rk-entry)
+
+EPR-positive : 1 ≤ rk cut EPR
+EPR-positive = rk-entry cut EPR (zero , zero , tt) (λ ())
