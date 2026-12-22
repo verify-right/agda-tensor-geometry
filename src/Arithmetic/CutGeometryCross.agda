@@ -88,3 +88,15 @@ cross-mix s {y1} {y2} {e} {c1} {c2} {m} {α1} {α2} h1 h2 hm X1 X2 =
   s′ = split (u * (α1 + m)) (v * (α2 + m))
              (nn-mul left⁺ (nn-sum h1 hm)) (nn-mul right⁺ (nn-sum h2 hm))
   mom = Blend.moment s′ c1 c2
+
+-- A crossing with a zero weight is the other point.
+IsX-zero-left : ∀ {n p q c} → 0ℚ < n → IsX 0ℚ n p q c → c ≡ q
+IsX-zero-left {n} {p} {q} {c} 0<n h = pt≡ (coord {proj₁ p} {proj₁ q} {proj₁ c} (cong proj₁ h)) (coord {proj₂ p} {proj₂ q} {proj₂ c} (cong proj₂ h))
+  where
+  coord : ∀ {a b c} → (0ℚ + n) * c ≡ 0ℚ * a + n * b → c ≡ b
+  coord {a} {b} {c} e = cancel 0<n
+    (trans (cong (_* c) (sym (Q.+-identityˡ n)))
+      (trans e (trans (cong (_+ n * b) (Q.*-zeroˡ a)) (Q.+-identityˡ _))))
+
+IsX-zero-right : ∀ {m p q c} → 0ℚ < m → IsX m 0ℚ p q c → c ≡ p
+IsX-zero-right {m} {p} {q} {c} 0<m h = IsX-zero-left {m} {q} {p} {c} 0<m (IsX-sym {m} {0ℚ} {p} {q} {c} h)
