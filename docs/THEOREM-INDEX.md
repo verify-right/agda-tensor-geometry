@@ -1099,6 +1099,7 @@ are over ℕ, ℤ or ℚ unless stated otherwise.
   `width-add` transports it along supplied projections.
   [Arithmetic.ProjectionCutExample](../src/Arithmetic/ProjectionCutExample.agda) checks one overlap.
 * [Arithmetic.ProjectionCutSum](../src/Arithmetic/ProjectionCutSum.agda): `fromInterval` builds a weighted item from an overlapping pair by `Interval.width-add`. `weighted-cut-sum` is `Σ wᵢ · (piece⁺ᵢ + piece⁻ᵢ) ≡ Σ wᵢ · (hullᵢ + seamᵢ)`. [Example](../src/Arithmetic/ProjectionCutSumExample.agda): touching intervals `[0, 2]` and `[2, 5]` at weight 3 give 15 on both sides, and a second pair at weight 0 contributes 0.
+* [Arithmetic.SegmentExtrema](../src/Arithmetic/SegmentExtrema.agda): for `a b d : ℕ` with `d ≡ a + b` and `d ≢ 0`, `+ d * z ≡ + a * x + + b * y` implies `(x ⊓ y) ≤ z` and `z ≤ (x ⊔ y)`. The weights are nonnegative. `dot-between` is the same bound for `foldr _+_ 0ℤ` of `c i * point i`, when the combination holds at every coordinate. [Example](../src/Arithmetic/SegmentExtremaExample.agda): endpoints `+2` and `+8`, weights `1, 1`, denominator `2`, image `+5`, and the swapped endpoints. A length-2 dot product with those coordinates stays between the endpoint dots.
 * [Arithmetic.SquareResidual](../src/Arithmetic/SquareResidual.agda): if coefficients below `h` vanish and those from
   `h + suc D` vanish, `residual h p` has degree at most `D` and `residual-constant` equates its constant term with
   coefficient `h`. `residual-shift` is the factorization `X^h` times that residual. No Vandermonde inverse is used.
