@@ -192,3 +192,5 @@ psql "$DATABASE_URL" -Atc "select canonical_name, module_name from library_items
 ## Concurrent checking
 
 Check with `scripts/agda-check.sh src/Path/Module.agda` (not a global lock). It runs at most two Agda processes at once (`NSLOTS`), each with `+RTS -M6G`, and one check per working tree, since interface files lie next to the sources. Short changed-module checks have priority; `--bulk` whole-library sweeps start only when no short check waits, and are run at integration checkpoints only. The wrapper appends wait time and compile time separately to `~/agda_research/agda-check-times.tsv`. `scripts/agda-monitor.sh` shows aggregate RSS, queued checks and free memory. Do not start Aegle indexing while two checks run.
+
+After editing a shared library or switching its branch, run `scripts/agda-check.sh --refresh` on an affected module before other checks, so only one process rewrites stale dependency interfaces. The memory guard reads `MemAvailable` once at start; if swap grows, set `NSLOTS=1` or raise the margin.
