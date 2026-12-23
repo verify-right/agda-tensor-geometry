@@ -5,8 +5,9 @@
 -- Arithmetic.OrderedDomainLength satisfy all hypotheses of
 -- Arithmetic.ClipPerimeter.clip-perimeter-rel, but not its absolute form: the
 -- vector (2,3) has norm² = 13, which is not a square in K, so it has no length.
--- (√10, the length of (1,3), is √5·√2 and lies in K.)
--- The relative form asks for lengths only of the vectors the cut uses.
+-- (The vector (1,3) has length √10 = √5 √2 ∈ K.) The relative form asks for
+-- lengths only of the vectors the cut uses. For any polygon and finite list of
+-- cuts, Arithmetic.ClipPerimeterFinite builds a tower containing all of them.
 --
 -- Polygon (1,2) → (0,0) → (1,1) → (1,2) with edges (−1,−2), (1,1), (0,1) of
 -- lengths √5, √2, 1, cut by y ≥ 1 (u = (0,1), c = 1), starting at the top
