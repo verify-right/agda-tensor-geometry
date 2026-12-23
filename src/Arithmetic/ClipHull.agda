@@ -76,12 +76,14 @@ module _ {u c p₀ D U} (X : Cut u c p₀ D U) where
     r≡ : r ≡ add (add q ed) (sumV M)
     r≡ = walk-unique walk-mid (walk-total (add q ed) M)
 
-    chord : add x₁ (sumV (run X)) ≡ x₂
-    chord = trans (cong (λ z → add (add q (scale t ed)) (add (scale (1ℚ - t) ed) z)) (sumV-++ M (scale s ed′ ∷ [])))
+  -- The chord closes the cut-off run.
+  chord : add x₁ (sumV (run X)) ≡ x₂
+  chord = trans (cong (λ z → add (add q (scale t ed)) (add (scale (1ℚ - t) ed) z)) (sumV-++ M (scale s ed′ ∷ [])))
       (trans (lem q (scale t ed) (scale (1ℚ - t) ed) (sumV M) (scale s ed′))
-        (trans (cong (λ z → add (add (add q z) (sumV M)) (scale s ed′)) exit-pieces)
-          (cong (λ z → add z (scale s ed′)) (sym r≡))))
+      (trans (cong (λ z → add (add (add q z) (sumV M)) (scale s ed′)) exit-pieces)
+        (cong (λ z → add z (scale s ed′)) (sym r≡))))
 
+  private
     after : add (add x₁ (sumV (run X))) (scale (1ℚ - s) ed′) ≡ add r ed′
     after = trans (cong (λ z → add z (scale (1ℚ - s) ed′)) chord)
       (trans (add-assoc r (scale s ed′) (scale (1ℚ - s) ed′)) (cong (add r) entry-pieces))
