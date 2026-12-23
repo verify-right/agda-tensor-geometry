@@ -93,3 +93,7 @@ box? (x , y) = ((cx - ρ Q.≤? x) ×-dec (x Q.≤? cx + ρ)) ×-dec ((cy - ρ Q
 
 inbox : ∀ {x y} → (x , y) ∈ Z → Box (x , y)
 inbox m = All.lookup (toWitness {a? = All.all? box? Z} _) m
+
+-- ½ Per(triangle) ≤ H = ι(2ρ) + a + a, given lengths of the vectors in `needed`.
+triangle-bound = half-per-bound K E cx cy ρ t 0<ρ ρ<t {a} len-4-3 triangle (0ℚ , 0ℚ) Z
+  inbox (λ m → Mem.∈-++⁺ˡ m) nc
