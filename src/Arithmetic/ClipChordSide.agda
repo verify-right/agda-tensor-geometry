@@ -30,10 +30,12 @@ open import Arithmetic.ClipDecomp using (Cut)
 open import Arithmetic.ClipPerimeter using (run)
 open import Arithmetic.ClipExit using (dot-add)
 open import Arithmetic.ClipWalk using (walk-total; walk-unique; start∈)
-open import Arithmetic.ClipZeroOrder using (vd; UOrd)
+open import Arithmetic.ClipZeroOrder using (vd; UOrd; DOrd)
 open import Arithmetic.ConvexSplit using (Point; add; scale)
 open import Arithmetic.PolygonPerimeter using (sumV; sumV-++)
 open import Arithmetic.ProjectionChain using (Vec; dot; cross; Sorted)
+import Arithmetic.ProjectionChain as PC
+import Data.List.Relation.Unary.AllPairs as APP
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Properties using (++-assoc; ∷-injective)
@@ -48,7 +50,7 @@ import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 open import Relation.Nullary.Decidable using (yes; no)
 
 ------------------------------------------------------------------------
@@ -377,6 +379,177 @@ private
     (Q.+-identityˡ _))
 
 ------------------------------------------------------------------------
+-- The cyclic edge list of a cut
+
+-- The exit edge falls and the entry edge rises.
+exit-neg : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) → dot u (Cut.ed X) < 0ℚ
+exit-neg {u} {c} X = step⁻ (dot u q) (dot u ed) c
+    (subst (_< c) (dot-add u q ed) (mid-out (start∈ (add q ed) (D₃ ++ U₁)))) q-in
+  where open Cut X
+
+entry-pos : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) → 0ℚ < dot u (Cut.ed′ X)
+entry-pos {u} {c} X = step⁺ (dot u r) (dot u ed′) c r-out (subst (c ≤_) (dot-add u r ed′) r-in)
+  where open Cut X
+
+-- The exit edge lies in D and the entry edge in U; the cut-off edges split accordingly.
+cut-split : ∀ {u c p₀ D U} → All (λ e → dot u e ≤ 0ℚ) D → All (λ e → 0ℚ ≤ dot u e) U → (X : Cut u c p₀ D U) →
+  ∃ λ D₃′ → ∃ λ U₀ → D ≡ Cut.D₁ X ++ Cut.ed X ∷ D₃′ × U ≡ U₀ ++ Cut.ed′ X ∷ Cut.U₃ X × Cut.D₃ X ++ Cut.U₁ X ≡ D₃′ ++ U₀
+cut-split {u} {c} {p₀} {D} {U} fall rise X = case₁ (split-at D U D₁ (M ++ ed′ ∷ U₃) edges-eq)
+  where
+  open Cut X
+  M : List Vec
+  M = D₃ ++ U₁
+  case₁ : (∃ λ D₃′ → D ≡ D₁ ++ ed ∷ D₃′ × (M ++ ed′ ∷ U₃) ≡ D₃′ ++ U) ⊎
+          (∃ λ U′ → D₁ ≡ D ++ U′ × U ≡ U′ ++ ed ∷ (M ++ ed′ ∷ U₃)) →
+          ∃ λ D₃′ → ∃ λ U₀ → D ≡ D₁ ++ ed ∷ D₃′ × U ≡ U₀ ++ ed′ ∷ U₃ × M ≡ D₃′ ++ U₀
+  case₁ (inj₂ (U′ , _ , eqU)) = ⊥-elim (Q.≤⇒≯ (head (All.++⁻ʳ U′ (subst (All _) eqU rise))) (exit-neg X))
+    where
+    head : ∀ {e es} → All (λ x → 0ℚ ≤ dot u x) (e ∷ es) → 0ℚ ≤ dot u e
+    head (h ∷ _) = h
+  case₁ (inj₁ (D₃′ , eqD , eqR)) = case₂ (split-at D₃′ U M U₃ (sym eqR))
+    where
+    case₂ : (∃ λ xs′ → D₃′ ≡ M ++ ed′ ∷ xs′ × U₃ ≡ xs′ ++ U) ⊎
+      (∃ λ U₀ → M ≡ D₃′ ++ U₀ × U ≡ U₀ ++ ed′ ∷ U₃) →
+      ∃ λ D₃′ → ∃ λ U₀ → D ≡ D₁ ++ ed ∷ D₃′ × U ≡ U₀ ++ ed′ ∷ U₃ × M ≡ D₃′ ++ U₀
+    case₂ (inj₁ (xs′ , eq₁ , _)) = ⊥-elim (Q.≤⇒≯ (head (All.++⁻ʳ M (subst (All _) eq₁ fallD₃′))) (entry-pos X))
+      where
+      fallD₃′ : All (λ e → dot u e ≤ 0ℚ) D₃′
+      fallD₃′ = tail (All.++⁻ʳ D₁ (subst (All _) eqD fall))
+        where
+        tail : ∀ {e es} → All (λ x → dot u x ≤ 0ℚ) (e ∷ es) → All (λ x → dot u x ≤ 0ℚ) es
+        tail (_ ∷ t) = t
+      head : ∀ {e es} → All (λ x → dot u x ≤ 0ℚ) (e ∷ es) → dot u e ≤ 0ℚ
+      head (h ∷ _) = h
+    case₂ (inj₂ (U₀ , eqM , eqU₀)) = D₃′ , U₀ , eqD , eqU₀ , eqM
+
+-- Theorem. Starting at the exit edge, no negative g = cross ed · precedes a positive one.
+ed-cyclic : ∀ {u c p₀ D U} → All (λ e → dot u e ≤ 0ℚ) D → All (λ e → 0ℚ ≤ dot u e) U →
+  AllPairs Sorted D → AllPairs Sorted U → AllPairs (UOrd u) U → (X : Cut u c p₀ D U) →
+  AllPairs (NBP (Cut.ed X)) (Cut.ed X ∷ ((Cut.D₃ X ++ Cut.U₁ X) ++ Cut.ed′ X ∷ Cut.U₃ X) ++ Cut.D₁ X)
+ed-cyclic {u} {c} {p₀} {D} {U} fall rise sD sU oU X = go (cut-split fall rise X)
+  where
+  open Cut X
+  M : List Vec
+  M = D₃ ++ U₁
+  n : 0ℚ < dot u u
+  n = cut-norm-pos X
+  d<0 : dot u ed < 0ℚ
+  d<0 = exit-neg X
+  go : (∃ λ D₃′ → ∃ λ U₀ → D ≡ D₁ ++ ed ∷ D₃′ × U ≡ U₀ ++ ed′ ∷ U₃ × M ≡ D₃′ ++ U₀) →
+    AllPairs (NBP ed) (ed ∷ (M ++ ed′ ∷ U₃) ++ D₁)
+  go (D₃′ , U₀ , eqD , eqU₀ , eqM) = subst (AllPairs (NBP ed)) (sym eqL) apL
+    where
+    sD′ : AllPairs Sorted (D₁ ++ ed ∷ D₃′)
+    sD′ = subst (AllPairs Sorted) eqD sD
+    parts = ap-cat⁻ {R = Sorted} D₁ (ed ∷ D₃′) sD′
+    allEd : All (Sorted ed) D₃′
+    allEd = headAll (proj₁ (proj₂ parts))
+      where
+      headAll : ∀ {es} → AllPairs Sorted (ed ∷ es) → All (Sorted ed) es
+      headAll (h ∷ _) = h
+    g₁ : All (λ y → cross ed y ≤ 0ℚ) D₁
+    g₁ = All.map {P = λ y → All (Sorted y) (ed ∷ D₃′)} {Q = λ y → cross ed y ≤ 0ℚ} (λ {y} h → rev y ed (headSorted {y} {D₃′} h)) (proj₂ (proj₂ parts))
+      where
+      headSorted : ∀ {y} {es : List Vec} → All (Sorted y) (ed ∷ es) → Sorted y ed
+      headSorted (h ∷ _) = h
+    L : List Vec
+    L = ed ∷ D₃′ ++ (U ++ D₁)
+    apU : AllPairs (NBP ed) U
+    apU = u-ap u ed n d<0 U rise sU oU
+    apL : AllPairs (NBP ed) L
+    apL = All.universal {P = NBP ed ed} (λ y neg _ → ⊥-elim (Q.<-irrefl (cross-self ed) neg)) (D₃′ ++ (U ++ D₁))
+      ∷ AP.++⁺ (np-ge ed D₃′ allEd)
+          (AP.++⁺ apU (np-le ed D₁ g₁) (All.universal {P = λ x → All (NBP ed x) D₁} (λ x → All.map {P = λ y → cross ed y ≤ 0ℚ} {Q = NBP ed x} (λ {y} h neg pos → Q.≤⇒≯ h pos) g₁) U))
+          (All.map {P = Sorted ed} {Q = λ x → All (NBP ed x) (U ++ D₁)} (λ {x} h → All.universal {P = NBP ed x} (λ y neg _ → Q.≤⇒≯ h neg) (U ++ D₁)) allEd)
+    eqR : M ++ ed′ ∷ U₃ ≡ D₃′ ++ U
+    eqR = trans (cong (_++ ed′ ∷ U₃) eqM) (trans (++-assoc D₃′ U₀ (ed′ ∷ U₃)) (cong (D₃′ ++_) (sym eqU₀)))
+    eqL : ed ∷ (M ++ ed′ ∷ U₃) ++ D₁ ≡ L
+    eqL = cong (ed ∷_) (trans (cong (_++ D₁) eqR) (++-assoc D₃′ U D₁))
+
+-- Negating u exchanges the roles of falling and rising edges.
+private
+  dot-neg′ : ∀ u x → dot (PC.neg u) x ≡ - dot u x
+  dot-neg′ (u₁ , u₂) (x₁ , x₂) = lem u₁ u₂ x₁ x₂
+    where
+    lem : ∀ u₁ u₂ x₁ x₂ → (- u₁) * x₁ + (- u₂) * x₂ ≡ - (u₁ * x₁ + u₂ * x₂)
+    lem = solve-∀
+
+  vd-neg : ∀ u x → vd (PC.neg u) x ≡ - vd u x
+  vd-neg (u₁ , u₂) (x₁ , x₂) = lem u₁ u₂ x₁ x₂
+    where
+    lem : ∀ u₁ u₂ x₁ x₂ → (- u₂) * x₁ - (- u₁) * x₂ ≡ - (u₂ * x₁ - u₁ * x₂)
+    lem = solve-∀
+
+  neg0 : - 0ℚ ≡ 0ℚ
+  neg0 = refl
+
+  flipL : ∀ {a} → - a < 0ℚ → 0ℚ < a
+  flipL {a} h = subst₂ _<_ neg0 (neg-inv a) (Q.neg-antimono-< h)
+
+  flipR : ∀ {a} → 0ℚ < - a → a < 0ℚ
+  flipR {a} h = subst₂ _<_ (neg-inv a) neg0 (Q.neg-antimono-< h)
+
+  unneg : ∀ {a} → - a ≡ 0ℚ → a ≡ 0ℚ
+  unneg {a} h = trans (sym (neg-inv a)) (trans (cong (-_) h) neg0)
+
+  uord-neg : ∀ u x y → DOrd u x y → UOrd (PC.neg u) x y
+  uord-neg u x y d dx dy vx vy =
+    d (unneg (trans (sym (dot-neg′ u x)) dx)) (unneg (trans (sym (dot-neg′ u y)) dy))
+      (flipL (subst (_< 0ℚ) (vd-neg u x) vx)) (flipR (subst (0ℚ <_) (vd-neg u y) vy))
+
+  dot-neg-self : ∀ u → dot (PC.neg u) (PC.neg u) ≡ dot u u
+  dot-neg-self (u₁ , u₂) = lem u₁ u₂
+    where
+    lem : ∀ u₁ u₂ → (- u₁) * (- u₁) + (- u₂) * (- u₂) ≡ u₁ * u₁ + u₂ * u₂
+    lem = solve-∀
+
+-- Theorem. Starting at the entry edge, no negative g = cross ed′ · precedes a positive one.
+-- Proof. Negating u turns the falling block D into a rising one, so `u-pattern` applies to D.
+ed′-cyclic : ∀ {u c p₀ D U} → All (λ e → dot u e ≤ 0ℚ) D → All (λ e → 0ℚ ≤ dot u e) U →
+  AllPairs Sorted D → AllPairs Sorted U → AllPairs (DOrd u) D → (X : Cut u c p₀ D U) →
+  AllPairs (NBP (Cut.ed′ X)) (Cut.ed′ X ∷ Cut.U₃ X ++ (Cut.D₁ X ++ Cut.ed X ∷ (Cut.D₃ X ++ Cut.U₁ X)))
+ed′-cyclic {u} {c} {p₀} {D} {U} fall rise sD sU oD X = go (cut-split fall rise X)
+  where
+  open Cut X
+  M : List Vec
+  M = D₃ ++ U₁
+  n′ : 0ℚ < dot (PC.neg u) (PC.neg u)
+  n′ = subst (0ℚ <_) (sym (dot-neg-self u)) (cut-norm-pos X)
+  d′<0 : dot (PC.neg u) ed′ < 0ℚ
+  d′<0 = subst₂ _<_ (sym (dot-neg′ u ed′)) neg0 (Q.neg-antimono-< (entry-pos X))
+  go : (∃ λ D₃′ → ∃ λ U₀ → D ≡ D₁ ++ ed ∷ D₃′ × U ≡ U₀ ++ ed′ ∷ U₃ × M ≡ D₃′ ++ U₀) →
+    AllPairs (NBP ed′) (ed′ ∷ U₃ ++ (D₁ ++ ed ∷ M))
+  go (D₃′ , U₀ , eqD , eqU₀ , eqM) = subst (AllPairs (NBP ed′)) (sym eqL) apL
+    where
+    sU′ : AllPairs Sorted (U₀ ++ ed′ ∷ U₃)
+    sU′ = subst (AllPairs Sorted) eqU₀ sU
+    parts = ap-cat⁻ {R = Sorted} U₀ (ed′ ∷ U₃) sU′
+    allU₃ : All (Sorted ed′) U₃
+    allU₃ = headAll (proj₁ (proj₂ parts))
+      where
+      headAll : ∀ {es} → AllPairs Sorted (ed′ ∷ es) → All (Sorted ed′) es
+      headAll (h ∷ _) = h
+    g₀ : All (λ y → cross ed′ y ≤ 0ℚ) U₀
+    g₀ = All.map {P = λ y → All (Sorted y) (ed′ ∷ U₃)} {Q = λ y → cross ed′ y ≤ 0ℚ} (λ {y} h → rev y ed′ (headSorted {y} {U₃} h)) (proj₂ (proj₂ parts))
+      where
+      headSorted : ∀ {y} {es : List Vec} → All (Sorted y) (ed′ ∷ es) → Sorted y ed′
+      headSorted (h ∷ _) = h
+    rise′ : All (λ e → 0ℚ ≤ dot (PC.neg u) e) D
+    rise′ = All.map (λ {e} h → subst₂ _≤_ neg0 (sym (dot-neg′ u e)) (Q.neg-antimono-≤ h)) fall
+    apD : AllPairs (NBP ed′) D
+    apD = u-ap (PC.neg u) ed′ n′ d′<0 D rise′ sD (APP.map (λ {x} {y} h → uord-neg u x y h) oD)
+    L : List Vec
+    L = ed′ ∷ U₃ ++ (D ++ U₀)
+    apL : AllPairs (NBP ed′) L
+    apL = All.universal {P = NBP ed′ ed′} (λ y neg _ → ⊥-elim (Q.<-irrefl (cross-self ed′) neg)) (U₃ ++ (D ++ U₀))
+      ∷ AP.++⁺ (np-ge ed′ U₃ allU₃)
+          (AP.++⁺ apD (np-le ed′ U₀ g₀) (All.universal {P = λ x → All (NBP ed′ x) U₀} (λ x → All.map {P = λ y → cross ed′ y ≤ 0ℚ} {Q = NBP ed′ x} (λ {y} h neg pos → Q.≤⇒≯ h pos) g₀) D))
+          (All.map {P = Sorted ed′} {Q = λ x → All (NBP ed′ x) (D ++ U₀)} (λ {x} h → All.universal {P = NBP ed′ x} (λ y neg _ → Q.≤⇒≯ h neg) (D ++ U₀)) allU₃)
+    eqL : ed′ ∷ U₃ ++ (D₁ ++ ed ∷ M) ≡ L
+    eqL = cong (λ z → ed′ ∷ U₃ ++ z) (trans (cong (λ z → D₁ ++ ed ∷ z) eqM)
+            (trans (sym (++-assoc D₁ (ed ∷ D₃′) U₀)) (cong (_++ U₀) (sym eqD))))
+
+------------------------------------------------------------------------
 -- Main theorem
 
 -- Theorem. For falling D and rising U, both angle-sorted, with the parallel
@@ -384,7 +557,7 @@ private
 chord-side : ∀ {u c p₀ D U} → All (λ e → dot u e ≤ 0ℚ) D → All (λ e → 0ℚ ≤ dot u e) U →
   AllPairs Sorted D → AllPairs Sorted U → AllPairs (UOrd u) U → (X : Cut u c p₀ D U) →
   0ℚ ≤ along u (sumV (run X))
-chord-side {u} {c} {p₀} {D} {U} fall rise sD sU oU X = case₁ (split-at D U D₁ (M ++ ed′ ∷ U₃) edges-eq)
+chord-side {u} {c} {p₀} {D} {U} fall rise sD sU oU X = finish
   where
   open Cut X
   M : List Vec
@@ -394,102 +567,48 @@ chord-side {u} {c} {p₀} {D} {U} fall rise sD sU oU X = case₁ (split-at D U D
   n = cut-norm-pos X
 
   d<0 : dot u ed < 0ℚ
-  d<0 = step⁻ (dot u q) (dot u ed) c
-    (subst (_< c) (dot-add u q ed) (mid-out (start∈ (add q ed) M))) q-in
+  d<0 = exit-neg X
 
-  0<d′ : 0ℚ < dot u ed′
-  0<d′ = step⁺ (dot u r) (dot u ed′) c r-out (subst (c ≤_) (dot-add u r ed′) r-in)
+  apL′ : AllPairs (NBP ed) ((ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁)))
+  apL′ = subst (AllPairs (NBP ed)) (cong (ed ∷_) (++-assoc M (ed′ ∷ U₃) D₁)) (ed-cyclic fall rise sD sU oU X)
 
-  case₁ : (∃ λ D₃′ → D ≡ D₁ ++ ed ∷ D₃′ × (M ++ ed′ ∷ U₃) ≡ D₃′ ++ U) ⊎
-          (∃ λ U′ → D₁ ≡ D ++ U′ × U ≡ U′ ++ ed ∷ (M ++ ed′ ∷ U₃)) → 0ℚ ≤ along u (sumV (run X))
-  case₁ (inj₂ (U′ , _ , eqU)) = ⊥-elim (Q.≤⇒≯ (head (All.++⁻ʳ U′ (subst (All _) eqU rise))) d<0)
+  -- the walk closes
+  q≡ : q ≡ add p₀ (sumV D₁)
+  q≡ = walk-unique walk-pre (walk-total p₀ D₁)
+  r≡ : r ≡ add (add q ed) (sumV M)
+  r≡ = walk-unique walk-mid (walk-total (add q ed) M)
+  p₀≡ : p₀ ≡ add (add r ed′) (sumV U₃)
+  p₀≡ = walk-unique walk-post (walk-total (add r ed′) U₃)
+  p₀≡′ : p₀ ≡ add (add (add (add (add p₀ (sumV D₁)) ed) (sumV M)) ed′) (sumV U₃)
+  p₀≡′ = trans p₀≡ (trans (cong (λ z → add (add z ed′) (sumV U₃)) r≡)
+           (cong (λ z → add (add (add (add z ed) (sumV M)) ed′) (sumV U₃)) q≡))
+  sumL : sumV ((ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁))) ≡ (0ℚ , 0ℚ)
+  sumL = trans (trans (sumV-++ (ed ∷ M) (ed′ ∷ (U₃ ++ D₁)))
+            (cong (add (add ed (sumV M))) (cong (add ed′) (sumV-++ U₃ D₁))))
+         (closure p₀ (sumV D₁) ed (sumV M) ed′ (sumV U₃) p₀≡′)
+  tot : gs ed ((ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁))) ≡ 0ℚ
+  tot = trans (sym (gs-sumV ed ((ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁))))) (trans (cong (cross ed) sumL) (cross-zero ed))
+  eqL₂ : (ed ∷ M ++ ed′ ∷ []) ++ (U₃ ++ D₁) ≡ (ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁))
+  eqL₂ = cong (ed ∷_) (++-assoc M (ed′ ∷ []) (U₃ ++ D₁))
+  F₁ : 0ℚ ≤ gs ed (ed ∷ M)
+  F₁ = prefix ed (ed ∷ M) (ed′ ∷ (U₃ ++ D₁)) apL′ tot
+  F₂ : 0ℚ ≤ gs ed (ed ∷ M ++ ed′ ∷ [])
+  F₂ = prefix ed (ed ∷ M ++ ed′ ∷ []) (U₃ ++ D₁) (subst (AllPairs (NBP ed)) (sym eqL₂) apL′)
+         (subst (λ l → gs ed l ≡ 0ℚ) (sym eqL₂) tot)
+  G₁ : 0ℚ ≤ gs ed M
+  G₁ = subst (0ℚ ≤_) (trans (cong (_+ gs ed M) (cross-self ed)) (Q.+-identityˡ _)) F₁
+  G₂ : 0ℚ ≤ gs ed M + cross ed ed′
+  G₂ = subst (0ℚ ≤_) (trans (cong (_+ gs ed (M ++ ed′ ∷ [])) (cross-self ed)) (trans (Q.+-identityˡ _)
+         (trans (gs-++ ed M (ed′ ∷ [])) (cong (gs ed M +_) (Q.+-identityʳ (cross ed ed′)))))) F₂
+  C≥0 : 0ℚ ≤ cross ed (sumV (run X))
+  C≥0 = subst (0ℚ ≤_) (sym (run-cross ed M ed′ t s)) (convex s (gs ed M) (cross ed ed′) s≥0 s≤1 G₁ G₂)
+  -- n · C = −(h · ⟨u,ed⟩)
+  ci : dot u u * cross ed (sumV (run X)) ≡ - (along u (sumV (run X)) * dot u ed)
+  ci = proj₁ (cross-identity u ed (sumV (run X)) (chord-perp X))
+  hd≤0 : along u (sumV (run X)) * dot u ed ≤ 0ℚ
+  hd≤0 = flip≤′ (subst (0ℚ ≤_) ci (nn* (Q.<⇒≤ n) C≥0))
     where
-    head : ∀ {e es} → All (λ x → 0ℚ ≤ dot u x) (e ∷ es) → 0ℚ ≤ dot u e
-    head (h ∷ _) = h
-  case₁ (inj₁ (D₃′ , eqD , eqR)) = case₂ D₃′ eqD eqR (split-at D₃′ U M U₃ (sym eqR))
-    where
-    case₂ : ∀ D₃′ → D ≡ D₁ ++ ed ∷ D₃′ → (M ++ ed′ ∷ U₃) ≡ D₃′ ++ U →
-      (∃ λ xs′ → D₃′ ≡ M ++ ed′ ∷ xs′ × U₃ ≡ xs′ ++ U) ⊎
-      (∃ λ U₀ → M ≡ D₃′ ++ U₀ × U ≡ U₀ ++ ed′ ∷ U₃) → 0ℚ ≤ along u (sumV (run X))
-    case₂ D₃′ eqD eqR (inj₁ (xs′ , eq₁ , _)) = ⊥-elim (Q.≤⇒≯ (head (All.++⁻ʳ M (subst (All _) eq₁ fallD₃′))) 0<d′)
-      where
-      fallD₃′ : All (λ e → dot u e ≤ 0ℚ) D₃′
-      fallD₃′ = tail (All.++⁻ʳ D₁ (subst (All _) eqD fall))
-        where
-        tail : ∀ {e es} → All (λ x → dot u x ≤ 0ℚ) (e ∷ es) → All (λ x → dot u x ≤ 0ℚ) es
-        tail (_ ∷ t) = t
-      head : ∀ {e es} → All (λ x → dot u x ≤ 0ℚ) (e ∷ es) → dot u e ≤ 0ℚ
-      head (h ∷ _) = h
-    case₂ D₃′ eqD eqR (inj₂ (U₀ , eqM , eqU₀)) = finish
-      where
-      -- sortedness of D around ed
-      sD′ : AllPairs Sorted (D₁ ++ ed ∷ D₃′)
-      sD′ = subst (AllPairs Sorted) eqD sD
-      parts = ap-cat⁻ {R = Sorted} D₁ (ed ∷ D₃′) sD′
-      allEd : All (Sorted ed) D₃′
-      allEd = headAll (proj₁ (proj₂ parts))
-        where
-        headAll : ∀ {es} → AllPairs Sorted (ed ∷ es) → All (Sorted ed) es
-        headAll (h ∷ _) = h
-      g₁ : All (λ y → cross ed y ≤ 0ℚ) D₁
-      g₁ = All.map {P = λ y → All (Sorted y) (ed ∷ D₃′)} {Q = λ y → cross ed y ≤ 0ℚ} (λ {y} h → rev y ed (headSorted {y} {D₃′} h)) (proj₂ (proj₂ parts))
-        where
-        headSorted : ∀ {y} {es : List Vec} → All (Sorted y) (ed ∷ es) → Sorted y ed
-        headSorted (h ∷ _) = h
-      -- the cyclic list from ed
-      L : List Vec
-      L = ed ∷ D₃′ ++ (U ++ D₁)
-      apU : AllPairs (NBP ed) U
-      apU = u-ap u ed n d<0 U rise sU oU
-      apL : AllPairs (NBP ed) L
-      apL = All.universal {P = NBP ed ed} (λ y neg _ → ⊥-elim (Q.<-irrefl (cross-self ed) neg)) (D₃′ ++ (U ++ D₁))
-        ∷ AP.++⁺ (np-ge ed D₃′ allEd)
-            (AP.++⁺ apU (np-le ed D₁ g₁) (All.universal {P = λ x → All (NBP ed x) D₁} (λ x → All.map {P = λ y → cross ed y ≤ 0ℚ} {Q = NBP ed x} (λ {y} h neg pos → Q.≤⇒≯ h pos) g₁) U))
-            (All.map {P = Sorted ed} {Q = λ x → All (NBP ed x) (U ++ D₁)} (λ {x} h → All.universal {P = NBP ed x} (λ y neg _ → Q.≤⇒≯ h neg) (U ++ D₁)) allEd)
-      -- L is (ed ∷ M) ++ (ed′ ∷ U₃ ++ D₁)
-      eqL : L ≡ (ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁))
-      eqL = cong (ed ∷_) (trans (cong (D₃′ ++_) (cong (_++ D₁) eqU₀))
-              (trans (cong (D₃′ ++_) (++-assoc U₀ (ed′ ∷ U₃) D₁))
-                (trans (sym (++-assoc D₃′ U₀ (ed′ ∷ (U₃ ++ D₁)))) (cong (_++ ed′ ∷ (U₃ ++ D₁)) (sym eqM)))))
-      eqL₂ : (ed ∷ M ++ ed′ ∷ []) ++ (U₃ ++ D₁) ≡ (ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁))
-      eqL₂ = cong (ed ∷_) (++-assoc M (ed′ ∷ []) (U₃ ++ D₁))
-      apL′ : AllPairs (NBP ed) ((ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁)))
-      apL′ = subst (AllPairs (NBP ed)) eqL apL
-      -- the walk closes
-      q≡ : q ≡ add p₀ (sumV D₁)
-      q≡ = walk-unique walk-pre (walk-total p₀ D₁)
-      r≡ : r ≡ add (add q ed) (sumV M)
-      r≡ = walk-unique walk-mid (walk-total (add q ed) M)
-      p₀≡ : p₀ ≡ add (add r ed′) (sumV U₃)
-      p₀≡ = walk-unique walk-post (walk-total (add r ed′) U₃)
-      p₀≡′ : p₀ ≡ add (add (add (add (add p₀ (sumV D₁)) ed) (sumV M)) ed′) (sumV U₃)
-      p₀≡′ = trans p₀≡ (trans (cong (λ z → add (add z ed′) (sumV U₃)) r≡)
-               (cong (λ z → add (add (add (add z ed) (sumV M)) ed′) (sumV U₃)) q≡))
-      sumL : sumV ((ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁))) ≡ (0ℚ , 0ℚ)
-      sumL = trans (trans (sumV-++ (ed ∷ M) (ed′ ∷ (U₃ ++ D₁)))
-                (cong (add (add ed (sumV M))) (cong (add ed′) (sumV-++ U₃ D₁))))
-             (closure p₀ (sumV D₁) ed (sumV M) ed′ (sumV U₃) p₀≡′)
-      tot : gs ed ((ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁))) ≡ 0ℚ
-      tot = trans (sym (gs-sumV ed ((ed ∷ M) ++ (ed′ ∷ (U₃ ++ D₁))))) (trans (cong (cross ed) sumL) (cross-zero ed))
-      F₁ : 0ℚ ≤ gs ed (ed ∷ M)
-      F₁ = prefix ed (ed ∷ M) (ed′ ∷ (U₃ ++ D₁)) apL′ tot
-      F₂ : 0ℚ ≤ gs ed (ed ∷ M ++ ed′ ∷ [])
-      F₂ = prefix ed (ed ∷ M ++ ed′ ∷ []) (U₃ ++ D₁) (subst (AllPairs (NBP ed)) (sym eqL₂) apL′)
-             (subst (λ l → gs ed l ≡ 0ℚ) (sym eqL₂) tot)
-      G₁ : 0ℚ ≤ gs ed M
-      G₁ = subst (0ℚ ≤_) (trans (cong (_+ gs ed M) (cross-self ed)) (Q.+-identityˡ _)) F₁
-      G₂ : 0ℚ ≤ gs ed M + cross ed ed′
-      G₂ = subst (0ℚ ≤_) (trans (cong (_+ gs ed (M ++ ed′ ∷ [])) (cross-self ed)) (trans (Q.+-identityˡ _)
-             (trans (gs-++ ed M (ed′ ∷ [])) (cong (gs ed M +_) (Q.+-identityʳ (cross ed ed′)))))) F₂
-      C≥0 : 0ℚ ≤ cross ed (sumV (run X))
-      C≥0 = subst (0ℚ ≤_) (sym (run-cross ed M ed′ t s)) (convex s (gs ed M) (cross ed ed′) s≥0 s≤1 G₁ G₂)
-      -- n · C = −(h · ⟨u,ed⟩)
-      ci : dot u u * cross ed (sumV (run X)) ≡ - (along u (sumV (run X)) * dot u ed)
-      ci = proj₁ (cross-identity u ed (sumV (run X)) (chord-perp X))
-      hd≤0 : along u (sumV (run X)) * dot u ed ≤ 0ℚ
-      hd≤0 = flip≤′ (subst (0ℚ ≤_) ci (nn* (Q.<⇒≤ n) C≥0))
-        where
-        flip≤′ : ∀ {a} → 0ℚ ≤ - a → a ≤ 0ℚ
-        flip≤′ {a} k = subst (_≤ 0ℚ) (neg-inv a) (Q.neg-antimono-≤ k)
-      finish : 0ℚ ≤ along u (sumV (run X))
-      finish = neg-div d<0 (subst (_≤ 0ℚ) (Q.*-comm _ (dot u ed)) hd≤0)
+    flip≤′ : ∀ {a} → 0ℚ ≤ - a → a ≤ 0ℚ
+    flip≤′ {a} k = subst (_≤ 0ℚ) (neg-inv a) (Q.neg-antimono-≤ k)
+  finish : 0ℚ ≤ along u (sumV (run X))
+  finish = neg-div d<0 (subst (_≤ 0ℚ) (Q.*-comm _ (dot u ed)) hd≤0)
