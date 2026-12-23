@@ -20,6 +20,7 @@ open import Relation.Nullary.Decidable using (toWitness)
 open import Data.Unit.Base using (tt)
 open import Arithmetic.CubeBasics
 open import Arithmetic.CubeSlicing
+open import Arithmetic.QOrder using (pos-mul)
 open import Presentation.SubsetIndex using (enc; dec; dec-enc)
 
 neg0 : - 0ℚ ≡ 0ℚ
@@ -49,8 +50,6 @@ min₂ {a} {b} pa pb with R.≤-total a b
 ... | inj₁ a≤b = a , pa , R.≤-refl , a≤b
 ... | inj₂ b≤a = b , pb , b≤a , R.≤-refl
 
-pos-mul : ∀ {a b} → 0ℚ < a → 0ℚ < b → 0ℚ < a * b
-pos-mul {a} {b} pa pb = R.positive⁻¹ (a * b) {{R.pos*pos⇒pos a {{positive pa}} b {{positive pb}}}}
 
 ½<1 : ½ < 1ℚ
 ½<1 = toWitness {a? = ½ R.<? 1ℚ} tt
