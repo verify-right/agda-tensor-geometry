@@ -1535,3 +1535,15 @@ All modules below check with exit status 0, except `Tensor.ZeroRank`, `Tensor.Pa
 | [`Arithmetic.PrimePowerDivisibility`](../src/Arithmetic/PrimePowerDivisibility.agda), [`Arithmetic.BigDworkSufficient`](../src/Arithmetic/BigDworkSufficient.agda) | NW-3: `prime-powers⇒∣`: n ∣ X when p^e ∣ X for every prime power p^e dividing n; `dwork-construct`: if p^(k+1) ∣ g(pn) − g(n) whenever p^k ∣ n, then g is the ghost sequence of a unique integer sequence a. With `BigDworkNecessary`, g is a ghost sequence iff it satisfies this congruence. |
 | [`Algebra.JetUnit`](../src/Algebra/JetUnit.agda) | RP-2 (part): `unit-mod` (u with nonzero leading coefficient is invertible mod t^L), `T-scalar-equivalent`, `pivot-decomposition` (d ≈ t^σ·u with u(0) ≠ 0), `T-pivot-equivalent`. |
 
+## Jet rank, presented profiles, prime field on Fin p
+
+All modules below check with exit status 0.
+
+| Module | Result |
+|---|---|
+| [`Matrix.PartialPermutation`](../src/Matrix/PartialPermutation.agda), [`Matrix.PartialPermutationSum`](../src/Matrix/PartialPermutationSum.agda) | Over any commutative ring, a partial permutation matrix with r ones: `pp-leading` (the minor on the r ones is 1), `pp-vanishing` (every (r+1)-minor is 0), `pp-nonzero` (needs 1 ≠ 0); `pp-dsum`: the direct sum has r + s ones. |
+| [`Algebra.JetBlock`](../src/Algebra/JetBlock.agda), [`Algebra.JetShift`](../src/Algebra/JetShift.agda), [`Algebra.JetRankSmith`](../src/Algebra/JetRankSmith.agda) | RP-2: `Tp L p` is the L×L multiplication matrix of p (`Tp-mul`, `Tp-inverse`, `Tp-pivot-equivalent`); `Tp-shift-pp`: the matrix of t^σ is a partial permutation matrix with L ∸ σ ones; `corner-split`: T L (corner d D) ≋ dsum (Tp L d) (T L D); `jet-rank : RankIs (T L B) (jetDim s L)` for a Smith form s, so `jetDim` is the K-rank of the block Toeplitz matrix of A mod t^L; `jet-rank-result` for any Smith result. Not proved: the image-basis and torsion statements (need localization of K[t]-modules). |
+| [`Fin.SelectionSortUnique`](../src/Fin/SelectionSortUnique.agda) | `sorted-values-unique`: two sorted rearrangements of the same weights, related by an index bijection, agree at every position (`reindex-≤`). |
+| [`Algebra.SpecializationProfile.Presented`](../src/Algebra/SpecializationProfile/Presented.agda), [`Algebra.SpecializationProfile.PresentedObservation`](../src/Algebra/SpecializationProfile/PresentedObservation.agda) | `profile-reindex`; `dsum-compose` and `kron-compose`: a presentation of A ⊕ B (of A ⊗ B, with pairwise sums) built from presentations of the factors in any order; `profile-observation`: a resource observation over matrices of any shape, with grade ℕ-po; `dsum-closed` has grade +, `kron-closed` has grade ·. |
+| [`Arithmetic.FinPrimeField`](../src/Arithmetic/FinPrimeField.agda) | For a prime p = 2 + k: `Fin p` is a commutative ring with propositional equality (`isCommutativeRing`) with `inverse` of nonzero elements and `nontrivial`, transported from `Modular.Ring` and `Prime.Field`. This is the input format of `LinearAlgebra.RankMono` and `RankTranspose`. |
+
