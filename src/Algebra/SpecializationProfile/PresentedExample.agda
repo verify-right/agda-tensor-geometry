@@ -8,7 +8,7 @@ open import Data.Nat.Properties using (*-+-commutativeSemiring)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Fin.Properties using (_≟_)
 open import Data.List.Base using (_∷_; [])
-open import Relation.Binary.PropositionalEquality using (_≡_; refl)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans)
 open import Relation.Nullary using (¬_)
 open import Data.Empty using (⊥)
 open import Freyd.F2 using (F; o; i; isField; inverse; nontrivial)
@@ -22,6 +22,7 @@ open import Algebra.SpecializationProfile.Monomial isField _≟_ inverse nontriv
 open import Matrix.Kronecker (CommutativeRing.commutativeSemiring polyRing) using () renaming (_⊗_ to _⊗ₘ_)
 open import Algebra.SpecializationProfile.Diagonal isField _≟_ inverse nontrivial using (diag-monomial; orders)
 open import Algebra.GeneratingSum *-+-commutativeSemiring using (gen)
+open import Algebra.SmithShape polyRing using (Result)
 open import Matrix.QuotientDiagonal polyRing using (diag)
 open import Matrix.DirectSum polyRing using (dsum)
 
@@ -70,18 +71,24 @@ rev zero = suc (suc zero)
 rev (suc zero) = suc zero
 rev (suc (suc zero)) = zero
 
-PA = monomial-profile (diag-monomial dA nzA) rA
-PB′ = profile-reindex {w = λ i → orders dB nzB (rev i)} rev rev (λ { zero → refl ; (suc zero) → refl ; (suc (suc zero)) → refl })
-  (λ { zero → refl ; (suc zero) → refl ; (suc (suc zero)) → refl })
-  (profile-cong (λ { zero → refl ; (suc zero) → refl ; (suc (suc zero)) → refl }) (monomial-profile (diag-monomial dB nzB) rB))
+-- For all Smith forms rA, rB, r, rK of A, B, A ⊕ B and A ⊗ B; `smith` is not evaluated.
+module Compose (rA : Result A) (rB : Result B) (r : Result (dsum A B)) (rK : Result (A ⊗ₘ B)) where
 
-PA⊕B : _
-PA⊕B = dsum-compose rA rB r PA PB′
+  PA = monomial-profile (diag-monomial dA nzA) rA
+  PB′ = profile-reindex {w = λ i → orders dB nzB (rev i)} rev rev (λ { zero → refl ; (suc zero) → refl ; (suc (suc zero)) → refl })
+    (λ { zero → refl ; (suc zero) → refl ; (suc (suc zero)) → refl })
+    (profile-cong (λ { zero → refl ; (suc zero) → refl ; (suc (suc zero)) → refl }) (monomial-profile (diag-monomial dB nzB) rB))
 
--- The canonical value 2² + 2⁰ + 2¹ + 2³ = 15.
-value : genOrders r ≡ 15
-value = refl
+  PA⊕B : _
+  PA⊕B = dsum-compose rA rB r PA PB′
+
+  -- The canonical value 2² + 2³ + 2¹ + 2⁰ = 15, from the presentation of A ⊕ B.
+  value : genOrders r ≡ 15
+  value = trans (presentation-gen PA⊕B) refl
+
+  PA⊗B : _
+  PA⊗B = kron-compose rA rB rK PA PB′
 
 rK = smith (A ⊗ₘ B)
-PA⊗B : _
-PA⊗B = kron-compose rA rB rK PA PB′
+
+open Compose rA rB r rK public

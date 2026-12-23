@@ -9,7 +9,7 @@ open import Data.Nat.Properties using (*-+-commutativeSemiring)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Fin.Properties using (_≟_)
 open import Data.List.Base using (_∷_; [])
-open import Relation.Binary.PropositionalEquality using (_≡_; refl)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans)
 open import Relation.Nullary using (¬_)
 open import Data.Empty using (⊥)
 open import Freyd.F2 using (F; o; i; isField; inverse; nontrivial)
@@ -21,6 +21,7 @@ open import Algebra.SpecializationProfile.Generating isField _≟_ inverse nontr
 open import Algebra.SpecializationProfile.Monomial isField _≟_ inverse nontrivial using (monomial-profile)
 open import Algebra.SpecializationProfile.Diagonal isField _≟_ inverse nontrivial using (diag-monomial; orders)
 open import Algebra.GeneratingSum *-+-commutativeSemiring using (gen)
+open import Algebra.SmithShape polyRing using (Result)
 open import Matrix.QuotientDiagonal polyRing using (diag)
 open import Matrix.DirectSum polyRing using (dsum)
 
@@ -62,8 +63,14 @@ rA = smith A
 rB = smith B
 r  = smith (dsum A B)
 
-presented : genOrders r ≡ gen 2 (orders dA nzA) + gen 2 (orders dB nzB)
-presented = dsum-presented rA rB r (monomial-profile (diag-monomial dA nzA) rA) (monomial-profile (diag-monomial dB nzB) rB)
+-- For all Smith forms of A, B and A ⊕ B; `smith` is not evaluated.
+presented-by : ∀ (rA : Result A) (rB : Result B) (r : Result (dsum A B)) →
+  genOrders r ≡ gen 2 (orders dA nzA) + gen 2 (orders dB nzB)
+presented-by rA rB r = dsum-presented rA rB r (monomial-profile (diag-monomial dA nzA) rA) (monomial-profile (diag-monomial dB nzB) rB)
 
+presented : genOrders r ≡ gen 2 (orders dA nzA) + gen 2 (orders dB nzB)
+presented = presented-by rA rB r
+
+-- By `presented`, only the two sums of the presentations are evaluated.
 value : genOrders r ≡ 15
-value = refl
+value = trans presented refl

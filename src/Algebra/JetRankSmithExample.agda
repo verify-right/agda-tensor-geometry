@@ -12,7 +12,7 @@ open import Algebra.PolynomialEuclidean isField _≟_ inverse nontrivial using (
 open import Algebra.SpecializationProfileExample using (diag12)
 open import Algebra.SpecializationProfile isField _≟_ inverse nontrivial using (T)
 open import Algebra.UniformizerValuation polyRing using (πpow)
-open import Algebra.SmithShape polyRing using (normal)
+open import Algebra.SmithShape polyRing using (normal; Result)
 open import Algebra.JetImage isField _≟_ inverse nontrivial using (jetDim)
 open import Algebra.JetRank isField using (RankIs)
 open import Algebra.JetToeplitz isField using () renaming (T to JT)
@@ -22,7 +22,11 @@ open import Algebra.JetBlock isField _≟_ inverse nontrivial using (Tp)
 open import Matrix.PartialPermutation Ring using (PP)
 
 diag12-jet-rank : RankIs (JT 4 diag12) (jetDim (normal (smith diag12)) 4)
-diag12-jet-rank = jet-rank-result 4 (smith diag12)
+diag12-jet-rank = jet-rank (smith diag12)
+  where
+  -- For every Smith form of diag12; `smith` is not evaluated.
+  jet-rank : (r : Result diag12) → RankIs (JT 4 diag12) (jetDim (normal r) 4)
+  jet-rank r = jet-rank-result 4 r
 
 shift-pp : PP (Tp 4 (πpow T 2)) 2
 shift-pp = Tp-shift-pp 4 2
