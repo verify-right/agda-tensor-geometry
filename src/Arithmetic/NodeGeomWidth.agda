@@ -58,6 +58,7 @@ open import Data.Fin.Subset.Properties using (x∈p∪q⁺; x∈p∩q⁺)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_)
 open import Data.List.Relation.Unary.Any using (here; there)
+open import Data.List.Membership.Propositional using () renaming (_∈_ to _∈ˡ_)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂; ∃)
 open import Data.Rational.Base using (ℚ)
 open import Data.Sum.Base using (inj₂)
@@ -192,3 +193,15 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
     widths = WC.wMask-cut X (closedSide⁺ ss Zm C) (closedSide⁻ ss Zm C) (Zm ∪ C) K
       ne-Z⁺ ne-Z⁻ ne-Zc Q⁺ Q⁻ Qc q⁺ q⁻ qc pc p⁺ p⁻ f⁺ g⁺ f⁻ g⁻ fc gc
       (λ le → flat (subst (λ v → LengthLaws.IsLen L v _) chord-eq le))
+
+  -- The node of the mask cut of a point cut with seam list [x₁, x₂]: the combinatorial
+  -- fields come from PointCutNode.node-of, the width fields from `nodeGeom-of`.
+  node-of-width : (inj : ∀ i j → lookup pts i ≡ lookup pts j → i ≡ j)
+    {Z : List Point} (c : PCut Z) (cov : Covers pts Z) (x₁ x₂ : Point) (eq : PCut.E c ≡ x₁ ∷ x₂ ∷ [])
+    (covE : Covers pts (PCut.E c)) →
+    NodeGeomHyp c (proj₁ (covE (subst (x₁ ∈ˡ_) (sym eq) (here refl))))
+                  (proj₁ (covE (subst (x₂ ∈ˡ_) (sym eq) (there (here refl))))) →
+    T.Node (mask-cut pts inj c cov)
+  node-of-width inj c cov x₁ x₂ eq covE h =
+    node-of pts inj c cov x₁ x₂ eq covE
+      (nodeGeom-of c _ _ h (ne-Z pts inj c cov) (ne⁺-of pts inj c cov) (ne⁻-of pts inj c cov))
