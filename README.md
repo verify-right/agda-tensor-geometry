@@ -17,6 +17,65 @@ All proofs are constructive and checked with `--safe --without-K`, with no postu
 - [Tutorial](docs/ATG-TEXTBOOK.md): definitions, motivation and examples, in order of dependency.
 - [Theorem index](docs/THEOREM-INDEX.md): indexed results and assumptions, with links to the source.
 
+## How the mathematics fits together
+
+Solid arrows are dependencies. Dashed arrows are connections that are planned or only partly formalised.
+
+```mermaid
+flowchart TD
+    F["Constructive mathematics"]
+
+    F --> A["Algebra and linear algebra"]
+    F --> C["Category theory"]
+    F --> D["Finite combinatorics and probability"]
+
+    A --> T["Multilinear algebra"]
+    A --> V["Valuations and Smith theory"]
+    A --> H["Homological algebra"]
+    A --> W["Symmetric functions and Witt rings"]
+
+    C --> E["Enriched monoidal categories"]
+    D --> N["Matroids, networks and optimization"]
+    D --> I["Information theory and Fourier analysis"]
+
+    T --> R["Restriction, degeneration and contraction"]
+    T --> K["Rank and decomposition theory"]
+    V --> L["Filtered modules and HN geometry"]
+    V --> P["Specialization profiles and finite jets"]
+    H --> O["Margins, homology and torsion"]
+    W --> S["Ghost coordinates and spectral arithmetic"]
+
+    N --> K
+    N --> O
+
+    R --> G["Asymptotic spectrum of tensors"]
+    K --> G
+    I --> G
+
+    G --> EU["Euclidean spectral geometry"]
+    G --> MO["Modular spectral geometry"]
+
+    E --> X["Constructive enriched tensor transformations"]
+    R --> X
+    K --> X
+    P --> X
+    O -.-> X
+    S -.-> X
+
+    EU --> ATG["Arithmetic tensor geometry"]
+    MO --> ATG
+    L --> ATG
+    P --> ATG
+
+    ATG --> AD["Simultaneous adelic comparison"]
+    S -.-> AD
+    O -.-> ATG
+    X -.-> ATG
+
+    X --> SW["Verified tensor algorithms and compilers"]
+    N --> SW
+```
+
 ## Roadmap
 
 * [x] Finite mathematical foundations
