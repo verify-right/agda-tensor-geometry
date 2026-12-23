@@ -32,6 +32,10 @@ module _ (G : OrderedAbelianGroup lzero lzero) (S : Scaling G) where
   halve D {x} {s} eq = trans (double-half x)
     (trans (sym (D R.½ x x)) (cong (R.½ ⊙_) eq))
 
+ℚ-distrib : DistribOverSum ℚ-group ℚ-scaling
+ℚ-distrib a x y = Q.*-distribˡ-+ a x y
+
 -- ℚ itself: scaling is multiplication, which distributes over the sum.
 ℚ-halve : ∀ {x s} → x R.+ x ≡ s → x ≡ R.½ R.* s
-ℚ-halve = halve ℚ-group ℚ-scaling (λ a x y → Q.*-distribˡ-+ a x y)
+ℚ-halve = halve ℚ-group ℚ-scaling ℚ-distrib
+
