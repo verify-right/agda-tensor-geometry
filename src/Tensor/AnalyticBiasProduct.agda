@@ -6,8 +6,8 @@
 --   Zero (F, G) = Zero F · Zero G  among N ds₁ · N ds₂ points,
 -- so the bias Zero/N is multiplicative (`zero-pair`, `points-pair`). The count lemma is
 -- `Counting.CountProduct.count-product`.
--- Not covered: for the direct sum of tensors, whose single output is F x + G y, multiplicativity of
--- the bias needs additive characters of F_q; the zero count of a sum is not a product.
+-- The direct sum, with single output F x + G y, is in `Tensor.AnalyticBiasSum` (any q: convolution of
+-- fibre counts) and `Tensor.AnalyticBiasF2` (q = 2: the signed bias is multiplicative).
 open import Algebra.Structures using (IsCommutativeRing)
 open import Data.Nat.Base using (ℕ; _*_)
 open import Data.Fin.Base using (Fin)
