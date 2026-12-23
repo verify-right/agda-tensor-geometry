@@ -1452,3 +1452,28 @@ Not proved: QI-1 (divided differences at distinct nodes, cleared form). The miss
 | [`Arithmetic.ValuatedExchange`](../src/Arithmetic/ValuatedExchange.agda) | VM-2: `exchange-nondivisible`: for any q : ℤ, if q ∤ D(a ∷ s)·D B then some j has q ∤ D(Bⱼ ∷ s)·D(a ∷ del B j); `exchange-nondivisible-power` for q = p^k. Not proved: the refinement that j lies in B₂ ∖ B₁ (needs rows indexed by a set), VM-3 (the two-sided weighted exchange statement is not yet precise). |
 | [`Lattice.Residuation`](../src/Lattice/Residuation.agda), [`Lattice.ResiduationExample`](../src/Lattice/ResiduationExample.agda) | LT-1: for a monotone α on enumerated lattices with α(x ∨ y) ≤ αx ∨ αy and α⊥ least, the transfer of F relative to B is the join of the admissible elements: `transfer-sound` (x ≤ transfer ⇒ x ≤ F ∧ α x ≤ B) and `transfer-complete` (the converse, for enumerated x). Example: ℕ with α n = n ∸ 2, `transfer 5 1 = 3`. The ℤ/6 subgroup-lattice witness is not built. |
 
+## Symmetric functions, tripartite margins, forests, paired content
+
+All modules below check with exit status 0.
+
+| Module | Result |
+|---|---|
+| [`Algebra.NewtonGirard`](../src/Algebra/NewtonGirard.agda) | NW-1: `newton`: (n+1)·e_{n+1}(xs) ≈ Σ_{a+i=n} e_a · Q_i over any commutative ring, Q_i = Σ y(−y)^i, with no truncated subtraction; `Q-signed`: Q_i = (−1)^i p_{i+1}. |
+| [`Algebra.NewtonRecovery`](../src/Algebra/NewtonRecovery.agda) | NW-2 (partial): `recover`: if multiplication by each k ≥ 1 is injective (ℤ, any ℚ-algebra) and p₁…p_m agree, then e₀…e_m agree. Not proved: equality of root multisets (needs factorisation of monic polynomials) and the converse. |
+| [`Algebra.TripartiteMargins`](../src/Algebra/TripartiteMargins.agda) | TM-1: `boundary-margins`: ∂₂T = (M₁T, −M₂T, M₃T), with ∂₂ the linear extension of the simplex boundary; `cycle⇒margins`, `margins⇒cycle`. |
+| [`Arithmetic.AnchorExtension`](../src/Arithmetic/AnchorExtension.agda) | TM-2: per axis, `π·E≋I` and `E-π-zero-sum`; over three axes `restricts-extension` and `restricts-deletion` give Y ≼ EY ≼ Y in `Tensor.Restriction.Restricts`, over any commutative ring. |
+| [`Algebra.TripartiteCycles`](../src/Algebra/TripartiteCycles.agda) | TM-3: `difference⇒cycle`, `cycle⇒difference` (the difference group equals the cycle group); `fibre⇒`, `fibre⇐` (tables with the margins of V are exactly V + T with T a cycle). |
+| [`Algebra.ForestIncidence`](../src/Algebra/ForestIncidence.agda) | FI-1: inductive `Forest`; `inc·inv`, `inv·inc` (integral two-sided inverse of the reduced incidence matrix); `det-unit`. |
+| [`Arithmetic.PairedContent`](../src/Arithmetic/PairedContent.agda) | PT-1: `weighted-cauchy-binet`: det(A·diag(w)·Bᵗ) = Σ_K (∏ w_{K_b})·minor A K·minor B K; `bezout-product`, `common-divisor`: gcd of the products a_r·b_s in Bézout form. |
+
+Not proved: RD-1. It does not follow from `RankLossBudget.rank-loss-budget` (no q^q factor); the valuation form is `SmithAMGM.Smith.Selected.prime-amgm`. The rank form needs rank(T mod p) = q − #{j : p ∣ dⱼ} and the defect bound weight p ≥ #{j : p ∣ dⱼ} on the Smith diagonal. NW-3 (big Dwork over ℤ, all n) is not started.
+
+## Boolean quotient, cylinders, interpolation at unit-separated nodes
+
+| Module | Result |
+|---|---|
+| `Polynomial.BooleanQuotient` (library agda-polynomial-algebra) | CY-1a, over any commutative ring, for evaluation points with idempotent coordinates: `reduce-eval` (reduction modulo xᵢ² = xᵢ preserves value), `monoEval-bmul`, `mono-mul`, `mono-idem`. The ℚ proofs in `Arithmetic.CubeMultilinear` are not yet replaced by these. |
+| [`Tensor.Cylinder`](../src/Tensor/Cylinder.agda) | CY-1b: a cylinder in block i is a factor on `Rest i`; `add` (r + r′ terms), `mul` (r·r′ terms), `block-substitute`, `const`, `scale`, with term counts. The non-cylinder after mixing blocks is a computation only; a proof needs function extensionality. `block-permute` is not proved. |
+| [`Tensor.CylinderUniversal`](../src/Tensor/CylinderUniversal.agda) | CY-1c: `universal`: for T ≥ 2 every f is a cylinder with \|X₂\| terms, given a duplicate-free enumeration of block 2, decidable equality there, and the explicit extensionality hypothesis `cong-f`. |
+| `Polynomial.UnitNodeCoefficients` (library agda-polynomial-algebra) | CY-2: with nodes θ satisfying `Sep` (no field assumption): `reconstruct` (H ≈ Σ H(θⱼ)·Lⱼ), `coeff-extract` (coeff H k ≈ Σⱼ N k j · H(θⱼ) for deg H < n). Not proved: N·V = I, the P(v + z·w) corollary, and the sum over K^× over finite fields. |
+
