@@ -16,7 +16,7 @@ open import Algebra.Bundles using (CommutativeRing)
 module Algebra.NewtonGirard {c ℓ} (CR : CommutativeRing c ℓ) where
 
 open CommutativeRing CR renaming (Carrier to R)
-open import Algebra.Properties.Ring ring using (-‿distribˡ-*)
+open import Algebra.Properties.Ring ring using (-1*x≈-x)
 open import Data.List.Base using (List; []; _∷_)
 open import Data.Maybe.Base using (nothing)
 open import Data.Nat.Base using (ℕ; zero; suc)
@@ -69,7 +69,7 @@ conv-+ˡ f g h (suc n) = begin
   (f 0 + g 0) * h (suc n) + conv (λ a → f (suc a) + g (suc a)) h n
     ≈⟨ +-cong (distribʳ _ _ _) (conv-+ˡ (λ a → f (suc a)) (λ a → g (suc a)) h n) ⟩
   (f 0 * h (suc n) + g 0 * h (suc n)) + (conv (λ a → f (suc a)) h n + conv (λ a → g (suc a)) h n)
-    ≈⟨ solve 4 (λ a b c d → (a ⊕ b) ⊕ (c ⊕ d) ⊜ (a ⊕ c) ⊕ (b ⊕ d)) (λ _ _ _ _ → refl) _ _ _ _ ⟩
+    ≈⟨ solve 4 (λ a b c d → ((a ⊕ b) ⊕ (c ⊕ d)) ⊜ ((a ⊕ c) ⊕ (b ⊕ d))) refl _ _ _ _ ⟩
   (f 0 * h (suc n) + conv (λ a → f (suc a)) h n) + (g 0 * h (suc n) + conv (λ a → g (suc a)) h n) ∎
 
 conv-+ʳ : ∀ f g h n → conv f (λ a → g a + h a) n ≈ conv f g n + conv f h n
@@ -78,7 +78,7 @@ conv-+ʳ f g h (suc n) = begin
   f 0 * (g (suc n) + h (suc n)) + conv (λ a → f (suc a)) (λ a → g a + h a) n
     ≈⟨ +-cong (distribˡ _ _ _) (conv-+ʳ (λ a → f (suc a)) g h n) ⟩
   (f 0 * g (suc n) + f 0 * h (suc n)) + (conv (λ a → f (suc a)) g n + conv (λ a → f (suc a)) h n)
-    ≈⟨ solve 4 (λ a b c d → (a ⊕ b) ⊕ (c ⊕ d) ⊜ (a ⊕ c) ⊕ (b ⊕ d)) (λ _ _ _ _ → refl) _ _ _ _ ⟩
+    ≈⟨ solve 4 (λ a b c d → ((a ⊕ b) ⊕ (c ⊕ d)) ⊜ ((a ⊕ c) ⊕ (b ⊕ d))) refl _ _ _ _ ⟩
   (f 0 * g (suc n) + conv (λ a → f (suc a)) g n) + (f 0 * h (suc n) + conv (λ a → f (suc a)) h n) ∎
 
 conv-*ˡ : ∀ y f g n → conv (λ a → y * f a) g n ≈ y * conv f g n
@@ -91,10 +91,10 @@ conv-*ˡ y f g (suc n) = begin
   y * (f 0 * g (suc n) + conv (λ a → f (suc a)) g n) ∎
 
 conv-*ʳ : ∀ y f g n → conv f (λ a → y * g a) n ≈ y * conv f g n
-conv-*ʳ y f g zero = solve 3 (λ y a b → a ⊗ (y ⊗ b) ⊜ y ⊗ (a ⊗ b)) (λ _ _ _ → refl) y (f 0) (g 0)
+conv-*ʳ y f g zero = solve 3 (λ y a b → (a ⊗ (y ⊗ b)) ⊜ (y ⊗ (a ⊗ b))) refl y (f 0) (g 0)
 conv-*ʳ y f g (suc n) = begin
   f 0 * (y * g (suc n)) + conv (λ a → f (suc a)) (λ a → y * g a) n
-    ≈⟨ +-cong (solve 3 (λ y a b → a ⊗ (y ⊗ b) ⊜ y ⊗ (a ⊗ b)) (λ _ _ _ → refl) y (f 0) (g (suc n)))
+    ≈⟨ +-cong (solve 3 (λ y a b → (a ⊗ (y ⊗ b)) ⊜ (y ⊗ (a ⊗ b))) refl y (f 0) (g (suc n)))
               (conv-*ʳ y (λ a → f (suc a)) g n) ⟩
   y * (f 0 * g (suc n)) + y * conv (λ a → f (suc a)) g n
     ≈⟨ sym (distribˡ _ _ _) ⟩
@@ -111,7 +111,7 @@ conv-snoc f g (suc n) = begin
   f 0 * g (suc (suc n)) + conv (λ a → f (suc a)) g (suc n)
     ≈⟨ +-congˡ (conv-snoc (λ a → f (suc a)) g n) ⟩
   f 0 * g (suc (suc n)) + (f (suc (suc n)) * g 0 + conv (λ a → f (suc a)) (λ i → g (suc i)) n)
-    ≈⟨ solve 3 (λ a b c → a ⊕ (b ⊕ c) ⊜ b ⊕ (a ⊕ c)) (λ _ _ _ → refl) _ _ _ ⟩
+    ≈⟨ solve 3 (λ a b c → (a ⊕ (b ⊕ c)) ⊜ (b ⊕ (a ⊕ c))) refl _ _ _ ⟩
   f (suc (suc n)) * g 0 + (f 0 * g (suc (suc n)) + conv (λ a → f (suc a)) (λ i → g (suc i)) n) ∎
 
 conv-shift-zero : ∀ f g → conv (shift f) g 0 ≈ 0#
@@ -133,9 +133,9 @@ module Step (x : R) (E Qs : Seq) where
   S-rec : ∀ m → conv E Rx (suc m) + x * conv E Rx m ≈ E (suc m)
   S-rec m = begin
     conv E Rx (suc m) + x * conv E Rx m
-      ≈⟨ +-congˡ (trans (conv-snoc E Rx m) (+-cong (*-identityʳ _) (conv-*ʳ (- x) E Rx m))) ⟩
+      ≈⟨ +-congʳ (trans (conv-snoc E Rx m) (+-cong (*-identityʳ _) (conv-*ʳ (- x) E Rx m))) ⟩
     (E (suc m) + (- x) * conv E Rx m) + x * conv E Rx m
-      ≈⟨ solve 3 (λ a x s → (a ⊕ (⊝ x) ⊗ s) ⊕ x ⊗ s ⊜ a) (λ _ _ _ → refl) _ x _ ⟩
+      ≈⟨ trans (+-assoc _ _ _) (trans (+-congˡ (trans (sym (distribʳ _ _ _)) (trans (*-congʳ (-‿inverseˡ x)) (zeroˡ _)))) (+-identityʳ _)) ⟩
     E (suc m) ∎
 
   expand : ∀ n → conv E′ Q′ n ≈
@@ -157,9 +157,10 @@ module Step (x : R) (E Qs : Seq) where
        → ∀ n → n# (suc n) * E′ (suc n) ≈ conv E′ Q′ n
   step ih zero = begin
     (1# + 0#) * (E 1 + x * E 0)
-      ≈⟨ solve 3 (λ a b c → (Κ 1# ⊕ Κ 0#) ⊗ (a ⊕ b ⊗ c) ⊜ (Κ 1# ⊕ Κ 0#) ⊗ a ⊕ b ⊗ c) (λ _ _ _ → refl) (E 1) x (E 0) ⟩
-    (1# + 0#) * E 1 + x * E 0
-      ≈⟨ +-cong (ih 0) (*-congˡ (sym (*-identityʳ _))) ⟩
+      ≈⟨ trans (*-congʳ (+-identityʳ 1#)) (*-identityˡ _) ⟩
+    E 1 + x * E 0
+      ≈⟨ +-cong (trans (sym (*-identityˡ _)) (trans (*-congʳ (sym (+-identityʳ 1#))) (ih 0))) (*-congˡ (sym (*-identityʳ _))) ⟩
+
     conv E Qs 0 + x * conv E Rx 0
       ≈⟨ sym (trans (+-congˡ zeros) (+-identityʳ _)) ⟩
     (conv E Qs 0 + x * conv E Rx 0) + (x * conv (shift E) Qs 0 + x * (x * conv (shift E) Rx 0))
@@ -172,15 +173,17 @@ module Step (x : R) (E Qs : Seq) where
                     (+-identityˡ 0#)
   step ih (suc m) = begin
     n# (suc (suc m)) * (E (suc (suc m)) + x * E (suc m))
-      ≈⟨ solve 4 (λ n a x b → (Κ 1# ⊕ n) ⊗ (a ⊕ x ⊗ b) ⊜ (Κ 1# ⊕ n) ⊗ a ⊕ (x ⊗ (n ⊗ b) ⊕ x ⊗ b))
-               (λ _ _ _ _ → refl) (n# (suc m)) (E (suc (suc m))) x (E (suc m)) ⟩
+      ≈⟨ solve 5 (λ o n a x b → ((o ⊕ n) ⊗ (a ⊕ x ⊗ b)) ⊜ (((o ⊕ n) ⊗ a) ⊕ (x ⊗ (n ⊗ b) ⊕ o ⊗ (x ⊗ b))))
+               refl 1# (n# (suc m)) (E (suc (suc m))) x (E (suc m)) ⟩
+    n# (suc (suc m)) * E (suc (suc m)) + (x * (n# (suc m) * E (suc m)) + 1# * (x * E (suc m)))
+      ≈⟨ +-congˡ (+-congˡ (*-identityˡ _)) ⟩
     n# (suc (suc m)) * E (suc (suc m)) + (x * (n# (suc m) * E (suc m)) + x * E (suc m))
       ≈⟨ +-cong (ih (suc m)) (+-cong (*-congˡ (sym eB)) (*-congˡ (sym (S-rec m)))) ⟩
     conv E Qs (suc m) + (x * conv (shift E) Qs (suc m) + x * (conv E Rx (suc m) + x * conv E Rx m))
       ≈⟨ +-congˡ (+-congˡ (*-congˡ (+-congˡ (*-congˡ (sym (conv-shift-suc E Rx m)))))) ⟩
     conv E Qs (suc m) + (x * conv (shift E) Qs (suc m) + x * (conv E Rx (suc m) + x * conv (shift E) Rx (suc m)))
-      ≈⟨ solve 5 (λ a b s c y → a ⊕ (y ⊗ b ⊕ y ⊗ (s ⊕ y ⊗ c)) ⊜ (a ⊕ y ⊗ s) ⊕ (y ⊗ b ⊕ y ⊗ (y ⊗ c)))
-               (λ _ _ _ _ _ → refl) _ _ _ _ x ⟩
+      ≈⟨ solve 5 (λ a b s c y → (a ⊕ (y ⊗ b ⊕ y ⊗ (s ⊕ y ⊗ c))) ⊜ ((a ⊕ y ⊗ s) ⊕ (y ⊗ b ⊕ y ⊗ (y ⊗ c))))
+               refl _ _ _ _ x ⟩
     conv E Qs (suc m) + x * conv E Rx (suc m) + (x * conv (shift E) Qs (suc m) + x * (x * conv (shift E) Rx (suc m)))
       ≈⟨ sym (expand (suc m)) ⟩
     conv E′ Q′ (suc m) ∎
@@ -199,12 +202,12 @@ newton (x ∷ xs) = Step.step x (e xs) (Q xs) (newton xs)
 pw-neg : ∀ y i → pw (- y) i ≈ pw (- 1#) i * pw y i
 pw-neg y zero = sym (*-identityˡ 1#)
 pw-neg y (suc i) = begin
-  (- y) * pw (- y) i                       ≈⟨ *-cong (sym (trans (-‿distribˡ-* 1# y) (-‿cong (*-identityˡ y)))) (pw-neg y i) ⟩
-  ((- 1#) * y) * (pw (- 1#) i * pw y i)    ≈⟨ solve 4 (λ m y a b → (m ⊗ y) ⊗ (a ⊗ b) ⊜ (m ⊗ a) ⊗ (y ⊗ b)) (λ _ _ _ _ → refl) (- 1#) y _ _ ⟩
+  (- y) * pw (- y) i                       ≈⟨ *-cong (sym (-1*x≈-x y)) (pw-neg y i) ⟩
+  ((- 1#) * y) * (pw (- 1#) i * pw y i)    ≈⟨ solve 4 (λ m y a b → ((m ⊗ y) ⊗ (a ⊗ b)) ⊜ ((m ⊗ a) ⊗ (y ⊗ b))) refl (- 1#) y _ _ ⟩
   ((- 1#) * pw (- 1#) i) * (y * pw y i)    ∎
 
 Q-signed : ∀ xs i → Q xs i ≈ pw (- 1#) i * p xs (suc i)
 Q-signed [] i = sym (zeroʳ _)
 Q-signed (x ∷ xs) i = trans (+-cong (Q-signed xs i) (trans (*-congˡ (pw-neg x i))
-  (solve 3 (λ x m a → x ⊗ (m ⊗ a) ⊜ m ⊗ (x ⊗ a)) (λ _ _ _ → refl) x _ _)))
+  (solve 3 (λ x m a → (x ⊗ (m ⊗ a)) ⊜ (m ⊗ (x ⊗ a))) refl x _ _)))
   (sym (distribˡ _ _ _))
