@@ -1663,7 +1663,7 @@ Checked with exit status 0 by the coordinator (Agda 2.10, `--safe --without-K`):
 
 ## A.10 reduction, cut data for A.9, edge cuts
 
-*Worker-checked* (exit 0 reported; rechecked by the coordinator where noted): `A10Limit`, `EdgeCutChain`, `CutDataOf`, `RatHullOf`/`A10Hull`/`A10FiniteExample` (rechecked, exit 0), `A10Compare` (rechecked, exit 0), `CutCrossHull`/`CutSeam`/`CutDataCrossings` (rechecked, exit 0).
+Rechecked by the coordinator with exit 0: `A10Compare`, `A10Hull`, `A10Limit`, `EdgeCutChain`, `RatHullOf`, `A10FiniteExample`, `CutCrossHull`, `CutSeam`, `CutDataCrossings`, `CutData`, `CutDataOf`. Others in this section: exit 0 reported by the worker.
 
 | Module | Result |
 |---|---|
