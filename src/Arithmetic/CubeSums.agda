@@ -9,7 +9,7 @@ open import Data.Rational.Base as Q using (ℚ; 0ℚ; 1ℚ; _+_; _*_)
 import Data.Rational.Properties as QP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
-open import Presentation.DeletionMatrix QP.+-*-commutativeRing public using (sumV; sumV-cong; sumV-0; δ; δ-apply)
+open import Presentation.DeletionMatrix QP.+-*-commutativeRing public using (sumV; sumV-cong; sumV-0; δ; δ-apply; δ-applyʳ)
 
 private
   r₁ : ∀ a b c d → (a + b) + (c + d) ≡ (a + c) + (b + d)
@@ -41,3 +41,10 @@ sumV-swap (suc m) k h =
 sumV-mono : ∀ m {f g : Vec Bool m → ℚ} → (∀ x → f x Q.≤ g x) → sumV f Q.≤ sumV g
 sumV-mono zero    h = h []
 sumV-mono (suc m) h = QP.+-mono-≤ (sumV-mono m (λ x → h (false ∷ x))) (sumV-mono m (λ x → h (true ∷ x)))
+
+sumV-scaleʳ : ∀ m (k : ℚ) (f : Vec Bool m → ℚ) → sumV (λ x → f x * k) ≡ sumV f * k
+sumV-scaleʳ m k f = trans (sumV-cong {m} (λ x → QP.*-comm (f x) k)) (trans (sumV-scale m k f) (QP.*-comm k (sumV f)))
+
+sumV-pos : ∀ m {f : Vec Bool m → ℚ} → (∀ x → 0ℚ Q.< f x) → 0ℚ Q.< sumV f
+sumV-pos zero    h = h []
+sumV-pos (suc m) h = QP.<-≤-trans (QP.≤-<-trans (QP.≤-reflexive refl) (QP.+-mono-< (sumV-pos m (λ x → h (false ∷ x))) (sumV-pos m (λ x → h (true ∷ x))))) QP.≤-refl
