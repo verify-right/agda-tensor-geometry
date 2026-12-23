@@ -81,3 +81,8 @@ cnt-≤ {suc m} {n} P Q f hP hI = go (P fz) refl
     hP' x px = trans (clear-other Q (f fz) (f (fs x)) (λ q → fz≢fs (hI fz (fs x) e px q))) (hP (fs x) px)
       where fz≢fs : ∀ {k} {y : Fin k} → ¬ (fz ≡ fs y)
             fz≢fs ()
+
+-- The constant true predicate has n points.
+cnt-true : ∀ n → cnt {n} (λ _ → true) ≡ n
+cnt-true zero = refl
+cnt-true (suc n) = cong suc (cnt-true n)
