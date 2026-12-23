@@ -109,16 +109,17 @@ indep-primes (q ∷ ps) m (dq , dps) (pq ∷ pps) (q∤m ∷ ps∤m) sf m0 m1 =
   qm≢1 : q * m ≢ 1
   qm≢1 e = prime≢1 pq (ℕ.m*n≡1⇒m≡1 q m e)
 
--- ℕ→ℚ n ≥ 1 for n ≠ 0.
+ℕ→ℚ-nonneg : ∀ n → 0ℚ ≤ ℕ→ℚ n
+ℕ→ℚ-nonneg zero = Q.≤-refl
+ℕ→ℚ-nonneg (suc n) = Q.≤-trans (Q.nonNegative⁻¹ 1ℚ {{_}}) (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ 1ℚ))) (Q.+-mono-≤ Q.≤-refl (ℕ→ℚ-nonneg n)))
+
+-- ℕ→ℚ n is a positive radicand for n ≠ 0.
 ℕ→ℚ-pos : ∀ {n} → n ≢ 0 → Pos (ℕ→ℚ n)
 ℕ→ℚ-pos {zero} n0 = ⊥-elim (n0 refl)
-ℕ→ℚ-pos {suc n} _ = nn (suc n) , λ e → Q.<-irrefl refl (subst (λ z → 0ℚ < z) (sym e) (pos n))
+ℕ→ℚ-pos {suc n} _ = ℕ→ℚ-nonneg (suc n) , λ e → Q.<-irrefl refl (subst (λ z → 0ℚ < z) (sym e) (pos n))
   where
-  nn : ∀ n → 0ℚ ≤ ℕ→ℚ n
-  nn zero = Q.≤-refl
-  nn (suc n) = Q.≤-trans (Q.nonNegative⁻¹ 1ℚ {{_}}) (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ 1ℚ))) (Q.+-mono-≤ Q.≤-refl (nn n)))
   pos : ∀ n → 0ℚ < ℕ→ℚ (suc n)
-  pos n = Q.<-≤-trans (Q.positive⁻¹ 1ℚ {{_}}) (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ 1ℚ))) (Q.+-mono-≤ Q.≤-refl (nn n)))
+  pos n = Q.<-≤-trans (Q.positive⁻¹ 1ℚ {{_}}) (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ 1ℚ))) (Q.+-mono-≤ Q.≤-refl (ℕ→ℚ-nonneg n)))
 
 good-primes : ∀ ps → Distinct ps → All Prime ps → Good (map ℕ→ℚ ps)
 good-primes [] _ _ = tt
