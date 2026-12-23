@@ -18,7 +18,24 @@ module Arithmetic.EdgeCutLists where
 
 open import Arithmetic.ConvexCalculus using (module Calc)
 open import Arithmetic.ConvexSplit using (Point; diff)
-open import Arithmetic.EdgeCutGeometry using (part-sound; hull-sub)
+open import Arithmetic.EdgeCutGeometry
+open import Arithmetic.EdgeCutCrossings using (crossings-of-polygon)
+open import Arithmetic.EdgeCutPositive using (positive-point)
+import Arithmetic.EdgeCutChain as ECC
+open import Arithmetic.HullHalfPlane using (hull-left)
+open import Arithmetic.Orientation using (orient; orient-same₁)
+open import Arithmetic.PlanarEdgeSeparation using (NonCollinear)
+open import Arithmetic.PlanarHullEdges using (Supports)
+open import Data.List.Membership.Propositional using (find)
+open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ)
+open import Data.List.Relation.Unary.Any using (Any; any?)
+open import Data.List.Relation.Unary.All.Properties using (¬Any⇒All¬)
+import Data.List.Relation.Unary.All as All
+open import Data.Rational.Base using (_<_) renaming (_≤_ to _≤ℚ_)
+open import Data.Unit.Base using (⊤; tt)
+open import Relation.Nullary.Decidable using (Dec; yes; no)
+open import Arithmetic.PointCutTree using (open⁺; open⁻)
+open import Arithmetic.PointCutTree using (∈-part)
 open import Arithmetic.Halving using (DistribOverSum)
 open import Arithmetic.LengthHomogeneity using (Homogeneous)
 open import Arithmetic.LengthLaws using (LengthLaws)
@@ -38,7 +55,7 @@ open import Arithmetic.Zonogon using (∈L)
 import Arithmetic.WidthMask as WM
 open import Arithmetic.MaskMembers using (members)
 import Data.Vec.Base
-open import Data.Empty using (⊥-elim)
+open import Data.Empty using (⊥; ⊥-elim)
 open import Data.Fin.Base using (Fin; zero)
 open import Data.Fin.Subset using (⁅_⁆)
 open import Data.Fin.Subset.Properties using (x∈⁅x⁆)
@@ -161,3 +178,47 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
       (≤-trans (Gm.T.node-split (mask-cut pts inj c (LU.covers W))
         (NG.node-of-width inj c (LU.covers W) x₁ x₂ eq (λ m → LU.covers W (E⊆W m)) h))
         (≤-reflexive (e-agree W (LU.covers W))))
+
+  ------------------------------------------------------------------
+  -- The edge cut over all lists.
+
+  private
+    module EC = ECC G
+    Ok : List Point → Set
+    Ok _ = ⊤
+
+  _⊑_ : List Point → List Point → Set
+  _⊑_ = EC._⊑_ eL Ok
+
+  -- The hypotheses of Lemma A.10 for lists.
+  --   A9    Lemma A.9: 0 ≤ eL Z for a nonempty list Z;
+  --   geom  NodeGeomHyp of the cut `mk-cut` of Z′ = Z ++ [x₁, x₂] (the sites of the
+  --         deduplicated universe of Z′), for the crossings x₁, x₂ of the line of (p, q)
+  --         with conv Z (Arithmetic.EdgeCutCrossings.crossings-of-polygon).
+  record Hyp : Set where
+    field
+      A9 : ∀ {Z x} → x ∈ Z → 0# ≤ eL Z
+      geom : ∀ (p q : Point) {Z a b} (a∈ : a ∈ Z) (a⁺ : 0ℚ < orient p q a)
+        (b∈ : b ∈ Z) (b⁻ : orient p q b < 0ℚ) (ip : InHull Z p) (iq : InHull Z q) (p≢q : p ≡ q → ⊥) →
+        let cr = crossings-of-polygon p q Z a∈ a⁺ b∈ b⁻ ip iq p≢q in
+        At.GeomHyp (Z ++ Crossings.E cr) (mk-cut cr a∈ a⁺ b∈ b⁻) (Crossings.x₁ cr) (Crossings.x₂ cr) refl
+          (λ {x} m → ∈-++⁺ʳ Z m)
+
+  eL-hull-invariant : EC.HullInvariant eL Ok
+  eL-hull-invariant _ _ = eL-hull
+
+  module _ (h : Hyp) where
+    open Hyp h
+
+    -- No point of Z beyond the line: the cut is trivial (Z⁺ = Z, Z⁻ = [p]).
+    vacuous : ∀ {S Z p q} → (∀ {z} → z ∈ Z → 0ℚ ≤ℚ orient p q z) → S ⊑ Z → EC.EdgeCut eL Ok S Z p q
+    vacuous {S} {Z} {p} {q} allnn SZ = record
+      { Z⁺ = Z
+      ; Z⁻ = p ∷ []
+      ; keeps = SZ
+      ; inside = λ x → x
+      ; side = hull-left p q allnn
+      ; split = ≤-trans (≤-reflexive (cong (eL Z +_) (eL-point p))) (≤-reflexive (+-identityʳ (eL Z)))
+      ; nonneg = ≤-reflexive (sym (eL-point p))
+      ; ok⁺ = tt
+      }
