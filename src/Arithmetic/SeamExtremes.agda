@@ -27,6 +27,17 @@ open import Arithmetic.CutTreeMeasure using (size-pair)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; subst; sym)
 open import Relation.Nullary.Decidable using (does; yes; no)
 
+module _ {n : ℕ} where
+  members : Subset n → List (Fin n)
+  members S = filter (_∈? S) (allFin n)
+
+  members-∈ : ∀ {S k} → k ∈ S → k ∈ˡ members S
+  members-∈ {S} {k} k∈ = ∈-filter⁺ (_∈? S) (∈-allFin k) k∈
+
+  members-sound : ∀ {S : Subset n} k → k ∈ˡ members S → k ∈ S
+  members-sound {S} k m = proj₂ (∈-filter⁻ (_∈? S) {xs = allFin n} m)
+
+
 module _ {n : ℕ} (f : Fin n → ℚ) where
 
   Ext : Fin n → List (Fin n) → Set
@@ -69,15 +80,6 @@ module _ {n : ℕ} (f : Fin n → ℚ) where
       case : ∀ {k} → k ≡ y ⊎ k ∈ˡ (x ∷ xs) → f y ≤ℚ f k × f k ≤ℚ f y
       case (inj₁ refl) = Q.≤-refl , Q.≤-refl
       case (inj₂ m) = Q.≤-trans y≤lo (proj₁ (bnd _ m)) , Q.≤-trans (proj₂ (bnd _ m)) hi≤y
-
-  members : Subset n → List (Fin n)
-  members S = filter (_∈? S) (allFin n)
-
-  members-∈ : ∀ {S k} → k ∈ S → k ∈ˡ members S
-  members-∈ {S} {k} k∈ = ∈-filter⁺ (_∈? S) (∈-allFin k) k∈
-
-  members-sound : ∀ {S} k → k ∈ˡ members S → k ∈ S
-  members-sound {S} k m = proj₂ (∈-filter⁻ (_∈? S) {xs = allFin n} m)
 
   ext-nonempty : ∀ (L : List (Fin n)) {x} → x ∈ˡ L →
     Σ (Fin n) λ lo → Σ (Fin n) λ hi → lo ∈ˡ L × hi ∈ˡ L × (∀ k → k ∈ˡ L → f lo ≤ℚ f k × f k ≤ℚ f hi)

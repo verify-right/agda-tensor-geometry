@@ -240,6 +240,13 @@ module _ {n : ℕ} (pts : Vec Point n) where
   ⇒online : ∀ i j Z k → k ∈ Z → orient (P i) (P j) (P k) ≡ 0ℚ → k ∈ online (seamSigns i j) Z
   ⇒online i j Z k k∈ z = in-part 0s (ssOf i j) Z k k∈ (trans (look i j k) (sign-zero (orientation _ _ _) z))
 
+  -- The strict sides of the cut contain the witnesses u and v.
+  open⁺∋ : ∀ i j Z u → u ∈ Z → 0ℚ < orient (P i) (P j) (P u) → u ∈ open⁺ (seamSigns i j) Z
+  open⁺∋ i j Z u u∈ pos = in-part ⊕ (ssOf i j) Z u u∈ (trans (look i j u) (sign-pos (orientation _ _ _) pos))
+
+  open⁻∋ : ∀ i j Z v → v ∈ Z → orient (P i) (P j) (P v) < 0ℚ → v ∈ open⁻ (seamSigns i j) Z
+  open⁻∋ i j Z v v∈ neg = in-part ⊖ (ssOf i j) Z v v∈ (trans (look i j v) (sign-neg (orientation _ _ _) neg))
+
   -- The chooser of cuts, for a given choice of seam masks.
   chooseCut : (seam : ∀ Z → SplitWitness Z → Σ (Subset n) λ E → ∣ E ∣ ≤ 2) → ∀ Z → Maybe (Cut Z)
   chooseCut seam Z with choose Z
