@@ -200,3 +200,33 @@ term-diff a n k d@(suc d′) n≥1 pk = go (d ∣? p ℕ.* n) (d ∣? n)
     eqB : T ≡ + d * D
     eqB = trans (cong₂ _-_ (term-yes a (p ℕ.* n) d dpn) (term-yes a n d dn))
       (trans (cong (λ z → + d * zpow (a d) z - + d * zpow (a d) m) (sym tm)) (factor (+ d) (zpow (a d) (p ℕ.* m)) (zpow (a d) m)))
+
+------------------------------------------------------------------------
+-- Summation.
+
+private
+  dvd-sumZ : ∀ N D (f : ℕ → ℤ) → (∀ i → i <ₙ N → D ∣ f i) → D ∣ sumZ N f
+  dvd-sumZ zero D f h = divides (+ 0) (sym (ZP.*-zeroˡ D))
+  dvd-sumZ (suc N) D f h = ∣m∣n⇒∣m+n (dvd-sumZ N D f (λ i i<N → h i (NP.m<n⇒m<1+n i<N))) (h N (NP.n<1+n N))
+
+  -- Terms of g_n vanish beyond n.
+  pad : ∀ a n o → 1 ≤ n → sumZ (suc (n ℕ.+ o)) (term a n) ≡ ghost a n
+  pad a n zero n≥1 = cong (λ N → sumZ (suc N) (term a n)) (NP.+-identityʳ n)
+  pad a n (suc o) n≥1 = trans (cong (λ z → sumZ (suc z) (term a n)) (NP.+-suc n o))
+    (trans (cong (λ z → sumZ (suc (n ℕ.+ o)) (term a n) + z) (term-no a n (suc (n ℕ.+ o)) beyond))
+      (trans (ZP.+-identityʳ _) (pad a n o n≥1)))
+    where
+    beyond : ¬ suc (n ℕ.+ o) ∣ₙ n
+    beyond dv = NP.<⇒≱ (ℕ.s≤s (NP.m≤m+n n o)) (ND.∣⇒≤ {{ℕ.>-nonZero n≥1}} dv)
+
+-- Big Dwork congruence (necessity).
+dwork-necessary : ∀ a n k → 1 ≤ n → p ^ k ∣ₙ n → pw p (suc k) ∣ (ghost a (p ℕ.* n) - ghost a n)
+dwork-necessary a n k n≥1 pk with NP.m≤n⇒∃[o]m+o≡n (NP.m≤n*m n p)
+... | o , eq = subst (pw p (suc k) ∣_) (sym diff)
+  (dvd-sumZ (suc (p ℕ.* n)) (pw p (suc k)) (λ d → term a (p ℕ.* n) d - term a n d) (λ d _ → term-diff a n k d n≥1 pk))
+  where
+  pad′ : sumZ (suc (p ℕ.* n)) (term a n) ≡ ghost a n
+  pad′ = subst (λ N → sumZ (suc N) (term a n) ≡ ghost a n) eq (pad a n o n≥1)
+  diff : ghost a (p ℕ.* n) - ghost a n ≡ sumZ (suc (p ℕ.* n)) (λ d → term a (p ℕ.* n) d - term a n d)
+  diff = trans (cong (λ z → ghost a (p ℕ.* n) - z) (sym pad′))
+           (sym (sumZ-sub (suc (p ℕ.* n)) (term a (p ℕ.* n)) (term a n)))

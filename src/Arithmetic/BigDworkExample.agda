@@ -4,7 +4,7 @@
 module Arithmetic.BigDworkExample where
 
 open import Data.Nat.Base using (ℕ)
-open import Data.Integer.Base using (ℤ; +_)
+open import Data.Integer.Base as ℤ using (ℤ; +_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 open import Arithmetic.BigDwork using (ghost)
 
@@ -19,3 +19,17 @@ g6 = refl
 
 g3 : ghost a 3 ≡ + 10
 g3 = refl
+
+-- Necessity at p = 2, n = 2 = 2¹, k = 1: 2² ∣ g₄ − g₂ = 25 − 5 = 20.
+open import Data.Nat.Primality using (prime[2])
+open import Data.Nat.Base using (s≤s; z≤n)
+open import Data.Nat.Divisibility using (divides)
+import Arithmetic.BigDworkNecessary 0 prime[2] as N2
+open import Data.Integer.Divisibility.Signed using (_∣_)
+open import Arithmetic.DiagonalNecessity using (pw)
+
+g2 : ghost a 2 ≡ + 5
+g2 = refl
+
+congruence : pw 2 2 ∣ (ghost a 4 ℤ.- ghost a 2)
+congruence = N2.dwork-necessary a 2 1 (s≤s z≤n) (divides 1 refl)
