@@ -320,6 +320,17 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [ ] Use the [fixed-degree subset basis](src/Arithmetic/FermionBasis.agda) to group determinant columns by color. Track the permutation sign when splitting a sector into two blocks and prove the finite-length estimate.
     - [ ] Prove span invariance at equal position and score, then submodularity for lists whose common inputs span the ambient space. Lift the scalar support formula to the expected maximum over column bases (Theorem B.1).
 
+* [ ] Finite constructive tools for rank, valuations and resource observations ([theorem index](docs/THEOREM-INDEX.md))
+  - [x] [Specialization profiles of polynomial matrices](src/Algebra/SpecializationProfile.agda): rank, orders of invariant factors, minor orders, degree budget; [direct sums](src/Algebra/SpecializationProfile/DirectSum.agda), [Kronecker products](src/Algebra/SpecializationProfile/Kronecker.agda) and generating polynomials
+  - [ ] [Finite jets](src/Algebra/JetRankSmith.agda): `jetDim` is the rank of the block Toeplitz matrix of A mod t^L; image basis and torsion need localization of K[t]-modules
+  - [x] [Partition rank](src/Tensor/PartitionRank.agda) with [restriction](src/Tensor/PartitionRankRestrict.agda) and [field-extension descent](src/Tensor/PartitionRankExtension.agda); [bias under restriction](src/Tensor/AnalyticBiasRestrictMulti.agda) and [bias of a sum over F₂](src/Tensor/AnalyticBiasF2.agda)
+  - [ ] [Halving driver](src/Tensor/HalvingDriver.agda): conditional on an explicit halving step; proved for matrices against the real zero count and partition rank. Prime-field bias of sums needs additive characters
+  - [x] [Sparse-factor calculus](src/Matrix/SparseFactor.agda); [maximal-rank compression over a field](src/Matrix/MaximalRankCompressionField.agda) with r + 2 nodes
+  - [x] [Boolean quotient](https://github.com/verify-right/agda-polynomial-algebra) and [cylinder calculus](src/Tensor/Cylinder.agda); [interpolation at unit-separated nodes](https://github.com/verify-right/agda-polynomial-algebra)
+  - [x] [Plücker and ultrametric exchange](src/Arithmetic/PluckerExchange.agda), [cleared divided differences](src/Arithmetic/DividedDifference.agda), [rank form of the Smith AM–GM bound](src/Arithmetic/RankDropModP.agda), [big Dwork criterion](src/Arithmetic/BigDworkSufficient.agda)
+  - [x] [Newton–Girard](src/Algebra/NewtonGirard.agda), [tripartite margins and cycles](src/Algebra/TripartiteCycles.agda), [forest incidence inverse](src/Algebra/ForestIncidence.agda), [paired content](src/Arithmetic/PairedContent.agda), [type counting bounds](src/Arithmetic/TypeCountingLower.agda), [residuation](src/Lattice/ResiduationLift.agda)
+  - [x] [Typed resource observations](src/Algebra/ResourceObservation.agda) with instances for partition rank, sparse factors, cylinders and specialization profiles; no universal spectral price is claimed
+
 ### Applications
 
 - [x] [Finite lattice examples](src/Lattice/ValuedExample.agda)
