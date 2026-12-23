@@ -66,7 +66,7 @@ while [ -z "$got" ]; do
 done
 exec 6>$DIR/deps.lock; if [ $mode = refresh ]; then flock 6; else flock -s 6; fi
 rm -f $me; t1=$(date +%s.%N)
-/usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT $AGDA --safe --without-K +RTS -M$MEM -RTS "$@" |
+/usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT $AGDA --safe --without-K +RTS -M$MEM -A256M -RTS "$@" |
   awk -v out=$DIR/checked.$$ '{print; fflush()} /^ *Checking /{n++} END{print n+0 > out}'
 rc=${PIPESTATUS[0]}; t2=$(date +%s.%N)
 printf "%s\t%s\t%s\twait=%.1f\trun=%.1f\trss_kb=%s\tslot=%s\tmode=%s\texit=%s\tmem=%s\tchecked=%s\n" "$(date +%FT%T)" "$root" "$file" \
