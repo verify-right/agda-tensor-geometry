@@ -17,6 +17,10 @@
 -- `needed` computed from P, Q. The lists of the two instances and the vector
 -- (t − ρ, ρ) together lie in one radical tower (Arithmetic.FiniteLengthTower).
 --
+-- Superseded: `Price.compare` and `Nest.In.a10-ε-in` are false/unused on the active
+-- route; use Arithmetic.A6toA10 (ExcessCompare). Regression test:
+-- Arithmetic.A10CompareExample.not-compare.
+--
 -- Results.
 --   permono-for      PerMonoFor K E P p Q q from the lengths of `needed`.
 --   Nest.a10-ε-in    in a tower T with the lengths of N: W_S ≤ price S + ι ε.

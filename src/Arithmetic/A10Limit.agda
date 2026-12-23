@@ -41,6 +41,8 @@
 -- gives `a10-ε-M′` and `a10-limit′` with the comparison of excesses
 --      W_S + price S′ ≤ W_S′ + price S      (in M)
 -- in its place, and without monotonicity of W.
+-- Superseded: `Hyp` (with `compare`) is not on the active route; use `Hyp′` via
+-- Arithmetic.A6toA10.
 module Arithmetic.A10Limit where
 
 open import Arithmetic.A10Finite using (RatHull; Measured; InSquare; far-set; module Nest)
