@@ -92,6 +92,22 @@ module Geom (G : OrderedAbelianGroup lzero lzero)
     inside-at : ∀ {L x} (j : Site) → lookup pts j ≡ x → x ∈ˡ L → j ∈ maskOf pts L
     inside-at {L} j refl m = V.lookup⇒[]= j (maskOf pts L) (trans (lookup-maskOf pts L j) (memSide-complete m))
 
+    -- The mask of Z and the open sides of a point cut are nonempty.
+    ne-Z : ∀ {Z} (c : PCut Z) (cov : Covers pts Z) → Nonempty (maskOf pts Z)
+    ne-Z c cov = proj₁ (cov (PCut.p∈ c)) , inside-at (proj₁ (cov (PCut.p∈ c))) (proj₂ (cov (PCut.p∈ c))) (PCut.p∈ c)
+
+    ne⁺-of : ∀ {Z} (c : PCut Z) (cov : Covers pts Z) →
+      Nonempty (Y⁺ᵐ (Vec.map (PCut.sg c) pts) (maskOf pts Z) (maskOf pts (PCut.E c)))
+    ne⁺-of c cov = subst Nonempty (sym (Y⁺-mask pts inj c cov))
+      (proj₁ (cov (PCut.a∈ c)) , inside-at (proj₁ (cov (PCut.a∈ c))) (proj₂ (cov (PCut.a∈ c)))
+        (∈-++⁺ˡ (∈-part (PCut.a∈ c) (PCut.a⁺ c))))
+
+    ne⁻-of : ∀ {Z} (c : PCut Z) (cov : Covers pts Z) →
+      Nonempty (Y⁻ᵐ (Vec.map (PCut.sg c) pts) (maskOf pts Z) (maskOf pts (PCut.E c)))
+    ne⁻-of c cov = subst Nonempty (sym (Y⁻-mask pts inj c cov))
+      (proj₁ (cov (PCut.b∈ c)) , inside-at (proj₁ (cov (PCut.b∈ c))) (proj₂ (cov (PCut.b∈ c)))
+        (∈-++⁺ˡ (∈-part (PCut.b∈ c) (PCut.b⁻ c))))
+
     -- The node of the mask cut from the combinatorics of the point cut and NodeGeom.
     node-of : ∀ {Z} (c : PCut Z) (cov : Covers pts Z) (x₁ x₂ : Point) (eq : PCut.E c ≡ x₁ ∷ x₂ ∷ [])
       (covE : Covers pts (PCut.E c)) →
@@ -118,18 +134,14 @@ module Geom (G : OrderedAbelianGroup lzero lzero)
       pm = inside-at p (proj₂ (covE x₁∈)) x₁∈
       qm : q ∈ C
       qm = inside-at q (proj₂ (covE x₂∈)) x₂∈
-      ix : ∀ {x} → x ∈ˡ Z → Site
-      ix m = proj₁ (cov m)
-      ne : Nonempty (maskOf pts Z)
-      ne = ix p∈ , inside-at (ix p∈) (proj₂ (cov p∈)) p∈
       C⊆meet : ∀ {i} → i ∈ C → i ∈ meet (Vec.map sg pts) (maskOf pts Z) C
       C⊆meet m = x∈p∩q⁺ (x∈p∪q⁺ (inj₂ m) , x∈p∪q⁺ (inj₂ m))
+      ne : Nonempty (maskOf pts Z)
+      ne = ne-Z c cov
       ne⁺ : Nonempty (Y⁺ᵐ (Vec.map sg pts) (maskOf pts Z) C)
-      ne⁺ = subst Nonempty (sym (Y⁺-mask pts inj c cov))
-        (ix a∈ , inside-at (ix a∈) (proj₂ (cov a∈)) (∈-++⁺ˡ (∈-part a∈ a⁺)))
+      ne⁺ = ne⁺-of c cov
       ne⁻ : Nonempty (Y⁻ᵐ (Vec.map sg pts) (maskOf pts Z) C)
-      ne⁻ = subst Nonempty (sym (Y⁻-mask pts inj c cov))
-        (ix b∈ , inside-at (ix b∈) (proj₂ (cov b∈)) (∈-++⁺ˡ (∈-part b∈ b⁻)))
+      ne⁻ = ne⁻-of c cov
 
     ---------------------------------------------------------------
     -- Trees of node facts.
