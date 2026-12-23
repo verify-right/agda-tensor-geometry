@@ -31,6 +31,14 @@ open import Arithmetic.ClipRotate using (Rotation)
 open import Arithmetic.ClipRotateSorted as CRS using (TOrderedRotation; SortedRotation)
 open CRS.Arith using (nn*; np*; pn*)
 open import Arithmetic.ClipWalk using (start∈)
+open import Arithmetic.ConvexCalculus
+open import Arithmetic.PolygonRotate using (normalise-hull; normalise-hull⁻)
+open import Arithmetic.WalkTelescope using (QPlane)
+open import Arithmetic.Zonogon using (∈L)
+open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_; ↭-reflexive)
+import Data.List.Relation.Binary.Permutation.Propositional as Perm
+open import Data.List.Relation.Binary.Permutation.Propositional.Properties using (++-comm)
+open import Arithmetic.ProjectionChain using (vertices)
 open import Arithmetic.ClipZeroOrder using (vd; UOrd; DOrd; ZeroOrder)
 open import Arithmetic.ConvexSplit using (Point; add; scale)
 open import Arithmetic.PolygonNormalize using (dropZero)
@@ -51,6 +59,8 @@ open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+
+open Calc QPlane using (Conv; conv-mono)
 
 ------------------------------------------------------------------------
 -- Scaling an edge by a nonnegative factor
@@ -309,3 +319,23 @@ module _ {P : Polygon} {u : Vec} (T : TOrderedRotation P u) where
 
       cl : sumV (D′ ++ sumV (run X) ∷ U′) ≡ (0ℚ , 0ℚ)
       cl = trans (sym (cong sumV clipped≡)) (trans (clipped-sum X) (closed-rot R))
+
+  -- Theorem. A polygon Q with the edges of the clipped walk (up to zero edges)
+  -- and the same vertex hull.
+  clipped-polygon-hull : ∀ {c p₀} (X : Cut u c p₀ (Rotation.D R) (Rotation.U R)) →
+    ∃ λ (Q : Polygon) → ∃ λ (q : Vec) → edges Q ↭ dropZero (clipped X) ×
+      (∀ {x} → Conv (∈L (vertices p₀ (clipped X))) x → Conv (∈L (vertices q (edges Q))) x) ×
+      (∀ {x} → Conv (∈L (vertices q (edges Q))) x → Conv (∈L (vertices p₀ (clipped X))) x)
+  clipped-polygon-hull {p₀ = p₀} X = finish (clipped-polygon X)
+    where
+    cl : sumV (clipped X) ≡ (0ℚ , 0ℚ)
+    cl = trans (clipped-sum X) (closed-rot R)
+    finish : (∃ λ (Q : Polygon) → ∃ λ c′ → ∃ λ d′ → edges Q ≡ c′ ++ d′ × dropZero (clipped X) ≡ d′ ++ c′) →
+      ∃ λ (Q : Polygon) → ∃ λ (q : Vec) → edges Q ↭ dropZero (clipped X) ×
+        (∀ {x} → Conv (∈L (vertices p₀ (clipped X))) x → Conv (∈L (vertices q (edges Q))) x) ×
+        (∀ {x} → Conv (∈L (vertices q (edges Q))) x → Conv (∈L (vertices p₀ (clipped X))) x)
+    finish (Q , c′ , d′ , e₁ , e₂) =
+      Q , (proj₁ p₀ + proj₁ (sumV d′) , proj₂ p₀ + proj₂ (sumV d′)) ,
+      Perm.trans (↭-reflexive e₁) (Perm.trans (++-comm c′ d′) (↭-reflexive (sym e₂))) ,
+      conv-mono (λ {x} m → normalise-hull p₀ (clipped X) d′ c′ Q cl e₂ (sym e₁) m) ,
+      conv-mono (λ {x} m → normalise-hull⁻ p₀ (clipped X) d′ c′ Q cl e₂ (sym e₁) m)
