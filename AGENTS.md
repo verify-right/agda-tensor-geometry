@@ -155,7 +155,7 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 ## Integration policy
 
 - Workers implement, test and commit on assigned branches.
-- Only the coordinator integrates changes into develop.
+- Merge into local `develop` when the changed modules and their direct clients pass; take `flock /tmp/develop-merge.lock` around the merge. Pushes and PRs need human approval.
 - Integrate completed tasks continuously.
 - Assign non-overlapping file ownership where possible.
 - Centralize updates to shared indexes and documentation.
@@ -191,6 +191,6 @@ psql "$DATABASE_URL" -Atc "select canonical_name, module_name from library_items
 
 ## Concurrent checking
 
-Check with `scripts/agda-check.sh src/Path/Module.agda` (not a global lock). It runs at most two Agda processes at once (`NSLOTS`), each with `+RTS -M6G`, and one check per working tree, since interface files lie next to the sources. Short changed-module checks have priority; `--bulk` whole-library sweeps start only when no short check waits, and are run at integration checkpoints only. The wrapper appends wait time and compile time separately to `~/agda_research/agda-check-times.tsv`. `scripts/agda-monitor.sh` shows aggregate RSS, queued checks and free memory. Do not start Aegle indexing while two checks run.
+Check with `scripts/agda-check.sh src/Path/Module.agda`, not a global lock. Up to four checks run at once, one per working tree (interface files lie next to the sources), admitted by free memory. A check gets a 3 GB heap, or 6 GB if the module needed more before; a check that exhausts 3 GB is repeated once with 6 GB (`MEM=8G` overrides). Short checks go first come, first served; `--bulk` whole-library sweeps start only when no short check waits, and run at integration checkpoints only. The default limit is 300 s (`LIMIT=0` for none). The wrapper logs wait time and compile time separately to `~/agda_research/agda-check-times.tsv`; `python3 -I ~/agda_research/agda-stats.py [HOURS] [--by-tree]` summarises them and `scripts/agda-monitor.sh` shows current load. After a check runs out of memory or time, find the slow definition (`--profile=definitions`, or check prefixes of the file) instead of running it again. Do not start Aegle indexing while checks run.
 
 After editing a shared library or switching its branch, run `scripts/agda-check.sh --refresh` on an affected module before other checks, so only one process rewrites stale dependency interfaces. The memory guard reads `MemAvailable` once at start; if swap grows, set `NSLOTS=1` or raise the margin.
