@@ -25,7 +25,8 @@
 --                                                        hull invariance eL Z′ ≡ eL Z
 --   nonneg    0 ≤ eL Z⁻                                  Lemma A.9 (field A9)
 --   a point of Z strictly inside                         Arithmetic.EdgeCutPositive
--- When no point of Z is strictly beyond the line, Z⁺ = Z and Z⁻ = [p], with eL [p] = 0.
+-- When no point of Z is strictly beyond the line, Z⁺ = Z and Z⁻ = [p]; eL [p] = 0 is
+-- `point-zero-of` (WidthMask.wMask-flat for a = b, and δ of a point is 0).
 --
 -- Hypotheses. All remaining assumptions are the fields of the record `Hyp`:
 --   hull-inv     eL A ≡ eL B for covered lists with conv A = conv B
@@ -33,7 +34,6 @@
 --                 needs a price certificate, so it stays a hypothesis);
 --   A9           0 ≤ eL Z for covered Z (Lemma A.9; Arithmetic.PointCutNode.e-nonneg-root
 --                for a cut tree of Z with Facts);
---   point-zero   eL [x] ≡ 0 (width of a point is 0 and δ of a point is 0);
 --   crossings    the two crossings of the line with conv Z for Z with points strictly on
 --                both sides (Arithmetic.CutCrossHull, Arithmetic.SeamCrossings), including
 --                `half`: conv Z′ ∩ {0 ≤ orient p q} ⊆ conv Z⁺ (see EdgeCutGeometry.Cut.HalfHull);
@@ -51,7 +51,14 @@ open import Arithmetic.EdgeCutGeometry
 open import Arithmetic.EdgeCutPositive using (positive-point)
 import Arithmetic.EdgeCutChain as ECC
 open import Arithmetic.Halving using (DistribOverSum)
+open import Arithmetic.ConvexCalculus using (module Calc)
+open import Arithmetic.ClipWidthCut using () renaming (sites to msites)
 open import Arithmetic.HullHalfPlane using (hull-left)
+open import Arithmetic.MaskListBridge using (maskOf-≈; maskOf-members)
+open import Arithmetic.MaskMembers using (members; members-sites; sites-members)
+open import Arithmetic.WalkTelescope using (QPlane)
+open import Arithmetic.Zonogon using (∈L)
+open import Arithmetic.ConvexSplit using (diff)
 open import Arithmetic.Intersecting {N} using (module Prices)
 open import Arithmetic.LengthHomogeneity using (Homogeneous)
 open import Arithmetic.LengthLaws using (LengthLaws)
@@ -68,7 +75,8 @@ open import Arithmetic.PointUniverse using (maskOf)
 import Arithmetic.WidthMask as WM
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.Fin.Base using (Fin)
-open import Data.Fin.Subset using (Subset; ⁅_⁆; Nonempty; _⊆_)
+open import Data.Fin.Subset using (Subset; ⁅_⁆; Nonempty; _⊆_) renaming (_∈_ to _∈ˢ_)
+open import Data.Fin.Subset.Properties using (x∈⁅x⁆; x∈⁅y⁆⇒x≡y)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Membership.Propositional using (_∈_; find)
 open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-++⁻)
@@ -84,6 +92,8 @@ open import Data.Vec.Base using (Vec; lookup)
 open import Level using () renaming (zero to lzero)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Relation.Nullary.Decidable using (Dec; yes; no)
+
+open Calc QPlane using (conv-mono)
 
 private
   Mask = Subset N
@@ -117,6 +127,45 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
   Ok : List Point → Set
   Ok = Covers pts
 
+  ------------------------------------------------------------------
+  -- The excess of a point of the universe is 0.
+
+  private
+    w = WM.wMask (lookup pts) G L S D H ℓ isℓ
+
+    -- The mask of the list [pts i] is the singleton of the site i.
+    mask-point : ∀ i → maskOf pts (lookup pts i ∷ []) ≡ ⁅ i ⁆
+    mask-point i = trans (maskOf-≈ pts fwd bwd) (maskOf-members pts inj ⁅ i ⁆)
+      where
+      fwd : ∀ {x} → x ∈ (lookup pts i ∷ []) → x ∈ members (lookup pts) ⁅ i ⁆
+      fwd (here refl) = sites-members (lookup pts) ⁅ i ⁆ (i , x∈⁅x⁆ i , refl)
+      bwd : ∀ {x} → x ∈ members (lookup pts) ⁅ i ⁆ → x ∈ (lookup pts i ∷ [])
+      bwd m = back (members-sites (lookup pts) ⁅ i ⁆ m)
+        where back : ∀ {x} → (∃ λ j → j ∈ˢ ⁅ i ⁆ × lookup pts j ≡ x) → x ∈ (lookup pts i ∷ [])
+              back (j , j∈ , refl) = here (cong (lookup pts) (x∈⁅y⁆⇒x≡y i j∈))
+
+    -- A single site has width 0 (the segment [a, a]).
+    width-point : ∀ i → w ⁅ i ⁆ ≡ 0#
+    width-point i = WM.wMask-flat (lookup pts) G L S D H ℓ isℓ (i , x∈⁅x⁆ i) a a f g len
+      where
+      a = lookup pts i
+      f : ∀ {x} → Calc.Conv QPlane (msites (lookup pts) ⁅ i ⁆) x → Calc.Conv QPlane (∈L (a ∷ a ∷ [])) x
+      f = conv-mono (λ { (j , j∈ , refl) → here (cong (lookup pts) (x∈⁅y⁆⇒x≡y i j∈)) })
+      g : ∀ {x} → Calc.Conv QPlane (∈L (a ∷ a ∷ [])) x → Calc.Conv QPlane (msites (lookup pts) ⁅ i ⁆) x
+      g = conv-mono (λ { (here refl) → i , x∈⁅x⁆ i , refl ; (there (here refl)) → i , x∈⁅x⁆ i , refl })
+      len : LengthLaws.IsLen L (diff a a) 0#
+      len = subst (λ v → LengthLaws.IsLen L v 0#) (sym (diff-self a)) (LengthLaws.len-zero L)
+        where diff-self : ∀ a → diff a a ≡ (0ℚ , 0ℚ)
+              diff-self (a₁ , a₂) = cong₂ _,_ (Q.+-inverseʳ a₁) (Q.+-inverseʳ a₂)
+
+  -- e [x] = 0 for a point x of the universe.
+  point-zero-of : ∀ {x} → Ok (x ∷ []) → eL (x ∷ []) ≡ 0#
+  point-zero-of {x} cov = go (cov (here refl))
+    where
+    go : (∃ λ i → lookup pts i ≡ x) → eL (x ∷ []) ≡ 0#
+    go (i , refl) = trans (cong e (mask-point i))
+      (trans (cong₂ _-_ (width-point i) (point i)) (+-inverseʳ 0#))
+
   _⊑_ : List Point → List Point → Set
   _⊑_ = EC._⊑_ eL Ok
 
@@ -140,7 +189,6 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
     field
       hull-inv : EC.HullInvariant eL Ok
       A9 : ∀ {Z} → Ok Z → 0# ≤ eL Z
-      point-zero : ∀ {x} → Ok (x ∷ []) → eL (x ∷ []) ≡ 0#
       crossings : ∀ (p q : Point) {Z a b} → Ok Z → a ∈ Z → 0ℚ < orient p q a → b ∈ Z → orient p q b < 0ℚ →
         Crossings p q Z
       cover-E : ∀ (p q : Point) {Z a b} (okZ : Ok Z) (a∈ : a ∈ Z) (a⁺ : 0ℚ < orient p q a)
@@ -177,7 +225,7 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
       }
       where
       pz : eL (p ∷ []) ≡ 0#
-      pz = point-zero (λ { (here refl) → okS p∈ })
+      pz = point-zero-of (λ { (here refl) → okS p∈ })
 
     -- Some point b of Z strictly beyond the line.
     cutting : ∀ {S Z p q b} → NonCollinear S → Ok Z → Supports S p q → S ⊑ Z →
