@@ -23,7 +23,7 @@ open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_<_ to _<ₙ_;
 open import Data.Integer.Base using (ℤ; +_; _+_; _-_; _*_; 0ℤ) renaming (_≤_ to _≤ᶻ_; _<_ to _<ᶻ_)
 open import Data.Integer.Properties using (0≤i-j⇒j≤i; i≤j⇒i-j≤0; +-mono-≤; i-j≡0⇒i≡j; i*j≡0⇒i≡0∨j≡0; ≤-trans; ≤-reflexive; ≤-antisym; +-monoʳ-≤; +-monoˡ-≤; +-identityʳ; *-monoˡ-≤-nonNeg; i≤j⇒0≤j-i; *-zeroʳ)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Sum.Base using (_⊎_; [_,_]′)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Lattice.Valued L using (Valuation; Strict; module Valuation)
 import HN.Series L as Ser
@@ -34,6 +34,12 @@ import Lattice.Polarization as Pol
 import Finite.AbelZero as AZ
 open import Finite.SumZ using (sumZ)
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
+
+private
+  -- Stated for variables: matching on the factorisation where `x` and `y` are
+  -- large terms makes Agda normalise them.
+  half-cancel : ∀ x y → (+ 2) * (x - y) ≡ 0ℤ → x ≡ y
+  half-cancel x y e = [ (λ ()) , i-j≡0⇒i≡j x y ]′ (i*j≡0⇒i≡0∨j≡0 (+ 2) e)
 
 module Core (V : Valuation) (strict : Strict V)
             (D : A → ℤ) (D-cong : ∀ {x y} → x ≈ y → D x ≡ D y) (D-super : ∀ x y → D x + D y ≤ᶻ D (x ∧ y) + D (x ∨ y))
@@ -78,9 +84,7 @@ module Core (V : Valuation) (strict : Strict V)
       split = nonneg-zero _ _ d2≥0 pair≥ID (≤-antisym sum≤0 sum≥0)
       d2z = proj₁ split
       pairID : Q.pairH ≡ Q.ID
-      pairID with i*j≡0⇒i≡0∨j≡0 (+ 2) (proj₂ split)
-      ... | inj₁ ()
-      ... | inj₂ z = i-j≡0⇒i≡j _ _ z
+      pairID = half-cancel _ _ (proj₂ split)
 
     -- a minimiser has H's slope on every graded piece it shares with H
     grades-match : J ≤ᶻ JH → ∀ i j → i <ₙ F.lenH h → j <ₙ nq → P.mt i j ≡ 0 ⊎ F.gradeH h i ≡ g j
