@@ -175,6 +175,7 @@ psql "$DATABASE_URL" -Atc "select canonical_name, module_name from library_items
 - The query is `name : type`. Bare identifiers, `{}` binders and operators without a binding name are rejected. Names in the type must resolve without imports, so operators such as `≡` or `*` may report `Not found`; search by the shape of the type or query the table by `canonical_name`.
 - `aegle search --timeout MICROSECONDS` bounds the search. Run it from `/tmp`; it needs no checkout.
 - The index `aegle_incremental` (tables `library_items`, `exports`, `indexed_modules`) holds about 85,000 declarations across our libraries and the standard library. It is refreshed by the Aegle session and may lag the newest branches; confirm hits in the source, and use `rg` over `src/` and `docs/THEOREM-INDEX.md` for recent modules.
+- Guide: `~/agda_research/aegle/AEGLE-AGENT-GUIDE.md` (search by name or type; `deps` lists the constants in a statement, `uses` the statements that mention a constant). Searches take 0.1–3 s and need no Agda slot. Proofs are not indexed, so an empty `uses` does not mean a definition is unused. The index was built from ATG commit 08c03bf; newer modules need `rg`.
 - A hit is a candidate. Confirm the statement and its assumptions in the source, then type-check the use.
 - Do not run `aegle index`. Indexing belongs to the Aegle session.
 
