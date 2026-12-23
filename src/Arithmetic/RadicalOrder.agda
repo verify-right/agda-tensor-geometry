@@ -27,6 +27,7 @@ import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
+open import Relation.Nullary using (yes; no)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 
 module Order (d : ℚ) (0<d : 0ℚ < d)
@@ -248,3 +249,238 @@ module Order (d : ℚ) (0<d : 0ℚ < d)
   add-NN {a , b} {c , e} (inj₁ x) (inj₂ y) = add-12 {a} {b} {c} {e} x y
   add-NN {a , b} {c , e} (inj₂ x) (inj₁ y) =
     subst NN (cong₂ _,_ (Q.+-comm c a) (Q.+-comm e b)) (add-12 {c} {e} {a} {b} y x)
+
+  -- Multiplication by √d: σ (p , q) = (d q , p). It is additive, maps the
+  -- cone into itself and swaps the sign cases T1 and T2.
+  σ : R → R
+  σ (p , q) = d * q , p
+
+  private
+    d-cancel : ∀ {p q} → d * p ≤ d * q → p ≤ q
+    d-cancel = Q.*-cancelˡ-≤-pos d {{positive 0<d}}
+
+    sub-nonneg : ∀ {p q} → p ≤ q → 0ℚ ≤ q + - p
+    sub-nonneg {p} {q} h = Q.≤-trans (Q.≤-reflexive (sym (Q.+-inverseʳ p))) (Q.+-monoˡ-≤ (- p) h)
+
+    nonneg-sub : ∀ {p q} → 0ℚ ≤ q + - p → p ≤ q
+    nonneg-sub {p} {q} h = Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityˡ p)))
+      (Q.≤-trans (Q.+-monoˡ-≤ p h) (Q.≤-reflexive (back p q)))
+      where
+      back : ∀ p q → q + - p + p ≡ q
+      back = solve-∀
+
+    mulT1-id : ∀ d a b c e → (a * c + d * (b * e)) * (a * c + d * (b * e))
+      ≡ d * ((a * e + b * c) * (a * e + b * c)) + (a * a + - (d * (b * b))) * (c * c + - (d * (e * e)))
+    mulT1-id = solve-∀
+
+    mulT1-first : ∀ d a b c e → a * c + d * (b * e) ≡ a * c + - (d * ((- b) * e))
+    mulT1-first = solve-∀
+
+  mul-11 : ∀ {a b c e} → T1 (a , b) → T1 (c , e) → T1 ((a , b) ⊗ (c , e))
+  mul-11 {a} {b} {c} {e} (0≤a , hb) (0≤c , he) = first , second
+    where
+    ac≥ : d * ((- b) * e) ≤ a * c
+    ac≥ = cross₁ {a} {(- b)} {c} {e} 0≤a 0≤c (Q.≤-trans (Q.≤-reflexive (cong (d *_) (sq-neg b))) hb) he
+    first : 0ℚ ≤ a * c + d * (b * e)
+    first = Q.≤-trans (sub-nonneg ac≥) (Q.≤-reflexive (sym (mulT1-first d a b c e)))
+    N : 0ℚ ≤ (a * a + - (d * (b * b))) * (c * c + - (d * (e * e)))
+    N = mul⁺ (sub-nonneg hb) (sub-nonneg he)
+    second : d * ((a * e + b * c) * (a * e + b * c)) ≤ (a * c + d * (b * e)) * (a * c + d * (b * e))
+    second = Q.≤-trans (le-add-r {d * ((a * e + b * c) * (a * e + b * c))} N)
+      (Q.≤-reflexive (sym (mulT1-id d a b c e)))
+
+  private
+    σσ-id : ∀ d q → d * q * (d * q) ≡ d * (d * (q * q))
+    σσ-id = solve-∀
+
+    σ-reflect : ∀ {p q} → NN (σ (p , q)) → NN (p , q)
+    σ-reflect {p} {q} (inj₁ (0≤dq , h)) = inj₂
+      (d-cancel (Q.≤-trans (Q.≤-reflexive (Q.*-zeroʳ d)) 0≤dq) ,
+       d-cancel (Q.≤-trans h (Q.≤-reflexive (σσ-id d q))))
+    σ-reflect {p} {q} (inj₂ (0≤p , h)) = inj₁ (0≤p ,
+      d-cancel (Q.≤-trans (Q.≤-reflexive (sym (σσ-id d q))) h))
+
+    -- y ∈ T2 gives σ y ∈ T1.
+    σ-T2 : ∀ {c e} → T2 (c , e) → T1 (σ (c , e))
+    σ-T2 {c} {e} (0≤e , h) = d≥0* 0≤e ,
+      Q.≤-trans (d-mono h) (Q.≤-reflexive (sym (σσ-id d e)))
+
+    σ-⊗ˡ : ∀ x y → σ x ⊗ y ≡ σ (x ⊗ y)
+    σ-⊗ˡ (a , b) (c , e) = cong₂ _,_ (solve-∀' d a b c e) (solve-∀'' d a b c e)
+      where
+      solve-∀' : ∀ d a b c e → d * b * c + d * (a * e) ≡ d * (a * e + b * c)
+      solve-∀' = solve-∀
+      solve-∀'' : ∀ d a b c e → d * b * e + a * c ≡ a * c + d * (b * e)
+      solve-∀'' = solve-∀
+
+    ⊗-comm : ∀ x y → x ⊗ y ≡ y ⊗ x
+    ⊗-comm (a , b) (c , e) = cong₂ _,_ (c₁ d a b c e) (c₂ a b c e)
+      where
+      c₁ : ∀ d a b c e → a * c + d * (b * e) ≡ c * a + d * (e * b)
+      c₁ = solve-∀
+      c₂ : ∀ a b c e → a * e + b * c ≡ c * b + e * a
+      c₂ = solve-∀
+
+    σ-⊗ʳ : ∀ x y → x ⊗ σ y ≡ σ (x ⊗ y)
+    σ-⊗ʳ x y = trans (⊗-comm x (σ y)) (trans (σ-⊗ˡ y x) (cong σ (⊗-comm y x)))
+
+  mul-NN : ∀ {x y} → NN x → NN y → NN (x ⊗ y)
+  mul-NN {a , b} {c , e} (inj₁ x) (inj₁ y) = inj₁ (mul-11 {a} {b} {c} {e} x y)
+  mul-NN {x} {y} (inj₁ x₁) (inj₂ y₂) = σ-reflect {proj₁ (x ⊗ y)} {proj₂ (x ⊗ y)}
+    (subst NN (σ-⊗ʳ x y) (inj₁ (mul-11 {proj₁ x} {proj₂ x} {proj₁ (σ y)} {proj₂ (σ y)} x₁ (σ-T2 {proj₁ y} {proj₂ y} y₂))))
+  mul-NN {x} {y} (inj₂ x₂) (inj₁ y₁) = σ-reflect {proj₁ (x ⊗ y)} {proj₂ (x ⊗ y)}
+    (subst NN (σ-⊗ˡ x y) (inj₁ (mul-11 {proj₁ (σ x)} {proj₂ (σ x)} {proj₁ y} {proj₂ y} (σ-T2 {proj₁ x} {proj₂ x} x₂) y₁)))
+  mul-NN {x} {y} (inj₂ x₂) (inj₂ y₂) = σ-reflect {proj₁ (x ⊗ y)} {proj₂ (x ⊗ y)}
+    (σ-reflect {proj₁ (σ (x ⊗ y))} {proj₂ (σ (x ⊗ y))}
+      (subst NN (trans (σ-⊗ʳ (σ x) y) (cong σ (σ-⊗ˡ x y)))
+        (inj₁ (mul-11 {proj₁ (σ x)} {proj₂ (σ x)} {proj₁ (σ y)} {proj₂ (σ y)}
+                 (σ-T2 {proj₁ x} {proj₂ x} x₂) (σ-T2 {proj₁ y} {proj₂ y} y₂)))))
+
+  zero-NN : NN zeroR
+  zero-NN = inj₁ (Q.≤-refl , Q.≤-reflexive (trans (Q.*-zeroʳ d) refl))
+
+  -- Totality of the sign.
+  total-NN : ∀ x → NN x ⊎ NN (⊖ x)
+  total-NN (p , q) with Q.≤-total (d * (q * q)) (p * p)
+  ... | inj₁ h with split p
+  ...   | inj₁ 0≤p = inj₁ (inj₁ (0≤p , h))
+  ...   | inj₂ p<0 = inj₂ (inj₁ (neg≥0 p<0 ,
+    Q.≤-trans (Q.≤-reflexive (cong (d *_) (sq-neg q))) (Q.≤-trans h (Q.≤-reflexive (sym (sq-neg p))))))
+  total-NN (p , q) | inj₂ h with split q
+  ... | inj₁ 0≤q = inj₁ (inj₂ (0≤q , h))
+  ... | inj₂ q<0 = inj₂ (inj₂ (neg≥0 q<0 ,
+    Q.≤-trans (Q.≤-reflexive (sq-neg p)) (Q.≤-trans h (Q.≤-reflexive (cong (d *_) (sym (sq-neg q)))))))
+
+  private
+    ≤0 : ∀ {p} → 0ℚ ≤ - p → p ≤ 0ℚ
+    ≤0 {p} h = Q.≤-trans (Q.≤-reflexive (sym (negneg p))) (Q.neg-antimono-≤ h)
+      where
+      negneg : ∀ p → - (- p) ≡ p
+      negneg = solve-∀
+
+    zero-from : ∀ {p} → 0ℚ ≤ p → 0ℚ ≤ - p → p ≡ 0ℚ
+    zero-from h k = Q.≤-antisym (≤0 k) h
+
+    -- p² = d q² gives p = q = 0 (irr); package it.
+    via-irr : ∀ {p q} → p * p ≡ d * (q * q) → (p , q) ≡ zeroR
+    via-irr {p} {q} eq with irr p q eq
+    ... | refl , refl = refl
+
+  -- A nonnegative element whose negative is nonnegative is zero.
+  antisym-NN : ∀ {x} → NN x → NN (⊖ x) → x ≡ zeroR
+  antisym-NN {p , q} (inj₁ (0≤p , h)) (inj₁ (0≤-p , _)) = via-irr (T1T1 (zero-from 0≤p 0≤-p) h)
+    where
+    T1T1 : p ≡ 0ℚ → d * (q * q) ≤ p * p → p * p ≡ d * (q * q)
+    T1T1 refl h = trans (Q.*-zeroˡ 0ℚ) (sym (Q.≤-antisym (Q.≤-trans h (Q.≤-reflexive (Q.*-zeroˡ 0ℚ))) (d≥0* (square≥0 q))))
+  antisym-NN {p , q} (inj₁ (_ , h)) (inj₂ (_ , k)) = via-irr
+    (Q.≤-antisym (Q.≤-trans (Q.≤-reflexive (sym (sq-neg p))) (Q.≤-trans k (Q.≤-reflexive (cong (d *_) (sq-neg q))))) h)
+  antisym-NN {p , q} (inj₂ (_ , h)) (inj₁ (_ , k)) = via-irr
+    (Q.≤-antisym h (Q.≤-trans (Q.≤-reflexive (sym (cong (d *_) (sq-neg q)))) (Q.≤-trans k (Q.≤-reflexive (sq-neg p)))))
+  antisym-NN {p , q} (inj₂ (0≤q , h)) (inj₂ (0≤-q , _)) = via-irr (T2T2 (zero-from 0≤q 0≤-q) h)
+    where
+    T2T2 : q ≡ 0ℚ → p * p ≤ d * (q * q) → p * p ≡ d * (q * q)
+    T2T2 refl h = Q.≤-antisym h (Q.≤-trans (Q.≤-reflexive (Q.*-zeroʳ d)) (square≥0 p))
+
+  private
+    sub-zero : ∀ {p q} → p + - q ≡ 0ℚ → p ≡ q
+    sub-zero {p} {q} h = trans (back p q) (trans (cong (_+ q) h) (Q.+-identityˡ q))
+      where
+      back : ∀ p q → p ≡ p + - q + q
+      back = solve-∀
+
+    pN-id : ∀ d p q r s → p * (r * r + - (d * (s * s))) ≡ r * (p * r + d * (q * s)) + - (d * s * (p * s + q * r))
+    pN-id = solve-∀
+    qN-id : ∀ d p q r s → q * (r * r + - (d * (s * s))) ≡ r * (p * s + q * r) + - (s * (p * r + d * (q * s)))
+    qN-id = solve-∀
+    zero-pN : ∀ d r s → r * 0ℚ + - (d * s * 0ℚ) ≡ 0ℚ
+    zero-pN = solve-∀
+    zero-qN : ∀ r s → r * 0ℚ + - (s * 0ℚ) ≡ 0ℚ
+    zero-qN = solve-∀
+
+    pN : ∀ p q r s → (p , q) ⊗ (r , s) ≡ zeroR → p * (r * r + - (d * (s * s))) ≡ 0ℚ
+    pN p q r s eq = trans (pN-id d p q r s)
+      (trans (cong₂ (λ u v → r * u + - (d * s * v)) (cong proj₁ eq) (cong proj₂ eq)) (zero-pN d r s))
+    qN : ∀ p q r s → (p , q) ⊗ (r , s) ≡ zeroR → q * (r * r + - (d * (s * s))) ≡ 0ℚ
+    qN p q r s eq = trans (qN-id d p q r s)
+      (trans (cong₂ (λ u v → r * v + - (s * u)) (cong proj₁ eq) (cong proj₂ eq)) (zero-qN r s))
+
+  private
+    dom-core : ∀ {p q r s} (N : ℚ) → N ≡ r * r + - (d * (s * s)) → p * N ≡ 0ℚ → q * N ≡ 0ℚ →
+      (p , q) ≡ zeroR ⊎ (r , s) ≡ zeroR
+    dom-core {p} {q} {r} {s} N N≡ pN0 qN0 with Q._≟_ N 0ℚ
+    ... | yes N0 = inj₂ (via-irr (sub-zero (trans (sym N≡) N0)))
+    ... | no N≢0 = inj₁ (cong₂ _,_ (kill (Q.p*q≡0⇒p≡0∨q≡0 {p} {N} pN0)) (kill (Q.p*q≡0⇒p≡0∨q≡0 {q} {N} qN0)))
+      where
+      kill : ∀ {t} → t ≡ 0ℚ ⊎ N ≡ 0ℚ → t ≡ 0ℚ
+      kill (inj₁ t0) = t0
+      kill (inj₂ N0) = ⊥-elim (N≢0 N0)
+
+  -- ℚ[√d] has no zero divisors (d is not a square).
+  domain : ∀ {u v} → u ⊗ v ≡ zeroR → u ≡ zeroR ⊎ v ≡ zeroR
+  domain {p , q} {r , s} eq = dom-core {p} {q} {r} {s} (r * r + - (d * (s * s))) refl (pN p q r s eq) (qN p q r s eq)
+
+  ------------------------------------------------------------------
+  -- The order x ≤ y := NN (y − x)
+
+  infix 4 _≤R_
+  _≤R_ : R → R → Set
+  x ≤R y = NN (y ⊕ ⊖ x)
+
+  private
+    R≡ : ∀ {p q p' q' : ℚ} → p ≡ p' → q ≡ q' → (p , q) ≡ (p' , q')
+    R≡ refl refl = refl
+
+  ⊕-assoc : ∀ x y z → (x ⊕ y) ⊕ z ≡ x ⊕ (y ⊕ z)
+  ⊕-assoc (a , b) (c , e) (f , g) = R≡ (Q.+-assoc a c f) (Q.+-assoc b e g)
+
+  ⊕-comm : ∀ x y → x ⊕ y ≡ y ⊕ x
+  ⊕-comm (a , b) (c , e) = R≡ (Q.+-comm a c) (Q.+-comm b e)
+
+  ⊕-identityˡ : ∀ x → zeroR ⊕ x ≡ x
+  ⊕-identityˡ (a , b) = R≡ (Q.+-identityˡ a) (Q.+-identityˡ b)
+
+  ⊕-inverseʳ : ∀ x → x ⊕ ⊖ x ≡ zeroR
+  ⊕-inverseʳ (a , b) = R≡ (Q.+-inverseʳ a) (Q.+-inverseʳ b)
+
+  private
+    sub-trans : ∀ x y z → (z ⊕ ⊖ y) ⊕ (y ⊕ ⊖ x) ≡ z ⊕ ⊖ x
+    sub-trans (a , b) (c , e) (f , g) = R≡ (s a c f) (s b e g)
+      where
+      s : ∀ a c f → (f + - c) + (c + - a) ≡ f + - a
+      s = solve-∀
+
+    sub-mono : ∀ x y u v → (y ⊕ ⊖ x) ⊕ (v ⊕ ⊖ u) ≡ (y ⊕ v) ⊕ ⊖ (x ⊕ u)
+    sub-mono (a , b) (c , e) (f , g) (h , i) = R≡ (s a c f h) (s b e g i)
+      where
+      s : ∀ a c f h → (c + - a) + (h + - f) ≡ (c + h) + - (a + f)
+      s = solve-∀
+
+    sub-flip : ∀ x y → x ⊕ ⊖ y ≡ ⊖ (y ⊕ ⊖ x)
+    sub-flip (a , b) (c , e) = R≡ (s a c) (s b e)
+      where
+      s : ∀ a c → a + - c ≡ - (c + - a)
+      s = solve-∀
+
+    sub-zero-R : ∀ {x y} → y ⊕ ⊖ x ≡ zeroR → x ≡ y
+    sub-zero-R {a , b} {c , e} eq = R≡ (sym (sub-zero (cong proj₁ eq))) (sym (sub-zero (cong proj₂ eq)))
+
+  ≤R-refl : ∀ {x} → x ≤R x
+  ≤R-refl {x} = subst NN {zeroR} {x ⊕ ⊖ x} (sym (⊕-inverseʳ x)) zero-NN
+
+  ≤R-reflexive : ∀ {x y} → x ≡ y → x ≤R y
+  ≤R-reflexive {x} refl = ≤R-refl {x}
+
+  ≤R-trans : ∀ {x y z} → x ≤R y → y ≤R z → x ≤R z
+  ≤R-trans {x} {y} {z} h k = subst NN (sub-trans x y z) (add-NN k h)
+
+  ≤R-antisym : ∀ {x y} → x ≤R y → y ≤R x → x ≡ y
+  ≤R-antisym {x} {y} h k = sub-zero-R (antisym-NN h (subst NN (sub-flip x y) k))
+
+  +-mono-≤R : ∀ {x y u v} → x ≤R y → u ≤R v → (x ⊕ u) ≤R (y ⊕ v)
+  +-mono-≤R {x} {y} {u} {v} h k = subst NN (sub-mono x y u v) (add-NN h k)
+
+  -- Totality of the order.
+  ≤R-total : ∀ x y → x ≤R y ⊎ y ≤R x
+  ≤R-total x y with total-NN (y ⊕ ⊖ x)
+  ... | inj₁ h = inj₁ h
+  ... | inj₂ k = inj₂ (subst NN (sym (sub-flip x y)) k)
