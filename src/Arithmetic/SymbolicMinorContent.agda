@@ -15,11 +15,9 @@
 --   `bezout-union`         a Bézout gcd G of the contents g_K, each a Bézout gcd of a_K, is a Bézout gcd of all a_K(j);
 --   `content-of-coefficients` the two combined: G is a Bézout gcd of c_{I,J}(K) over all (K, I, J) when G is a Bézout gcd of
 --                          the w^K g_A(K) g_B(K).
--- Not proved (exact missing statements, PT-2 proper): in R[x₀,…,x_{k−1}], for increasing K the coefficient of x^K in
--- minor_{I,J} G(x) is c_{I,J}(K) (monomials x^K, K increasing, are distinct and the sum is over distinct monomials), and
--- hence D_j = gcd of all coefficients of all j-minors equals G above; also that D_j divides the specialization minors is
--- `divides-minor`, but the converse (the specialization minors at x = 1 have a possibly larger gcd, since a sum of terms
--- can have a larger gcd than its terms) is false and is not claimed.
+-- The coefficient extraction in R[x₀,…,x_{k−1}] (the coefficient of x^K in minor_{I,J} is c_{I,J}(K) for increasing K, and the
+-- content of the symbolic minors is the gcd above) is `Arithmetic.SymbolicMinorCoefficient`. The specialization minors at x = 1
+-- can have a larger gcd than the c_{I,J}(K) (a sum of terms can have a larger gcd than its terms), so only `divides-minor` holds there.
 -- Source: Tomov, Arithmetic tensor geometry and algebraic topology (paired torsion content); minors of products by
 -- Cauchy–Binet (Gantmacher, Theory of Matrices, I §2).
 open import Algebra.Bundles using (CommutativeRing)
