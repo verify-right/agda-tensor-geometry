@@ -484,3 +484,53 @@ module Order (d : ℚ) (0<d : 0ℚ < d)
   ≤R-total x y with total-NN (y ⊕ ⊖ x)
   ... | inj₁ h = inj₁ h
   ... | inj₂ k = inj₂ (subst NN (sym (sub-flip x y)) k)
+
+  private
+    diff-sq : ∀ x y → (x ⊕ ⊖ y) ⊗ (x ⊕ y) ≡ ⊖ (y ⊗ y ⊕ ⊖ (x ⊗ x))
+    diff-sq (p , q) (r , s) = R≡ (s₁ d p q r s) (s₂ p q r s)
+      where
+      s₁ : ∀ d p q r s → (p + - r) * (p + r) + d * ((q + - s) * (q + s))
+           ≡ - ((r * r + d * (s * s)) + - (p * p + d * (q * q)))
+      s₁ = solve-∀
+      s₂ : ∀ p q r s → (p + - r) * (q + s) + (q + - s) * (p + r)
+           ≡ - ((r * s + s * r) + - (p * q + q * p))
+      s₂ = solve-∀
+
+    plus-zero : ∀ x y → x ⊕ y ≡ zeroR → y ≡ ⊖ x
+    plus-zero (p , q) (r , s) eq = R≡ (back p r (cong proj₁ eq)) (back q s (cong proj₂ eq))
+      where
+      back : ∀ p r → p + r ≡ 0ℚ → r ≡ - p
+      back p r h = trans (b p r) (trans (cong (_+ - p) h) (Q.+-identityˡ (- p)))
+        where
+        b : ∀ p r → r ≡ (p + r) + - p
+        b = solve-∀
+
+  private
+    finish : ∀ {x y} → NN x → NN y → (x ⊕ ⊖ y ≡ zeroR) ⊎ (x ⊕ y ≡ zeroR) → NN (y ⊕ ⊖ x)
+    finish {x} {y} nx ny (inj₁ x0) = subst NN (sym (trans (sub-flip y x) (cong ⊖_ x0))) zero-NN
+    finish {x} {y} nx ny (inj₂ s0) = subst NN (sym (cong₂ _⊕_ y0 (cong ⊖_ x0'))) zero-NN
+      where
+      ey : y ≡ ⊖ x
+      ey = plus-zero x y s0
+      x0' : x ≡ zeroR
+      x0' = antisym-NN nx (subst NN ey ny)
+      y0 : y ≡ zeroR
+      y0 = trans ey (cong ⊖_ x0')
+
+    neg-case : ∀ {x y} → NN x → NN y → NN (y ⊗ y ⊕ ⊖ (x ⊗ x)) → NN (⊖ (y ⊕ ⊖ x)) → NN (y ⊕ ⊖ x)
+    neg-case {x} {y} nx ny h k = finish nx ny (domain {x ⊕ ⊖ y} {x ⊕ y} prod0)
+      where
+      prod : NN (⊖ (y ⊗ y ⊕ ⊖ (x ⊗ x)))
+      prod = subst NN (diff-sq x y) (mul-NN (subst NN (sym (sub-flip x y)) k) (add-NN nx ny))
+      D0 : y ⊗ y ⊕ ⊖ (x ⊗ x) ≡ zeroR
+      D0 = antisym-NN h prod
+      prod0 : (x ⊕ ⊖ y) ⊗ (x ⊕ y) ≡ zeroR
+      prod0 = trans (diff-sq x y) (cong ⊖_ D0)
+
+  -- sqrt-monotone: 0 ≤ x, 0 ≤ y, x² ≤ y² imply x ≤ y.
+  sqrt-monotone-R : ∀ {x y} → NN x → NN y → NN (y ⊗ y ⊕ ⊖ (x ⊗ x)) → NN (y ⊕ ⊖ x)
+  sqrt-monotone-R {x} {y} nx ny h = go (total-NN (y ⊕ ⊖ x))
+    where
+    go : NN (y ⊕ ⊖ x) ⊎ NN (⊖ (y ⊕ ⊖ x)) → NN (y ⊕ ⊖ x)
+    go (inj₁ ok) = ok
+    go (inj₂ k) = neg-case nx ny h k
