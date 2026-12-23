@@ -34,7 +34,15 @@ open import Arithmetic.ClipRotateSorted as CRS using (TOrderedRotation; SortedRo
 open import Arithmetic.ClipZeroOrder using (vd; UOrd; DOrd; ZeroOrder)
 open import Arithmetic.ConvexSplit using (add; scale)
 open import Arithmetic.PolygonNormalize using (dropZero)
-open import Arithmetic.PolygonPerimeter using (sumV)
+open import Arithmetic.PolygonRotate using (normalise-hull; normalise-hull⁻)
+open import Arithmetic.ProjectionChain using (vertices)
+open import Arithmetic.WalkTelescope using (QPlane)
+open import Arithmetic.ConvexCalculus
+open import Arithmetic.Zonogon using (∈L)
+open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_; ↭-reflexive)
+import Data.List.Relation.Binary.Permutation.Propositional as Perm
+open import Data.List.Relation.Binary.Permutation.Propositional.Properties using (++-comm)
+open import Arithmetic.PolygonPerimeter using (sumV; sumV-++)
 open import Arithmetic.ProjectionChain using (Vec; Polygon; edges; dot; cross; Sorted; neg)
 open import Data.Empty using (⊥-elim)
 open import Data.List.Base using (List; []; _∷_; _++_)
@@ -48,6 +56,8 @@ open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _+_; _-_; _*_; -_; _≤_; _<_)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
+open Calc QPlane using (Conv; conv-mono)
+
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 
 ------------------------------------------------------------------------
@@ -72,6 +82,17 @@ private
   uord-scale-r : ∀ {u x e k} → 0ℚ ≤ k → UOrd u x e → UOrd u x (scale k e)
   uord-scale-r {u} {x} {e} {k} 0≤k d dx dy vx vy with factors⁺ 0≤k (subst (0ℚ <_) (vd-scale u k e) vy)
   ... | 0<k , 0<ve = d dx (pos-zero 0<k (trans (sym (dot-scale u k e)) dy)) vx 0<ve
+
+  add-zeroʳ : ∀ v → add v (0ℚ , 0ℚ) ≡ v
+  add-zeroʳ (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
+
+  -- The cut-off walk closed by its chord has edge sum zero.
+  closed-cut : ∀ es → sumV (es ++ neg (sumV es) ∷ []) ≡ (0ℚ , 0ℚ)
+  closed-cut es = trans (sumV-++ es (neg (sumV es) ∷ []))
+    (trans (cong (add (sumV es)) (add-zeroʳ (neg (sumV es)))) (trans (add-comm′ (sumV es) (neg (sumV es))) (add-neg (sumV es))))
+    where
+    add-comm′ : ∀ v w → add v w ≡ add w v
+    add-comm′ (a , b) (c , d) = cong₂ _,_ (Q.+-comm a c) (Q.+-comm b d)
 
 module _ {P : Polygon} {u : Vec} (T : TOrderedRotation P u) where
   private
@@ -180,3 +201,21 @@ module _ {P : Polygon} {u : Vec} (T : TOrderedRotation P u) where
       oU′ : AllPairs (UOrd u) U′
       oU′ = AP.++⁺ (proj₁ oUp) ([] ∷ [])
         (All.map (λ {x} h → uord-scale-r {u} {x} {ed′} {s} s≥0 (head-all {UOrd u} {x} {ed′} {U₃} h) ∷ []) (proj₂ (proj₂ oUp)))
+
+  -- Theorem. A polygon Q with the edges of the closed cut-off walk (up to zero
+  -- edges) and the same vertex hull, from any start point p.
+  cut-polygon-hull : ∀ {c p₀} (X : Cut u c p₀ (Rotation.D R) (Rotation.U R)) (p : Vec) →
+    ∃ λ (Q : Polygon) → ∃ λ (q : Vec) → edges Q ↭ dropZero (run X ++ neg (sumV (run X)) ∷ []) ×
+      (∀ {x} → Conv (∈L (vertices p (run X ++ neg (sumV (run X)) ∷ []))) x → Conv (∈L (vertices q (edges Q))) x) ×
+      (∀ {x} → Conv (∈L (vertices q (edges Q))) x → Conv (∈L (vertices p (run X ++ neg (sumV (run X)) ∷ []))) x)
+  cut-polygon-hull {p₀ = p₀} X p = finish (cut-polygon X)
+    where
+    finish : (∃ λ (Q : Polygon) → ∃ λ c′ → ∃ λ d′ → edges Q ≡ c′ ++ d′ × dropZero (run X ++ neg (sumV (run X)) ∷ []) ≡ d′ ++ c′) →
+      ∃ λ (Q : Polygon) → ∃ λ (q : Vec) → edges Q ↭ dropZero (run X ++ neg (sumV (run X)) ∷ []) ×
+        (∀ {x} → Conv (∈L (vertices p (run X ++ neg (sumV (run X)) ∷ []))) x → Conv (∈L (vertices q (edges Q))) x) ×
+        (∀ {x} → Conv (∈L (vertices q (edges Q))) x → Conv (∈L (vertices p (run X ++ neg (sumV (run X)) ∷ []))) x)
+    finish (Q , c′ , d′ , e₁ , e₂) =
+      Q , (proj₁ p + proj₁ (sumV d′) , proj₂ p + proj₂ (sumV d′)) ,
+      Perm.trans (↭-reflexive e₁) (Perm.trans (++-comm c′ d′) (↭-reflexive (sym e₂))) ,
+      conv-mono (λ {x} m → normalise-hull p _ d′ c′ Q (closed-cut (run X)) e₂ (sym e₁) m) ,
+      conv-mono (λ {x} m → normalise-hull⁻ p _ d′ c′ Q (closed-cut (run X)) e₂ (sym e₁) m)

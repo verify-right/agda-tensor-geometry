@@ -22,18 +22,25 @@
 -- the equality of the site hull of the closed side Z⁺ with the hull of the
 -- generators `Gen X` (vertices of the walk in the half-plane and the two
 -- crossing points). Only Q⁻ remains a hypothesis.
+--
+-- Theorem `planar-witness-cut`. Q⁻ is constructed as well
+-- (Arithmetic.ClipPolygonCut.cut-polygon-hull). The hull hypotheses of both
+-- sides are equalities of the hull of the closed side with the hull of the
+-- vertices of the corresponding walk (`Gen X`, resp. the cut-off walk closed by
+-- its chord from the exit point q + t·ed).
 open import Data.Nat.Base using (ℕ)
 module Arithmetic.ClipWidthWitness {n : ℕ} where
 
 open import Arithmetic.ClipDecomp using (Cut)
 open import Arithmetic.ClipHull using (Gen; clipped-hull)
 open import Arithmetic.ClipPolygonClipped using (clipped-polygon-hull)
+open import Arithmetic.ClipPolygonCut using (cut-polygon-hull)
 open import Arithmetic.ClipRotate using (Rotation)
 open import Arithmetic.ClipRotateSorted using (TOrderedRotation; SortedRotation)
 open import Arithmetic.ClipPerimeter using (run; clipped)
 open import Arithmetic.ClipWidthCut
 open import Arithmetic.ConvexCalculus
-open import Arithmetic.ConvexSplit using (Point)
+open import Arithmetic.ConvexSplit using (Point; add; scale)
 open import Arithmetic.CutMasks using (Sign; closedSide⁺; closedSide⁻; meet)
 open import Arithmetic.FiniteHullBound {n} using (module OverG)
 open import Arithmetic.Halving using (DistribOverSum)
@@ -128,3 +135,32 @@ module _ {pts : Fin n → Point} (M : PlanarModel pts)
       O.CutWitness Z _ _
     go (Q⁺ , q⁺ , p⁺ , hf , hg) = planar-witness X Z ss C ne cert p q pk qk line hull-geom Q⁺ Q⁻ q⁺ q⁻ pP p⁺ p⁻
       (λ m → hf (proj₂ (clipped-hull X) (gen⁺ m))) (λ m → gen⁺⁻ (proj₁ (clipped-hull X) (hg m))) f⁻ g⁻ flat chord-d plus minus
+
+  planar-witness-cut : ∀ {u} (Z : Subset n) (ss : Data.Vec.Base.Vec Sign n) (C : Subset n) (ne : Nonempty Z)
+    (T : TOrderedRotation (PlanarModel.poly M (Z ∪ C)) u) {c p₀}
+    (X : Cut u c p₀ (Rotation.D (SortedRotation.base (TOrderedRotation.sorted T)))
+                    (Rotation.U (SortedRotation.base (TOrderedRotation.sorted T)))) →
+    (cert : ∀ {z} → z ∈ C → O.St.Hull Z z) (p q : Fin n)
+    (pk : p ∈ meet ss Z C) (qk : q ∈ meet ss Z C)
+    (line : ∀ {z} → z ∈ meet ss Z C → O.St.Between p z q) →
+    (hull-geom : ∀ {Z′ z} → O.St.Hull Z′ z → Conv (sites pts Z′) (pts z)) →
+    (∀ {x} → Conv (sites pts (closedSide⁺ ss Z C)) x → Conv (Gen X) x) →
+    (∀ {x} → Conv (Gen X) x → Conv (sites pts (closedSide⁺ ss Z C)) x) →
+    (∀ {x} → Conv (sites pts (closedSide⁻ ss Z C)) x →
+       Conv (∈L (vertices (add (Cut.q X) (scale (Cut.t X) (Cut.ed X))) (run X ++ neg (sumV (run X)) ∷ []))) x) →
+    (∀ {x} → Conv (∈L (vertices (add (Cut.q X) (scale (Cut.t X) (Cut.ed X))) (run X ++ neg (sumV (run X)) ∷ []))) x →
+       Conv (sites pts (closedSide⁻ ss Z C)) x) →
+    (∀ {l} → LengthLaws.IsLen L (sumV (run X)) l → w M G L S D H ℓ isℓ total (meet ss Z C) ≡ l) →
+    LengthLaws.IsLen L (sumV (run X)) (O.St.d p q) →
+    ∀ {Z⁺ Z⁻} → Z⁺ ≡ closedSide⁺ ss Z C → Z⁻ ≡ closedSide⁻ ss Z C → O.CutWitness Z Z⁺ Z⁻
+  planar-witness-cut Z ss C ne T X cert p q pk qk line hull-geom gen⁺ gen⁺⁻ gen⁻ gen⁻⁻ flat chord-d plus minus =
+    go (cut-polygon-hull T X (add (Cut.q X) (scale (Cut.t X) (Cut.ed X))))
+    where
+    go : (∃ λ (Q⁻ : Polygon) → ∃ λ (q⁻ : Vec) → edges Q⁻ ↭ dropZero (run X ++ neg (sumV (run X)) ∷ []) ×
+           (∀ {x} → Conv (∈L (vertices (add (Cut.q X) (scale (Cut.t X) (Cut.ed X))) (run X ++ neg (sumV (run X)) ∷ []))) x →
+              Conv (∈L (vertices q⁻ (edges Q⁻))) x) ×
+           (∀ {x} → Conv (∈L (vertices q⁻ (edges Q⁻))) x →
+              Conv (∈L (vertices (add (Cut.q X) (scale (Cut.t X) (Cut.ed X))) (run X ++ neg (sumV (run X)) ∷ []))) x)) →
+      O.CutWitness Z _ _
+    go (Q⁻ , q⁻ , p⁻ , hf , hg) = planar-witness-clipped Z ss C ne T X cert p q pk qk line hull-geom Q⁻ q⁻ p⁻
+      gen⁺ gen⁺⁻ (λ m → hf (gen⁻ m)) (λ m → gen⁻⁻ (hg m)) flat chord-d plus minus
