@@ -27,7 +27,7 @@ open import Data.Integer.Base using (+_)
 open import Relation.Nullary using (Dec; yes; no)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
-private
+module _ where
   pt : ℚ → ℚ → Point
   pt x y = x , y
 
@@ -71,6 +71,9 @@ private
     pick : ∀ Z → Dec (Z ≡ full) → Maybe (PCut Z)
     pick .full (yes refl) = just theCut
     pick Z (no _) = nothing
+
+  tree : PTree full
+  tree = build choose full
 
 -- The tree: one cut, two leaves with the seam points listed explicitly.
 example : build choose full ≡ node theCut (leaf (c₃ ∷ c₀ ∷ c₂ ∷ [])) (leaf (c₁ ∷ c₀ ∷ c₂ ∷ []))
