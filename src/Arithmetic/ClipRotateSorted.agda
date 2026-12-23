@@ -31,6 +31,8 @@ module Arithmetic.ClipRotateSorted where
 
 open import Arithmetic.ChainSpread using (pnp; npn)
 open import Arithmetic.ClipRotate using (Rotation)
+open import Arithmetic.ClipZeroOrder
+  using (ZeroOrder; u-cat; d-cat; u-all⁺; d-all⁻; up⁻; lo⁺; up⁺; lo⁻; up⁻₀; lo⁺₀; up⁺₀; lo⁻₀)
 open import Arithmetic.ProjectionChain using (Vec; Polygon; Upper; Sorted; dot; cross; neg; up; lo; up-upper; up-sorted; lo-upper; lo-sorted; edges; up-noRise; up-noFall; lo-noRise; lo-noFall)
 open import Arithmetic.SignSplit using (NoRise; NoFall)
 open import Data.Empty using (⊥; ⊥-elim)
@@ -56,6 +58,13 @@ record SortedRotation (P : Polygon) (u : Vec) : Set where
     base     : Rotation P u
     D-sorted : AllPairs Sorted (Rotation.D base)
     U-sorted : AllPairs Sorted (Rotation.U base)
+
+-- The same, together with the order of the edges parallel to the cut line
+-- (Arithmetic.ClipZeroOrder).
+record TOrderedRotation (P : Polygon) (u : Vec) : Set where
+  field
+    sorted : SortedRotation P u
+    zeros  : ZeroOrder u (Rotation.D (SortedRotation.base sorted)) (Rotation.U (SortedRotation.base sorted))
 
 ------------------------------------------------------------------------
 -- Splitting a list of edges at a sign change of ⟨u,·⟩
@@ -382,6 +391,29 @@ private
     edges P ≡ A₁ ++ (B₁ ++ A₂) ++ B₂
   ++-edges P A₁ B₁ A₂ B₂ e₁ e₂ = trans (cong₂ _++_ e₁ e₂) (rearr A₁ B₁ A₂ B₂)
 
+  -- u₁ = 0: blocks A₁ (+) B₁ (−) of up, A₂ (−) B₂ (+) of lo.
+  zero-nn : ∀ u₂ {B₁ A₂ B₂ A₁} → 0ℚ ≤ u₂ → All Lower A₂ → All Upper A₁ →
+    B₁ ≡ [] ⊎ u₂ < 0ℚ → B₂ ≡ [] ⊎ u₂ < 0ℚ → ZeroOrder (0ℚ , u₂) (B₁ ++ A₂) (B₂ ++ A₁)
+  zero-nn u₂ {A₂ = A₂} {A₁ = A₁} h lA₂ uA₁ (inj₁ refl) (inj₁ refl) = record
+    { D-zero = d-all⁻ {0ℚ , u₂} A₂ (lo⁻₀ u₂ h A₂ lA₂) ; U-zero = u-all⁺ {0ℚ , u₂} A₁ (up⁺₀ u₂ h A₁ uA₁) }
+  zero-nn u₂ h _ _ (inj₂ n) _ = ⊥-elim (Q.≤⇒≯ h n)
+  zero-nn u₂ h _ _ _ (inj₂ n) = ⊥-elim (Q.≤⇒≯ h n)
+
+  zero-zero : ∀ u₂ {B₁ A₂ B₂ A₁} → All Upper B₁ → All Lower A₂ → All Lower B₂ → All Upper A₁ →
+    Lead (λ e → dot (0ℚ , u₂) e < 0ℚ) B₁ → Lead (λ e → 0ℚ < dot (0ℚ , u₂) e) B₂ →
+    ZeroOrder (0ℚ , u₂) (B₁ ++ A₂) (B₂ ++ A₁)
+  zero-zero u₂ {B₁} {A₂} {B₂} {A₁} uB₁ lA₂ lB₂ uA₁ l₁ l₂ with Q.<-cmp u₂ 0ℚ
+  ... | tri< u₂<0 _ _ = record
+    { D-zero = d-cat {0ℚ , u₂} B₁ A₂ (up⁻₀ u₂ u₂<0 B₁ uB₁) (lo⁺₀ u₂ u₂<0 A₂ lA₂)
+    ; U-zero = u-cat {0ℚ , u₂} B₂ A₁ (lo⁺₀ u₂ u₂<0 B₂ lB₂) (up⁻₀ u₂ u₂<0 A₁ uA₁) }
+  ... | tri≈ _ eq _ = zero-nn u₂ (Q.≤-reflexive (sym eq)) lA₂ uA₁ (lead-up u₂ l₁ uB₁) (lead-lo u₂ l₂ lB₂)
+  ... | tri> _ _ gt = zero-nn u₂ (Q.<⇒≤ gt) lA₂ uA₁ (lead-up u₂ l₁ uB₁) (lead-lo u₂ l₂ lB₂)
+
+  zeros-zero : ∀ u₁ u₂ → u₁ ≡ 0ℚ → ∀ {B₁ A₂ B₂ A₁} → All Upper B₁ → All Lower A₂ → All Lower B₂ → All Upper A₁ →
+    Lead (λ e → dot (u₁ , u₂) e < 0ℚ) B₁ → Lead (λ e → 0ℚ < dot (u₁ , u₂) e) B₂ →
+    ZeroOrder (u₁ , u₂) (B₁ ++ A₂) (B₂ ++ A₁)
+  zeros-zero .0ℚ u₂ refl uB₁ lA₂ lB₂ uA₁ l₁ l₂ = zero-zero u₂ uB₁ lA₂ lB₂ uA₁ l₁ l₂
+
 -- Direction with u₁ ≥ 0: blocks A₁ (+) B₁ (−) of up and A₂ (−) B₂ (+) of lo.
 module _ (P : Polygon) (u₁ u₂ : ℚ) (0≤u₁ : 0ℚ ≤ u₁) where
   private
@@ -395,14 +427,17 @@ module _ (P : Polygon) (u₁ u₂ : ℚ) (0≤u₁ : 0ℚ ≤ u₁) where
     splitRise u (up P) (AP.map⁻ {R = NoRise} {f = dot u} {xs = up P} (up-noRise u (Q.≤⇒≯ 0≤u₁) (up-upper P) (up-sorted P))) ,
     splitFall u (lo P) (AP.map⁻ {R = NoFall} {f = dot u} {xs = lo P} (lo-noFall u (Q.≤⇒≯ 0≤u₁) (lo-upper P) (lo-sorted P)))
 
-  yes-case : SortedRotation P u
+  yes-case : TOrderedRotation P u
   yes-case = assemble yes-split
     where
-    assemble : YesSplit → SortedRotation P u
+    assemble : YesSplit → TOrderedRotation P u
     assemble ((A₁ , B₁ , e₁ , hA₁ , hB₁ , l₁) , (A₂ , B₂ , e₂ , hA₂ , hB₂ , l₂)) = record
-      { base = mkP P u hA₁ (All.++⁺ hB₁ hA₂) hB₂ (++-edges P A₁ B₁ A₂ B₂ e₁ e₂)
-      ; D-sorted = D-sorted-yes
-      ; U-sorted = U-sorted-yes
+      { sorted = record
+        { base = mkP P u hA₁ (All.++⁺ hB₁ hA₂) hB₂ (++-edges P A₁ B₁ A₂ B₂ e₁ e₂)
+        ; D-sorted = D-sorted-yes
+        ; U-sorted = U-sorted-yes
+        }
+      ; zeros = zeros-yes
       }
       where
       upA : All Upper (A₁ ++ B₁)
@@ -428,6 +463,14 @@ module _ (P : Polygon) (u₁ u₂ : ℚ) (0≤u₁ : 0ℚ ≤ u₁) where
       ... | tri> _ _ u₁<0 = ⊥-elim (Q.≤⇒≯ 0≤u₁ u₁<0)
       ... | tri≈ _ eq _ = zero-D-sorted u₁ u₂ (sym eq) sB₁ sA₂ uB₁ (all-zip lA₂ hA₂) l₁
 
+      zeros-yes : ZeroOrder u (B₁ ++ A₂) (B₂ ++ A₁)
+      zeros-yes with Q.<-cmp 0ℚ u₁
+      ... | tri< 0<u₁ _ _ = record
+        { D-zero = d-cat {u} B₁ A₂ (up⁻ u₁ u₂ 0<u₁ B₁ uB₁) (lo⁺ u₁ u₂ 0<u₁ A₂ lA₂)
+        ; U-zero = u-cat {u} B₂ A₁ (lo⁺ u₁ u₂ 0<u₁ B₂ lB₂) (up⁻ u₁ u₂ 0<u₁ A₁ uA₁) }
+      ... | tri> _ _ u₁<0 = ⊥-elim (Q.≤⇒≯ 0≤u₁ u₁<0)
+      ... | tri≈ _ eq _ = zeros-zero u₁ u₂ (sym eq) uB₁ lA₂ lB₂ uA₁ l₁ l₂
+
       U-sorted-yes : AllPairs Sorted (B₂ ++ A₁)
       U-sorted-yes with Q.<-cmp 0ℚ u₁
       ... | tri< 0<u₁ _ _ = AP.++⁺ sB₂ sA₁ (cross-rise⁺ u 0<u₁ (all-zip lB₂ hB₂) (all-zip uA₁ hA₁))
@@ -447,14 +490,19 @@ module _ (P : Polygon) (u₁ u₂ : ℚ) (u₁<0 : u₁ < 0ℚ) where
     splitFall u (up P) (AP.map⁻ {R = NoFall} {f = dot u} {xs = up P} (up-noFall u (Q.<-asym u₁<0) (up-upper P) (up-sorted P))) ,
     splitRise u (lo P) (AP.map⁻ {R = NoRise} {f = dot u} {xs = lo P} (lo-noRise u (Q.<-asym u₁<0) (lo-upper P) (lo-sorted P)))
 
-  no-case : SortedRotation P u
+  no-case : TOrderedRotation P u
   no-case = assemble no-split
     where
-    assemble : NoSplit → SortedRotation P u
+    assemble : NoSplit → TOrderedRotation P u
     assemble ((A₁ , B₁ , e₁ , hA₁ , hB₁ , l₁) , (A₂ , B₂ , e₂ , hA₂ , hB₂ , l₂)) = record
-      { base = mkN P u hA₁ (All.++⁺ hB₁ hA₂) hB₂ (++-edges P A₁ B₁ A₂ B₂ e₁ e₂)
-      ; D-sorted = AP.++⁺ sB₂ sA₁ (cross-fall⁻ u u₁<0 (all-zip lB₂ hB₂) (all-zip uA₁ hA₁))
-      ; U-sorted = AP.++⁺ sB₁ sA₂ (cross-rise⁻ u u₁<0 (all-zip uB₁ hB₁) (all-zip lA₂ hA₂))
+      { sorted = record
+        { base = mkN P u hA₁ (All.++⁺ hB₁ hA₂) hB₂ (++-edges P A₁ B₁ A₂ B₂ e₁ e₂)
+        ; D-sorted = AP.++⁺ sB₂ sA₁ (cross-fall⁻ u u₁<0 (all-zip lB₂ hB₂) (all-zip uA₁ hA₁))
+        ; U-sorted = AP.++⁺ sB₁ sA₂ (cross-rise⁻ u u₁<0 (all-zip uB₁ hB₁) (all-zip lA₂ hA₂))
+        }
+      ; zeros = record
+        { D-zero = d-cat {u} B₂ A₁ (lo⁻ u₁ u₂ u₁<0 B₂ lB₂) (up⁺ u₁ u₂ u₁<0 A₁ uA₁)
+        ; U-zero = u-cat {u} B₁ A₂ (up⁺ u₁ u₂ u₁<0 B₁ uB₁) (lo⁻ u₁ u₂ u₁<0 A₂ lA₂) }
       }
       where
       upA : All Upper (A₁ ++ B₁)
@@ -474,8 +522,14 @@ module _ (P : Polygon) (u₁ u₂ : ℚ) (u₁<0 : u₁ < 0ℚ) where
       sA₂ = proj₁ (ap-split {R = Sorted} A₂ B₂ sLo)
       sB₂ = proj₂ (ap-split {R = Sorted} A₂ B₂ sLo)
 
--- Theorem. A polygon has a rotation to angle-sorted falling and rising blocks.
-sorted-rotation : (P : Polygon) (u : Vec) → SortedRotation P u
-sorted-rotation P (u₁ , u₂) with 0ℚ Q.≤? u₁
+-- Theorem. A polygon has a rotation to angle-sorted falling and rising blocks,
+-- in which the edges parallel to the cut line are ordered in the frame
+-- (⟨v,·⟩, ⟨u,·⟩) (Arithmetic.ClipZeroOrder).
+t-ordered-rotation : (P : Polygon) (u : Vec) → TOrderedRotation P u
+t-ordered-rotation P (u₁ , u₂) with 0ℚ Q.≤? u₁
 ... | yes 0≤u₁ = yes-case P u₁ u₂ 0≤u₁
 ... | no ¬0≤u₁ = no-case P u₁ u₂ (Q.≰⇒> ¬0≤u₁)
+
+-- Theorem. A polygon has a rotation to angle-sorted falling and rising blocks.
+sorted-rotation : (P : Polygon) (u : Vec) → SortedRotation P u
+sorted-rotation P u = TOrderedRotation.sorted (t-ordered-rotation P u)
