@@ -44,6 +44,11 @@ import Data.Fin.Base as Fin
 open import Data.List.Base using (List; []; _∷_; length)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 open import Data.Empty using (⊥-elim)
+import Polynomial.ListRing Ring as LR
+open import Polynomial.UnitNodeVanishing Ring using (Sep; sep-cons; sep-nil; Lt; zero-of-values)
+open import Data.List.Relation.Unary.AllPairs as AP using (AllPairs)
+import Data.List.Relation.Unary.All as All
+open import Algebra.Properties.Ring (CommutativeRing.ring Ring) using (x∙y⁻¹≈ε⇒x≈y)
 open import Data.Product.Base using (_,_)
 import Relation.Binary.PropositionalEquality as P
 open import Ring.IntegerSolver Ring using (solve; _:=_; _:+_; _:*_; con)
@@ -161,3 +166,45 @@ module _ {r : ℕ} (Ā B̄ : KMatrix (suc r) (suc r))
   bordered-coeff : coeff (det (pm Ā B̄)) 1 ≡ B̄ Fin.zero Fin.zero
   bordered-coeff = P.trans (at (Pl.trans factor (X-shift (det N))) 1)
     (P.trans (coeff0-eval (det N)) (P.trans (det-eval 𝟘 N) detE))
+
+------------------------------------------------------------------------
+-- Vanishing at r+2 nodes forces B̄₀₀ = 0.
+
+private
+  coeff≡ : ∀ p n → LR.coeff p n ≡ coeff p n
+  coeff≡ [] n = P.refl
+  coeff≡ (a ∷ p) zero = P.refl
+  coeff≡ (a ∷ p) (suc n) = coeff≡ p n
+
+  eval≡ : ∀ p x → LR.eval p x ≡ eval p x
+  eval≡ [] x = P.refl
+  eval≡ (a ∷ p) x = P.cong (λ v → a ⊕ (x ⊗ v)) (eval≡ p x)
+
+-- Distinct nodes of a field are unit-separated.
+sep-of-distinct : ∀ {ns} → AllPairs _≢_ ns → Sep ns
+sep-of-distinct AP.[] = sep-nil
+sep-of-distinct (ne AP.∷ rest) = sep-cons (All.map (λ {b} a≢b → unit a≢b) ne) (sep-of-distinct rest)
+  where
+  unit : ∀ {a b} → a ≢ b → ∃ λ y → (b ⊕ (⊖ a)) ⊗ y ≡ 𝟙
+  unit {a} {b} a≢b = inverse (b ⊕ (⊖ a)) (λ e → a≢b (P.sym (x∙y⁻¹≈ε⇒x≈y b a e)))
+
+-- A polynomial of degree ≤ d vanishing at more than d unit-separated nodes is zero.
+root-bound : ∀ {d p} ns → Sep ns → d < length ns → Le d p → All (λ τ → eval p τ ≡ 𝟘) ns → ∀ k → coeff p k ≡ 𝟘
+root-bound {d} {p} ns sep lt h vs k = P.trans (P.sym (coeff≡ p k)) (LR.at (zero-of-values ns sep p lt′ vs′) k)
+  where
+  lt′ : Lt (length ns) p
+  lt′ i l≤i = P.trans (coeff≡ p i) (Le.bound h i (ℕP.<-≤-trans lt l≤i))
+  vs′ : All (λ a → LR.eval p a ≡ 𝟘) ns
+  vs′ = All.map (λ {a} e → P.trans (eval≡ p a) e) vs
+
+module _ {r : ℕ} (Ā B̄ : KMatrix (suc r) (suc r))
+  (hz : ∀ v → Ā Fin.zero v ≡ 𝟘) (hl : ∀ a → Ā (Fin.suc a) Fin.zero ≡ 𝟘) (hI : ∀ a b → Ā (Fin.suc a) (Fin.suc b) ≡ Iᴷ a b) where
+
+  -- If det(Ā + τB̄) = 0 at r+2 unit-separated nodes τ, then B̄₀₀ = 0.
+  bordered-zero : ∀ ns → Sep ns → length ns ≡ suc (suc r) →
+    All (λ τ → DK.det (λ u v → Ā u v ⊕ (τ ⊗ B̄ u v)) ≡ 𝟘) ns → B̄ Fin.zero Fin.zero ≡ 𝟘
+  bordered-zero ns sep len vs = P.trans (P.sym (bordered-coeff Ā B̄ hz hl hI))
+    (root-bound ns sep (P.subst (suc r <_) (P.sym len) (ℕP.n<1+n (suc r))) (degree-bound Ā B̄) (All.map vanish vs) 1)
+    where
+    vanish : ∀ {τ} → DK.det (λ u v → Ā u v ⊕ (τ ⊗ B̄ u v)) ≡ 𝟘 → eval (det (pm Ā B̄)) τ ≡ 𝟘
+    vanish {τ} z = P.trans (det-eval τ (pm Ā B̄)) (P.trans (DK.det-cong (λ u v → eval-pm Ā B̄ τ u v)) z)
