@@ -37,10 +37,15 @@
 --   Over.a10-ε-in′  a10-ε-in from ExcessCompare.
 --   (Arithmetic.A10CompareExample) price S′ ≤ price S fails for a monotone price.
 --
--- Open: constructing a CutTrace from Arithmetic.CutTreeValidG (the tree of
--- A.10 cuts by the lines of the edges of conv S; CutTreeValidG covers the
--- A.9 tree, whose nodes are cut by lines through two sites), and defining
--- e = W − price on arbitrary lists (here W exists only for hulls).
+-- Clients. Arithmetic.A10Hull.Excess′.a10-ε-in′ and
+-- Arithmetic.A10Limit.Limit.Hyp′.a10-limit′ use `ExcessCompare` in place of
+-- `Price.compare`.
+--
+-- Open hypothesis: `ExcessCompare` (e S ≤ e S′). Arithmetic.EdgeCutChain.edge-trace
+-- derives it from a cut along each edge line of conv S (`EdgeCut`: cut geometry,
+-- Lemma A.8 split, Lemma A.9 nonnegativity) and hull invariance of e. The
+-- width part of the split for masks is Arithmetic.NodeGeomWidth; e on lists
+-- of points is not yet identified with e on masks.
 module Arithmetic.A10Compare where
 
 open import Arithmetic.A10Finite using (RatHull; InSquare; far-set; Measured; module Nest)
