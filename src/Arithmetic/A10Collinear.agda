@@ -34,13 +34,13 @@ open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; �
 open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.Product.Base using (Σ; _,_; _×_; proj₁; proj₂)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; _⊔_; _⊓_)
-  renaming (_+_ to _+ℚ_; _-_ to _-ℚ_; _<_ to _<ℚ_; _≤_ to _≤ℚ_)
+  renaming (_+_ to _+ℚ_; _-_ to _-ℚ_; _*_ to _*ℚ_; _<_ to _<ℚ_; _≤_ to _≤ℚ_)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Function.Base using (_∘_)
 open import Relation.Binary.Construct.Closure.ReflexiveTransitive using (Star; ε; _◅_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 
 ------------------------------------------------------------------------
 -- Extent of a finite set of points along the x-axis
@@ -107,3 +107,107 @@ lo-attained : ∀ p Zs → Σ Vec (λ z → z ∈ (p ∷ Zs) × proj₁ z ≡ lo
 lo-attained p Zs with loS-attained (proj₁ p) Zs
 ... | inj₁ e = p , here refl , sym e
 ... | inj₂ (z , m , e) = z , there m , e
+
+private
+  sub-mono : ∀ {a b c d} → a ≤ℚ b → c ≤ℚ d → a -ℚ d ≤ℚ b -ℚ c
+  sub-mono a≤b c≤d = Q.+-mono-≤ a≤b (Q.neg-antimono-≤ c≤d)
+
+  -- Two pieces of a segment: widths add up.
+  sum-le : ∀ {h1 l1 h2 l2 q1 p1 q2 p2 h l} →
+    h1 ≤ℚ q1 → p1 ≤ℚ l1 → h2 ≤ℚ q2 → p2 ≤ℚ l2 →
+    (q1 -ℚ p1) +ℚ (q2 -ℚ p2) ≤ℚ h -ℚ l → (h1 -ℚ l1) +ℚ (h2 -ℚ l2) ≤ℚ h -ℚ l
+  sum-le a b c d tot = Q.≤-trans (Q.+-mono-≤ (sub-mono a b) (sub-mono c d)) tot
+
+  -- E − a + (a − E⁻) = E − E⁻ and (c − a) + (E − c) = E − a
+  tele : ∀ E a E⁻ → (E -ℚ a) +ℚ (a -ℚ E⁻) ≡ E -ℚ E⁻
+  tele = solve-∀
+
+  ordered-pair : ∀ cx t → 0ℚ ≤ℚ t → cx -ℚ t ≤ℚ cx +ℚ t
+  ordered-pair cx t 0≤t = Q.≤-trans (Q.+-monoʳ-≤ cx (Q.≤-trans (Q.neg-antimono-≤ 0≤t) (Q.≤-reflexive refl))) (Q.+-monoʳ-≤ cx 0≤t)
+
+  split-2t : ∀ cx ρ t → (cx +ℚ t) -ℚ (cx -ℚ t) ≡ (ρ +ℚ ρ) +ℚ ((t -ℚ ρ) +ℚ (t -ℚ ρ))
+  split-2t = solve-∀
+
+hi-++ : ∀ {B} S Es → (∀ {z} → z ∈ S → proj₁ z ≤ℚ B) → (∀ {z} → z ∈ Es → proj₁ z ≤ℚ B) →
+  ∀ {x xs} → S ≡ x ∷ xs → hi (S ++ Es) ≤ℚ B
+hi-++ ._ Es hS hE {x} {xs} refl = hi-lub x (xs ++ Es) h
+  where
+  h : ∀ {z} → z ∈ (x ∷ xs) ++ Es → proj₁ z ≤ℚ _
+  h m with ∈-++⁻ (x ∷ xs) m
+  ... | inj₁ i = hS i
+  ... | inj₂ i = hE i
+
+lo-++ : ∀ {B} S Es → (∀ {z} → z ∈ S → B ≤ℚ proj₁ z) → (∀ {z} → z ∈ Es → B ≤ℚ proj₁ z) →
+  ∀ {x xs} → S ≡ x ∷ xs → B ≤ℚ lo (S ++ Es)
+lo-++ ._ Es hS hE {x} {xs} refl = lo-glb x (xs ++ Es) h
+  where
+  h : ∀ {z} → z ∈ (x ∷ xs) ++ Es → _ ≤ℚ proj₁ z
+  h m with ∈-++⁻ (x ∷ xs) m
+  ... | inj₁ i = hS i
+  ... | inj₂ i = hE i
+
+------------------------------------------------------------------------
+-- The collinear case in an ordered domain M
+
+module Line (M : OrderedDomain) (EM : Embedding M) (cx cy ρ : ℚ) (0<ρ : 0ℚ <ℚ ρ) where
+  open Assemble M EM cx cy ρ 0<ρ
+  open OrderedDomain M using (Carrier; _≤_; _+_; -_; +-mono-≤; 0#; _*_)
+  open Lemmas M hiding (_<_)
+  open Embedding EM using (ι; ι-+; ι-*; ι-≤)
+  open Lengths M EM using (IsLenK; mkLen)
+
+  OnLine : List Vec → Set
+  OnLine Z = ∀ {z} → z ∈ Z → proj₂ z ≡ cy
+
+  -- Width of a set on the line: the length of its segment.
+  w : List Vec → Carrier
+  w Z = ι (width Z)
+
+  -- Z ⊆ Z′ ∪ Z⁻, all on the line, and the widths of Z′ and Z⁻ add up to at most that of Z.
+  record Cut (Z Z′ Z⁻ : List Vec) : Set where
+    field
+      cover : ∀ {z} → z ∈ Z → z ∈ Z′ ⊎ z ∈ Z⁻
+      on-Z : OnLine Z
+      on-Z′ : OnLine Z′
+      on-Z⁻ : OnLine Z⁻
+      widths : width Z′ +ℚ width Z⁻ ≤ℚ width Z
+
+  R1 : List Vec → List Vec → Set
+  R1 Z Z′ = Σ (List Vec) (Cut Z Z′)
+
+  -- Lemmas A.8 and A.9 in one dimension, for a price.
+  record PriceLaws1D (P : Price) : Set where
+    open Price P
+    field
+      cut-sub : ∀ {Z Z′ Z⁻} → Cut Z Z′ Z⁻ → price Z ≤ price Z′ + price Z⁻
+      flat≤ : ∀ {Z} → OnLine Z → price Z ≤ w Z
+
+  -- e Z′ ≤ e Z for a cut: w′ + w⁻ ≤ w and price Z ≤ price Z′ + w⁻.
+  step1 : ∀ {P} → PriceLaws1D P → ∀ {Z Z′} → R1 Z Z′ →
+    (w Z′ + - Price.price P Z′) ≤ (w Z + - Price.price P Z)
+  step1 {P} laws {Z} {Z′} (Z⁻ , c) =
+    ≤-trans (≤-reflexive (solve 3 (λ a b d → (a :+ (:- d)) := ((a :+ b) :+ (:- (d :+ b)))) refl (w Z′) (w Z⁻) (price Z′)))
+      (+-mono-≤ wsum (neg-antimono-≤ ps))
+    where
+    open S using (solve; _:+_; :-_; _:=_)
+    open Price P
+    open PriceLaws1D laws
+    open Cut c
+    wsum : w Z′ + w Z⁻ ≤ w Z
+    wsum = ≤-trans (≤-reflexive (sym (ι-+ _ _))) (ι-≤ widths)
+    ps : price Z ≤ price Z′ + w Z⁻
+    ps = ≤-trans (cut-sub c) (+-mono-≤ ≤-refl (flat≤ on-Z⁻))
+
+  -- ι u ≤ a for a length a of (u, r).
+  len-lower : ∀ u r {a} → 0# ≤ a → a * a ≡ ι (u *ℚ u +ℚ r *ℚ r) → ι u ≤ a
+  len-lower u r {a} 0≤a sq with ≤-total (ι u) a
+  ... | inj₁ h = h
+  ... | inj₂ a≤u = ≤-reflexive (sym (sq-eq-nonneg 0≤a 0≤u eq))
+    where
+    open S using (solve; _:+_; :-_; _:=_)
+    0≤u = ≤-trans 0≤a a≤u
+    sq′ : a * a ≡ ι u * ι u + ι r * ι r
+    sq′ = trans sq (trans (ι-+ _ _) (cong₂ _+_ (ι-* u u) (ι-* r r)))
+    eq : a * a ≡ ι u * ι u
+    eq = ≤-antisym (sq-le {u = ι u} {v = a} 0≤a a≤u)
+      (≤-trans (≤-trans (≤-reflexive (sym (+-identityʳ (ι u * ι u)))) (+-mono-≤ ≤-refl (square≥0 (ι r)))) (≤-reflexive (sym sq′)))
