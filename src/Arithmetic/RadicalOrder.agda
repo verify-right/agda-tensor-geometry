@@ -534,3 +534,26 @@ module Order (d : ℚ) (0<d : 0ℚ < d)
     go : NN (y ⊕ ⊖ x) ⊎ NN (⊖ (y ⊕ ⊖ x)) → NN (y ⊕ ⊖ x)
     go (inj₁ ok) = ok
     go (inj₂ k) = neg-case nx ny h k
+
+  ------------------------------------------------------------------
+  -- Rational elements
+
+  private
+    d0 : d * (0ℚ * 0ℚ) ≡ 0ℚ
+    d0 = Q.*-zeroʳ d
+
+  emb-NN : ∀ {r} → 0ℚ ≤ r → NN (emb r)
+  emb-NN {r} 0≤r = inj₁ (0≤r , Q.≤-trans (Q.≤-reflexive d0) (square≥0 r))
+
+  emb-⊕ : ∀ p q → emb p ⊕ emb q ≡ emb (p + q)
+  emb-⊕ p q = refl
+
+  emb-⊖ : ∀ p → ⊖ emb p ≡ emb (- p)
+  emb-⊖ p = refl
+
+  emb-⊗ : ∀ p q → emb p ⊗ emb q ≡ emb (p * q)
+  emb-⊗ p q = cong₂ _,_ (trans (cong (p * q +_) d0) (Q.+-identityʳ (p * q)))
+                        (trans (cong₂ _+_ (Q.*-zeroʳ p) (Q.*-zeroˡ q)) refl)
+
+  emb-≤ : ∀ {p q} → p ≤ q → emb p ≤R emb q
+  emb-≤ h = emb-NN (sub-nonneg h)
