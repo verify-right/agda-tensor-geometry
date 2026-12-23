@@ -39,8 +39,7 @@ mass : ℤ → Measure → ℤ
 mass s [] = 0ℤ
 mass s ((j , w) ∷ m) = (if does (j ZP.≟ s) then w else 0ℤ) + mass s m
 
--- |a−1| − 2|a| + |a+1| = 2 at 0, and 0 elsewhere.
-second-abs : ∀ a → absℤ (a - + 1) - + 2 * absℤ a + absℤ (a + + 1) ≡ (if does (a ZP.≟ 0ℤ) then + 2 else 0ℤ)
+-- |a−1| − 2|a| + |a+1| = 2 at 0, and 0 elsewhere (`second-abs`).
 private
   lhs : ℤ → ℤ
   lhs a = absℤ (a - + 1) - + 2 * absℤ a + absℤ (a + + 1)
@@ -54,7 +53,7 @@ private
       ≡⟨ cong₂ _+_ (cong₂ (λ x y → x - + 2 * y) (trans (cong absℤ (e1 a)) (abs-neg (a + + 1))) (abs-neg a))
                    (trans (cong absℤ (e2 a)) (abs-neg (a - + 1))) ⟩
     absℤ (a + + 1) - + 2 * absℤ a + absℤ (a - + 1)
-      ≡⟨ swap _ _ _ ⟩
+      ≡⟨ swap (absℤ (a + + 1)) (absℤ a) (absℤ (a - + 1)) ⟩
     lhs a ∎
     where
     open ≡-Reasoning
@@ -65,19 +64,19 @@ private
     swap : ∀ p q r → p - + 2 * q + r ≡ r - + 2 * q + p
     swap = solve-∀
 
+  lem-pos : ∀ x → x - + 2 * (+ 1 + x) + (+ 2 + x) ≡ 0ℤ
+  lem-pos = solve-∀
+
+  up : ∀ n → absℤ (+ suc n + + 1) ≡ + suc (suc n)
+  up n = cong +_ (ℕP.+-comm (suc n) 1)
+
   pos-case : ∀ n → lhs (+ suc n) ≡ 0ℤ
-  pos-case n = trans (cong (λ t → absℤ (+ suc n - + 1) - + 2 * absℤ (+ suc n) + absℤ t) refl)
-    (trans (cong (λ t → + n - + 2 * + suc n + t) up) (lem (+ n)))
-    where
-    up : absℤ (+ suc n + + 1) ≡ + 2 + + n
-    up = trans (cong +_ (ℕP.+-comm (suc n) 1)) refl
-    lem : ∀ x → x - + 2 * (+ 1 + x) + (+ 2 + x) ≡ 0ℤ
-    lem = solve-∀
+  pos-case n = trans (cong (λ t → + n - + 2 * + suc n + t) (up n)) (lem-pos (+ n))
 
 second-abs : ∀ a → lhs a ≡ (if does (a ZP.≟ 0ℤ) then + 2 else 0ℤ)
 second-abs (+ zero) = refl
 second-abs (+ suc n) = pos-case n
-second-abs -[1+ n ] = trans (sym (lhs-neg (+ suc n))) (pos-case n)
+second-abs -[1+ n ] = trans (lhs-neg (+ suc n)) (pos-case n)
 
 private
   nonzero : ∀ a → a ≢ 0ℤ → lhs a ≡ 0ℤ
@@ -99,23 +98,24 @@ private
   entry j s w = trans
     (cong₂ (λ x z → x * w - + 2 * (absℤ (j - s) * w) + z * w)
            (cong absℤ (shift₁ j s)) (cong absℤ (shift₂ j s)))
-    (trans (scale _ _ _ w) (case (j ZP.≟ s)))
+    (trans (scale (absℤ (j - s - + 1)) (absℤ (j - s)) (absℤ (j - s + + 1)) w) (case (j ZP.≟ s)))
     where
     case : (d : Dec (j ≡ s)) → lhs (j - s) * w ≡ + 2 * (if does d then w else 0ℤ)
-    case (yes eq) = trans (cong (λ t → lhs t * w) (ZP.i≡j⇒i-j≡0 eq)) (ZP.*-comm (+ 2) w)
-    case (no ne) = trans (cong (_* w) (nonzero (j - s) (λ z → ne (ZP.i-j≡0⇒i≡j z)))) (sym (ZP.*-zeroʳ (+ 2)))
+    case (yes eq) = trans (cong (λ t → lhs t * w) (ZP.i≡j⇒i-j≡0 eq)) refl
+    case (no ne) = trans (cong (_* w) (nonzero (j - s) (λ z → ne (ZP.i-j≡0⇒i≡j j s z)))) (sym (ZP.*-zeroʳ (+ 2)))
 
 second-difference : ∀ s m → D (s + + 1) m - + 2 * D s m + D (s - + 1) m ≡ + 2 * mass s m
 second-difference s [] = refl
 second-difference s ((j , w) ∷ m) = begin
   (absℤ (j - (s + + 1)) * w + D (s + + 1) m) - + 2 * (absℤ (j - s) * w + D s m)
     + (absℤ (j - (s - + 1)) * w + D (s - + 1) m)
-    ≡⟨ regroup _ _ _ _ _ _ ⟩
+    ≡⟨ regroup (absℤ (j - (s + + 1)) * w) (D (s + + 1) m) (absℤ (j - s) * w) (D s m)
+            (absℤ (j - (s - + 1)) * w) (D (s - + 1) m) ⟩
   (absℤ (j - (s + + 1)) * w - + 2 * (absℤ (j - s) * w) + absℤ (j - (s - + 1)) * w)
     + (D (s + + 1) m - + 2 * D s m + D (s - + 1) m)
     ≡⟨ cong₂ _+_ (entry j s w) (second-difference s m) ⟩
   + 2 * (if does (j ZP.≟ s) then w else 0ℤ) + + 2 * mass s m
-    ≡⟨ sym (ZP.*-distribˡ-+ (+ 2) _ _) ⟩
+    ≡⟨ sym (ZP.*-distribˡ-+ (+ 2) (if does (j ZP.≟ s) then w else 0ℤ) (mass s m)) ⟩
   + 2 * ((if does (j ZP.≟ s) then w else 0ℤ) + mass s m) ∎
   where
   open ≡-Reasoning
