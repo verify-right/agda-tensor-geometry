@@ -175,3 +175,44 @@ cnt-union ρ idem a b ne =
     go : Dec (x ≡ ρ b) → clear (fixB ρ) (ρ b) x ≡ fixB σ x
     go (yes p) = subst (λ z → clear (fixB ρ) (ρ b) z ≡ fixB σ z) (sym p) at-rb
     go (no q) = trans (clear-other (fixB ρ) (ρ b) x (λ r → q (sym r))) (off x q)
+
+------------------------------------------------------------------------
+-- Rank and forests
+
+bumpD : {P : Set} → Dec P → ℕ
+bumpD (yes _) = 0
+bumpD (no _) = 1
+
+-- 1 if the edge joins two components of ρ, else 0.
+bump : Rep → Edge → ℕ
+bump ρ (a , b) = bumpD (ρ a ≟ ρ b)
+
+rank : Edges → ℕ
+rank [] = 0
+rank (e ∷ E) = bump (rep E) e + rank E
+
+data Forest : Edges → Set where
+  nil : Forest []
+  cons : ∀ {E} (a b : Fin n) → Forest E → ¬ (rep E a ≡ rep E b) → Forest ((a , b) ∷ E)
+
+bumpD-≤ : {P : Set} (d : Dec P) → bumpD d ≤ 1
+bumpD-≤ (yes _) = z≤n
+bumpD-≤ (no _) = s≤s z≤n
+
+rank-≤-length : ∀ E → rank E ≤ length E
+rank-≤-length [] = z≤n
+rank-≤-length ((a , b) ∷ E) = +-mono-≤ (bumpD-≤ (rep E a ≟ rep E b)) (rank-≤-length E)
+
+-- The number of components is n minus the rank.
+rank-step : ∀ ρ → Idem ρ → ∀ a b (d : Dec (ρ a ≡ ρ b)) (r : ℕ)
+  → r + cnt (fixB ρ) ≡ n → bumpD d + r + cnt (fixB (union ρ (a , b))) ≡ n
+rank-step ρ idem a b (yes p) r h =
+  trans (cong (r +_) (cnt-cong {n} {fixB (union ρ (a , b))} {fixB ρ}
+                        (fixB-cong {union ρ (a , b)} {ρ} (λ v → relabel-trivial ρ a b (ρ v) p)))) h
+rank-step ρ idem a b (no q) r h =
+  trans (sym (+-suc r (cnt (fixB (union ρ (a , b))))))
+        (trans (cong (r +_) (sym (cnt-union ρ idem a b q))) h)
+
+rank-cnt : ∀ E → rank E + cnt (fixB (rep E)) ≡ n
+rank-cnt [] = trans (cong (0 +_) (cnt-cong {n} {fixB (rep [])} {λ _ → true} (λ x → dec-true (x ≟ x) refl))) (cnt-true n)
+rank-cnt ((a , b) ∷ E) = rank-step (rep E) (rep-idem E) a b (rep E a ≟ rep E b) (rank E) (rank-cnt E)
