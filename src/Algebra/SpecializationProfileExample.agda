@@ -19,6 +19,8 @@ open import Algebra.PolynomialEuclidean isField _≟_ inverse nontrivial using (
 open import Algebra.SpecializationProfile isField _≟_ inverse nontrivial
 open import Algebra.SpecializationProfile.Evaluation isField _≟_ inverse nontrivial using (z0)
 open import Algebra.SpecializationProfile.DegreeBudget isField _≟_ inverse nontrivial using (Le; le; degree-budget)
+open import Algebra.SpecializationProfile.Compose isField _≟_ inverse nontrivial using (R-invariant; δ-invariant; σ-invariant; transfer)
+open import Matrix.Equivalence polyRing using (refl-equivalent)
 open import Data.Nat.Base using (_≤_; s≤s; z≤n; zero; suc)
   renaming (_*_ to _*ℕ_)
 open import Algebra.SmithShape polyRing using (Result; normal)
@@ -143,3 +145,11 @@ diag11-le (suc zero) (suc zero) = le λ { zero () ; (suc zero) (s≤s ()) ; (suc
 
 budget : δ P₁₁ 2 ≤ 1 *ℕ 2
 budget = degree-budget (smith diag11) 1 diag11-le
+
+-- Invariance under equivalence, for the trivial equivalence and the Smith form of diag(1, t²): the orders are read
+-- off from either Smith form of an equivalent matrix.
+invariant-R : R (smith diag12) ≡ R (transfer refl-equivalent (smith diag12))
+invariant-R = R-invariant refl-equivalent (smith diag12) (smith diag12)
+
+invariant-σ : σ (normal (smith diag12)) 1 ≡ σ (normal (smith diag12)) 1
+invariant-σ = σ-invariant refl-equivalent (smith diag12) (smith diag12) 1 (s≤s (s≤s z≤n))
