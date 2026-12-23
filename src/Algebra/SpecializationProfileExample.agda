@@ -5,6 +5,7 @@
 --   [[t, t], [t, t]]    R = 1, σ = (1)
 --   [[t, 1], [t², t]]   R = 1, σ = (0)        (`Algebra.PolynomialSmithExample`)
 --   2 × 3 with a zero row, and the zero matrix.
+-- `z0` counts the pivots of order 0: the rank of A(0) (`Algebra.SpecializationProfile.Evaluation`).
 module Algebra.SpecializationProfileExample where
 
 open import Data.Nat.Base using (ℕ)
@@ -16,6 +17,7 @@ open import Freyd.F2 using (F; o; i; isField; inverse; nontrivial)
 open import Algebra.Polynomial.Base isField using (Poly; polyRing)
 open import Algebra.PolynomialEuclidean isField _≟_ inverse nontrivial using (smith)
 open import Algebra.SpecializationProfile isField _≟_ inverse nontrivial
+open import Algebra.SpecializationProfile.Evaluation isField _≟_ inverse nontrivial using (z0)
 open import Algebra.SmithShape polyRing using (Result; normal)
 open import Algebra.Bundles using (CommutativeRing)
 open import Data.Product.Base using (_×_; _,_)
@@ -114,3 +116,17 @@ zero-orders = refl
 -- δ R = a·R with a = 1 and R = 2: the degree budget is attained.
 tight : sums P₁₁ ≡ 0 ∷ 1 ∷ 2 ∷ []
 tight = refl
+
+-- Ranks at t = 0: diag(1, t²) has A(0) = diag(1, 0), diag(t, t³) has A(0) = 0.
+rank0-diag12 : z0 P₁₂ ≡ 1
+rank0-diag12 = refl
+rank0-diag13 : z0 P₁₃ ≡ 0
+rank0-diag13 = refl
+rank0-hot : z0 P-hot ≡ 0
+rank0-hot = refl
+rank0-smith : z0 P-ex ≡ 1
+rank0-smith = refl
+rank0-zeroRow : z0 P-row ≡ 0
+rank0-zeroRow = refl
+rank0-zero : z0 P-0 ≡ 0
+rank0-zero = refl
