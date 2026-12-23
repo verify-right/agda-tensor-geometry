@@ -112,12 +112,15 @@ PerMono K E = ∀ (P Q : Polygon) (p q : Vec) {pp pq : OrderedDomain.Carrier K} 
   Per group lengths (edges P) pp → Per group lengths (edges Q) pq → OrderedDomain._≤_ K pp pq
   where open Lengths K E using (group; lengths)
 
-module Setting (K : OrderedDomain) (E : Embedding K) (PM : PerMono K E) where
+------------------------------------------------------------------------
+-- Limit step: no infinitesimals (uses no perimeter hypothesis)
+
+module LimitStep (K : OrderedDomain) (E : Embedding K) where
   open OrderedDomain K using (Carrier; _≤_; _+_; -_; +-mono-≤)
   open Lemmas K hiding (_<_)
   open Embedding E using (ι)
+  open Lengths K E using (group)
 
-  open Lengths K E using (IsLenK; group; lengths)
   private module LK = Lemmas K
 
   -- x + x ≤ y + y implies x ≤ y.
@@ -126,6 +129,25 @@ module Setting (K : OrderedDomain) (E : Embedding K) (PM : PerMono K E) where
   ... | tri< x<y _ _ = LK.<⇒≤ x<y
   ... | tri≈ _ x≡y _ = ≤-reflexive x≡y
   ... | tri> _ _ y<x = ⊥-elim (LK.<-irrefl refl (LK.<-≤-trans (LK.+-mono-<-≤ y<x (LK.<⇒≤ y<x)) h))
+
+  limit : NoInfinitesimals (Lengths.group K E) (Embedding.ι E) → ∀ {a b} → (∀ q → 0ℚ <ℚ q → a ≤ b + ι q) → a ≤ b
+  limit NI {a} {b} h = ≤-trans (≤-reflexive (solve 2 (λ a b → a := ((a :+ (:- b)) :+ b)) refl a b))
+    (≤-trans (+-mono-≤ (NI (a + - b) c≤) (≤-refl {b}))
+      (≤-reflexive (+-identityˡ b)))
+    where
+    open S using (solve; _:+_; :-_; _:=_)
+    c≤ : ∀ q → 0ℚ <ℚ q → a + - b ≤ ι q
+    c≤ q 0<q = ≤-trans (+-mono-≤ (h q 0<q) (≤-refl { - b }))
+      (≤-reflexive (solve 2 (λ b x → ((b :+ x) :+ (:- b)) := x) refl b (ι q)))
+
+module Setting (K : OrderedDomain) (E : Embedding K) (PM : PerMono K E) where
+  open OrderedDomain K using (Carrier; _≤_; _+_; -_; +-mono-≤)
+  open Lemmas K hiding (_<_)
+  open Embedding E using (ι)
+
+  open Lengths K E using (IsLenK; group; lengths)
+  private module LK = Lemmas K
+  open LimitStep K E public using (limit; double-≤)
 
   -- A convex polygon with the vertices among the sites Z whose hull contains Z.
   record HullData (Z : List Vec) : Set where
@@ -200,16 +222,6 @@ module Setting (K : OrderedDomain) (E : Embedding K) (PM : PerMono K E) where
         (≤-trans (+-mono-≤ excess-ε A.Δ≤ΔS)
           (≤-reflexive (+-comm (ι ε) ΔS))))
 
-  -- Limit step: no infinitesimals.
-  limit : NoInfinitesimals group ι → ∀ {a b} → (∀ q → 0ℚ <ℚ q → a ≤ b + ι q) → a ≤ b
-  limit NI {a} {b} h = ≤-trans (≤-reflexive (solve 2 (λ a b → a := ((a :+ (:- b)) :+ b)) refl a b))
-    (≤-trans (+-mono-≤ (NI (a + - b) c≤) (≤-refl {b}))
-      (≤-reflexive (+-identityˡ b)))
-    where
-    open S using (solve; _:+_; :-_; _:=_)
-    c≤ : ∀ q → 0ℚ <ℚ q → a + - b ≤ ι q
-    c≤ q 0<q = ≤-trans (+-mono-≤ (h q 0<q) (≤-refl { - b }))
-      (≤-reflexive (solve 2 (λ b x → ((b :+ x) :+ (:- b)) := x) refl b (ι q)))
 
   -- A.10, conditional on PerMono and on Augmented at every rational ε > 0.
   a10 : NoInfinitesimals group ι → ∀ {cx cy ρ} {0<ρ : 0ℚ <ℚ ρ} {S ΔS} → InSquare cx cy ρ S → (HS : HullData S) →

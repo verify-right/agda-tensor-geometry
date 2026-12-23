@@ -178,12 +178,13 @@ module Nest (cx cy ρ : ℚ) (0<ρ : 0ℚ <ℚ ρ) (S : List Vec) (inbox : InSqu
       hs₃ : All (Has group lengths) (vec ∷ [])
       hs₃ = proj₂ (AllP.++⁻ N₂ {vec ∷ []} hs₂₃)
 
-      -- The length of (t − ρ, ρ) in the tower.
-      a : Carrier
-      a = proj₁ (All.head hs₃)
-      la : IsLenK vec a
-      la = proj₂ (All.head hs₃)
+    -- The length of (t − ρ, ρ) in the tower.
+    a : Carrier
+    a = proj₁ (All.head hs₃)
+    la : IsLenK vec a
+    la = proj₂ (All.head hs₃)
 
+    private
       double-≤ : ∀ {x y} → x + x ≤ y + y → x ≤ y
       double-≤ {x} {y} h with LK.<-cmp x y
       ... | tri< x<y _ _ = LK.<⇒≤ x<y
