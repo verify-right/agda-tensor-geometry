@@ -28,8 +28,8 @@ open import Function.Base using (_∘_)
 open import Relation.Nullary using (¬_)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong; cong₂; subst)
 
-Subset : ℕ → Set
-Subset n = Fin n → Bool
+
+open import Arithmetic.ValuatedMatroidLocal using (Subset)
 
 step : ∀ {n} → Bool → List (Fin n) → List (Fin (suc n))
 step true ys = fz ∷ map fs ys
