@@ -223,13 +223,20 @@ module _ (P : Polygon) (p : Vec) (Q : Polygon) (q : Vec) where
     per-mono = (CH.N ++ edges P) , λ K E hs → finish K E (AllP.++⁻ CH.N hs)
       where
       finish : ∀ K E → All (Has (Lengths.group K E) (Lengths.lengths K E)) CH.N ×
-        All (Has (Lengths.group K E) (Lengths.lengths K E)) (edges P) → _
-      finish K E (h₁ , h₂) with CH.per K E h₁ | per-total-rel (Lengths.group K E) (Lengths.lengths K E) h₂
-      ... | pq′ , pQ , Pq′ , PQ , le | pP , PP = pP , pQ , PP , PQ ,
-        subst (λ z → OrderedAbelianGroup._≤_ (Lengths.group K E) z pQ) (sym eq) le
+        All (Has (Lengths.group K E) (Lengths.lengths K E)) (edges P) →
+        ∃ λ pP → ∃ λ pQ → Per (Lengths.group K E) (Lengths.lengths K E) (edges P) pP ×
+          Per (Lengths.group K E) (Lengths.lengths K E) (edges Q) pQ ×
+          OrderedAbelianGroup._≤_ (Lengths.group K E) pP pQ
+      finish K E (h₁ , h₂) =
+        let pq′ , pQ , Pq′ , PQ , le = CH.per K E h₁
+            pP , PP = per-total-rel (Lengths.group K E) (Lengths.lengths K E) h₂
+        in pP , pQ , PP , PQ ,
+           subst (λ z → OrderedAbelianGroup._≤_ (Lengths.group K E) z pQ) (sym (same PP Pq′)) le
         where
-        eq : pP ≡ pq′
-        eq = per-hull {P} {p} {CH.Q′} {CH.q′} chain-⊆⁻ chain-⊇⁻ (Lengths.group K E) (Lengths.lengths K E)
+        -- P and Q′ have the same hull, hence the same perimeter.
+        same : ∀ {pP pq′} → Per (Lengths.group K E) (Lengths.lengths K E) (edges P) pP →
+          Per (Lengths.group K E) (Lengths.lengths K E) (edges CH.Q′) pq′ → pP ≡ pq′
+        same PP Pq′ = per-hull {P} {p} {CH.Q′} {CH.q′} chain-⊆⁻ chain-⊇⁻ (Lengths.group K E) (Lengths.lengths K E)
                (Lengths.scaling K E) (Lengths.homogeneous K E) PP Pq′
           where
           chain-⊆⁻ : ∀ {x} → Hull P p x → Hull CH.Q′ CH.q′ x
@@ -245,5 +252,14 @@ module _ (P : Polygon) (p : Vec) (Q : Polygon) (q : Vec) where
         Per (Lengths.group (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)))
             (Lengths.lengths (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T))) (edges Q) pQ ×
         OrderedAbelianGroup._≤_ (Lengths.group (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T))) pP pQ
-    per-mono-finite = T , proj₂ per-mono _ _ (FiniteTower.lengths T)
-      where T = finite-tower (proj₁ per-mono)
+    per-mono-finite = finite-tower (proj₁ per-mono) , in-tower (finite-tower (proj₁ per-mono))
+      where
+      -- Stated for any tower T, so that the constructed one is not evaluated.
+      in-tower : (T : FiniteTower (proj₁ per-mono)) →
+        ∃ λ pP → ∃ λ pQ →
+          Per (Lengths.group (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)))
+              (Lengths.lengths (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T))) (edges P) pP ×
+          Per (Lengths.group (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)))
+              (Lengths.lengths (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T))) (edges Q) pQ ×
+          OrderedAbelianGroup._≤_ (Lengths.group (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T))) pP pQ
+      in-tower T = proj₂ per-mono (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)) (FiniteTower.lengths T)

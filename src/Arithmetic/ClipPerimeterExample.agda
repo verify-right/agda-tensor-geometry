@@ -14,8 +14,9 @@ open import Data.Rational.Base using (ℚ; 0ℚ)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
 perimeters : ∀ {u c p D U} → ClipCases u c p D U → ℚ × ℚ
-perimeters (cut _ X) with clip-perimeter ℚ-group ℓ¹ ℚ-scaling ℓ¹-homogeneous ℓ¹-total X
-... | pc , po , _ = pc , po
+perimeters (cut _ X) =
+  let pc , po , _ = clip-perimeter ℚ-group ℓ¹ ℚ-scaling ℓ¹-homogeneous ℓ¹-total X
+  in pc , po
 perimeters _ = 0ℚ , 0ℚ
 
 clipped-and-original : perimeters cases ≡ (n 4 , n 8)
