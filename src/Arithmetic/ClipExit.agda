@@ -70,37 +70,36 @@ ratio x y c c≤x y<c = t , 0≤t , t≤1 , eq
           (subst₂ _≤_ (sym eq) (sym (Q.*-identityˡ (x - y)))
             (Q.+-monoʳ-≤ x (Q.neg-antimono-≤ (Q.<⇒≤ y<c))))
 
-private
-  dot-add : ∀ u p e → dot u (add p e) ≡ dot u p + dot u e
-  dot-add (u₁ , u₂) (p₁ , p₂) (e₁ , e₂) = lem u₁ u₂ p₁ p₂ e₁ e₂
-    where
-    lem : ∀ u₁ u₂ p₁ p₂ e₁ e₂ →
-      u₁ * (p₁ + e₁) + u₂ * (p₂ + e₂) ≡ (u₁ * p₁ + u₂ * p₂) + (u₁ * e₁ + u₂ * e₂)
-    lem = solve-∀
+dot-add : ∀ u p e → dot u (add p e) ≡ dot u p + dot u e
+dot-add (u₁ , u₂) (p₁ , p₂) (e₁ , e₂) = lem u₁ u₂ p₁ p₂ e₁ e₂
+  where
+  lem : ∀ u₁ u₂ p₁ p₂ e₁ e₂ →
+    u₁ * (p₁ + e₁) + u₂ * (p₂ + e₂) ≡ (u₁ * p₁ + u₂ * p₂) + (u₁ * e₁ + u₂ * e₂)
+  lem = solve-∀
 
-  dot-scale : ∀ u t e → dot u (scale t e) ≡ t * dot u e
-  dot-scale (u₁ , u₂) t (e₁ , e₂) = lem u₁ u₂ t e₁ e₂
-    where
-    lem : ∀ u₁ u₂ t e₁ e₂ → u₁ * (t * e₁) + u₂ * (t * e₂) ≡ t * (u₁ * e₁ + u₂ * e₂)
-    lem = solve-∀
+dot-scale : ∀ u t e → dot u (scale t e) ≡ t * dot u e
+dot-scale (u₁ , u₂) t (e₁ , e₂) = lem u₁ u₂ t e₁ e₂
+  where
+  lem : ∀ u₁ u₂ t e₁ e₂ → u₁ * (t * e₁) + u₂ * (t * e₂) ≡ t * (u₁ * e₁ + u₂ * e₂)
+  lem = solve-∀
 
-  split-edge : ∀ t e → add (scale t e) (scale (1ℚ - t) e) ≡ e
-  split-edge t (e₁ , e₂) = cong₂ _,_ (lem t e₁) (lem t e₂)
-    where
-    lem : ∀ t x → t * x + (1ℚ - t) * x ≡ x
-    lem = solve-∀
+split-edge : ∀ t e → add (scale t e) (scale (1ℚ - t) e) ≡ e
+split-edge t (e₁ , e₂) = cong₂ _,_ (lem t e₁) (lem t e₂)
+  where
+  lem : ∀ t x → t * x + (1ℚ - t) * x ≡ x
+  lem = solve-∀
 
-  cross-lem : ∀ x g t c → t * (x - (x + g)) ≡ x - c → x + t * g ≡ c
-  cross-lem x g t c h = trans (lem₁ x t g) (trans (cong (λ z → x - z) (sym h′)) (sym (lem₂ x c)))
-    where
-    lem₁ : ∀ x t g → x + t * g ≡ x - (- (t * g))
-    lem₁ = solve-∀
-    lem₂ : ∀ x c → c ≡ x - (x - c)
-    lem₂ = solve-∀
-    lem₃ : ∀ x g t → t * (x - (x + g)) ≡ - (t * g)
-    lem₃ = solve-∀
-    h′ : x - c ≡ - (t * g)
-    h′ = trans (sym h) (lem₃ x g t)
+cross-lem : ∀ x g t c → t * (x - (x + g)) ≡ x - c → x + t * g ≡ c
+cross-lem x g t c h = trans (lem₁ x t g) (trans (cong (λ z → x - z) (sym h′)) (sym (lem₂ x c)))
+  where
+  lem₁ : ∀ x t g → x + t * g ≡ x - (- (t * g))
+  lem₁ = solve-∀
+  lem₂ : ∀ x c → c ≡ x - (x - c)
+  lem₂ = solve-∀
+  lem₃ : ∀ x g t → t * (x - (x + g)) ≡ - (t * g)
+  lem₃ = solve-∀
+  h′ : x - c ≡ - (t * g)
+  h′ = trans (sym h) (lem₃ x g t)
 
 -- The first edge of the walk that leaves ⟨u,·⟩ ≥ c.
 record Crossing (u : Vec) (c : ℚ) (p : Point) (E : List Vec) : Set where
