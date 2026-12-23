@@ -36,3 +36,8 @@ sumV-swap zero    k h = refl
 sumV-swap (suc m) k h =
   trans (cong₂ _+_ (sumV-swap m k (λ x y → h (false ∷ x) y)) (sumV-swap m k (λ x y → h (true ∷ x) y)))
         (sym (sumV-add k (λ y → sumV (λ x → h (false ∷ x) y)) (λ y → sumV (λ x → h (true ∷ x) y))))
+
+-- Monotonicity.
+sumV-mono : ∀ m {f g : Vec Bool m → ℚ} → (∀ x → f x Q.≤ g x) → sumV f Q.≤ sumV g
+sumV-mono zero    h = h []
+sumV-mono (suc m) h = QP.+-mono-≤ (sumV-mono m (λ x → h (false ∷ x))) (sumV-mono m (λ x → h (true ∷ x)))
