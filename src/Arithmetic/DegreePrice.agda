@@ -97,9 +97,11 @@ module Costs {c e o} (M : CommutativeMonoid c e)
           a ≤ (((p ∙ q) ∙ (W (suc k) ∙ W (suc k))) ∙ slack)) ×
         (∀ b → b ≤ ((p ∙ W (suc k)) ∙ (p ∙ W k)) →
           b ≤ (((p ∙ q) ∙ (W (suc k) ∙ W (suc k))) ∙ slack)))
-    routes h g with degree h g
-    ... | k , lt , up , down = k , lt ,
-      (λ a → route p q w (W (suc (suc k))) slack a down) ,
-      (λ b raw → chain (route q p w (W k) slack b up raw)
-        (ref (∙-cong (∙-cong (comm q p) refl) refl)))
-      where w = W (suc k)
+    -- not a with-abstraction: that normalises the goal
+    routes h g =
+      let k , lt , up , down = degree h g
+          w = W (suc k)
+      in k , lt ,
+         (λ a → route p q w (W (suc (suc k))) slack a down) ,
+         (λ b raw → chain (route q p w (W k) slack b up raw)
+           (ref (∙-cong (∙-cong (comm q p) refl) refl)))

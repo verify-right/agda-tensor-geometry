@@ -21,7 +21,7 @@ import Data.Integer.Properties as ZP
 open import Data.Integer.Divisibility.Signed using (∣ᵤ⇒∣)
 import Data.Integer.Divisibility.Signed
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
-open import Data.Sum.Base using (inj₁; inj₂)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (¬_)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; _≢_; refl; sym; trans; cong)
@@ -45,9 +45,12 @@ abs-∏ {suc n} f = trans (ZP.abs-* (f fz) (∏ (λ i → f (fs i)))) (cong (λ 
 
 -- |det A| = ∏ |dᵢ|.
 abs-det : ∀ {n} (A : Matrix n n) → ℤ.∣ det A ∣ ≡ prodN (λ i → ℤ.∣ diag A i ∣)
-abs-det A with det-smith A
-... | inj₁ e = trans (cong ℤ.∣_∣ e) (abs-∏ (diag A))
-... | inj₂ e = trans (cong ℤ.∣_∣ e) (trans (ZP.∣-i∣≡∣i∣ (∏ (diag A))) (abs-∏ (diag A)))
+abs-det {n} A = go (det A) (det-smith A)
+  where
+  -- A variable stands for the determinant, so that no goal mentions its definition.
+  go : ∀ x → x ≡ ∏ (diag A) ⊎ x ≡ ℤ.- ∏ (diag A) → ℤ.∣ x ∣ ≡ prodN (λ i → ℤ.∣ diag A i ∣)
+  go x (inj₁ e) = trans (cong ℤ.∣_∣ e) (abs-∏ (diag A))
+  go x (inj₂ e) = trans (cong ℤ.∣_∣ e) (trans (ZP.∣-i∣≡∣i∣ (∏ (diag A))) (abs-∏ (diag A)))
 
 -- A zero factor makes the product zero.
 prodN-zero : ∀ {n} (g : Fin n → ℕ) i → g i ≡ 0 → prodN g ≡ 0

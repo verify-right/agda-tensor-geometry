@@ -12,7 +12,7 @@ open import Data.Nat.Properties as ℕP using (m≤m+n; +-comm)
 open import Data.Integer.Base using (ℤ; +_; _+_; _*_; _-_; 0ℤ; nonNegative) renaming (_≤_ to _≤ᶻ_; _<_ to _<ᶻ_)
 open import Data.Integer.Properties as ℤP using (≤-reflexive; ≤-trans; ≤-antisym; +-mono-≤; *-monoʳ-≤-nonNeg; i≤j⇒0≤j-i; *-zeroˡ; i*j≡0⇒i≡0∨j≡0; i-j≡0⇒i≡j; <⇒≤; ≤-refl)
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Sum.Base using (_⊎_; [_,_]′)
 open import Data.Empty using (⊥-elim)
 open import Relation.Binary using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
@@ -58,6 +58,7 @@ module _ (g E : ℕ → ℤ) (E0 : E 0 ≡ 0ℤ) (desc : ∀ k → g (suc k) ≤
   -- E vanishes at every strict drop of the grades
   E-zero-at-drop : ∀ n → E n ≡ 0ℤ → sumZ n (λ j → g j * (E (suc j) - E j)) ≡ 0ℤ →
                    ∀ k → suc k ≤ₙ n → g (suc k) <ᶻ g k → E (suc k) ≡ 0ℤ
-  E-zero-at-drop n En S0 k le lt with i*j≡0⇒i≡0∨j≡0 (g k - g (suc k)) (term-zero n En S0 k le)
-  ... | inj₂ z = z
-  ... | inj₁ d = ⊥-elim (ℤP.<-irrefl (PE.sym (i-j≡0⇒i≡j _ _ d)) lt)
+  E-zero-at-drop n En S0 k le lt =
+    -- not a with-abstraction: that normalises the integer product
+    [ (λ d → ⊥-elim (ℤP.<-irrefl (PE.sym (i-j≡0⇒i≡j _ _ d)) lt)) , (λ z → z) ]′
+      (i*j≡0⇒i≡0∨j≡0 (g k - g (suc k)) (term-zero n En S0 k le))
