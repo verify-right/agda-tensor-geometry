@@ -22,6 +22,7 @@ open import Algebra.Polynomial.Base isRing using (polyRing; Ring)
 import Algebra.JetToeplitz isRing as J
 import Algebra.MinorMonotone Ring as MM
 import Matrix.Equivalence polyRing as EP
+open import Algebra.SmithShape polyRing using (Result)
 open import Matrix.Equivalence Ring using (Equivalent; eq-sym)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix)
 open import Matrix.Determinant Ring using (det)
@@ -57,3 +58,7 @@ rank-equivalent {M = M} {N} e (nz , z) = (λ h → nz (vanishes-equivalent {M = 
 -- The rank of the jet matrix is an invariant of equivalence over K[t].
 jet-rank-equivalent : ∀ L {m n r} {M N : _} → EP.Equivalent M N → RankIs (J.T {m} {n} L M) r → RankIs (J.T L N) r
 jet-rank-equivalent L {m} {n} {r} {M} {N} e = rank-equivalent {M = J.T L M} {J.T L N} (J.T-equivalent L e)
+
+-- Reduction to the Smith form D of A (`Algebra.SmithShape.Result`): rank T_L(A) = rank T_L(D).
+smith-jet-rank : ∀ L {m n r} {M : _} (s : Result {m} {n} M) → RankIs (J.T L M) r → RankIs (J.T L (Result.D s)) r
+smith-jet-rank L s = jet-rank-equivalent L (Result.equivalent s)
