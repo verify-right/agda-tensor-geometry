@@ -143,3 +143,59 @@ module Assemble (M : OrderedDomain) (EM : Embedding M) (cx cy ρ : ℚ) (0<ρ : 
       a10-col : NoInfinitesimals (Lengths.group M EM) ι → w S ≤ price S
       a10-col NI = LimitStep.limit M EM NI a10-ε
 
+------------------------------------------------------------------------
+-- The final statement for S = x ∷ xs
+
+module Final (M : OrderedDomain) (EM : Embedding M) (cx cy ρ : ℚ) (0<ρ : 0ℚ <ℚ ρ)
+             (x : Vec) (xs : List Vec) (inbox : InSquare cx cy ρ (x ∷ xs))
+             (RS : NonCollinear (x ∷ xs) → RatHull (x ∷ xs))
+             (RB : NonCollinear (x ∷ xs) → ∀ ε (0<ε : 0ℚ <ℚ ε) → RatHull (far-set cx cy ρ 0<ρ (x ∷ xs) ε 0<ε)) where
+  open Assemble M EM cx cy ρ 0<ρ
+  open OrderedDomain M using (Carrier; _≤_; _+_)
+
+  S : List Vec
+  S = x ∷ xs
+
+  -- Non-collinear S: measured hulls and the comparison of excesses.
+  record NCData (NI : NoInfinitesimals (Lengths.group M EM) (Embedding.ι EM)) (hr : HasRoots M EM)
+                (P : Price) (RS : RatHull S)
+                (RB′ : ∀ ε (0<ε : 0ℚ <ℚ ε) → RatHull (far-set cx cy ρ 0<ρ S ε 0<ε)) : Set₁ where
+    open Price P
+    field
+      -- hulls measured in the towers K_ε
+      measK : Limit.TowerMeasured M EM NI hr cx cy ρ 0<ρ S inbox RS RB′
+      AM : Measured M EM RS
+      measM : ∀ ε (0<ε : 0ℚ <ℚ ε) → Measured M EM (RB′ ε 0<ε)
+      compare′ : ∀ ε (0<ε : 0ℚ <ℚ ε) →
+        Measured.W {M} {EM} {S} {RS} AM + price (far-set cx cy ρ 0<ρ S ε 0<ε)
+          ≤ Measured.W {M} {EM} {far-set cx cy ρ 0<ρ S ε 0<ε} {RB′ ε 0<ε} (measM ε 0<ε) + price S
+
+  -- Every remaining hypothesis of A.6-A.10.
+  record A10Hypotheses : Set₁ where
+    field
+      NI : NoInfinitesimals (Lengths.group M EM) (Embedding.ι EM)
+      hr : HasRoots M EM
+      P : Price
+      nc-case : (nc : NonCollinear S) → NCData NI hr P (RS nc) (RB nc)
+      col-case : ¬ NonCollinear S → Col.ColData P S
+
+  module _ (H : A10Hypotheses) where
+    open A10Hypotheses H
+
+    -- The width W_S: half perimeter of the hull, or the width of the segment.
+    width′ : Dec (NonCollinear S) → Carrier
+    width′ (yes nc) = Measured.W {M} {EM} {S} {RS nc} (NCData.AM (nc-case nc))
+    width′ (no ¬nc) = Col.ColData.w (col-case ¬nc) S
+
+    width : Carrier
+    width = width′ (nc? S)
+
+    a10′ : (d : Dec (NonCollinear S)) → width′ d ≤ Price.price P S
+    a10′ (yes nc) = Limit.a10-measured M EM NI hr cx cy ρ 0<ρ S inbox (RS nc) (RB nc)
+      (Price.price P) (Price.mono P) (Price.wire P)
+      (NCData.measK (nc-case nc)) (NCData.measM (nc-case nc)) (NCData.AM (nc-case nc)) (NCData.compare′ (nc-case nc))
+    a10′ (no ¬nc) = Col.Of.a10-col P S (col-case ¬nc) hr NI
+
+    -- Lemma A.10: W_S ≤ price S.
+    a10 : width ≤ Price.price P S
+    a10 = a10′ (nc? S)
