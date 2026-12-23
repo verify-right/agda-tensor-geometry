@@ -45,7 +45,7 @@
 -- derives it from a cut along each edge line of conv S (`EdgeCut`: cut geometry,
 -- Lemma A.8 split, Lemma A.9 nonnegativity) and hull invariance of e. The
 -- width part of the split for masks is Arithmetic.NodeGeomWidth; e on lists
--- of points is not yet identified with e on masks.
+-- of points is identified with e on masks by Arithmetic.MaskListBridge.
 module Arithmetic.A10Compare where
 
 open import Arithmetic.A10Finite using (RatHull; InSquare; far-set; Measured; module Nest)
