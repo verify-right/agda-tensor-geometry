@@ -30,21 +30,21 @@ open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Level using () renaming (zero to lzero)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; cong; cong₂; subst) renaming (trans to ≡-trans)
 
+cross-neg : ∀ x y → cross (neg x) (neg y) ≡ cross x y
+cross-neg (x₁ , x₂) (y₁ , y₂) = lem x₁ x₂ y₁ y₂
+  where
+  lem : ∀ x₁ x₂ y₁ y₂ → (- x₁) * (- y₂) + - ((- x₂) * (- y₁)) ≡ x₁ * y₂ + - (x₂ * y₁)
+  lem = solve-∀
+
+lo-trans : ∀ {x y z} → Upper (neg x) → Upper (neg y) → Upper (neg z) → Sorted x y → Sorted y z → Sorted x z
+lo-trans {x} {y} {z} ux uy uz sxy syz = subst (0ℚ ≤_) (cross-neg x z)
+  (sorted-trans ux uy uz (subst (0ℚ ≤_) (sym (cross-neg x y)) sxy) (subst (0ℚ ≤_) (sym (cross-neg y z)) syz))
+
+vecSum-++ : ∀ xs ys → vecSum (xs ++ ys) ≡ vplus (vecSum xs) (vecSum ys)
+vecSum-++ [] ys = sym (vplus-zeroˡ _)
+vecSum-++ (x ∷ xs) ys = ≡-trans (cong (vplus x) (vecSum-++ xs ys)) (sym (vplus-assoc x (vecSum xs) (vecSum ys)))
+
 private
-  cross-neg : ∀ x y → cross (neg x) (neg y) ≡ cross x y
-  cross-neg (x₁ , x₂) (y₁ , y₂) = lem x₁ x₂ y₁ y₂
-    where
-    lem : ∀ x₁ x₂ y₁ y₂ → (- x₁) * (- y₂) + - ((- x₂) * (- y₁)) ≡ x₁ * y₂ + - (x₂ * y₁)
-    lem = solve-∀
-
-  lo-trans : ∀ {x y z} → Upper (neg x) → Upper (neg y) → Upper (neg z) → Sorted x y → Sorted y z → Sorted x z
-  lo-trans {x} {y} {z} ux uy uz sxy syz = subst (0ℚ ≤_) (cross-neg x z)
-    (sorted-trans ux uy uz (subst (0ℚ ≤_) (sym (cross-neg x y)) sxy) (subst (0ℚ ≤_) (sym (cross-neg y z)) syz))
-
-  vecSum-++ : ∀ xs ys → vecSum (xs ++ ys) ≡ vplus (vecSum xs) (vecSum ys)
-  vecSum-++ [] ys = sym (vplus-zeroˡ _)
-  vecSum-++ (x ∷ xs) ys = ≡-trans (cong (vplus x) (vecSum-++ xs ys)) (sym (vplus-assoc x (vecSum xs) (vecSum ys)))
-
   regroup : ∀ a b c d → vplus (vplus a b) (vplus c d) ≡ vplus (vplus a c) (vplus b d)
   regroup (a₁ , a₂) (b₁ , b₂) (c₁ , c₂) (d₁ , d₂) = cong₂ _,_ (r a₁ b₁ c₁ d₁) (r a₂ b₂ c₂ d₂)
     where
