@@ -18,6 +18,9 @@ open import Algebra.Polynomial.Base isField using (Poly; polyRing)
 open import Algebra.PolynomialEuclidean isField _≟_ inverse nontrivial using (smith)
 open import Algebra.SpecializationProfile isField _≟_ inverse nontrivial
 open import Algebra.SpecializationProfile.Evaluation isField _≟_ inverse nontrivial using (z0)
+open import Algebra.SpecializationProfile.DegreeBudget isField _≟_ inverse nontrivial using (Le; le; degree-budget)
+open import Data.Nat.Base using (_≤_; s≤s; z≤n; zero; suc)
+  renaming (_*_ to _*ℕ_)
 open import Algebra.SmithShape polyRing using (Result; normal)
 open import Algebra.Bundles using (CommutativeRing)
 open import Data.Product.Base using (_×_; _,_)
@@ -130,3 +133,13 @@ rank0-zeroRow : z0 P-row ≡ 0
 rank0-zeroRow = refl
 rank0-zero : z0 P-0 ≡ 0
 rank0-zero = refl
+
+-- The degree budget for diag(t, t) with entries of degree ≤ 1: δ R = 2 ≤ 1·2, attained (`tight`).
+diag11-le : ∀ i j → Le 1 (diag11 i j)
+diag11-le zero zero = le λ { zero () ; (suc zero) (s≤s ()) ; (suc (suc n)) _ → refl }
+diag11-le zero (suc zero) = le λ _ _ → refl
+diag11-le (suc zero) zero = le λ _ _ → refl
+diag11-le (suc zero) (suc zero) = le λ { zero () ; (suc zero) (s≤s ()) ; (suc (suc n)) _ → refl }
+
+budget : δ P₁₁ 2 ≤ 1 *ℕ 2
+budget = degree-budget (smith diag11) 1 diag11-le
