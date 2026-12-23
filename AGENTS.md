@@ -17,6 +17,7 @@
 17. Prefer compositional abstractions, homomorphisms and equational reasoning.
 18. Keep definitions and proofs small, transparent and independently reusable.
 19. Separate specifications from optimized implementations; prove their equivalence.
+20. Include examples where they provide mathematical, regression or explanatory value. Keep examples outside the core library (examples/agda). Prefer Scala for computational demonstrations and exploratory counterexamples (examples/scala). Use Agda examples when formal verification adds meaningful value. 
 21. New work must type-check before handoff. Preserve existing Git history. Never weaken existing theorem statements merely to simplify proofs.
 22. Avoid speculative abstractions. Demonstrate their value by eliminating existing code or proofs.
 23. Design coherent calculi. Define minimal syntax, composition operators, semantics and equational laws. Derive higher-level operations.
