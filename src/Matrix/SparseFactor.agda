@@ -30,6 +30,7 @@ import Data.Product.Properties as ×P
 open import Data.List.Base using (List; []; _∷_; _++_; length; map)
 import Data.List.Properties as LP
 open import Data.List.Membership.Propositional using (_∈_; _∉_)
+import Data.List.Membership.DecPropositional
 open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-map⁺; ∈-++⁻)
 open import Data.Maybe.Base using (Maybe; just; nothing)
@@ -41,7 +42,7 @@ import Relation.Binary.PropositionalEquality as P
 open P using (_≡_)
 open import Matrix.Base semiring
 open import Matrix.BlockCat semiring using (hcat; vcat; hcat-vcat; ·-hcat; vcat-·; hcat-cong; vcat-cong)
-open import Freyd.Presentation semiring using (_⊞_; ⊞-cong; ⊞-assoc; ⊞-comm)
+open import Freyd.Presentation semiring using (_⊞_; ⊞-cong; ⊞-assoc; ⊞-comm; ·-distribʳ-⊞; ·-distribˡ-⊞)
 open import Matrix.Kronecker commutativeSemiring using (sum-combine; sum-product)
 open import Algebra.Properties.CommutativeSemigroup +-commutativeSemigroup using () renaming (medial to +-medial)
 open import Algebra.Properties.CommutativeSemigroup *-commutativeSemigroup using () renaming (medial to *-medial)
@@ -209,3 +210,116 @@ hadamard-Tot {s = s} {s′ = s′} X Y = hadamard {B = Tot s} {B′ = Tot s′} 
 
 hadamard-Per : ∀ {m n r r′ τ τ′} {M M′ : Matrix m n} → SFτ r τ M → SFτ r′ τ′ M′ → SFτ (r ℕ.* r′) (τ ℕ.+ τ′) (M ∘ₕ M′)
 hadamard-Per {τ = τ} {τ′ = τ′} X Y = hadamard {B = Per τ} {B′ = Per τ′} {B″ = Per (τ ℕ.+ τ′)} (λ {L} {L′} → Per-++ {L = L} {L′ = L′}) X Y
+
+------------------------------------------------------------------------
+-- Lists of positions: filtering maps, composition, row spreading
+
+private
+  _∈?_ : ∀ {m n} (p : Pos m n) (L : List (Pos m n)) → Dec (p ∈ L)
+  _∈?_ {m} {n} p L = DM._∈?_ p L
+    where module DM {m n} = Data.List.Membership.DecPropositional (_≟ₚ_ {m} {n})
+
+maybeList : ∀ {A : Set} → Maybe A → List A
+maybeList (just x) = x ∷ []
+maybeList nothing = []
+
+-- Keep the images of the entries on which f is defined.
+catM : ∀ {A B : Set} → (A → Maybe B) → List A → List B
+catM f [] = []
+catM f (x ∷ xs) = maybeList (f x) ++ catM f xs
+
+len-catM : ∀ {A B : Set} (f : A → Maybe B) xs → length (catM f xs) ≤ length xs
+len-catM f [] = z≤n
+len-catM f (x ∷ xs) with f x
+... | just y = s≤s (len-catM f xs)
+... | nothing = ℕP.≤-trans (len-catM f xs) (ℕP.n≤1+n _)
+
+mem-catM : ∀ {A B : Set} (f : A → Maybe B) {x y xs} → f x ≡ just y → x ∈ xs → y ∈ catM f xs
+mem-catM f {x} {y} {xs = x′ ∷ xs} eq (here P.refl) rewrite eq = here P.refl
+mem-catM f {xs = x′ ∷ xs} eq (there h) = ∈-++⁺ʳ (maybeList (f x′)) (mem-catM f eq h)
+
+-- Composition of supports: (i,l) ∈ L and (l,j) ∈ L′ give (i,j).
+match : ∀ {m k n} → Fin m → Fin k → Pos k n → Maybe (Pos m n)
+match i l (l′ , j) with l ≟ l′
+... | yes _ = just (i , j)
+... | no _ = nothing
+
+match-self : ∀ {m k n} (i : Fin m) (l : Fin k) (j : Fin n) → match i l (l , j) ≡ just (i , j)
+match-self i l j with l ≟ l
+... | yes _ = P.refl
+... | no ¬e = contradiction P.refl ¬e
+
+comp : ∀ {m k n} → List (Pos m k) → List (Pos k n) → List (Pos m n)
+comp [] L′ = []
+comp ((i , l) ∷ L) L′ = catM (match i l) L′ ++ comp L L′
+
+len-comp : ∀ {m k n} (L : List (Pos m k)) (L′ : List (Pos k n)) → length (comp L L′) ≤ length L ℕ.* length L′
+len-comp [] L′ = z≤n
+len-comp ((i , l) ∷ L) L′ rewrite LP.length-++ (catM (match i l) L′) {comp L L′} =
+  ℕP.+-mono-≤ (len-catM (match i l) L′) (len-comp L L′)
+
+mem-comp : ∀ {m k n} {L : List (Pos m k)} {L′ : List (Pos k n)} {i l j} → (i , l) ∈ L → (l , j) ∈ L′ → (i , j) ∈ comp L L′
+mem-comp {L = (i , l) ∷ L} {L′} {i} {l} {j} (here P.refl) b = ∈-++⁺ˡ (mem-catM (match i l) (match-self i l j) b)
+mem-comp {L = (i₀ , l₀) ∷ L} {L′} (there a) b = ∈-++⁺ʳ (catM (match i₀ l₀) L′) (mem-comp a b)
+
+Tot-comp : ∀ {s s′ m k n} {L : List (Pos m k)} {L′ : List (Pos k n)} → Tot s L → Tot s′ L′ → Tot (s ℕ.* s′) (comp L L′)
+Tot-comp {L = L} {L′} a b = ℕP.≤-trans (len-comp L L′) (ℕP.*-mono-≤ a b)
+
+------------------------------------------------------------------------
+-- mult: M·M′ = S·S′ + (S·X)·Y + U·(V·M′), of size r′ + r
+
+mult : ∀ {m k n r r′ B B′ B″} {M : Matrix m k} {M′ : Matrix k n} →
+  (∀ {L L′} → B L → B′ L′ → B″ (comp L L′)) → SFw r B M → SFw r′ B′ M′ → SFw (r′ ℕ.+ r) B″ (M · M′)
+mult {k = k} {M = M} {M′ = M′} bb X Y = record
+  { S = S X · S Y ; U = hcat (S X · U Y) (U X) ; V = vcat (V Y) (V X · M′)
+  ; L = comp (L X) (L Y) ; bud = bb (bud X) (bud Y)
+  ; off = λ i j nin → trans (sum-cong-≋ {k} (λ l → term i j nin l)) (sum-zero k)
+  ; eq = chain }
+  where
+  term : ∀ i j → (i , j) ∉ comp (L X) (L Y) → ∀ l → S X i l * S Y l j ≈ 0#
+  term i j nin l with (i , l) ∈? L X
+  ... | no n = trans (*-congʳ (off X i l n)) (zeroˡ _)
+  ... | yes a with (l , j) ∈? L Y
+  ...   | no n = trans (*-congˡ (off Y l j n)) (zeroʳ _)
+  ...   | yes b = contradiction (mem-comp a b) nin
+
+  p1 : (M · M′) ≋ ((S X · M′) ⊞ ((U X · V X) · M′))
+  p1 = ≋-trans (·-cong (eq X) ≋-refl) (·-distribʳ-⊞ (S X) (U X · V X) M′)
+
+  p2 : (S X · M′) ≋ ((S X · S Y) ⊞ ((S X · U Y) · V Y))
+  p2 = ≋-trans (·-cong ≋-refl (eq Y)) (≋-trans (·-distribˡ-⊞ (S X) (S Y) (U Y · V Y)) (⊞-cong ≋-refl (≋-sym (·-assoc (S X) (U Y) (V Y)))))
+
+  p3 : ((U X · V X) · M′) ≋ (U X · (V X · M′))
+  p3 = ·-assoc (U X) (V X) M′
+
+  chain : (M · M′) ≋ ((S X · S Y) ⊞ (hcat (S X · U Y) (U X) · vcat (V Y) (V X · M′)))
+  chain = ≋-trans p1 (≋-trans (⊞-cong p2 p3) (≋-trans (⊞-assoc _ _ _)
+            (⊞-cong ≋-refl (≋-sym (hcat-vcat (S X · U Y) (U X) (V Y) (V X · M′))))))
+
+mult-Tot : ∀ {m k n r r′ s s′} {M : Matrix m k} {M′ : Matrix k n} → SF r s M → SF r′ s′ M′ → SF (r′ ℕ.+ r) (s ℕ.* s′) (M · M′)
+mult-Tot {s = s} {s′ = s′} X Y = mult {B = Tot s} {B′ = Tot s′} {B″ = Tot (s ℕ.* s′)} (λ {L} {L′} → Tot-comp {L = L} {L′ = L′}) X Y
+
+------------------------------------------------------------------------
+-- select: injective row and column maps (with partial inverses) keep the budget
+
+both : ∀ {A B : Set} → Maybe A → Maybe B → Maybe (A × B)
+both (just a) (just b) = just (a , b)
+both _ _ = nothing
+
+select : ∀ {m n m′ n′ r s} {M : Matrix m n} (f : Fin m′ → Fin m) (g : Fin n′ → Fin n)
+  (f⁻ : Fin m → Maybe (Fin m′)) (g⁻ : Fin n → Maybe (Fin n′)) →
+  (∀ a → f⁻ (f a) ≡ just a) → (∀ b → g⁻ (g b) ≡ just b) →
+  SF r s M → SF r s (λ a b → M (f a) (g b))
+select {s = s} f g f⁻ g⁻ fi gi X = record
+  { S = λ a b → S X (f a) (g b) ; U = λ a k → U X (f a) k ; V = λ k b → V X k (g b)
+  ; L = catM (λ p → both (f⁻ (proj₁ p)) (g⁻ (proj₂ p))) (L X)
+  ; bud = ℕP.≤-trans (len-catM _ (L X)) (bud X)
+  ; off = λ a b nin → off′ a b nin
+  ; eq = λ a b → eq X (f a) (g b) }
+  where
+  off′ : ∀ a b → (a , b) ∉ catM (λ p → both (f⁻ (proj₁ p)) (g⁻ (proj₂ p))) (L X) → S X (f a) (g b) ≈ 0#
+  off′ a b nin with (f a , g b) ∈? L X
+  ... | no n = off X (f a) (g b) n
+  ... | yes h = contradiction (mem-catM (λ p → both (f⁻ (proj₁ p)) (g⁻ (proj₂ p))) (both-eq a b) h) nin
+    where both-eq : ∀ a b → both (f⁻ (f a)) (g⁻ (g b)) ≡ just (a , b)
+          both-eq a b rewrite fi a | gi b = P.refl
