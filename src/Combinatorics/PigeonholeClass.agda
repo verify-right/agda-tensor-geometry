@@ -71,3 +71,8 @@ pigeonhole : ∀ xs j cs → All (λ x → c x ∈ (j ∷ cs)) xs →
   ∃ λ k → k ∈ (j ∷ cs) × length xs ≤ length (j ∷ cs) * count k xs
 pigeonhole xs j cs cov with max-exists (λ k → count k xs) j cs
 ... | k , m , big = k , m , ≤-trans (sum-count xs (j ∷ cs) cov) (sum-≤ (λ k → count k xs) (count k xs) (j ∷ cs) big)
+
+-- The same with an arbitrary colour list, which is nonempty because it contains the colour j₀.
+pigeonhole′ : ∀ xs cs j₀ → j₀ ∈ cs → All (λ x → c x ∈ cs) xs →
+  ∃ λ k → k ∈ cs × length xs ≤ length cs * count k xs
+pigeonhole′ xs (j ∷ cs) j₀ _ cov = pigeonhole xs j cs cov
