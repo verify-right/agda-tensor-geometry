@@ -132,3 +132,12 @@ module _ {c ℓ γ ℓg w} {X : Setoid c ℓ} {P : PoMonoid γ ℓg} (O : Observ
     fold-++ : ∀ xs ys → W (op (obj (foldC xs)) (obj (foldC ys))) (grade (foldC (xs ++ ys)))
     fold-++ xs ys = PE.subst (W _) (PE.sym (fold-++-grade xs ys))
       (compose (wit (foldC xs)) (wit (foldC ys)))
+
+-- A unary operation from one observation to another, with a grade map φ: restriction of a certificate.
+-- With φ the identity the grade is non-increasing along f.
+module _ {c ℓ γ ℓg w c′ ℓ′ w′} {X : Setoid c ℓ} {Y : Setoid c′ ℓ′} {P : PoMonoid γ ℓg}
+         (O : Observation X P w) (O′ : Observation Y P w′) where
+  open PoMonoid P renaming (Carrier to Grade)
+
+  record Closed₁ (f : Setoid.Carrier X → Setoid.Carrier Y) (φ : Grade → Grade) : Set (c ⊔ γ ⊔ w ⊔ w′) where
+    field map : ∀ {x g} → Observation.W O x g → Observation.W O′ (f x) (φ g)
