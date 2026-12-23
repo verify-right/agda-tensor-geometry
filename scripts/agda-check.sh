@@ -9,11 +9,13 @@
 #  - checks share the dependency lock; --refresh (rebuild stale shared dependencies) holds it alone
 #  - slot 0 also takes the legacy /tmp/agda-research.lock ($LEGACY=0 to skip)
 #  - $LIMIT seconds stop a runaway check (default 300, --bulk 1500); LIMIT=0 means no limit
+#  - after a "Not in scope" error, `aegle import` suggests imports ($AEGLE= to skip)
 #  - each check is logged to $AGDA_CHECK_LOG; `checked` counts the modules Agda had to check
 # Exit status is that of Agda (251 = heap exhausted, 124 = time limit).
 AGDA=${AGDA:-$HOME/.local/opt/agda/281cb2a545/bin/agda}
 NSLOTS=${NSLOTS:-4}; LEGACY=${LEGACY:-1}
 DIR=${AGDA_SLOT_DIR:-/tmp/agda-slots}; LOG=${AGDA_CHECK_LOG:-$HOME/agda_research/agda-check-times.tsv}
+AEGLE=${AEGLE-$HOME/agda_research/aegle/tools/aegle-local}
 SELF=$(readlink -f "$0"); mkdir -p $DIR/short; mode=short
 case "$1" in --bulk) mode=bulk; shift;; --refresh) mode=refresh; shift;; esac
 [ $mode = bulk ] && LIMIT=${LIMIT:-1500}; LIMIT=${LIMIT:-300}
@@ -28,7 +30,7 @@ root=$(pwd -P); while [ "$root" != / ] && ! ls "$root"/*.agda-lib >/dev/null 2>&
 key=$(echo "$root" | md5sum | cut -c1-12)
 claim_kb=$(( ${MEM%G} * 1048576 + 524288 ))           # heap limit and 0.5 GB outside the heap
 t0=$(date +%s.%N); me=$DIR/short/$(date +%s%N).$$.$key; got=
-trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
+trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$ $DIR/scope.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
 live_short() {                                   # waiting short checks whose tree is free; drops dead markers
   local f b t p k n=0
   for f in $(ls $DIR/short 2>/dev/null); do b=$DIR/short/$f; IFS=. read -r t p k <<< "$f"
@@ -67,7 +69,8 @@ done
 exec 6>$DIR/deps.lock; if [ $mode = refresh ]; then flock 6; else flock -s 6; fi
 rm -f $me; t1=$(date +%s.%N)
 /usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT $AGDA --safe --without-K +RTS -M$MEM -A256M -RTS "$@" |
-  awk -v out=$DIR/checked.$$ '{print; fflush()} /^ *Checking /{n++} END{print n+0 > out}'
+  awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ '{print; fflush()} /^ *Checking /{n++}
+    /Not in scope:/{s=1} s{print > scope} END{print n+0 > out}'
 rc=${PIPESTATUS[0]}; t2=$(date +%s.%N)
 printf "%s\t%s\t%s\twait=%.1f\trun=%.1f\trss_kb=%s\tslot=%s\tmode=%s\texit=%s\tmem=%s\tchecked=%s\n" "$(date +%FT%T)" "$root" "$file" \
   "$(echo "$t1 - $t0" | bc)" "$(echo "$t2 - $t1" | bc)" "$(tail -1 $DIR/rss.$$ 2>/dev/null)" "$got" "$mode" "$rc" "$MEM" "$(cat $DIR/checked.$$)" >> $LOG
@@ -75,5 +78,9 @@ if [ $rc = 251 ] && [ -n "$auto" ] && [ $MEM = 3G ]; then
   rm -f $DIR/claim.$got $DIR/rss.$$ $DIR/checked.$$; echo "agda-check: 3 GB exhausted, repeating with 6 GB" >&2
   exec 9>&- 8>&- 7>&- 6>&-; m=; [ $mode != short ] && m=--$mode
   MEM=6G LIMIT=$LIMIT exec bash "$SELF" $m "$@"
+fi
+if [ -s $DIR/scope.$$ ] && [ -x "$AEGLE" ]; then
+  rm -f $DIR/claim.$got; got=; exec 9>&- 8>&- 7>&- 6>&-      # the next check need not wait for this
+  timeout 15 "$AEGLE" import < $DIR/scope.$$ 2>/dev/null
 fi
 exit $rc
