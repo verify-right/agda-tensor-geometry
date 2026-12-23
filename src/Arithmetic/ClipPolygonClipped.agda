@@ -65,86 +65,86 @@ open Calc QPlane using (Conv; conv-mono)
 ------------------------------------------------------------------------
 -- Scaling an edge by a nonnegative factor
 
+dot-scale : ∀ u k e → dot u (scale k e) ≡ k * dot u e
+dot-scale (u₁ , u₂) k (e₁ , e₂) = lem u₁ u₂ k e₁ e₂
+  where
+  lem : ∀ u₁ u₂ k e₁ e₂ → u₁ * (k * e₁) + u₂ * (k * e₂) ≡ k * (u₁ * e₁ + u₂ * e₂)
+  lem = solve-∀
+
+vd-scale : ∀ u k e → vd u (scale k e) ≡ k * vd u e
+vd-scale (u₁ , u₂) k (e₁ , e₂) = lem u₁ u₂ k e₁ e₂
+  where
+  lem : ∀ u₁ u₂ k e₁ e₂ → u₂ * (k * e₁) - u₁ * (k * e₂) ≡ k * (u₂ * e₁ - u₁ * e₂)
+  lem = solve-∀
+
+cross-scale-r : ∀ x k e → cross x (scale k e) ≡ k * cross x e
+cross-scale-r (x₁ , x₂) k (e₁ , e₂) = lem x₁ x₂ k e₁ e₂
+  where
+  lem : ∀ x₁ x₂ k e₁ e₂ → x₁ * (k * e₂) - x₂ * (k * e₁) ≡ k * (x₁ * e₂ - x₂ * e₁)
+  lem = solve-∀
+
+cross-scale-l : ∀ k e y → cross (scale k e) y ≡ k * cross e y
+cross-scale-l k (e₁ , e₂) (y₁ , y₂) = lem k e₁ e₂ y₁ y₂
+  where
+  lem : ∀ k e₁ e₂ y₁ y₂ → (k * e₁) * y₂ - (k * e₂) * y₁ ≡ k * (e₁ * y₂ - e₂ * y₁)
+  lem = solve-∀
+
+factors⁻ : ∀ {k w} → 0ℚ ≤ k → k * w < 0ℚ → 0ℚ < k × w < 0ℚ
+factors⁻ {k} {w} 0≤k h with Q.<-cmp 0ℚ k
+... | tri≈ _ eq _ = ⊥-elim (Q.<-irrefl refl (subst (_< 0ℚ) (trans (cong (_* w) (sym eq)) (Q.*-zeroˡ w)) h))
+... | tri> _ _ k<0 = ⊥-elim (Q.≤⇒≯ 0≤k k<0)
+... | tri< 0<k _ _ with Q.<-cmp w 0ℚ
+...   | tri< w<0 _ _ = 0<k , w<0
+...   | tri≈ _ eq _ = ⊥-elim (Q.<-irrefl refl (subst (_< 0ℚ) (trans (cong (k *_) eq) (Q.*-zeroʳ k)) h))
+...   | tri> _ _ 0<w = ⊥-elim (Q.≤⇒≯ (nn* (Q.<⇒≤ 0<k) (Q.<⇒≤ 0<w)) h)
+
+factors⁺ : ∀ {k w} → 0ℚ ≤ k → 0ℚ < k * w → 0ℚ < k × 0ℚ < w
+factors⁺ {k} {w} 0≤k h with Q.<-cmp 0ℚ k
+... | tri≈ _ eq _ = ⊥-elim (Q.<-irrefl refl (subst (0ℚ <_) (trans (cong (_* w) (sym eq)) (Q.*-zeroˡ w)) h))
+... | tri> _ _ k<0 = ⊥-elim (Q.≤⇒≯ 0≤k k<0)
+... | tri< 0<k _ _ with Q.<-cmp 0ℚ w
+...   | tri< 0<w _ _ = 0<k , 0<w
+...   | tri≈ _ eq _ = ⊥-elim (Q.<-irrefl refl (subst (0ℚ <_) (trans (cong (k *_) (sym eq)) (Q.*-zeroʳ k)) h))
+...   | tri> _ _ w<0 = ⊥-elim (Q.≤⇒≯ (Q.<⇒≤ h) (Q.negative⁻¹ (k * w) {{Q.pos*neg⇒neg k {{positive 0<k}} w {{negative w<0}}}}))
+
+-- k > 0 and k·a = 0 give a = 0.
+pos-zero : ∀ {k a} → 0ℚ < k → k * a ≡ 0ℚ → a ≡ 0ℚ
+pos-zero {k} {a} 0<k h with Q.<-cmp a 0ℚ
+... | tri≈ _ eq _ = eq
+... | tri< a<0 _ _ = ⊥-elim (Q.<-irrefl h (Q.negative⁻¹ (k * a) {{Q.pos*neg⇒neg k {{positive 0<k}} a {{negative a<0}}}}))
+... | tri> _ _ 0<a = ⊥-elim (Q.<-irrefl (sym h) (Q.positive⁻¹ (k * a) {{Q.pos*pos⇒pos k {{positive 0<k}} a {{positive 0<a}}}}))
+
+sorted-scale-r : ∀ {k} x e → 0ℚ ≤ k → Sorted x e → Sorted x (scale k e)
+sorted-scale-r {k} x e 0≤k s = subst (0ℚ ≤_) (sym (cross-scale-r x k e)) (nn* 0≤k s)
+
+sorted-scale-l : ∀ {k} e y → 0ℚ ≤ k → Sorted e y → Sorted (scale k e) y
+sorted-scale-l {k} e y 0≤k s = subst (0ℚ ≤_) (sym (cross-scale-l k e y)) (nn* 0≤k s)
+
+dord-scale : ∀ {u x e k} → 0ℚ ≤ k → DOrd u x e → DOrd u x (scale k e)
+dord-scale {u} {x} {e} {k} 0≤k d dx dy vx vy with factors⁻ 0≤k (subst (_< 0ℚ) (vd-scale u k e) vy)
+... | 0<k , ve<0 = d dx (pos-zero 0<k (trans (sym (dot-scale u k e)) dy)) vx ve<0
+
+uord-scale : ∀ {u e y k} → 0ℚ ≤ k → UOrd u e y → UOrd u (scale k e) y
+uord-scale {u} {e} {y} {k} 0≤k d dx dy vx vy with factors⁻ 0≤k (subst (_< 0ℚ) (vd-scale u k e) vx)
+... | 0<k , ve<0 = d (pos-zero 0<k (trans (sym (dot-scale u k e)) dx)) dy ve<0 vy
+
+fall-scale : ∀ {u e k} → 0ℚ ≤ k → dot u e ≤ 0ℚ → dot u (scale k e) ≤ 0ℚ
+fall-scale {u} {e} {k} 0≤k h = subst (_≤ 0ℚ) (sym (dot-scale u k e)) (np* 0≤k h)
+
+rise-scale : ∀ {u e k} → 0ℚ ≤ k → 0ℚ ≤ dot u e → 0ℚ ≤ dot u (scale k e)
+rise-scale {u} {e} {k} 0≤k h = subst (0ℚ ≤_) (sym (dot-scale u k e)) (nn* 0≤k h)
+
+0≤1-s : ∀ {s} → s ≤ 1ℚ → 0ℚ ≤ 1ℚ - s
+0≤1-s {s} h = subst (_≤ 1ℚ - s) (Q.+-inverseʳ s) (Q.+-monoˡ-≤ (- s) h)
+
+-- Splitting of lists of pairs.
+ap-cat : ∀ {R : Vec → Vec → Set} xs ys → AllPairs R (xs ++ ys) →
+  AllPairs R xs × AllPairs R ys × All (λ x → All (R x) ys) xs
+ap-cat [] ys h = [] , h , []
+ap-cat (x ∷ xs) ys (px ∷ h) with ap-cat xs ys h
+... | a , b , c = All.++⁻ˡ xs px ∷ a , b , All.++⁻ʳ xs px ∷ c
+
 private
-  dot-scale : ∀ u k e → dot u (scale k e) ≡ k * dot u e
-  dot-scale (u₁ , u₂) k (e₁ , e₂) = lem u₁ u₂ k e₁ e₂
-    where
-    lem : ∀ u₁ u₂ k e₁ e₂ → u₁ * (k * e₁) + u₂ * (k * e₂) ≡ k * (u₁ * e₁ + u₂ * e₂)
-    lem = solve-∀
-
-  vd-scale : ∀ u k e → vd u (scale k e) ≡ k * vd u e
-  vd-scale (u₁ , u₂) k (e₁ , e₂) = lem u₁ u₂ k e₁ e₂
-    where
-    lem : ∀ u₁ u₂ k e₁ e₂ → u₂ * (k * e₁) - u₁ * (k * e₂) ≡ k * (u₂ * e₁ - u₁ * e₂)
-    lem = solve-∀
-
-  cross-scale-r : ∀ x k e → cross x (scale k e) ≡ k * cross x e
-  cross-scale-r (x₁ , x₂) k (e₁ , e₂) = lem x₁ x₂ k e₁ e₂
-    where
-    lem : ∀ x₁ x₂ k e₁ e₂ → x₁ * (k * e₂) - x₂ * (k * e₁) ≡ k * (x₁ * e₂ - x₂ * e₁)
-    lem = solve-∀
-
-  cross-scale-l : ∀ k e y → cross (scale k e) y ≡ k * cross e y
-  cross-scale-l k (e₁ , e₂) (y₁ , y₂) = lem k e₁ e₂ y₁ y₂
-    where
-    lem : ∀ k e₁ e₂ y₁ y₂ → (k * e₁) * y₂ - (k * e₂) * y₁ ≡ k * (e₁ * y₂ - e₂ * y₁)
-    lem = solve-∀
-
-  factors⁻ : ∀ {k w} → 0ℚ ≤ k → k * w < 0ℚ → 0ℚ < k × w < 0ℚ
-  factors⁻ {k} {w} 0≤k h with Q.<-cmp 0ℚ k
-  ... | tri≈ _ eq _ = ⊥-elim (Q.<-irrefl refl (subst (_< 0ℚ) (trans (cong (_* w) (sym eq)) (Q.*-zeroˡ w)) h))
-  ... | tri> _ _ k<0 = ⊥-elim (Q.≤⇒≯ 0≤k k<0)
-  ... | tri< 0<k _ _ with Q.<-cmp w 0ℚ
-  ...   | tri< w<0 _ _ = 0<k , w<0
-  ...   | tri≈ _ eq _ = ⊥-elim (Q.<-irrefl refl (subst (_< 0ℚ) (trans (cong (k *_) eq) (Q.*-zeroʳ k)) h))
-  ...   | tri> _ _ 0<w = ⊥-elim (Q.≤⇒≯ (nn* (Q.<⇒≤ 0<k) (Q.<⇒≤ 0<w)) h)
-
-  factors⁺ : ∀ {k w} → 0ℚ ≤ k → 0ℚ < k * w → 0ℚ < k × 0ℚ < w
-  factors⁺ {k} {w} 0≤k h with Q.<-cmp 0ℚ k
-  ... | tri≈ _ eq _ = ⊥-elim (Q.<-irrefl refl (subst (0ℚ <_) (trans (cong (_* w) (sym eq)) (Q.*-zeroˡ w)) h))
-  ... | tri> _ _ k<0 = ⊥-elim (Q.≤⇒≯ 0≤k k<0)
-  ... | tri< 0<k _ _ with Q.<-cmp 0ℚ w
-  ...   | tri< 0<w _ _ = 0<k , 0<w
-  ...   | tri≈ _ eq _ = ⊥-elim (Q.<-irrefl refl (subst (0ℚ <_) (trans (cong (k *_) (sym eq)) (Q.*-zeroʳ k)) h))
-  ...   | tri> _ _ w<0 = ⊥-elim (Q.≤⇒≯ (Q.<⇒≤ h) (Q.negative⁻¹ (k * w) {{Q.pos*neg⇒neg k {{positive 0<k}} w {{negative w<0}}}}))
-
-  -- k > 0 and k·a = 0 give a = 0.
-  pos-zero : ∀ {k a} → 0ℚ < k → k * a ≡ 0ℚ → a ≡ 0ℚ
-  pos-zero {k} {a} 0<k h with Q.<-cmp a 0ℚ
-  ... | tri≈ _ eq _ = eq
-  ... | tri< a<0 _ _ = ⊥-elim (Q.<-irrefl h (Q.negative⁻¹ (k * a) {{Q.pos*neg⇒neg k {{positive 0<k}} a {{negative a<0}}}}))
-  ... | tri> _ _ 0<a = ⊥-elim (Q.<-irrefl (sym h) (Q.positive⁻¹ (k * a) {{Q.pos*pos⇒pos k {{positive 0<k}} a {{positive 0<a}}}}))
-
-  sorted-scale-r : ∀ {k} x e → 0ℚ ≤ k → Sorted x e → Sorted x (scale k e)
-  sorted-scale-r {k} x e 0≤k s = subst (0ℚ ≤_) (sym (cross-scale-r x k e)) (nn* 0≤k s)
-
-  sorted-scale-l : ∀ {k} e y → 0ℚ ≤ k → Sorted e y → Sorted (scale k e) y
-  sorted-scale-l {k} e y 0≤k s = subst (0ℚ ≤_) (sym (cross-scale-l k e y)) (nn* 0≤k s)
-
-  dord-scale : ∀ {u x e k} → 0ℚ ≤ k → DOrd u x e → DOrd u x (scale k e)
-  dord-scale {u} {x} {e} {k} 0≤k d dx dy vx vy with factors⁻ 0≤k (subst (_< 0ℚ) (vd-scale u k e) vy)
-  ... | 0<k , ve<0 = d dx (pos-zero 0<k (trans (sym (dot-scale u k e)) dy)) vx ve<0
-
-  uord-scale : ∀ {u e y k} → 0ℚ ≤ k → UOrd u e y → UOrd u (scale k e) y
-  uord-scale {u} {e} {y} {k} 0≤k d dx dy vx vy with factors⁻ 0≤k (subst (_< 0ℚ) (vd-scale u k e) vx)
-  ... | 0<k , ve<0 = d (pos-zero 0<k (trans (sym (dot-scale u k e)) dx)) dy ve<0 vy
-
-  fall-scale : ∀ {u e k} → 0ℚ ≤ k → dot u e ≤ 0ℚ → dot u (scale k e) ≤ 0ℚ
-  fall-scale {u} {e} {k} 0≤k h = subst (_≤ 0ℚ) (sym (dot-scale u k e)) (np* 0≤k h)
-
-  rise-scale : ∀ {u e k} → 0ℚ ≤ k → 0ℚ ≤ dot u e → 0ℚ ≤ dot u (scale k e)
-  rise-scale {u} {e} {k} 0≤k h = subst (0ℚ ≤_) (sym (dot-scale u k e)) (nn* 0≤k h)
-
-  0≤1-s : ∀ {s} → s ≤ 1ℚ → 0ℚ ≤ 1ℚ - s
-  0≤1-s {s} h = subst (_≤ 1ℚ - s) (Q.+-inverseʳ s) (Q.+-monoˡ-≤ (- s) h)
-
-  -- Splitting of lists of pairs.
-  ap-cat : ∀ {R : Vec → Vec → Set} xs ys → AllPairs R (xs ++ ys) →
-    AllPairs R xs × AllPairs R ys × All (λ x → All (R x) ys) xs
-  ap-cat [] ys h = [] , h , []
-  ap-cat (x ∷ xs) ys (px ∷ h) with ap-cat xs ys h
-  ... | a , b , c = All.++⁻ˡ xs px ∷ a , b , All.++⁻ʳ xs px ∷ c
-
   step⁻ : ∀ a b c → a + b < c → c ≤ a → b < 0ℚ
   step⁻ a b c h k with Q.<-cmp b 0ℚ
   ... | tri< b<0 _ _ = b<0
@@ -229,18 +229,17 @@ module _ {u : Vec} {c p₀ D U} (X : Cut u c p₀ D U)
 ------------------------------------------------------------------------
 -- The clipped walk is a rotation of a polygon
 
-private
-  head-all : ∀ {R : Vec → Vec → Set} {x e es} → All (R x) (e ∷ es) → R x e
-  head-all (h ∷ _) = h
+head-all : ∀ {R : Vec → Vec → Set} {x e es} → All (R x) (e ∷ es) → R x e
+head-all (h ∷ _) = h
 
-  head-pairs : ∀ {R : Vec → Vec → Set} {e es} → AllPairs R (e ∷ es) → All (R e) es × AllPairs R es
-  head-pairs (h ∷ t) = h , t
+head-pairs : ∀ {R : Vec → Vec → Set} {e es} → AllPairs R (e ∷ es) → All (R e) es × AllPairs R es
+head-pairs (h ∷ t) = h , t
 
-  head≤′ : ∀ {u e es} → All (λ x → dot u x ≤ 0ℚ) (e ∷ es) → dot u e ≤ 0ℚ × All (λ x → dot u x ≤ 0ℚ) es
-  head≤′ (h ∷ t) = h , t
+head≤′ : ∀ {u e es} → All (λ x → dot u x ≤ 0ℚ) (e ∷ es) → dot u e ≤ 0ℚ × All (λ x → dot u x ≤ 0ℚ) es
+head≤′ (h ∷ t) = h , t
 
-  head≥′ : ∀ {u e es} → All (λ x → 0ℚ ≤ dot u x) (e ∷ es) → 0ℚ ≤ dot u e × All (λ x → 0ℚ ≤ dot u x) es
-  head≥′ (h ∷ t) = h , t
+head≥′ : ∀ {u e es} → All (λ x → 0ℚ ≤ dot u x) (e ∷ es) → 0ℚ ≤ dot u e × All (λ x → 0ℚ ≤ dot u x) es
+head≥′ (h ∷ t) = h , t
 
 module _ {P : Polygon} {u : Vec} (T : TOrderedRotation P u) where
   private
