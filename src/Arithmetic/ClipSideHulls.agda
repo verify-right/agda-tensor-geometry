@@ -51,7 +51,7 @@ open import Data.Nat.Base using (ℕ)
 open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; _≤_; _<_)
 import Data.Rational.Properties as Q
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_]′)
 import Data.Vec.Base as V
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym)
 
@@ -100,16 +100,19 @@ module _ {n : ℕ} (pts : Fin n → Point) (u : Vec) (c : ℚ) (ss : V.Vec Sign 
       where open MaskSites MS
 
     keep⁺ : ∀ {p} → sites pts (Z ∪ C) p → c ≤ dot u p → sites pts (closedSide⁺ ss Z C) p
-    keep⁺ (i , m , refl) ge with x∈p∪q⁻ Z C m
-    ... | inj₁ mZ = i , x∈p∪q⁺ (inj₁ (x∈p∩q⁺ (mZ , plus⁻ ge))) , refl
-    ... | inj₂ mC = i , x∈p∪q⁺ (inj₂ mC) , refl
+    keep⁺ (i , m , refl) ge = i , x∈p∪q⁺ ([ kept , inj₂ ]′ (x∈p∪q⁻ Z C m)) , refl
+      where
+      kept : i ∈ Z → i ∈ Z ∩ H⁺ ss ⊎ i ∈ C
+      kept mZ = inj₁ (x∈p∩q⁺ (mZ , plus⁻ ge))
 
     kept⁺ : ∀ {p} → (∀ {z} → z ∈ C → dot u (pts z) ≡ c) → sites pts (closedSide⁺ ss Z C) p →
       sites pts (Z ∪ C) p × c ≤ dot u p
-    kept⁺ line (i , m , refl) with x∈p∪q⁻ (Z ∩ H⁺ ss) C m
-    ... | inj₁ mi with x∈p∩q⁻ Z (H⁺ ss) mi
-    ...   | mZ , mH = (i , x∈p∪q⁺ (inj₁ mZ) , refl) , plus mH
-    kept⁺ line (i , m , refl) | inj₂ mC = (i , x∈p∪q⁺ (inj₂ mC) , refl) , Q.≤-reflexive (sym (line mC))
+    kept⁺ line (i , m , refl) = [ old , new ]′ (x∈p∪q⁻ (Z ∩ H⁺ ss) C m)
+      where
+      old : i ∈ Z ∩ H⁺ ss → sites pts (Z ∪ C) (pts i) × c ≤ dot u (pts i)
+      old mi = let mZ , mH = x∈p∩q⁻ Z (H⁺ ss) mi in (i , x∈p∪q⁺ (inj₁ mZ) , refl) , plus mH
+      new : i ∈ C → sites pts (Z ∪ C) (pts i) × c ≤ dot u (pts i)
+      new mC = (i , x∈p∪q⁺ (inj₂ mC) , refl) , Q.≤-reflexive (sym (line mC))
 
     C⊆⁺ : ∀ {p} → sites pts C p → sites pts (closedSide⁺ ss Z C) p
     C⊆⁺ (i , m , e) = i , x∈p∪q⁺ (inj₂ m) , e
@@ -166,17 +169,20 @@ module _ {n : ℕ} (pts : Fin n → Point) (u : Vec) (c : ℚ) (ss : V.Vec Sign 
       negInj {a} {b} h = trans (sym (ninv a)) (trans (cong (-_) h) (ninv b))
 
     keep⁻ : ∀ {p} → sites pts (Z ∪ C) p → - c ≤ dot (PC.neg u) p → sites pts (closedSide⁻ ss Z C) p
-    keep⁻ (i , m , refl) ge with x∈p∪q⁻ Z C m
-    ... | inj₁ mZ = i , x∈p∪q⁺ (inj₁ (x∈p∩q⁺ (mZ , minus⁻ (neg≤ (subst (- c ≤_) (dotN (pts i)) ge))))) , refl
-    ... | inj₂ mC = i , x∈p∪q⁺ (inj₂ mC) , refl
+    keep⁻ (i , m , refl) ge = i , x∈p∪q⁺ ([ kept , inj₂ ]′ (x∈p∪q⁻ Z C m)) , refl
+      where
+      kept : i ∈ Z → i ∈ Z ∩ H⁻ ss ⊎ i ∈ C
+      kept mZ = inj₁ (x∈p∩q⁺ (mZ , minus⁻ (neg≤ (subst (- c ≤_) (dotN (pts i)) ge))))
 
     kept⁻ : ∀ {p} → (∀ {z} → z ∈ C → dot u (pts z) ≡ c) → sites pts (closedSide⁻ ss Z C) p →
       sites pts (Z ∪ C) p × - c ≤ dot (PC.neg u) p
-    kept⁻ line (i , m , refl) with x∈p∪q⁻ (Z ∩ H⁻ ss) C m
-    ... | inj₁ mi with x∈p∩q⁻ Z (H⁻ ss) mi
-    ...   | mZ , mH = (i , x∈p∪q⁺ (inj₁ mZ) , refl) , subst (- c ≤_) (sym (dotN (pts i))) (≤neg (minus mH))
-    kept⁻ line (i , m , refl) | inj₂ mC =
-      (i , x∈p∪q⁺ (inj₂ mC) , refl) , subst (- c ≤_) (sym (dotN (pts i))) (Q.≤-reflexive (cong (-_) (sym (line mC))))
+    kept⁻ line (i , m , refl) = [ old , new ]′ (x∈p∪q⁻ (Z ∩ H⁻ ss) C m)
+      where
+      old : i ∈ Z ∩ H⁻ ss → sites pts (Z ∪ C) (pts i) × - c ≤ dot (PC.neg u) (pts i)
+      old mi = let mZ , mH = x∈p∩q⁻ Z (H⁻ ss) mi
+               in (i , x∈p∪q⁺ (inj₁ mZ) , refl) , subst (- c ≤_) (sym (dotN (pts i))) (≤neg (minus mH))
+      new : i ∈ C → sites pts (Z ∪ C) (pts i) × - c ≤ dot (PC.neg u) (pts i)
+      new mC = (i , x∈p∪q⁺ (inj₂ mC) , refl) , subst (- c ≤_) (sym (dotN (pts i))) (Q.≤-reflexive (cong (-_) (sym (line mC))))
 
     C⊆⁻ : ∀ {p} → sites pts C p → sites pts (closedSide⁻ ss Z C) p
     C⊆⁻ (i , m , e) = i , x∈p∪q⁺ (inj₂ m) , e
