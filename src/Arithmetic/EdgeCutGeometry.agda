@@ -17,7 +17,7 @@ open import Arithmetic.HullHalfPlane using (hull-left)
 open import Arithmetic.Orientation using (orient)
 open import Arithmetic.PlanarHull using (InHull; hull-point)
 open import Arithmetic.PlanarSeparationInstance using (hull→conv; conv→hull)
-open import Arithmetic.PointCutTree using (ins; part; open⁺)
+open import Arithmetic.PointCutTree using (ins; part; open⁺; PCut)
 open import Arithmetic.WalkTelescope using (QPlane)
 open import Arithmetic.Zonogon using (∈L)
 open import Data.Empty using (⊥; ⊥-elim)
@@ -26,6 +26,8 @@ open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Membership.Propositional.Properties using (∈-++⁻; ∈-++⁺ˡ; ∈-++⁺ʳ)
 open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.Product.Base using (_×_; _,_)
+open import Data.Nat.Base using (s≤s; z≤n)
+open import Data.List.Relation.Unary.All using (All; _∷_; [])
 open import Data.Rational.Base using (ℚ; 0ℚ; _≤_; _<_)
 import Data.Rational.Properties as Q
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
@@ -180,3 +182,47 @@ module Cut (p q : Point) where
   -- The statement that remains: the closed positive part of conv L lies in conv Z⁺.
   HalfHull : List Point → List Point → Set
   HalfHull L E = ∀ {x} → InHull L x → 0ℚ ≤ orient p q x → InHull (open⁺ sg L ++ E) x
+
+------------------------------------------------------------------------
+-- The seam of the cut: the crossings of the line with conv Z.
+
+-- Data of the cut of Z along the line of (p, q) with seam E = [x₁, x₂].
+--   x₁, x₂ lie on the line and in conv Z (Arithmetic.CutCrossHull), and differ;
+--   half    conv (Z ++ E) ∩ {0 ≤ orient p q} ⊆ conv (open⁺ (Z ++ E) ++ E)
+--           (true when [x₁, x₂] = conv Z ∩ line; not proved).
+record Crossings (p q : Point) (Z : List Point) : Set where
+  field
+    x₁ x₂ : Point
+    on₁ : orient p q x₁ ≡ 0ℚ
+    on₂ : orient p q x₂ ≡ 0ℚ
+    in₁ : InHull Z x₁
+    in₂ : InHull Z x₂
+    x₁≢x₂ : x₁ ≡ x₂ → ⊥
+    half : Cut.HalfHull p q (Z ++ x₁ ∷ x₂ ∷ []) (x₁ ∷ x₂ ∷ [])
+
+  E : List Point
+  E = x₁ ∷ x₂ ∷ []
+
+-- The point cut of Z ++ E along the line, given points of Z strictly on both sides.
+mk-cut : ∀ {p q Z} (cr : Crossings p q Z) {a b} → a ∈ Z → 0ℚ < orient p q a →
+  b ∈ Z → orient p q b < 0ℚ → PCut (Z ++ Crossings.E cr)
+mk-cut {p} {q} {Z} cr {a} {b} a∈ a⁺ b∈ b⁻ = record
+  { sg = edgeSign p q
+  ; E = E
+  ; E≤2 = s≤s (s≤s z≤n)
+  ; E-line = 0-sign _ (sym on₁) ∷ 0-sign _ (sym on₂) ∷ []
+  ; p = x₁
+  ; q = x₂
+  ; p≢q = x₁≢x₂
+  ; p∈ = ∈-++⁺ʳ Z (here refl)
+  ; q∈ = ∈-++⁺ʳ Z (there (here refl))
+  ; p-line = 0-sign _ (sym on₁)
+  ; q-line = 0-sign _ (sym on₂)
+  ; a = a
+  ; b = b
+  ; a∈ = ∈-++⁺ˡ a∈
+  ; b∈ = ∈-++⁺ˡ b∈
+  ; a⁺ = ⊕-sign _ a⁺
+  ; b⁻ = ⊖-sign _ b⁻
+  }
+  where open Crossings cr
