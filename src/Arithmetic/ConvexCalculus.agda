@@ -28,7 +28,7 @@ open import Data.Product.Base using (_×_; _,_; ∃; Σ; proj₁; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _+_; _*_; -_; _≤_; _<_; 1/_; nonNegative; positive)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym; subst)
 
 private
   nn+ : ∀ {a b} → 0ℚ ≤ a → 0ℚ ≤ b → 0ℚ ≤ a + b
@@ -200,12 +200,22 @@ module Calc (M : QModule) where
       (trans (interchange (w i ⊙ a) (w i ⊙ pt i) (mass r ⊙ a) ⟦ r ⟧)
              (cong (_⊕ (w i ⊙ pt i ⊕ ⟦ r ⟧)) (sym (⊙-distribʳ (w i) (mass r) a))))
 
+  translate-law : ∀ {W} (a : P) (ws : List (Item W)) → mass ws ≡ 1ℚ → ⟦ imgs (a ⊕_) ws ⟧ ≡ a ⊕ ⟦ ws ⟧
+  translate-law a ws m = trans (⟦imgs-⊕⟧ a ws) (cong₂ _⊕_ (trans (cong (_⊙ a) m) (⊙-one a)) refl)
+
   -- translation
   conv-translate : ∀ {W x} (a : P) → Conv W x → Conv (Image (a ⊕_) W) (a ⊕ x)
-  conv-translate {W} a = conv-image (a ⊕_) law
+  conv-translate a = conv-image (a ⊕_) (translate-law a)
+
+  -- Replace each generator p by a combination of V with value g p.
+  conv-bind : ∀ {W V x} (g : P → P) →
+    (∀ (ws : List (Item W)) → mass ws ≡ 1ℚ → ⟦ imgs g ws ⟧ ≡ g ⟦ ws ⟧) →
+    (∀ {p} → W p → Conv V (g p)) → Conv W x → Conv V (g x)
+  conv-bind {V = V} g law h c =
+    conv-idem (conv-mono (λ {z} → pick z) (conv-image g law c))
     where
-    law : ∀ (ws : List (Item W)) → mass ws ≡ 1ℚ → ⟦ imgs (a ⊕_) ws ⟧ ≡ a ⊕ ⟦ ws ⟧
-    law ws m = trans (⟦imgs-⊕⟧ a ws) (cong₂ _⊕_ (trans (cong (_⊙ a) m) (⊙-one a)) refl)
+    pick : ∀ z → Image g _ z → Conv V z
+    pick z (p , m , e) = subst (Conv V) e (h m)
 
   ⟦imgs-⊙⟧ : ∀ {W} (s : ℚ) (ws : List (Item W)) → ⟦ imgs (s ⊙_) ws ⟧ ≡ s ⊙ ⟦ ws ⟧
   ⟦imgs-⊙⟧ s [] = sym (⊙-𝟎 s)
