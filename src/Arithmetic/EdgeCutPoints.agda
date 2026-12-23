@@ -45,6 +45,7 @@ open import Data.Nat.Base using (ℕ)
 module Arithmetic.EdgeCutPoints {N : ℕ} where
 
 open import Arithmetic.ConvexSplit using (Point)
+open import Arithmetic.CutMasks using (⊕; ⊖)
 open import Arithmetic.CutTreeValidG {N} using (module OnTreesG)
 open import Arithmetic.EdgeCutGeometry
 open import Arithmetic.EdgeCutPositive using (positive-point)
@@ -150,3 +151,99 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
         NG.NodeGeomHyp (mk-cut (crossings p q okZ a∈ a⁺ b∈ b⁻) a∈ a⁺ b∈ b⁻)
           (proj₁ (tail-cov (cover-E p q okZ a∈ a⁺ b∈ b⁻) (here refl)))
           (proj₁ (tail-cov (cover-E p q okZ a∈ a⁺ b∈ b⁻) (there (here refl))))
+
+  ------------------------------------------------------------------
+  -- The edge cut.
+
+  private
+    cov-part : ∀ s (sg : Point → _) {Z} → Ok Z → Ok (part s sg Z)
+    cov-part s sg cz m = cz (proj₁ (part-sound s sg _ m))
+
+  module _ (h : Hyp) where
+    open Hyp h
+
+    -- No point of Z beyond the line: the cut is trivial (Z⁺ = Z, Z⁻ = [p]).
+    vacuous : ∀ {S Z p q} → Ok S → Ok Z → p ∈ S → (∀ {z} → z ∈ Z → 0ℚ ≤ℚ orient p q z) →
+      S ⊑ Z → EC.EdgeCut eL Ok S Z p q
+    vacuous {S} {Z} {p} {q} okS okZ p∈ allnn SZ = record
+      { Z⁺ = Z
+      ; Z⁻ = p ∷ []
+      ; keeps = SZ
+      ; inside = λ x → x
+      ; side = hull-left p q allnn
+      ; split = ≤-trans (≤-reflexive (cong (eL Z +_) pz)) (≤-reflexive (+-identityʳ (eL Z)))
+      ; nonneg = ≤-reflexive (sym pz)
+      ; ok⁺ = okZ
+      }
+      where
+      pz : eL (p ∷ []) ≡ 0#
+      pz = point-zero (λ { (here refl) → okS p∈ })
+
+    -- Some point b of Z strictly beyond the line.
+    cutting : ∀ {S Z p q b} → NonCollinear S → Ok Z → Supports S p q → S ⊑ Z →
+      b ∈ Z → orient p q b < 0ℚ → EC.EdgeCut eL Ok S Z p q
+    cutting {S} {Z} {p} {q} {b} nc okZ sup SZ b∈ b⁻ = decide (any? (λ z → 0ℚ Q.<? orient p q z) Z)
+      where
+      p≢q : p ≡ q → ⊥
+      p≢q refl = Q.<-irrefl (orient-same₁ p b) b⁻
+
+      decide : Dec (Any (λ z → 0ℚ < orient p q z) Z) → EC.EdgeCut eL Ok S Z p q
+      decide (no ¬pos) = ⊥-elim (positive-point nc sup p≢q (λ m → SZ (hull-point m))
+        (λ {z} m → Q.≮⇒≥ (All.lookup (¬Any⇒All¬ Z ¬pos) m)))
+      decide (yes pos) = go (find pos)
+        where
+        go : (∃ λ a → a ∈ Z × 0ℚ < orient p q a) → EC.EdgeCut eL Ok S Z p q
+        go (a , a∈ , a⁺) = build
+          where
+          cr = crossings p q okZ a∈ a⁺ b∈ b⁻
+          open Crossings cr using (x₁; x₂; on₁; on₂; in₁; in₂; half) renaming (E to E′)
+          c = mk-cut cr a∈ a⁺ b∈ b⁻
+          cE : Ok (Z ++ E′)
+          cE = cover-E p q okZ a∈ a⁺ b∈ b⁻
+          sideE : ∀ {y} → y ∈ E′ → 0ℚ ≤ℚ orient p q y
+          sideE (here refl) = Q.≤-reflexive (sym on₁)
+          sideE (there (here refl)) = Q.≤-reflexive (sym on₂)
+          hullE : ∀ {y} → y ∈ E′ → InHull Z y
+          hullE (here refl) = in₁
+          hullE (there (here refl)) = in₂
+          hullL : ∀ {y} → y ∈ (Z ++ E′) → InHull Z y
+          hullL {y} m = from (∈-++⁻ Z m)
+            where from : y ∈ Z ⊎ y ∈ E′ → InHull Z y
+                  from (inj₁ z) = hull-point z
+                  from (inj₂ e′) = hullE e′
+          Z′⊑Z : (Z ++ E′) ⊑ Z
+          Z′⊑Z = hull-trans hullL
+          Z⊑Z′ : Z ⊑ (Z ++ E′)
+          Z⊑Z′ = hull-sub ∈-++⁺ˡ
+          eq : eL (Z ++ E′) ≡ eL Z
+          eq = hull-inv cE okZ Z′⊑Z Z⊑Z′
+          covY : ∀ s → Ok (part s (edgeSign p q) (Z ++ E′) ++ E′)
+          covY s {x} m = from (∈-++⁻ (part s (edgeSign p q) (Z ++ E′)) m)
+            where from : x ∈ part s (edgeSign p q) (Z ++ E′) ⊎ x ∈ E′ → ∃ λ i → lookup pts i ≡ x
+                  from (inj₁ o) = cE (proj₁ (part-sound s (edgeSign p q) (Z ++ E′) o))
+                  from (inj₂ e′) = cE (∈-++⁺ʳ Z e′)
+          build : EC.EdgeCut eL Ok S Z p q
+          build = record
+            { Z⁺ = Y⁺ c
+            ; Z⁻ = Y⁻ c
+            ; keeps = λ {x} hx → half (hull-sub ∈-++⁺ˡ (SZ hx)) (hull-left p q sup hx)
+            ; inside = Cut.inside-⁺ p q {Z} {Z ++ E′} {E′} hullL hullE
+            ; side = Cut.side-⁺ p q {Z ++ E′} {E′} sideE
+            ; split = ≤-trans (split-list c cE x₁ x₂ refl (tail-cov cE) (geom p q okZ a∈ a⁺ b∈ b⁻)) (≤-reflexive eq)
+            ; nonneg = A9 (covY ⊖)
+            ; ok⁺ = covY ⊕
+            }
+
+    -- The cutter of a non-collinear S over the universe.
+    edge-cutter : ∀ {S} → NonCollinear S → Ok S → EC.EdgeCutter eL Ok S
+    edge-cutter {S} nc okS {Z} {p} {q} okZ p∈ q∈ sup SZ = dispatch (any? (λ z → orient p q z Q.<? 0ℚ) Z)
+      where
+      dispatch : Dec (Any (λ z → orient p q z < 0ℚ) Z) → EC.EdgeCut eL Ok S Z p q
+      dispatch (yes neg) = go (find neg)
+        where go : (∃ λ b → b ∈ Z × orient p q b < 0ℚ) → EC.EdgeCut eL Ok S Z p q
+              go (b , b∈ , b⁻) = cutting nc okZ sup SZ b∈ b⁻
+      dispatch (no ¬neg) = vacuous okS okZ p∈ (λ {z} m → Q.≮⇒≥ (All.lookup (¬Any⇒All¬ Z ¬neg) m)) SZ
+
+    -- Lemma A.10: e(S) ≤ e(S′) for non-collinear S ⊆ conv S′ over the universe.
+    a10-edge : ∀ {S S′} → NonCollinear S → Ok S → Ok S′ → S ⊑ S′ → eL S ≤ eL S′
+    a10-edge nc okS okS′ sS = EC.edge-trace eL Ok nc (edge-cutter nc okS) hull-inv okS okS′ sS
