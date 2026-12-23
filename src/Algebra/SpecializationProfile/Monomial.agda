@@ -35,7 +35,7 @@ open import Algebra.UniformizerValuation polyRing using (πpow)
 import Algebra.SmithShape polyRing as S
 open S using (Result)
 open import Matrix.Base (CommutativeRing.semiring polyRing) using (Matrix)
-open import Fin.SelectionSort using (Sorting; sorting; e; mono; pos; rank; pos-rank; rank-pos; w-rank)
+open import Fin.SelectionSort using (Sorting; sorting; sorting-cong; e; mono; pos; rank; pos-rank; rank-pos; w-rank)
 open import Fin.InjectiveSum using (initial-sum-≤) renaming (Σ to Σℕ; Σ-cong to Σℕ-cong)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_; _<_; _+_)
 import Data.Nat.Properties as ℕP
@@ -119,3 +119,19 @@ module _ {m n Rk} {M : Matrix m n} (Mo : Monomial M Rk) (r : Result M) where
   σ-monomial j le = ℕP.+-cancelˡ-≡ (L j) _ _
     (P.trans (P.cong (_+ ord r j) (P.sym (δ-monomial j (ℕP.≤-trans (ℕP.n≤1+n j) le))))
       (P.trans (P.sym (δ-snoc (Result.normal r) j)) (P.trans (δ-monomial (suc j) le) (Σ-snoc j (e S)))))
+
+-- The profile of a Smith form r of a matrix with Rk scaled rows of orders w, packaged.
+record Profile {m n} {M : Matrix m n} (r : Result M) (Rk : ℕ) (w : Fin Rk → ℕ) : Set where
+  field
+    rank-eq : R r ≡ Rk
+    S : Sorting w
+    δ-eq : ∀ j → j ≤ Rk → δ′ r j ≡ Σℕ j (λ t → e S (toℕ t))
+    σ-eq : ∀ j → suc j ≤ Rk → ord r j ≡ e S j
+
+monomial-profile : ∀ {m n Rk} {M : Matrix m n} (Mo : Monomial M Rk) (r : Result M) → Profile r Rk (w Mo)
+monomial-profile Mo r = record
+  { rank-eq = R-monomial Mo r ; S = sorting (w Mo) ; δ-eq = δ-monomial Mo r ; σ-eq = σ-monomial Mo r }
+
+profile-cong : ∀ {m n Rk} {M : Matrix m n} {r : Result M} {w w′ : Fin Rk → ℕ} → (∀ a → w a ≡ w′ a) → Profile r Rk w → Profile r Rk w′
+profile-cong {w = w} {w′} eq P = record
+  { rank-eq = Profile.rank-eq P ; S = sorting-cong eq (Profile.S P) ; δ-eq = Profile.δ-eq P ; σ-eq = Profile.σ-eq P }

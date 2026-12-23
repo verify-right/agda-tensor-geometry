@@ -29,6 +29,12 @@ record Sorting {R : ℕ} (w : Fin R → ℕ) : Set where
     w-rank : ∀ a → w a ≡ e (toℕ (rank a))
 open Sorting public
 
+-- Pointwise equal weights have the same sorting.
+sorting-cong : ∀ {R} {w w′ : Fin R → ℕ} → (∀ a → w a ≡ w′ a) → Sorting w → Sorting w′
+sorting-cong eq S = record
+  { e = e S ; mono = mono S ; pos = pos S ; rank = rank S ; pos-rank = pos-rank S ; rank-pos = rank-pos S
+  ; w-rank = λ a → P.trans (P.sym (eq a)) (w-rank S a) }
+
 -- An index of a minimum value.
 argmin : ∀ {R} (w : Fin (suc R) → ℕ) → Σ (Fin (suc R)) (λ a → ∀ b → w a ≤ w b)
 argmin {zero} w = Fin.zero , λ { Fin.zero → ℕP.≤-refl }
