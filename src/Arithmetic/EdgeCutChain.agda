@@ -13,6 +13,9 @@
 -- set Z_k lies in every edge half-plane of S, hence conv Z_k ⊆ conv S by
 -- Arithmetic.PlanarHullEdges.hull⇔edges (A.7(b)) for non-collinear S, and S ⊆ conv Z_k.
 --
+-- `Ok` is a predicate on lists preserved by the cuts (for example, "all points lie in a
+-- fixed finite universe", needed to pass to masks); Ok := λ _ → ⊤ is the unrestricted case.
+--
 -- Hypotheses (not proved here).
 --   EdgeCut S Z p q     the cut of Z along the line of the edge (p, q) of S. It
 --                       records
@@ -22,10 +25,12 @@
 --                                   Arithmetic.CutTreeValidG.node-split),
 --                                   0 ≤ e(Z⁻)              (Lemma A.9;
 --                                   Arithmetic.PointCutNode.e-nonneg-root).
+--                       and Ok Z⁺.
 --                       Z⁺ = (Z ∩ open side) ++ E, E the two crossings of the line with
 --                       conv Z (Arithmetic.PointCutTree); the geometry part needs that
 --                       E ⊆ conv Z and that p, q ∈ conv E, as in
---                       Arithmetic.CutDataCrossings. It is the missing statement.
+--                       Arithmetic.CutDataCrossings. Arithmetic.EdgeCutPoints constructs it
+--                       from these facts for lists over a finite universe.
 --   HullInvariant e     hull-equal lists have equal excess (wMask-≈ʰ and the hull
 --                       invariance of δ, Arithmetic.CutTreeValidG.e-hull).
 --
@@ -57,7 +62,7 @@ open import Relation.Nullary.Decidable using (Dec; yes; no; map′)
 
 open OrderedAbelianGroup G renaming (Carrier to V; _≤_ to _≤ᵛ_)
 
-module _ (e : List Point → V) where
+module _ (e : List Point → V) (Ok : List Point → Set) where
 
   -- conv A ⊆ conv B.
   _⊑_ : List Point → List Point → Set
@@ -72,13 +77,14 @@ module _ (e : List Point → V) where
       side : ∀ {x} → InHull Z⁺ x → 0ℚ ≤ orient p q x
       split : e Z⁺ + e Z⁻ ≤ᵛ e Z
       nonneg : 0# ≤ᵛ e Z⁻
+      ok⁺ : Ok Z⁺
 
   -- Cutting along every supporting edge of S, starting from any Z ⊒ S.
   EdgeCutter : List Point → Set
-  EdgeCutter S = ∀ {Z p q} → p ∈ S → q ∈ S → Supports S p q → S ⊑ Z → EdgeCut S Z p q
+  EdgeCutter S = ∀ {Z p q} → Ok Z → p ∈ S → q ∈ S → Supports S p q → S ⊑ Z → EdgeCut S Z p q
 
   HullInvariant : Set
-  HullInvariant = ∀ {A B} → A ⊑ B → B ⊑ A → e A ≡ e B
+  HullInvariant = ∀ {A B} → Ok A → Ok B → A ⊑ B → B ⊑ A → e A ≡ e B
 
   -- Lemmas A.8 and A.9: the kept side does not increase e.
   cut-keep : ∀ {S Z p q} (C : EdgeCut S Z p q) → e (EdgeCut.Z⁺ C) ≤ᵛ e Z
@@ -107,23 +113,24 @@ module _ (e : List Point → V) where
     complete p∈ q∈ s = ∈-filter⁺ (λ { (p , q) → supports? S p q }) (∈-cartesianProduct⁺ p∈ q∈) s
 
   -- One pass over a list of edges.
-  sweep : ∀ {S} → EdgeCutter S → ∀ Es → Sound S Es → ∀ Z → S ⊑ Z →
-    Σ (List Point) λ Z′ → e Z′ ≤ᵛ e Z × S ⊑ Z′ × Z′ ⊑ Z ×
+  sweep : ∀ {S} → EdgeCutter S → ∀ Es → Sound S Es → ∀ Z → Ok Z → S ⊑ Z →
+    Σ (List Point) λ Z′ → Ok Z′ × e Z′ ≤ᵛ e Z × S ⊑ Z′ × Z′ ⊑ Z ×
       (∀ {p q} → (p , q) ∈ Es → ∀ {x} → InHull Z′ x → 0ℚ ≤ orient p q x)
-  sweep cutter [] _ Z sz = Z , ≤-refl , sz , (λ h → h) , (λ ())
-  sweep cutter ((p , q) ∷ Es) ((p∈ , q∈ , sup) ∷ sound) Z sz =
-    let C = cutter p∈ q∈ sup sz
-        Z₁ , le , s₁ , i₁ , sides = sweep cutter Es sound (EdgeCut.Z⁺ C) (EdgeCut.keeps C)
-    in Z₁ , ≤-trans le (cut-keep C) , s₁ , (λ h → EdgeCut.inside C (i₁ h))
+  sweep cutter [] _ Z okZ sz = Z , okZ , ≤-refl , sz , (λ h → h) , (λ ())
+  sweep cutter ((p , q) ∷ Es) ((p∈ , q∈ , sup) ∷ sound) Z okZ sz =
+    let C = cutter okZ p∈ q∈ sup sz
+        Z₁ , ok₁ , le , s₁ , i₁ , sides = sweep cutter Es sound (EdgeCut.Z⁺ C) (EdgeCut.ok⁺ C) (EdgeCut.keeps C)
+    in Z₁ , ok₁ , ≤-trans le (cut-keep C) , s₁ , (λ h → EdgeCut.inside C (i₁ h))
       , (λ { (here refl) → λ h → EdgeCut.side C (i₁ h) ; (there m) → sides m })
 
   -- Lemma A.10, comparison step: S ⊆ conv S′ and a cutter along the edges of S give
   -- e(S) ≤ e(S′).
-  edge-trace : ∀ {S S′} → NonCollinear S → EdgeCutter S → HullInvariant → S ⊑ S′ → e S ≤ᵛ e S′
-  edge-trace {S} {S′} nc cutter inv sS =
+  edge-trace : ∀ {S S′} → NonCollinear S → EdgeCutter S → HullInvariant → Ok S → Ok S′ →
+    S ⊑ S′ → e S ≤ᵛ e S′
+  edge-trace {S} {S′} nc cutter inv okS okS′ sS =
     let Es , sound , complete = edges-of S
-        Z′ , le , sZ , iZ , sides = sweep cutter Es sound S′ sS
+        Z′ , okZ , le , sZ , iZ , sides = sweep cutter Es sound S′ okS′ sS
         back : Z′ ⊑ S
         back {x} h = proj₂ (hull⇔edges nc)
           (λ {p} {q} p∈ q∈ sup → sides (complete {p} {q} p∈ q∈ (λ {z} m → sup {z} m)) h)
-    in subst (_≤ᵛ e S′) (inv back sZ) le
+    in subst (_≤ᵛ e S′) (inv okZ okS back sZ) le
