@@ -46,6 +46,13 @@ private
     (trans (cong ℤ.-_ eq) (ZP.neg-distribʳ-* (pw p e) u))
     (λ d′ → np (∣ᵤ⇒∣ (E.subst (λ t → ND._∣_ p t) (ZP.∣-i∣≡∣i∣ u) (∣⇒∣ᵤ d′))))
 
+-- Negation keeps the exponent.
+negate : ∀ {d} → Decomposition d → Decomposition (ℤ.- d)
+negate = neg
+
+negate-exponent : ∀ {d} (D : Decomposition d) → Decomposition.exponent′ (negate D) ≡ Decomposition.exponent′ D
+negate-exponent D = refl
+
 -- Every non-zero integer has a decomposition.
 decompose : ∀ d → d ≢ + 0 → Decomposition d
 decompose (+ 0) nz = ⊥-elim (nz refl)
