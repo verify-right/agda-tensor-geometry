@@ -17,6 +17,7 @@ open import Data.Integer.Base as ℤ using (ℤ; +_; _*_; _+_)
 import Data.Integer.Properties as ZP
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
 open import Data.Empty using (⊥-elim)
+open import Relation.Nullary using (¬_)
 open import Relation.Nullary.Decidable using (yes; no)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong; cong₂)
 open import Arithmetic.GhostLift using (zpow)
@@ -32,6 +33,25 @@ ghost : (ℕ → ℤ) → ℕ → ℤ
 ghost a n = sumZ (suc n) (term a n)
 
 -- The terms for d < n depend only on a_d; the term d = 0 vanishes.
+-- Unfolding of `term`.
+term-no : ∀ a n d → ¬ d ∣ n → term a n d ≡ + 0
+term-no a n d nd with d ∣? n
+... | yes dv = ⊥-elim (nd dv)
+... | no _ = refl
+
+term-zero : ∀ a n → term a n 0 ≡ + 0
+term-zero a n with 0 ∣? n
+... | yes _ = refl
+... | no _ = refl
+
+-- For d ≠ 0 the quotient is determined by d and n.
+term-yes : ∀ a n d .{{_ : NonZero d}} (dv : d ∣ n) → term a n d ≡ + d * zpow (a d) (quotient dv)
+term-yes a n d dv with d ∣? n
+... | yes dv′ = cong (λ k → + d * zpow (a d) k) (NP.*-cancelʳ-≡ (quotient dv′) (quotient dv) d (trans (sym (equation dv′)) (equation dv)))
+  where equation : ∀ {x y} (w : x ∣ y) → y ≡ quotient w ℕ.* x
+        equation (divides _ eq) = eq
+... | no ¬dv = ⊥-elim (¬dv dv)
+
 -- The term of index d depends only on a_d, and vanishes for d = 0.
 term-ext : ∀ a b n d → (1 ≤ d → a d ≡ b d) → term a n d ≡ term b n d
 term-ext a b n zero h with zero ∣? n
