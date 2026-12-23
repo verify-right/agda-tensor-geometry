@@ -31,6 +31,7 @@ open import Data.Vec.Properties using (lookup∘tabulate)
 open import Function.Bundles using (mk↔ₛ′)
 open import Function.Properties.Inverse using (↔-trans)
 open import Counting.Finite using (Finite; size; to; from; strictlyInverseˡ; strictlyInverseʳ; count; vectors)
+open import Counting.CountProduct using (finite-×)
 open import Counting.CountExtremes using (count-positive; count-all; all-count)
 
 private
@@ -90,15 +91,6 @@ eval-unit {d ∷ ds} T (j , js) = trans
 
 ------------------------------------------------------------------------
 -- Counting zeros
-
-finite-× : ∀ {A B : Set} → Finite A → Finite B → Finite (A × B)
-finite-× A B = record
-  { size = size A * size B
-  ; enumerate = ↔-trans *↔× (mk↔ₛ′ (λ { (i , j) → to A i , to B j }) (λ { (a , b) → from A a , from B b })
-      (λ { (a , b) → cong₂ _,_ (strictlyInverseˡ A a) (strictlyInverseˡ B b) })
-      (λ { (i , j) → cong₂ _,_ (strictlyInverseʳ A i) (strictlyInverseʳ B j) })) }
-  where open import Data.Nat.Base using (_*_)
-        open import Relation.Binary.PropositionalEquality using (cong₂)
 
 points : ∀ ds → Finite (Vecs ds)
 points []       = record { size = 1 ; enumerate = mk↔ₛ′ (λ _ → tt) (λ _ → zero) (λ { tt → refl }) (λ { zero → refl ; (suc ()) }) }
