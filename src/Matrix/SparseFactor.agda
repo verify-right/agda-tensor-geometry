@@ -14,7 +14,7 @@
 -- Not preserved: sparsity under dense left multiplication (`dense-compose`: the bound grows by the row count)
 -- and under non-injective selection (`Matrix.SparseFactorExample.dup-not-SF₀₁`).
 -- Over F_q, rank (M − S) ≤ r: `Matrix.SparseFactorRank`.
--- `mult` is proved for the total-count budget only; the per-row/column bound for products is not proved.
+-- The per-row/column bound for products is `Matrix.SparseFactorPer.mult-Per`.
 open import Algebra.Bundles using (CommutativeRing)
 module Matrix.SparseFactor {c ℓ} (R : CommutativeRing c ℓ) where
 

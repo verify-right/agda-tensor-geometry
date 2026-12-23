@@ -14,8 +14,8 @@
 -- minors at every point of K" does not imply the polynomial identity when |K| < r+2 (over 𝔽₂ the space
 -- {diag(a, b, a+b)} has all matrices singular, with A = diag(1,1,0) of rank 2 = r and B = diag(1,0,1) ∈ the space has
 -- B₃₃ ≠ 0). `Z.evaluate-r1` is the evaluation step for r = 1 over ℤ with nodes 1 and 2.
--- Not proved: the bordered-coefficient lemma and the evaluation step for general r (they need a degree bound for
--- determinants of polynomial matrices, absent from the libraries).
+-- The bordered-coefficient lemma and the evaluation step for general r over a field with at least r+2 nodes are in
+-- `Matrix.BorderedMinor` and `Matrix.MaximalRankCompressionField`.
 -- Reference: H. Flanders, On spaces of linear transformations with bounded rank, J. London Math. Soc. 37 (1962) 10–16.
 open import Algebra.Bundles using (CommutativeRing)
 module Matrix.MaximalRankCompression {c ℓ} (R : CommutativeRing c ℓ) where
