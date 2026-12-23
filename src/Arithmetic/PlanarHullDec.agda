@@ -119,3 +119,8 @@ dec : ∀ A x → Dec (InHull A x)
 dec A x with sw? A x
 ... | yes s = yes (sw→hull s)
 ... | no ¬s = no (λ h → ¬s (hull→sw h))
+
+-- Carathéodory reduction exposed: a hull point is a point, a segment point or
+-- a nondegenerate-triangle point of A.
+hull-small : ∀ {A x} → InHull A x → SW A x
+hull-small = hull→sw
