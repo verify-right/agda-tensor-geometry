@@ -4,7 +4,8 @@
 -- In K = ℚ[√5][√2] (Arithmetic.RadicalTowerOrder) the lengths of
 -- Arithmetic.OrderedDomainLength satisfy all hypotheses of
 -- Arithmetic.ClipPerimeter.clip-perimeter-rel, but not its absolute form: the
--- vector (1,3) has norm² = 10, which is not a square in K, so it has no length.
+-- vector (2,3) has norm² = 13, which is not a square in K, so it has no length.
+-- (√10, the length of (1,3), is √5·√2 and lies in K.)
 -- The relative form asks for lengths only of the vectors the cut uses.
 --
 -- Polygon (1,2) → (0,0) → (1,1) → (1,2) with edges (−1,−2), (1,1), (0,1) of
