@@ -3,9 +3,9 @@
 --
 -- `LinearAlgebra.DiagonalNullity` treats square diagonal matrices. A Smith normal form is rectangular (m × n),
 -- with entries d₁,…,d_r on the diagonal and zero elsewhere, so some columns carry no row at all.
--- Here H is m × n and row i is H i (c i) times the unit row at column c i (`shape`). Let `pos` enumerate injectively
--- the columns that are free in the sense that the whole column vanishes (`vanishes`); every other column j is the
--- column c i of some row i with H i j ≠ 0 (`locate`). Then the kernel of H is spanned by the unit vectors at `pos`:
+-- Let `pos` enumerate injectively columns of H that vanish entirely (`vanishes`). Every other column j has a row i
+-- that meets x only in column j with a nonzero coefficient: H i j ≠ 0 and dot (H i) x = H i j · x j for all x
+-- (`locate`). Then the kernel of H is spanned by the unit vectors at `pos`:
 --     `sparse-nullity`:  nullity H ≡ z.
 -- With rank + nullity = n (`Solve.rank-nullity`) this gives rank H = n − z.
 -- The proof is that of `DiagonalNullity.diagonal-nullity` with the row→column map c in place of the identity.
@@ -58,11 +58,11 @@ private
     open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field)
       using (sum-cong-≋) renaming (sum-replicate-zero to zeros)
 
-module _ {m n z} (H : Matrix m n) (c : Fin m → Fin n) (pos : Fin z → Fin n)
-  (shape : ∀ i j → H i j ≡ H i (c i) ⊗ Id n (c i) j)
+module _ {m n z} (H : Matrix m n) (pos : Fin z → Fin n)
   (pos-inj : ∀ {k l} → pos k ≡ pos l → k ≡ l)
   (vanishes : ∀ i k → H i (pos k) ≡ 0#)
-  (locate : ∀ j → (Σ (Fin z) λ k → pos k ≡ j) ⊎ (Σ (Fin m) λ i → c i ≡ j × H i j ≢ 0#)) where
+  (locate : ∀ j → (Σ (Fin z) λ k → pos k ≡ j) ⊎
+    (Σ (Fin m) λ i → H i j ≢ 0# × (∀ x → dot (H i) x ≡ H i j ⊗ x j))) where
 
   private
     E : Matrix n z
@@ -82,16 +82,11 @@ module _ {m n z} (H : Matrix m n) (c : Fin m → Fin n) (pos : Fin z → Fin n)
       ... | yes e = Id-diag n (pos k) (pos l) (cong pos e)
       ... | no ne = Id-off n (pos k) (pos l) (λ e → ne (pos-inj e))
 
-    -- A row pairs with x only through its own column.
-    row-dot : ∀ i (x : Row n) → dot (H i) x ≡ H i (c i) ⊗ x (c i)
-    row-dot i x = trans (dot-sym (H i) x)
-      (trans (dot-cong x (λ j → shape i j) ) (trans (dot-sym x (λ j → H i (c i) ⊗ Id n (c i) j))
-        (trans (dot-scale (H i (c i)) (Id n (c i)) x) (cong (H i (c i) ⊗_) (dot-row (c i) x)))))
-
     spanning : ∀ x → Kernel H x → ∀ j → dot (E j) (λ i → dot (Dm i) x) ≡ x j
     spanning x ker j = trans (dot-cong (E j) (λ i → dot-row (pos i) x)) (pick j (locate j))
       where
-      pick : ∀ j → (Σ (Fin z) λ k → pos k ≡ j) ⊎ (Σ (Fin m) λ i → c i ≡ j × H i j ≢ 0#) →
+      pick : ∀ j → (Σ (Fin z) λ k → pos k ≡ j) ⊎
+        (Σ (Fin m) λ i → H i j ≢ 0# × (∀ x → dot (H i) x ≡ H i j ⊗ x j)) →
         dot (E j) (λ k → x (pos k)) ≡ x j
       pick j (inj₁ (k₀ , e)) = trans (trans (dot-sym (E j) (λ k → x (pos k)))
         (trans (dot-cong (λ k → x (pos k)) (λ k → row-eq k)) (dot-sym (λ k → x (pos k)) (Id z k₀))))
@@ -101,15 +96,15 @@ module _ {m n z} (H : Matrix m n) (c : Fin m → Fin n) (pos : Fin z → Fin n)
         row-eq k with k₀ ≟ k
         ... | yes eq = Id-diag n j (pos k) (trans (sym e) (cong pos eq))
         ... | no ne = Id-off n j (pos k) (λ bad → ne (pos-inj (trans e bad)))
-      pick j (inj₂ (i , refl , nz)) = trans (trans (dot-sym (E (c i)) (λ k → x (pos k)))
+      pick j (inj₂ (i , nz , rd)) = trans (trans (dot-sym (E j) (λ k → x (pos k)))
         (trans (dot-cong (λ k → x (pos k)) (λ k → kill k)) (dot-sym (λ k → x (pos k)) (λ _ → 0#))))
         (trans (dot-zeroˡ (λ k → x (pos k))) (sym x0))
         where
-        x0 : x (c i) ≡ 0#
-        x0 = cancel nz (trans (sym (row-dot i x)) (ker i))
-        -- H i (c i) ≠ 0 is `nz`; the column (c i) is not enumerated, since an enumerated column vanishes.
-        kill : ∀ k → E (c i) k ≡ 0#
-        kill k = Id-off n (c i) (pos k) (λ e → nz (trans (cong (H i) e) (vanishes i k)))
+        x0 : x j ≡ 0#
+        x0 = cancel nz (trans (sym (rd x)) (ker i))
+        -- an enumerated column vanishes, so j is not enumerated.
+        kill : ∀ k → E j k ≡ 0#
+        kill k = Id-off n j (pos k) (λ e → nz (trans (cong (H i) e) (vanishes i k)))
 
   sparse-nullity : Solve.nullity H ≡ z
   sparse-nullity = kernel-nullity H E Dm HE DE spanning
