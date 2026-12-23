@@ -161,3 +161,29 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 - Centralize updates to shared indexes and documentation.
 - Serialize Git integration and verify the combined library.
 - Never push without authorization.
+
+## Aegle theorem search (before implementing)
+
+Aegle is a type-based search over indexed Agda libraries. Search before writing a new lemma.
+
+```sh
+export DATABASE_URL="postgresql:///aegle_math24?host=/var/run/postgresql"
+aegle search 'p : (m n : ℕ) → m ≤ n → n ≤ m → m ≡ n'   # one name before ':' , then a type
+psql "$DATABASE_URL" -Atc "select canonical_name, module_name from library_items where canonical_name like '%assoc%' limit 20"
+```
+
+- The query is `name : type`. Bare identifiers, `{}` binders and operators without a binding name are rejected. Names in the type must resolve without imports, so operators such as `≡` or `*` may report `Not found`; search by the shape of the type or query the table by `canonical_name`.
+- `aegle search --timeout MICROSECONDS` bounds the search. Run it from `/tmp`; it needs no checkout.
+- The index (`aegle_math24`, schema: `library_items`, `exports`, `indexed_modules`) currently holds the Agda standard library 2.4 and builtins only. ATG modules are not indexed, because indexing `HN.Variational` exhausted 12 GB. For ATG use `rg` over `src/`, `docs/THEOREM-INDEX.md` and the module header of the nearest existing module.
+- A hit is a candidate. Confirm the statement and its assumptions in the source, then type-check the use.
+- Do not run `aegle index`. Indexing belongs to the Aegle session.
+
+## Compile-time rules for proofs
+
+`SLOWNESS.md` records measured fixes. Apply these when writing new proofs:
+
+- Avoid `with` on computed terms. Split the computed value in a separate helper that takes it as an argument.
+- Give explicit types and explicit `{x}{y}` arguments to helpers whose inference would normalise an expensive term.
+- Do not state concrete large computations in theorem types; check them in examples by `refl` on small instances.
+- Keep module applications private unless clients use them.
+- Judge every check by exit status: heap exhaustion prints no error (exit 251).
