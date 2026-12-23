@@ -189,7 +189,7 @@ module Cut (p q : Point) where
 -- Data of the cut of Z along the line of (p, q) with seam E = [x₁, x₂].
 --   x₁, x₂ lie on the line and in conv Z (Arithmetic.CutCrossHull), and differ;
 --   half    conv (Z ++ E) ∩ {0 ≤ orient p q} ⊆ conv (open⁺ (Z ++ E) ++ E)
---           (true when [x₁, x₂] = conv Z ∩ line; not proved).
+--           (true when conv Z ∩ line ⊆ conv E; proved in Arithmetic.EdgeCutHalf.half-of-LH).
 record Crossings (p q : Point) (Z : List Point) : Set where
   field
     x₁ x₂ : Point

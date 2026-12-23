@@ -36,7 +36,7 @@
 --                Arithmetic.PointCutNode.Facts, by e-nonneg-root);
 --   crossings    the two crossings of the line with conv Z for Z with points strictly on
 --                both sides (Arithmetic.CutCrossHull, Arithmetic.SeamCrossings), including
---                `half`: conv Z′ ∩ {0 ≤ orient p q} ⊆ conv Z⁺ (see EdgeCutGeometry.Cut.HalfHull);
+--                `half`: conv Z′ ∩ {0 ≤ orient p q} ⊆ conv Z⁺ (EdgeCutHalf.half-of-LH, from the chord property LH);
 --   cover-E      the crossings are points of the universe;
 --   geom         NodeGeomHyp of the cut `mk-cut` (price law, CutData of the closed sides;
 --                Arithmetic.CutDataCrossings.cutData-of-crossings).
