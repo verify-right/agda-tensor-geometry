@@ -125,6 +125,9 @@ private
   ordered-pair : ∀ cx t → 0ℚ ≤ℚ t → cx -ℚ t ≤ℚ cx +ℚ t
   ordered-pair cx t 0≤t = Q.≤-trans (Q.+-monoʳ-≤ cx (Q.≤-trans (Q.neg-antimono-≤ 0≤t) (Q.≤-reflexive refl))) (Q.+-monoʳ-≤ cx 0≤t)
 
+  tele2 : ∀ c a E → (c -ℚ a) +ℚ (E -ℚ c) ≡ E -ℚ a
+  tele2 = solve-∀
+
   split-2t : ∀ cx ρ t → (cx +ℚ t) -ℚ (cx -ℚ t) ≡ (ρ +ℚ ρ) +ℚ ((t -ℚ ρ) +ℚ (t -ℚ ρ))
   split-2t = solve-∀
 
@@ -211,3 +214,166 @@ module Line (M : OrderedDomain) (EM : Embedding M) (cx cy ρ : ℚ) (0<ρ : 0ℚ
     eq : a * a ≡ ι u * ι u
     eq = ≤-antisym (sq-le {u = ι u} {v = a} 0≤a a≤u)
       (≤-trans (≤-trans (≤-reflexive (sym (+-identityʳ (ι u * ι u)))) (+-mono-≤ ≤-refl (square≥0 (ι r)))) (≤-reflexive (sym sq′)))
+
+  ----------------------------------------------------------------
+  -- S = x ∷ xs on the line, inside the square
+
+  module For (x : Vec) (xs : List Vec) (inbox : InSquare cx cy ρ (x ∷ xs)) (onl : OnLine (x ∷ xs)) where
+    S : List Vec
+    S = x ∷ xs
+
+    a c : ℚ
+    a = lo S
+    c = hi S
+
+    S-lo : ∀ {z} → z ∈ S → cx -ℚ ρ ≤ℚ proj₁ z
+    S-lo {z} m = proj₁ (proj₁ (inbox {proj₁ z} {proj₂ z} m))
+    S-hi : ∀ {z} → z ∈ S → proj₁ z ≤ℚ cx +ℚ ρ
+    S-hi {z} m = proj₂ (proj₁ (inbox {proj₁ z} {proj₂ z} m))
+
+    a-lb : ∀ {z} → z ∈ S → a ≤ℚ proj₁ z
+    a-lb = lo-lb
+    c-ub : ∀ {z} → z ∈ S → proj₁ z ≤ℚ c
+    c-ub = hi-ub
+    a-glb : cx -ℚ ρ ≤ℚ a
+    a-glb = lo-glb x xs S-lo
+    c-lub : c ≤ℚ cx +ℚ ρ
+    c-lub = hi-lub x xs S-hi
+    a≤x : a ≤ℚ cx +ℚ ρ
+    a≤x = Q.≤-trans (a-lb (here refl)) (S-hi (here refl))
+
+    online-++ : ∀ {Es} → (∀ {z} → z ∈ Es → proj₂ z ≡ cy) → OnLine (S ++ Es)
+    online-++ {Es} h m with ∈-++⁻ S m
+    ... | inj₁ i = onl i
+    ... | inj₂ i = h i
+
+    ----------------------------------------------------------------
+    -- The cuts of S′ = S ∪ {L, R} at t
+
+    module Cuts (t : ℚ) (ρ<t : ρ <ℚ t) where
+      Lp Rp : Vec
+      Lp = L cx cy ρ t 0<ρ ρ<t
+      Rp = R cx cy ρ t 0<ρ ρ<t
+
+      E E⁻ : ℚ
+      E = cx +ℚ t
+      E⁻ = cx -ℚ t
+
+      ρ≤t : ρ ≤ℚ t
+      ρ≤t = Q.<⇒≤ ρ<t
+      0≤t : 0ℚ ≤ℚ t
+      0≤t = Q.≤-trans (Q.<⇒≤ 0<ρ) ρ≤t
+      S≤E : ∀ {z} → z ∈ S → proj₁ z ≤ℚ E
+      S≤E m = Q.≤-trans (S-hi m) (Q.+-monoʳ-≤ cx ρ≤t)
+      E⁻≤S : ∀ {z} → z ∈ S → E⁻ ≤ℚ proj₁ z
+      E⁻≤S m = Q.≤-trans (Q.+-monoʳ-≤ cx (Q.neg-antimono-≤ ρ≤t)) (S-lo m)
+      E⁻≤a : E⁻ ≤ℚ a
+      E⁻≤a = Q.≤-trans (Q.+-monoʳ-≤ cx (Q.neg-antimono-≤ ρ≤t)) a-glb
+      a≤E : a ≤ℚ E
+      a≤E = Q.≤-trans a≤x (Q.+-monoʳ-≤ cx ρ≤t)
+      c≤E : c ≤ℚ E
+      c≤E = Q.≤-trans c-lub (Q.+-monoʳ-≤ cx ρ≤t)
+      E⁻≤E : E⁻ ≤ℚ E
+      E⁻≤E = ordered-pair cx t 0≤t
+
+      S′ S₁ Lm Rm : List Vec
+      S′ = S ++ Lp ∷ Rp ∷ []
+      S₁ = S ++ Rp ∷ []
+      Lm = Lp ∷ (a , cy) ∷ []
+      Rm = (c , cy) ∷ Rp ∷ []
+
+      cut1 : Cut S′ S₁ Lm
+      cut1 = record
+        { cover = cov
+        ; on-Z = online-++ λ { (here refl) → refl ; (there (here refl)) → refl }
+        ; on-Z′ = online-++ λ { (here refl) → refl }
+        ; on-Z⁻ = λ { (here refl) → refl ; (there (here refl)) → refl }
+        ; widths = sum-le {h1 = hi S₁} {l1 = lo S₁} {h2 = hi Lm} {l2 = lo Lm} {q1 = E} {p1 = a} {q2 = a} {p2 = E⁻} {h = hi S′} {l = lo S′} h1 p1 h2 p2 fin }
+        where
+        cov : ∀ {z} → z ∈ S′ → z ∈ S₁ ⊎ z ∈ Lm
+        cov m with ∈-++⁻ S m
+        ... | inj₁ i = inj₁ (∈-++⁺ˡ i)
+        ... | inj₂ (here refl) = inj₂ (here refl)
+        ... | inj₂ (there (here refl)) = inj₁ (∈-++⁺ʳ S (here refl))
+        h1 : hi S₁ ≤ℚ E
+        h1 = hi-++ S (Rp ∷ []) S≤E (λ { (here refl) → Q.≤-refl }) refl
+        p1 : a ≤ℚ lo S₁
+        p1 = lo-++ S (Rp ∷ []) a-lb (λ { (here refl) → a≤E }) refl
+        h2 : hi Lm ≤ℚ a
+        h2 = hi-lub Lp ((a , cy) ∷ []) λ { (here refl) → E⁻≤a ; (there (here refl)) → Q.≤-refl }
+        p2 : E⁻ ≤ℚ lo Lm
+        p2 = lo-glb Lp ((a , cy) ∷ []) λ { (here refl) → Q.≤-refl ; (there (here refl)) → E⁻≤a }
+        fin : (E -ℚ a) +ℚ (a -ℚ E⁻) ≤ℚ hi S′ -ℚ lo S′
+        fin = Q.≤-trans (Q.≤-reflexive (tele E a E⁻))
+          (sub-mono (hi-ub {S′} (∈-++⁺ʳ S (there (here refl)))) (lo-lb {S′} (∈-++⁺ʳ S (here refl))))
+
+      cut2 : Cut S₁ S Rm
+      cut2 = record
+        { cover = cov
+        ; on-Z = online-++ λ { (here refl) → refl }
+        ; on-Z′ = onl
+        ; on-Z⁻ = λ { (here refl) → refl ; (there (here refl)) → refl }
+        ; widths = sum-le {h1 = hi S} {l1 = lo S} {h2 = hi Rm} {l2 = lo Rm} {q1 = c} {p1 = a} {q2 = E} {p2 = c} {h = hi S₁} {l = lo S₁} Q.≤-refl Q.≤-refl h2 p2 fin }
+        where
+        cov : ∀ {z} → z ∈ S₁ → z ∈ S ⊎ z ∈ Rm
+        cov m with ∈-++⁻ S m
+        ... | inj₁ i = inj₁ i
+        ... | inj₂ (here refl) = inj₂ (there (here refl))
+        h2 : hi Rm ≤ℚ E
+        h2 = hi-lub (c , cy) (Rp ∷ []) λ { (here refl) → c≤E ; (there (here refl)) → Q.≤-refl }
+        p2 : c ≤ℚ lo Rm
+        p2 = lo-glb (c , cy) (Rp ∷ []) λ { (here refl) → Q.≤-refl ; (there (here refl)) → c≤E }
+        a-att : Σ Vec (λ z → z ∈ S × proj₁ z ≡ a)
+        a-att = lo-attained x xs
+        lo₁ : lo S₁ ≤ℚ a
+        lo₁ = Q.≤-trans (lo-lb {S₁} (∈-++⁺ˡ (proj₁ (proj₂ a-att)))) (Q.≤-reflexive (proj₂ (proj₂ a-att)))
+        eq : (c -ℚ a) +ℚ (E -ℚ c) ≡ E -ℚ a
+        eq = tele2 c a E
+        fin : (c -ℚ a) +ℚ (E -ℚ c) ≤ℚ hi S₁ -ℚ lo S₁
+        fin = Q.≤-trans (Q.≤-reflexive eq) (sub-mono (hi-ub {S₁} (∈-++⁺ʳ S (here refl))) lo₁)
+
+      -- hexagon bound for a segment: width S′ ≤ 2t = 2ρ + 2(t − ρ)
+      width-S′ : width S′ ≤ℚ (ρ +ℚ ρ) +ℚ ((t -ℚ ρ) +ℚ (t -ℚ ρ))
+      width-S′ = Q.≤-trans (sub-mono hh ll) (Q.≤-reflexive (split-2t cx ρ t))
+        where
+        hh : hi S′ ≤ℚ E
+        hh = hi-++ S (Lp ∷ Rp ∷ []) S≤E (λ { (here refl) → E⁻≤E ; (there (here refl)) → Q.≤-refl }) refl
+        ll : E⁻ ≤ℚ lo S′
+        ll = lo-++ S (Lp ∷ Rp ∷ []) E⁻≤S (λ { (here refl) → Q.≤-refl ; (there (here refl)) → E⁻≤E }) refl
+
+    ----------------------------------------------------------------
+    -- The collinear data
+
+    colData-of : ∀ (P : Price) → PriceLaws1D P → Col.ColData P S
+    colData-of P laws = record
+      { w = w
+      ; R′ = R1
+      ; step = step1 laws
+      ; trace = λ e 0<e → trace e 0<e
+      ; hex = λ e 0<e {a′} la → hex e 0<e la
+      }
+      where
+      trace : ∀ (e : ℚ) (0<e : 0ℚ <ℚ e) → Excess.CutTrace M (λ Z → w Z + - Price.price P Z) R1 S (far-set cx cy ρ 0<ρ S e 0<e)
+      trace e 0<e = record
+        { Z_k = S
+        ; cuts = (Cuts.Lm t ρ<t , Cuts.cut1 t ρ<t) ◅ (Cuts.Rm t ρ<t , Cuts.cut2 t ρ<t) ◅ ε
+        ; same = refl }
+        where
+        t = farT⁺ ρ e 0<e
+        ρ<t = farT⁺-> ρ e 0<e 0<ρ
+      hex : ∀ (e : ℚ) (0<e : 0ℚ <ℚ e) {a′} → IsLenK (farT⁺ ρ e 0<e -ℚ ρ , ρ) a′ →
+        w (far-set cx cy ρ 0<ρ S e 0<e) ≤ ι (ρ +ℚ ρ) + (a′ + a′)
+      hex e 0<e {a′} (mkLen 0≤a sq) =
+        ≤-trans (ι-≤ (Cuts.width-S′ t ρ<t))
+        (≤-trans (≤-reflexive (trans (ι-+ _ _) (cong (ι (ρ +ℚ ρ) +_) (ι-+ _ _))))
+          (+-mono-≤ ≤-refl (+-mono-≤ u≤a u≤a)))
+        where
+        t = farT⁺ ρ e 0<e
+        ρ<t = farT⁺-> ρ e 0<e 0<ρ
+        u≤a : ι (t -ℚ ρ) ≤ a′
+        u≤a = len-lower (t -ℚ ρ) ρ 0≤a sq
+
+    -- Lemma A.10 for S on the line y = cy: the width of the segment is at most the price.
+    a10-collinear : ∀ (P : Price) → PriceLaws1D P → HasRoots M EM →
+      NoInfinitesimals (Lengths.group M EM) ι → ι (width S) ≤ Price.price P S
+    a10-collinear P laws hr NI = Col.Of.a10-col P S (colData-of P laws) hr NI
