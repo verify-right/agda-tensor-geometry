@@ -192,6 +192,38 @@ module _ {pts : Fin n → Point} (M : PlanarModel pts)
   -- The hull hypotheses of `planar-witness-cut-gen` from the data of the cut: the sign link, the
   -- sites of C on the line carrying the crossing points, and the hull of the sites of Z ∪ C equal to the hull of
   -- the vertices of the walk (Arithmetic.ClipSideHulls).
+  planar-witness-cut-seam : ∀ {u} (Z : Subset n) (ss : Data.Vec.Base.Vec Sign n) (C : Subset n) (ne : Nonempty Z)
+    (T : TOrderedRotation (PlanarModel.poly M (Z ∪ C)) u) {c p₀}
+    (X : Cut u c p₀ (Rotation.D (SortedRotation.base (TOrderedRotation.sorted T)))
+                    (Rotation.U (SortedRotation.base (TOrderedRotation.sorted T)))) →
+    (SL : SH.SignLink pts u c ss) (MS : SH.SeamSites pts u c ss SL Z C (x₁ X) (x₂ X)) →
+    (whole⁺ : ∀ {p} → sites pts (Z ∪ C) p →
+       Conv (∈L (vertices p₀ (Rotation.D (SortedRotation.base (TOrderedRotation.sorted T)) ++ Rotation.U (SortedRotation.base (TOrderedRotation.sorted T))))) p) →
+    (whole⁻ : ∀ {p} → p ∈ₗ vertices p₀ (Rotation.D (SortedRotation.base (TOrderedRotation.sorted T)) ++ Rotation.U (SortedRotation.base (TOrderedRotation.sorted T))) →
+       Conv (sites pts (Z ∪ C)) p) →
+    (cert : ∀ {z} → z ∈ C → O.St.Hull Z z) (p q : Fin n)
+    (pk : p ∈ meet ss Z C) (qk : q ∈ meet ss Z C)
+    (line : ∀ {z} → z ∈ meet ss Z C → O.St.Between p z q) →
+    (hull-geom : ∀ {Z′ z} → O.St.Hull Z′ z → Conv (sites pts Z′) (pts z)) →
+    (∀ {l} → LengthLaws.IsLen L (sumV (run X)) l → w M G L S D H ℓ isℓ total (meet ss Z C) ≡ l) →
+    LengthLaws.IsLen L (sumV (run X)) (O.St.d p q) →
+    ∀ {Z⁺ Z⁻} → Z⁺ ≡ closedSide⁺ ss Z C → Z⁻ ≡ closedSide⁻ ss Z C → O.CutWitness Z Z⁺ Z⁻
+  planar-witness-cut-seam Z ss C ne T X SL MS whole⁺ whole⁻ cert p q pk qk line hull-geom =
+    planar-witness-cut-gen Z ss C ne T X cert p q pk qk line hull-geom
+      P.plus-⊆ P.plus-⊇ Mi.minus-⊆ Mi.minus-⊇
+    where
+    module P = SH.Plus pts _ _ ss SL Z C X
+      (Rotation.falling (SortedRotation.base (TOrderedRotation.sorted T)))
+      (Rotation.rising (SortedRotation.base (TOrderedRotation.sorted T)))
+      (SortedRotation.D-sorted (TOrderedRotation.sorted T)) (SortedRotation.U-sorted (TOrderedRotation.sorted T))
+      (ZeroOrder.U-zero (TOrderedRotation.zeros T)) (ZeroOrder.D-zero (TOrderedRotation.zeros T)) MS whole⁺ whole⁻
+    module Mi = SH.Minus pts _ _ ss SL Z C X
+      (Rotation.falling (SortedRotation.base (TOrderedRotation.sorted T)))
+      (Rotation.rising (SortedRotation.base (TOrderedRotation.sorted T)))
+      (SortedRotation.D-sorted (TOrderedRotation.sorted T)) (SortedRotation.U-sorted (TOrderedRotation.sorted T))
+      (ZeroOrder.U-zero (TOrderedRotation.zeros T)) (ZeroOrder.D-zero (TOrderedRotation.zeros T)) MS whole⁺ whole⁻
+
+  -- The same with the crossing points in the hull of C (the stronger hypothesis on the seam).
   planar-witness-cut-sides : ∀ {u} (Z : Subset n) (ss : Data.Vec.Base.Vec Sign n) (C : Subset n) (ne : Nonempty Z)
     (T : TOrderedRotation (PlanarModel.poly M (Z ∪ C)) u) {c p₀}
     (X : Cut u c p₀ (Rotation.D (SortedRotation.base (TOrderedRotation.sorted T)))
@@ -208,17 +240,5 @@ module _ {pts : Fin n → Point} (M : PlanarModel pts)
     (∀ {l} → LengthLaws.IsLen L (sumV (run X)) l → w M G L S D H ℓ isℓ total (meet ss Z C) ≡ l) →
     LengthLaws.IsLen L (sumV (run X)) (O.St.d p q) →
     ∀ {Z⁺ Z⁻} → Z⁺ ≡ closedSide⁺ ss Z C → Z⁻ ≡ closedSide⁻ ss Z C → O.CutWitness Z Z⁺ Z⁻
-  planar-witness-cut-sides Z ss C ne T X SL MS whole⁺ whole⁻ cert p q pk qk line hull-geom =
-    planar-witness-cut-gen Z ss C ne T X cert p q pk qk line hull-geom
-      P.plus-⊆ P.plus-⊇ Mi.minus-⊆ Mi.minus-⊇
-    where
-    module P = SH.Plus pts _ _ ss SL Z C X
-      (Rotation.falling (SortedRotation.base (TOrderedRotation.sorted T)))
-      (Rotation.rising (SortedRotation.base (TOrderedRotation.sorted T)))
-      (SortedRotation.D-sorted (TOrderedRotation.sorted T)) (SortedRotation.U-sorted (TOrderedRotation.sorted T))
-      (ZeroOrder.U-zero (TOrderedRotation.zeros T)) (ZeroOrder.D-zero (TOrderedRotation.zeros T)) MS whole⁺ whole⁻
-    module Mi = SH.Minus pts _ _ ss SL Z C X
-      (Rotation.falling (SortedRotation.base (TOrderedRotation.sorted T)))
-      (Rotation.rising (SortedRotation.base (TOrderedRotation.sorted T)))
-      (SortedRotation.D-sorted (TOrderedRotation.sorted T)) (SortedRotation.U-sorted (TOrderedRotation.sorted T))
-      (ZeroOrder.U-zero (TOrderedRotation.zeros T)) (ZeroOrder.D-zero (TOrderedRotation.zeros T)) MS whole⁺ whole⁻
+  planar-witness-cut-sides Z ss C ne T X SL MS =
+    planar-witness-cut-seam Z ss C ne T X SL (SH.mask→seam pts _ _ ss SL Z C MS)

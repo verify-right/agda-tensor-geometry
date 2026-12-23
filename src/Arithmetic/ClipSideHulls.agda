@@ -36,7 +36,7 @@ open import Arithmetic.ClipWidthCut using (sites)
 open import Arithmetic.ClipZeroOrder using (UOrd; DOrd)
 open import Arithmetic.ConvexCalculus using (module Calc)
 open import Arithmetic.ConvexSplit using (Point)
-open import Arithmetic.CutMasks using (Sign; H⁺; H⁻; closedSide⁺; closedSide⁻)
+open import Arithmetic.CutMasks using (Sign; H⁺; H⁻; closedSide⁺; closedSide⁻; meet)
 open import Arithmetic.ProjectionChain using (Vec; dot; vertices; Sorted)
 open import Arithmetic.WalkTelescope using (QPlane)
 open import Arithmetic.Zonogon using (∈L)
@@ -77,6 +77,28 @@ module _ {n : ℕ} (pts : Fin n → Point) (u : Vec) (c : ℚ) (ss : V.Vec Sign 
   module _ (L : SignLink) (Z C : Subset n) where
     open SignLink L
 
+    -- The crossing points lie in the hull of the seam sites (Z ∩ line) ∪ C, the intersection of the two
+    -- closed sides; this is weaker than lying in the hull of C when a crossing is an original site.
+    record SeamSites (a b : Point) : Set where
+      field
+        on-line : ∀ {z} → z ∈ C → dot u (pts z) ≡ c
+        cross₁  : Conv (sites pts (meet ss Z C)) a
+        cross₂  : Conv (sites pts (meet ss Z C)) b
+
+    meet⊆⁺ : ∀ {p} → sites pts (meet ss Z C) p → sites pts (closedSide⁺ ss Z C) p
+    meet⊆⁺ (i , m , e) = i , proj₁ (x∈p∩q⁻ _ _ m) , e
+
+    meet⊆⁻ : ∀ {p} → sites pts (meet ss Z C) p → sites pts (closedSide⁻ ss Z C) p
+    meet⊆⁻ (i , m , e) = i , proj₂ (x∈p∩q⁻ _ _ m) , e
+
+    -- C ⊆ meet: the added sites lie on both closed sides.
+    C⊆meet : ∀ {p} → sites pts C p → sites pts (meet ss Z C) p
+    C⊆meet (i , m , e) = i , x∈p∩q⁺ (x∈p∪q⁺ (inj₂ m) , x∈p∪q⁺ (inj₂ m)) , e
+
+    mask→seam : ∀ {a b} → MaskSites C a b → SeamSites a b
+    mask→seam MS = record { on-line = on-line ; cross₁ = conv-mono C⊆meet cross₁ ; cross₂ = conv-mono C⊆meet cross₂ }
+      where open MaskSites MS
+
     keep⁺ : ∀ {p} → sites pts (Z ∪ C) p → c ≤ dot u p → sites pts (closedSide⁺ ss Z C) p
     keep⁺ (i , m , refl) ge with x∈p∪q⁻ Z C m
     ... | inj₁ mZ = i , x∈p∪q⁺ (inj₁ (x∈p∩q⁺ (mZ , plus⁻ ge))) , refl
@@ -96,23 +118,23 @@ module _ {n : ℕ} (pts : Fin n → Point) (u : Vec) (c : ℚ) (ss : V.Vec Sign 
     module Plus {p₀ D′ U′} (X : Cut u c p₀ D′ U′)
       (fall : All (λ e → dot u e ≤ 0ℚ) D′) (rise : All (λ e → 0ℚ ≤ dot u e) U′)
       (sD : AllPairs Sorted D′) (sU : AllPairs Sorted U′) (oU : AllPairs (UOrd u) U′) (oD : AllPairs (DOrd u) D′)
-      (MS : MaskSites C (x₁ X) (x₂ X))
+      (MS : SeamSites (x₁ X) (x₂ X))
       (whole⁺ : ∀ {p} → sites pts (Z ∪ C) p → Conv (∈L (vertices p₀ (D′ ++ U′))) p)
       (whole⁻ : ∀ {p} → p ∈ₗ vertices p₀ (D′ ++ U′) → Conv (sites pts (Z ∪ C)) p) where
-      open MaskSites MS
+      open SeamSites MS
 
       plus-⊆ : ∀ {x} → Conv (sites pts (closedSide⁺ ss Z C)) x → Conv (Gen X) x
       plus-⊆ = side⊆ u c (x₁ X) (x₂ X) (sites pts (Z ∪ C)) (sites pts (closedSide⁺ ss Z C)) (_∈ₗ vertices p₀ (D′ ++ U′)) (Gen X)
         whole⁺ whole⁻ keep⁺ (kept⁺ on-line)
         (λ {a} {b} {σ} {τ} ca cb nσ nτ s l → chord-seg fall rise sD sU oU oD X ca cb nσ nτ s l)
-        (conv-mono C⊆⁺ cross₁) (conv-mono C⊆⁺ cross₂)
+        (conv-mono meet⊆⁺ cross₁) (conv-mono meet⊆⁺ cross₂)
         (λ v g → gen (inj₁ (v , g))) (λ g → g) (inj₂ (inj₁ refl)) (inj₂ (inj₂ refl))
 
       plus-⊇ : ∀ {x} → Conv (Gen X) x → Conv (sites pts (closedSide⁺ ss Z C)) x
       plus-⊇ = side⊇ u c (x₁ X) (x₂ X) (sites pts (Z ∪ C)) (sites pts (closedSide⁺ ss Z C)) (_∈ₗ vertices p₀ (D′ ++ U′)) (Gen X)
         whole⁺ whole⁻ keep⁺ (kept⁺ on-line)
         (λ {a} {b} {σ} {τ} ca cb nσ nτ s l → chord-seg fall rise sD sU oU oD X ca cb nσ nτ s l)
-        (conv-mono C⊆⁺ cross₁) (conv-mono C⊆⁺ cross₂)
+        (conv-mono meet⊆⁺ cross₁) (conv-mono meet⊆⁺ cross₂)
         (λ v g → gen (inj₁ (v , g))) (λ g → g) (inj₂ (inj₁ refl)) (inj₂ (inj₂ refl))
 
     ------------------------------------------------------------------
@@ -172,10 +194,10 @@ module _ {n : ℕ} (pts : Fin n → Point) (u : Vec) (c : ℚ) (ss : V.Vec Sign 
     module Minus {p₀ D′ U′} (X : Cut u c p₀ D′ U′)
       (fall : All (λ e → dot u e ≤ 0ℚ) D′) (rise : All (λ e → 0ℚ ≤ dot u e) U′)
       (sD : AllPairs Sorted D′) (sU : AllPairs Sorted U′) (oU : AllPairs (UOrd u) U′) (oD : AllPairs (DOrd u) D′)
-      (MS : MaskSites C (x₁ X) (x₂ X))
+      (MS : SeamSites (x₁ X) (x₂ X))
       (whole⁺ : ∀ {p} → sites pts (Z ∪ C) p → Conv (∈L (vertices p₀ (D′ ++ U′))) p)
       (whole⁻ : ∀ {p} → p ∈ₗ vertices p₀ (D′ ++ U′) → Conv (sites pts (Z ∪ C)) p) where
-      open MaskSites MS
+      open SeamSites MS
 
       chordN : ∀ {a b σ τ} → Conv (∈L (vertices p₀ (D′ ++ U′))) a → Conv (∈L (vertices p₀ (D′ ++ U′))) b →
         0ℚ ≤ σ → 0ℚ ≤ τ → σ + τ ≡ 1ℚ → dot (PC.neg u) (add (scale σ a) (scale τ b)) ≡ - c →
@@ -211,11 +233,11 @@ module _ {n : ℕ} (pts : Fin n → Point) (u : Vec) (c : ℚ) (ss : V.Vec Sign 
       minus-⊆ : ∀ {x} → Conv (sites pts (closedSide⁻ ss Z C)) x → Conv (GenCut X) x
       minus-⊆ = side⊆ (PC.neg u) (- c) (x₁ X) (x₂ X) (sites pts (Z ∪ C)) (sites pts (closedSide⁻ ss Z C)) (_∈ₗ vertices p₀ (D′ ++ U′)) (GenCut X)
         whole⁺ whole⁻ keep⁻ (kept⁻ on-line) chordN
-        (conv-mono C⊆⁻ cross₁) (conv-mono C⊆⁻ cross₂)
+        (conv-mono meet⊆⁻ cross₁) (conv-mono meet⊆⁻ cross₂)
         (λ v g → lowGen v (ge⁻ g)) cases⁻ (inj₁ refl) (inj₂ (inj₁ refl))
 
       minus-⊇ : ∀ {x} → Conv (GenCut X) x → Conv (sites pts (closedSide⁻ ss Z C)) x
       minus-⊇ = side⊇ (PC.neg u) (- c) (x₁ X) (x₂ X) (sites pts (Z ∪ C)) (sites pts (closedSide⁻ ss Z C)) (_∈ₗ vertices p₀ (D′ ++ U′)) (GenCut X)
         whole⁺ whole⁻ keep⁻ (kept⁻ on-line) chordN
-        (conv-mono C⊆⁻ cross₁) (conv-mono C⊆⁻ cross₂)
+        (conv-mono meet⊆⁻ cross₁) (conv-mono meet⊆⁻ cross₂)
         (λ v g → lowGen v (ge⁻ g)) cases⁻ (inj₁ refl) (inj₂ (inj₁ refl))
