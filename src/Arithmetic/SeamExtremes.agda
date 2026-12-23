@@ -38,6 +38,18 @@ module _ {n : ℕ} where
   members-sound {S} k m = proj₂ (∈-filter⁻ (_∈? S) {xs = allFin n} m)
 
 
+  -- The mask {lo, hi}.
+  extremeMask : Fin n → Fin n → Subset n
+  extremeMask lo hi = ⁅ lo ⁆ ∪ ⁅ hi ⁆
+
+  extremeMask≤2 : ∀ lo hi → ∣ extremeMask lo hi ∣ ≤ 2
+  extremeMask≤2 = size-pair
+
+  extremeMask-⊆ : ∀ {S lo hi} → lo ∈ S → hi ∈ S → extremeMask lo hi ⊆ S
+  extremeMask-⊆ {S} {lo} {hi} lo∈ hi∈ {k} k∈ with x∈p∪q⁻ ⁅ lo ⁆ ⁅ hi ⁆ k∈
+  ... | inj₁ m = subst (_∈ S) (sym (x∈⁅y⁆⇒x≡y lo m)) lo∈
+  ... | inj₂ m = subst (_∈ S) (sym (x∈⁅y⁆⇒x≡y hi m)) hi∈
+
 module _ {n : ℕ} (f : Fin n → ℚ) where
 
   Ext : Fin n → List (Fin n) → Set
@@ -92,14 +104,3 @@ module _ {n : ℕ} (f : Fin n → ℚ) where
   ... | lo , hi , lo∈ , hi∈ , bnd =
     lo , hi , members-sound lo lo∈ , members-sound hi hi∈ , λ k∈ → bnd _ (members-∈ k∈)
 
-  -- The mask {lo, hi}.
-  extremeMask : Fin n → Fin n → Subset n
-  extremeMask lo hi = ⁅ lo ⁆ ∪ ⁅ hi ⁆
-
-  extremeMask≤2 : ∀ lo hi → ∣ extremeMask lo hi ∣ ≤ 2
-  extremeMask≤2 = size-pair
-
-  extremeMask-⊆ : ∀ {S lo hi} → lo ∈ S → hi ∈ S → extremeMask lo hi ⊆ S
-  extremeMask-⊆ {S} {lo} {hi} lo∈ hi∈ {k} k∈ with x∈p∪q⁻ ⁅ lo ⁆ ⁅ hi ⁆ k∈
-  ... | inj₁ m = subst (_∈ S) (sym (x∈⁅y⁆⇒x≡y lo m)) lo∈
-  ... | inj₂ m = subst (_∈ S) (sym (x∈⁅y⁆⇒x≡y hi m)) hi∈

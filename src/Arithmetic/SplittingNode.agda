@@ -37,7 +37,7 @@ module _ {n : ℕ} (pts : Vec Point n) where
     isSide-zero 0s = refl
     isSide-zero ⊖ = refl
 
-    online⊆zeroPart : ∀ ss Z C → online ss Z ⊆ zeroPart ss Z C
+    online⊆zeroPart : ∀ (ss : Vec Sign n) (Z C : Subset n) → online ss Z ⊆ zeroPart ss Z C
     online⊆zeroPart ss Z C {k} k∈ with x∈p∩q⁻ _ _ k∈
     ... | k∈Z , k∈m = p⊆p∪q C (x∈p∩q⁺ (k∈Z , subst (k ∈_) (map-cong isSide-zero ss) k∈m))
 

@@ -34,7 +34,7 @@ open import Data.List.Membership.Propositional using () renaming (_∈_ to _∈�
 open import Data.List.Membership.Propositional.Properties using (∈-map⁺)
 open import Data.Nat.Base using (ℕ)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
-open import Data.Rational.Base using (ℚ; 0ℚ; _-_; _*_; _+_; _≤_; _<_)
+open import Data.Rational.Base using (ℚ; 0ℚ; -_; _-_; _*_; _+_; _≤_; _<_)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (inj₁; inj₂)
@@ -58,7 +58,7 @@ private
     go = solve-∀
 
   0≤sub : ∀ {x y} → x ≤ y → 0ℚ ≤ y - x
-  0≤sub {x} {y} h = Q.≤-trans (Q.≤-reflexive (sym (Q.+-inverseʳ x))) (Q.+-monoˡ-≤ (Q.-_ x) h)
+  0≤sub {x} {y} h = Q.≤-trans (Q.≤-reflexive (sym (Q.+-inverseʳ x))) (Q.+-monoˡ-≤ (-_ x) h)
 
   z-z : ∀ {x y} → x ≡ 0ℚ → y ≡ 0ℚ → x - y ≡ 0ℚ
   z-z refl refl = refl
@@ -73,17 +73,17 @@ private
 nondeg : ∀ {p q r} → 0ℚ < orient p q r → 0ℚ < norm² (diff q p)
 nondeg {p} {q} {r} pos with zero-or-pos (diff q p)
 ... | inj₂ ok = ok
-... | inj₁ e = ⊥-elim (Q.<-irrefl (sym (trans (cong (λ v → cross v (diff r p)) e) (cross0 _))) pos)
+... | inj₁ e = ⊥-elim (Q.<-irrefl (sym (trans (cong (λ v → cross v (diff r p)) e) (cross0 (diff r p)))) pos)
 
 -- Three sites on the line through p, q with ⟨q − p, ·⟩ ordered are ordered along it.
 line-in-seg : ∀ p q r a b c → 0ℚ < orient p q r →
   orient p q a ≡ 0ℚ → orient p q b ≡ 0ℚ → orient p q c ≡ 0ℚ →
   dot (diff q p) a ≤ dot (diff q p) c → dot (diff q p) c ≤ dot (diff q p) b → Seg a b c
-line-in-seg p q r a b c pos oa ob oc ac cb = line-seg (diff q p) a b c (nondeg pos)
+line-in-seg p q r a b c pos oa ob oc ac cb = line-seg (diff q p) a b c (nondeg {p} {q} {r} pos)
   (trans (diff-cross p q a b) (z-z ob oa)) (trans (diff-cross p q a c) (z-z oc oa))
   (subst (0ℚ ≤_) (sym (diff-dot (diff q p) a c)) (0≤sub ac))
   (subst₂ _≤_ (sym (diff-dot (diff q p) a c)) (sym (diff-dot (diff q p) a b))
-    (Q.+-monoˡ-≤ (Q.-_ (dot (diff q p) a)) cb))
+    (Q.+-monoˡ-≤ (-_ (dot (diff q p) a)) cb))
 
 module _ {n : ℕ} (pts : Vec Point n) where
 
