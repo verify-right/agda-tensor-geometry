@@ -167,14 +167,14 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 Aegle is a type-based search over indexed Agda libraries. Search before writing a new lemma.
 
 ```sh
-export DATABASE_URL="postgresql:///aegle_math24?host=/var/run/postgresql"
+export DATABASE_URL="postgresql:///aegle_incremental?host=/var/run/postgresql"
 aegle search 'p : (m n : ℕ) → m ≤ n → n ≤ m → m ≡ n'   # one name before ':' , then a type
 psql "$DATABASE_URL" -Atc "select canonical_name, module_name from library_items where canonical_name like '%assoc%' limit 20"
 ```
 
 - The query is `name : type`. Bare identifiers, `{}` binders and operators without a binding name are rejected. Names in the type must resolve without imports, so operators such as `≡` or `*` may report `Not found`; search by the shape of the type or query the table by `canonical_name`.
 - `aegle search --timeout MICROSECONDS` bounds the search. Run it from `/tmp`; it needs no checkout.
-- The index (`aegle_math24`, schema: `library_items`, `exports`, `indexed_modules`) currently holds the Agda standard library 2.4 and builtins only. ATG modules are not indexed, because indexing `HN.Variational` exhausted 12 GB. For ATG use `rg` over `src/`, `docs/THEOREM-INDEX.md` and the module header of the nearest existing module.
+- The index `aegle_incremental` (tables `library_items`, `exports`, `indexed_modules`) holds about 85,000 declarations across our libraries and the standard library. It is refreshed by the Aegle session and may lag the newest branches; confirm hits in the source, and use `rg` over `src/` and `docs/THEOREM-INDEX.md` for recent modules.
 - A hit is a candidate. Confirm the statement and its assumptions in the source, then type-check the use.
 - Do not run `aegle index`. Indexing belongs to the Aegle session.
 
@@ -187,3 +187,7 @@ psql "$DATABASE_URL" -Atc "select canonical_name, module_name from library_items
 - Do not state concrete large computations in theorem types; check them in examples by `refl` on small instances.
 - Keep module applications private unless clients use them.
 - Judge every check by exit status: heap exhaustion prints no error (exit 251).
+
+## Concurrent checking
+
+Check with `scripts/agda-check.sh src/Path/Module.agda` (not a global lock). It runs at most two Agda processes at once (`NSLOTS`), each with `+RTS -M6G`, and one check per working tree, since interface files lie next to the sources. Short changed-module checks have priority; `--bulk` whole-library sweeps start only when no short check waits, and are run at integration checkpoints only. The wrapper appends wait time and compile time separately to `~/agda_research/agda-check-times.tsv`. `scripts/agda-monitor.sh` shows aggregate RSS, queued checks and free memory. Do not start Aegle indexing while two checks run.
