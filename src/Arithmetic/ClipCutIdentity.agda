@@ -18,7 +18,7 @@
 module Arithmetic.ClipCutIdentity where
 
 open import Arithmetic.ClipDecomp using (Cut)
-open import Arithmetic.ClipPerimeter using (run; clipped; per-total; perlens-total)
+open import Arithmetic.ClipPerimeter using (run; clipped; Closed; per-total-rel; perlens-total-rel; total-closed)
 open import Arithmetic.ConvexSplit using (Point; add; scale)
 open import Arithmetic.Halving using (DistribOverSum)
 open import Arithmetic.LengthHomogeneity using (Homogeneous; split-additive)
@@ -47,7 +47,7 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scaling G
     Z : ∀ {u c p₀ D U} → Cut u c p₀ D U → List Point
     Z X = Cut.D₁ X ++ Cut.ed X ∷ (Cut.D₃ X ++ Cut.U₁ X) ++ Cut.ed′ X ∷ Cut.U₃ X
 
-  go : (∀ v → ∃ λ a → IsLen v a) → ∀ {u c p₀ D U} (X : Cut u c p₀ D U) →
+  go : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) →
     ∀ {p₁ p₂ pm z z′ x y x′ y′ p c₀} →
     Per G L (Cut.D₁ X) p₁ → Per G L (Cut.U₃ X) p₂ → Per G L (Cut.D₃ X ++ Cut.U₁ X) pm →
     IsLen (Cut.ed X) z → IsLen (scale (Cut.t X) (Cut.ed X)) x → IsLen (scale (R.1ℚ R.- Cut.t X) (Cut.ed X)) y →
@@ -56,7 +56,7 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scaling G
     ∃ λ p⁺ → ∃ λ p⁻ → ∃ λ pz → ∃ λ l →
       Per G L (clipped X) p⁺ × Per G L (run X ++ neg (sumV (run X)) ∷ []) p⁻ ×
       Per G L (Z X) pz × IsLen (sumV (run X)) l × (W p⁺ + W p⁻) ≡ (W pz + l)
-  go total X {p₁} {p₂} {pm} {z} {z′} {x} {y} {x′} {y′} {c₀ = c₀} A B M le la lb le′ la′ lb′ R =
+  go X {p₁} {p₂} {pm} {z} {z′} {x} {y} {x′} {y′} {c₀ = c₀} A B M le la lb le′ la′ lb′ R =
     _ , _ , _ , c₀
       , per-++ G L A (cons la (cons C (cons lb′ B)))
       , proj₁ ident
@@ -89,17 +89,18 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scaling G
       (trans (cong (W ((y + (pm + (x′ + 0#))) + (c₀ + 0#)) +_) (cong W e1))
         (trans (proj₂ (proj₂ (proj₂ ident))) (cong (λ w → W w + c₀) e2)))
 
-  clip-width-identity : (∀ v → ∃ λ a → IsLen v a) → ∀ {u c p₀ D U} (X : Cut u c p₀ D U) →
+  clip-width-identity-rel : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) → Closed G L X →
     ∃ λ p⁺ → ∃ λ p⁻ → ∃ λ pz → ∃ λ l →
       Per G L (clipped X) p⁺ × Per G L (run X ++ neg (sumV (run X)) ∷ []) p⁻ ×
       Per G L (D ++ U) pz × IsLen (sumV (run X)) l × (W p⁺ + W p⁻) ≡ (W pz + l)
-  clip-width-identity total {D = D} {U = U} X = fin (go total X
-    (proj₂ (per-total G L total (Cut.D₁ X))) (proj₂ (per-total G L total (Cut.U₃ X)))
-    (proj₂ (per-total G L total (Cut.D₃ X ++ Cut.U₁ X)))
-    (proj₂ (total (Cut.ed X))) (proj₂ (total _)) (proj₂ (total _))
-    (proj₂ (total (Cut.ed′ X))) (proj₂ (total _)) (proj₂ (total _))
-    (proj₂ (proj₂ (perlens-total G L total (run X)))))
+  clip-width-identity-rel {D = D} {U = U} X K = fin (go X
+    (proj₂ (per-total-rel G L pre)) (proj₂ (per-total-rel G L post))
+    (proj₂ (per-total-rel G L mid))
+    (proj₂ ed-has) (proj₂ ted-has) (proj₂ ued-has)
+    (proj₂ ed′-has) (proj₂ ted′-has) (proj₂ ued′-has)
+    (proj₂ (proj₂ (perlens-total-rel G L run-has run-sufs))))
     where
+    open Closed K
     fin : (∃ λ p⁺ → ∃ λ p⁻ → ∃ λ pz → ∃ λ l →
         Per G L (clipped X) p⁺ × Per G L (run X ++ neg (sumV (run X)) ∷ []) p⁻ ×
         Per G L (Z X) pz × IsLen (sumV (run X)) l × (W p⁺ + W p⁻) ≡ (W pz + l)) →
@@ -108,3 +109,9 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scaling G
         Per G L (D ++ U) pz × IsLen (sumV (run X)) l × (W p⁺ + W p⁻) ≡ (W pz + l)
     fin (p⁺ , p⁻ , pz , l , P⁺ , P⁻ , PZ , C , eq) =
       p⁺ , p⁻ , pz , l , P⁺ , P⁻ , subst (λ l → Per G L l pz) (sym (Cut.edges-eq X)) PZ , C , eq
+
+  clip-width-identity : (∀ v → ∃ λ a → IsLen v a) → ∀ {u c p₀ D U} (X : Cut u c p₀ D U) →
+    ∃ λ p⁺ → ∃ λ p⁻ → ∃ λ pz → ∃ λ l →
+      Per G L (clipped X) p⁺ × Per G L (run X ++ neg (sumV (run X)) ∷ []) p⁻ ×
+      Per G L (D ++ U) pz × IsLen (sumV (run X)) l × (W p⁺ + W p⁻) ≡ (W pz + l)
+  clip-width-identity total X = clip-width-identity-rel X (total-closed G L total X)
