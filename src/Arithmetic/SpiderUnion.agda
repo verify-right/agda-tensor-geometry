@@ -145,3 +145,66 @@ module _ {q : ℕ} where
                                      (bdryW-map (n₁ ↑ʳ_) _ (lookup v) (lookup-++ʳ u v) (bdry H) y))))
               (solve 4 (λ w₁ w₂ b₁ b₂ → (w₁ ⊕ w₂) ⊕ (b₁ ⊕ b₂) ⊜ (w₁ ⊕ b₁) ⊕ (w₂ ⊕ b₂))
                  refl (weight (lookup u) G) (weight (lookup v) H) (bdryW (lookup u) (bdry G) x) (bdryW (lookup v) (bdry H) y))
+
+------------------------------------------------------------------------
+-- Networks: lists of connected components
+
+data Network : ℕ → ℕ → Set where
+  nil : Network 0 0
+  _∷∣_ : ∀ {m b n b′} → Component m b → Network n b′ → Network (suc m + n) (b + b′)
+
+flatten : ∀ {n b} → Network n b → Graph n b
+flatten nil      = empty
+flatten (C ∷∣ N) = net C ⊔ flatten N
+
+-- Boundary letters, one vector per component.
+Labels : ∀ {n b} (q : ℕ) → Network n b → Set
+Labels q nil                  = ⊤
+Labels q (_∷∣_ {b = b} C N) = Vec (Fin q) b × Labels q N
+
+join : ∀ {q n b} {N : Network n b} → Labels q N → Vec (Fin q) b
+join {N = nil}    tt       = []
+join {N = C ∷∣ N} (x , ls) = x Vec.++ join ls
+
+-- Specification: product over components of [boundary labels equal] · (q if closed).
+Spec : ∀ {q n b} (N : Network n b) → Labels q N → Carrier
+Spec nil      tt       = 1#
+Spec {q} (C ∷∣ N) (x , ls) = (agree x * Qpow q (closedCount x)) * Spec N ls
+
+network-eval : ∀ {q n b} (N : Network n b) (ls : Labels q N) → eval (flatten N) (join ls) ≈ Spec N ls
+network-eval nil      tt       = trans (*-cong (*-identityˡ _) refl) (*-identityˡ _)
+network-eval (C ∷∣ N) (x , ls) =
+  trans (eval-⊔ (net C) (flatten N) x (join ls)) (*-cong (component-eval C x) (network-eval N ls))
+
+------------------------------------------------------------------------
+-- The factored form: indicator times q^(number of closed components)
+
+AgreeAll : ∀ {q n b} (N : Network n b) → Labels q N → Carrier
+AgreeAll nil      tt       = 1#
+AgreeAll (C ∷∣ N) (x , ls) = agree x * AgreeAll N ls
+
+closedTotal : ∀ {q n b} (N : Network n b) → Labels q N → ℕ
+closedTotal nil      tt       = 0
+closedTotal (C ∷∣ N) (x , ls) = closedCount x + closedTotal N ls
+
+Qpow-+ : ∀ q k l → Qpow q (k + l) ≈ Qpow q k * Qpow q l
+Qpow-+ q zero    l = sym (*-identityˡ _)
+Qpow-+ q (suc k) l = trans (*-cong refl (Qpow-+ q k l)) (sym (CommutativeSemiring.*-assoc R _ _ _))
+
+spec-factor : ∀ {q n b} (N : Network n b) (ls : Labels q N) →
+  Spec N ls ≈ AgreeAll N ls * Qpow q (closedTotal N ls)
+spec-factor nil      tt       = sym (*-identityˡ _)
+spec-factor {q} (C ∷∣ N) (x , ls) =
+  trans (*-cong refl (spec-factor N ls))
+  (trans (solve 4 (λ a p r s → (a ⊕ p) ⊕ (r ⊕ s) ⊜ (a ⊕ r) ⊕ (p ⊕ s)) refl
+                  (agree x) (Qpow q (closedCount x)) (AgreeAll N ls) (Qpow q (closedTotal N ls)))
+         (*-cong refl (sym (Qpow-+ q (closedCount x) (closedTotal N ls)))))
+
+-- Main theorem: the evaluation of a network of generators.
+network-eval-factored : ∀ {q n b} (N : Network n b) (ls : Labels q N) →
+  eval (flatten N) (join ls) ≈ AgreeAll N ls * Qpow q (closedTotal N ls)
+network-eval-factored N ls = trans (network-eval N ls) (spec-factor N ls)
+
+-- q = 0: one closed component forces the value 0#.
+Qpow-q0 : ∀ k → Qpow 0 (suc k) ≈ 0#
+Qpow-q0 k = CommutativeSemiring.zeroˡ R _
