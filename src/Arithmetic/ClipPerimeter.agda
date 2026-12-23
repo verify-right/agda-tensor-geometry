@@ -26,6 +26,9 @@ open import Arithmetic.OrderedGroup using (OrderedAbelianGroup; Scaling)
 open import Arithmetic.PolygonPerimeter
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
+open import Data.List.Relation.Unary.All using (All; []; _∷_)
+import Data.List.Relation.Unary.All.Properties as All
+open import Data.Unit.Base using (⊤; tt)
 open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _-_)
 import Data.Rational.Base as R
 import Data.Rational.Properties as Q
@@ -73,16 +76,66 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) where
   open OrderedAbelianGroup G
   open LengthLaws L
 
-  -- Every list of edges has a perimeter when every vector has a length.
-  per-total : (∀ v → ∃ λ a → IsLen v a) → ∀ E → ∃ λ p → Per G L E p
-  per-total total [] = 0# , nil
-  per-total total (e ∷ es) with total e | per-total total es
-  ... | a , la | p , r = a + p , cons la r
+  -- `Has v`: the vector v has a length. The theorems need lengths only for
+  -- the vectors that occur, not for every vector.
+  Has : Point → Set
+  Has v = ∃ λ a → IsLen v a
 
-  perlens-total : (∀ v → ∃ λ a → IsLen v a) → ∀ E → ∃ λ p → ∃ λ c → PerLens G L E p c
-  perlens-total total [] = 0# , 0# , nil
-  perlens-total total (e ∷ es) with total e | perlens-total total es | total (add e (sumV es))
-  ... | a , la | p , c , r | c′ , lc = a + p , c′ , cons la r lc
+  -- Lengths of all suffix sums of a walk.
+  Sufs : List Point → Set
+  Sufs [] = ⊤
+  Sufs (e ∷ es) = Has (add e (sumV es)) × Sufs es
+
+  -- A walk whose edges have lengths has a perimeter.
+  per-total-rel : ∀ {E} → All Has E → ∃ λ p → Per G L E p
+  per-total-rel [] = 0# , nil
+  per-total-rel (h ∷ hs) = proj₁ h + proj₁ r , cons (proj₂ h) (proj₂ r)
+    where r = per-total-rel hs
+
+  perlens-total-rel : ∀ {E} → All Has E → Sufs E → ∃ λ p → ∃ λ c → PerLens G L E p c
+  perlens-total-rel [] _ = 0# , 0# , nil
+  perlens-total-rel (h ∷ hs) (s , ss) =
+    proj₁ h + proj₁ r , proj₁ s , cons (proj₂ h) (proj₂ (proj₂ r)) (proj₂ s)
+    where r = perlens-total-rel hs ss
+
+  -- When every vector has a length.
+  all-has : (∀ v → Has v) → ∀ E → All Has E
+  all-has total [] = []
+  all-has total (e ∷ es) = total e ∷ all-has total es
+
+  sufs-has : (∀ v → Has v) → ∀ E → Sufs E
+  sufs-has total [] = tt
+  sufs-has total (e ∷ es) = total _ , sufs-has total es
+
+  per-total : (∀ v → Has v) → ∀ E → ∃ λ p → Per G L E p
+  per-total total E = per-total-rel (all-has total E)
+
+  perlens-total : (∀ v → Has v) → ∀ E → ∃ λ p → ∃ λ c → PerLens G L E p c
+  perlens-total total E = perlens-total-rel (all-has total E) (sufs-has total E)
+
+  -- The lengths needed to clip by X: the edges of the three kept pieces, the
+  -- edge pieces at both crossings, the run and its suffix sums.
+  record Closed {u c p₀ D U} (X : Cut u c p₀ D U) : Set where
+    field
+      pre  : All Has (Cut.D₁ X)
+      mid  : All Has (Cut.D₃ X ++ Cut.U₁ X)
+      post : All Has (Cut.U₃ X)
+      ed-has  : Has (Cut.ed X)
+      ted-has : Has (scale (Cut.t X) (Cut.ed X))
+      ued-has : Has (scale (1ℚ R.- Cut.t X) (Cut.ed X))
+      ed′-has  : Has (Cut.ed′ X)
+      ted′-has : Has (scale (Cut.s X) (Cut.ed′ X))
+      ued′-has : Has (scale (1ℚ R.- Cut.s X) (Cut.ed′ X))
+      run-has  : All Has (run X)
+      run-sufs : Sufs (run X)
+
+  total-closed : (∀ v → Has v) → ∀ {u c p₀ D U} (X : Cut u c p₀ D U) → Closed X
+  total-closed total X = record
+    { pre = all-has total (Cut.D₁ X) ; mid = all-has total (Cut.D₃ X ++ Cut.U₁ X)
+    ; post = all-has total (Cut.U₃ X)
+    ; ed-has = total _ ; ted-has = total _ ; ued-has = total _
+    ; ed′-has = total _ ; ted′-has = total _ ; ued′-has = total _
+    ; run-has = all-has total (run X) ; run-sufs = sufs-has total (run X) }
 
   module _ (S : Scaling G) (H : Homogeneous G L S) where
 
@@ -99,12 +152,37 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) where
     ... | O₁ , O₂ , ineq = _ , _ , O₁ , subst (λ l → Per G L l _) (sym (Cut.edges-eq X)) O₂ , ineq
 
     -- Theorem (R24 chain inequality). Clipping a closed walk by a half-plane
-    -- does not increase its perimeter, when every vector has a length.
-    clip-perimeter : (∀ v → ∃ λ a → IsLen v a) → ∀ {u c p₀ D U} (X : Cut u c p₀ D U) →
+    -- does not increase its perimeter, given lengths of the vectors in `Closed X`.
+    clip-perimeter-rel : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) → Closed X →
       ∃ λ pc → ∃ λ po → Per G L (clipped X) pc × Per G L (D ++ U) po × pc ≤ po
-    clip-perimeter total X = assemble X
-      (proj₂ (per-total total (Cut.D₁ X))) (proj₂ (per-total total (Cut.D₃ X ++ Cut.U₁ X)))
-      (proj₂ (per-total total (Cut.U₃ X)))
-      (proj₂ (total (Cut.ed X))) (proj₂ (total _)) (proj₂ (total _))
-      (proj₂ (total (Cut.ed′ X))) (proj₂ (total _)) (proj₂ (total _))
-      (proj₂ (proj₂ (perlens-total total (run X))))
+    clip-perimeter-rel X K = assemble X
+      (proj₂ (per-total-rel pre)) (proj₂ (per-total-rel mid)) (proj₂ (per-total-rel post))
+      (proj₂ ed-has) (proj₂ ted-has) (proj₂ ued-has)
+      (proj₂ ed′-has) (proj₂ ted′-has) (proj₂ ued′-has)
+      (proj₂ (proj₂ (perlens-total-rel run-has run-sufs)))
+      where open Closed K
+
+    -- Lengths of the scaled pieces follow from homogeneity: only the edges,
+    -- the crossing edges and the suffix sums of the run need lengths.
+    closed-from-edges : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) →
+      All Has (Cut.D₁ X) → All Has (Cut.D₃ X ++ Cut.U₁ X) → All Has (Cut.U₃ X) →
+      Has (Cut.ed X) → Has (Cut.ed′ X) → Sufs (run X) → Closed X
+    closed-from-edges X pre mid post (a , le) (a′ , le′) sufs = record
+      { pre = pre ; mid = mid ; post = post
+      ; ed-has = a , le ; ted-has = _ , tl ; ued-has = _ , ul
+      ; ed′-has = a′ , le′ ; ted′-has = _ , tl′ ; ued′-has = _ , ul′
+      ; run-has = (_ , ul) ∷ All.++⁺ mid ((_ , tl′) ∷ [])
+      ; run-sufs = sufs }
+      where
+      open Homogeneous H
+      1-≥0 : ∀ {r} → r R.≤ 1ℚ → 0ℚ R.≤ 1ℚ R.- r
+      1-≥0 {r} h = Q.≤-trans (Q.≤-reflexive (sym (Q.+-inverseʳ r))) (Q.+-monoˡ-≤ (R.- r) h)
+      tl  = scale-len (Cut.t≥0 X) le
+      ul  = scale-len (1-≥0 (Cut.t≤1 X)) le
+      tl′ = scale-len (Cut.s≥0 X) le′
+      ul′ = scale-len (1-≥0 (Cut.s≤1 X)) le′
+
+    -- Corollary: the absolute form, when every vector has a length.
+    clip-perimeter : (∀ v → Has v) → ∀ {u c p₀ D U} (X : Cut u c p₀ D U) →
+      ∃ λ pc → ∃ λ po → Per G L (clipped X) pc × Per G L (D ++ U) po × pc ≤ po
+    clip-perimeter total X = clip-perimeter-rel X (total-closed total X)
