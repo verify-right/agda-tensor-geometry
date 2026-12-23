@@ -123,7 +123,7 @@ module _ (u : Vec) where
 ------------------------------------------------------------------------
 -- Sign arithmetic
 
-private
+module Arith where
   nn* : ∀ {a b} → 0ℚ ≤ a → 0ℚ ≤ b → 0ℚ ≤ a * b
   nn* {a} {b} ha hb = Q.nonNegative⁻¹ (a * b) {{Q.nonNeg*nonNeg⇒nonNeg a {{nonNegative ha}} b {{nonNegative hb}}}}
 
@@ -192,10 +192,12 @@ private
   by⁻ u₁ u₂ x₁ x₂ y₁ y₂ u₁<0 h =
     neg-div u₁<0 (subst (_≤ 0ℚ) (trans (sym (cramer u₁ u₂ x₁ x₂ y₁ y₂)) (Q.*-comm _ u₁)) h)
 
+open Arith
+
 ------------------------------------------------------------------------
 -- Pairs of an upper edge x and a lower edge y (−y is Upper)
 
-private
+module Pairs where
   Lower : Vec → Set
   Lower y = Upper (neg y)
 
@@ -303,6 +305,8 @@ private
     where
     z : ∀ x → dot (0ℚ , u₂) x ≡ u₂ * proj₂ x
     z (x₁ , x₂) = trans (cong (_+ u₂ * x₂) (Q.*-zeroˡ x₁)) (Q.+-identityˡ _)
+
+open Pairs
 
 ------------------------------------------------------------------------
 -- Assembly
