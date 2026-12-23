@@ -8,8 +8,8 @@
 -- the laws below, so they hold for any carrier that supplies them:
 --
 --   * `ℚLengths` : witnesses of Arithmetic.EuclidLength (squares in ℚ);
---   * the radical modules of the arithmetic track, once their order and
---     squaring certificates are available (not constructed here).
+--   * `radicalLengths` of Arithmetic.RadicalLength: lengths in one
+--     extension ℚ[√d] with its real order.
 module Arithmetic.LengthLaws where
 
 open import Arithmetic.ConvexSplit using (Point; add)

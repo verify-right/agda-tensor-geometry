@@ -60,3 +60,16 @@ len₃ = mkLen (inj₁ (ge0 , ge0)) refl
 -- Minkowski: ‖(0,1)‖ ≤ ‖(1,1)‖ + ‖(−1,0)‖, i.e. 1 ≤ √2 + 1.
 minkowski : (1ℚ , 0ℚ) ≤R ((0ℚ , 1ℚ) ⊕ (1ℚ , 0ℚ))
 minkowski = LengthLaws.len-triangle radicalLengths {(1ℚ , 1ℚ)} {(- 1ℚ , 0ℚ)} len₁ len₂ len₃
+
+-- Strictness: ‖(1,1) + (1,−1)‖ = ‖(2,0)‖ = 2 differs from √2 + √2 = 2√2.
+len₄ : IsLenR (1ℚ , - 1ℚ) (0ℚ , 1ℚ)
+len₄ = mkLen (inj₂ (ge0 , ge0)) refl
+
+len₅ : IsLenR (two , 0ℚ) (two , 0ℚ)
+len₅ = mkLen (inj₁ (ge0 , ge0)) refl
+
+cross≢0 : (1ℚ * (- 1ℚ) + - (1ℚ * 1ℚ)) ≡ 0ℚ → ⊥
+cross≢0 ()
+
+strict-example : (two , 0ℚ) ≡ (0ℚ , 1ℚ) ⊕ (0ℚ , 1ℚ) → ⊥
+strict-example e = cross≢0 (strict-minkowski {1ℚ} {1ℚ} {1ℚ} {(- 1ℚ)} {(0ℚ , 1ℚ)} {(0ℚ , 1ℚ)} {(two , 0ℚ)} len₁ len₄ len₅ e)

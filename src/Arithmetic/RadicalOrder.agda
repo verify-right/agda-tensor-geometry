@@ -557,3 +557,10 @@ module Order (d : ℚ) (0<d : 0ℚ < d)
 
   emb-≤ : ∀ {p q} → p ≤ q → emb p ≤R emb q
   emb-≤ h = emb-NN (sub-nonneg h)
+
+  -- Cancellation facts used by clients.
+  diff-zero : ∀ {x y} → y ⊕ ⊖ x ≡ zeroR → x ≡ y
+  diff-zero = sub-zero-R
+
+  sum-zero : ∀ x y → x ⊕ y ≡ zeroR → y ≡ ⊖ x
+  sum-zero = plus-zero

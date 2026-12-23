@@ -4,13 +4,24 @@
 -- `IsLen v a` says a ≥ 0 in the real order of Arithmetic.RadicalOrder and
 -- a² = v₁² + v₂². The relation is partial: a vector has a length in ℚ[√d]
 -- iff its squared norm is s² or d s² for rational s (then a = s or a = s√d).
--- Vectors with other squared norms need other radicands, hence a tower
--- ℚ[√d₁,…,√dₖ]; see the notes at the end.
+-- Vectors with other squared norms have no length in this carrier: for
+-- ‖(1,1)‖² = 2 and ‖(1,2)‖² = 5 one needs √2 and √5, and 2·5 is not a
+-- square, so no single ℚ[√d] contains both.
+--
+-- Towers (not formalised). ℚ[√d₁,…,√dₖ] is built by iterating K ↦ K[√d]
+-- with d ∈ K positive and not a square in K. The proofs of
+-- Arithmetic.RadicalOrder use only: a decidable total order on K, its
+-- compatibility with + and ×, and `irr` (a² = d b² implies a = b = 0).
+-- Two statements are missing for a tower: (i) Order over an ordered field
+-- K instead of ℚ (the ring-solver identities become CommutativeRing
+-- identities); (ii) `irr` for K = ℚ[√d₁,…,√dₖ] and d = dₖ₊₁, which follows
+-- when every nonempty product of distinct dᵢ is a non-square in ℚ
+-- (Besicovitch 1940; Mordell 1953, linear independence of square roots).
 --
 -- All laws of `LengthLaws` hold, in particular Minkowski's inequality
 -- ‖v + w‖ ≤ ‖v‖ + ‖w‖, proved as in Arithmetic.EuclidLength (Cauchy–Schwarz,
 -- Lagrange identity, `sqrt-monotone`) with the ordered ring ℚ[√d] in place
--- of ℚ.
+-- of ℚ. `strict-minkowski` adds: equality forces v₁w₂ = v₂w₁.
 module Arithmetic.RadicalLength where
 
 open import Arithmetic.ConvexSplit using (Point; add)
@@ -127,12 +138,11 @@ module Over (d : ℚ) (0<d : 0ℚ < d)
       go (inj₂ h) = cs-core A B h
 
   private
-    mink : ∀ {v w a b c} → IsLenR v a → IsLenR w b → IsLenR (add v w) c → c ≤R a ⊕ b
-    mink {v} {w} {a} {b} {c} A B C = sqrt-monotone-R {c} {a ⊕ b} (nonneg C) (add-NN {a} {b} (nonneg A) (nonneg B))
-      (subst NN (sym eq) (add-NN {a ⊗ b ⊕ ⊖ emb (dot v w)} {a ⊗ b ⊕ ⊖ emb (dot v w)} E E))
+    -- (‖v‖ + ‖w‖)² − ‖v + w‖² = 2 (‖v‖‖w‖ − v·w)
+    gap : ∀ {v w a b c} → IsLenR v a → IsLenR w b → IsLenR (add v w) c →
+      (a ⊕ b) ⊗ (a ⊕ b) ⊕ ⊖ (c ⊗ c) ≡ (a ⊗ b ⊕ ⊖ emb (dot v w)) ⊕ (a ⊗ b ⊕ ⊖ emb (dot v w))
+    gap {v} {w} {a} {b} {c} A B C = eq
       where
-      E : NN (a ⊗ b ⊕ ⊖ emb (dot v w))
-      E = cauchy A B
       cc : c ⊗ c ≡ (emb (norm² v) ⊕ emb (norm² w)) ⊕ (emb (dot v w) ⊕ emb (dot v w))
       cc = trans (square C) (trans (cong emb (norm²-add v w)) refl)
       xx : (a ⊕ b) ⊗ (a ⊕ b) ≡ (emb (norm² v) ⊕ emb (norm² w)) ⊕ (a ⊗ b ⊕ a ⊗ b)
@@ -140,6 +150,13 @@ module Over (d : ℚ) (0<d : 0ℚ < d)
       eq : (a ⊕ b) ⊗ (a ⊕ b) ⊕ ⊖ (c ⊗ c) ≡ (a ⊗ b ⊕ ⊖ emb (dot v w)) ⊕ (a ⊗ b ⊕ ⊖ emb (dot v w))
       eq = trans (cong₂ (λ u t → u ⊕ ⊖ t) xx cc)
              (cancel-id (emb (norm² v)) (emb (norm² w)) (a ⊗ b) (emb (dot v w)))
+
+    mink : ∀ {v w a b c} → IsLenR v a → IsLenR w b → IsLenR (add v w) c → c ≤R a ⊕ b
+    mink {v} {w} {a} {b} {c} A B C = sqrt-monotone-R {c} {a ⊕ b} (nonneg C) (add-NN {a} {b} (nonneg A) (nonneg B))
+      (subst NN (sym (gap A B C)) (add-NN {a ⊗ b ⊕ ⊖ emb (dot v w)} {a ⊗ b ⊕ ⊖ emb (dot v w)} E E))
+      where
+      E : NN (a ⊗ b ⊕ ⊖ emb (dot v w))
+      E = cauchy A B
 
     uniq : ∀ {v a b} → IsLenR v a → IsLenR v b → a ≡ b
     uniq {v} {a} {b} (mkLen na sa) (mkLen nb sb) = ≤R-antisym {a} {b} (le na nb eq) (le nb na (sym eq))
@@ -168,3 +185,47 @@ module Over (d : ℚ) (0<d : 0ℚ < d)
     ; len-zero = len-zero'
     ; len-neg = len-neg'
     ; len-triangle = mink }
+
+  private
+    sq-zero : ∀ t → t * t ≡ 0ℚ → t ≡ 0ℚ
+    sq-zero t h = go (Q.p*q≡0⇒p≡0∨q≡0 {t} {t} h)
+      where
+      go : t ≡ 0ℚ ⊎ t ≡ 0ℚ → t ≡ 0ℚ
+      go (inj₁ z) = z
+      go (inj₂ z) = z
+
+  -- Strict Minkowski law. ‖v + w‖ = ‖v‖ + ‖w‖ forces the cross product
+  -- v₁w₂ − w₁v₂ to vanish, so ‖v + w‖ < ‖v‖ + ‖w‖ (that is, ≤ and ≢) for
+  -- non-parallel v, w.
+  strict-minkowski : ∀ {x₁ y₁ x₂ y₂ a b c} →
+    IsLenR (x₁ , y₁) a → IsLenR (x₂ , y₂) b → IsLenR (add (x₁ , y₁) (x₂ , y₂)) c →
+    c ≡ a ⊕ b → x₁ * y₂ + - (x₂ * y₁) ≡ 0ℚ
+  strict-minkowski {x₁} {y₁} {x₂} {y₂} {a} {b} {c} A B C c≡ = cross0
+    where
+    v = x₁ , y₁
+    w = x₂ , y₂
+    E : R
+    E = a ⊗ b ⊕ ⊖ emb (dot v w)
+    NE : NN E
+    NE = cauchy A B
+    gap0 : E ⊕ E ≡ zeroR
+    gap0 = trans (sym (gap A B C))
+      (trans (cong (λ u → (a ⊕ b) ⊗ (a ⊕ b) ⊕ ⊖ (u ⊗ u)) c≡) (⊕-inverseʳ ((a ⊕ b) ⊗ (a ⊕ b))))
+    E0 : E ≡ zeroR
+    E0 = antisym-NN {E} NE (subst NN (sum-zero E E gap0) NE)
+    ab≡ : emb (dot v w) ≡ a ⊗ b
+    ab≡ = diff-zero {emb (dot v w)} {a ⊗ b} E0
+    sqe : emb (dot v w * dot v w) ≡ emb (norm² v * norm² w)
+    sqe = trans (sym (emb-⊗ (dot v w) (dot v w)))
+      (trans (cong₂ _⊗_ ab≡ ab≡)
+        (trans (⊗-sq a b) (trans (cong₂ _⊗_ (square A) (square B)) (emb-⊗ (norm² v) (norm² w)))))
+    eq2 : dot v w * dot v w ≡ norm² v * norm² w
+    eq2 = cong proj₁ sqe
+    sq0 : (x₁ * y₂ + - (x₂ * y₁)) * (x₁ * y₂ + - (x₂ * y₁)) ≡ 0ℚ
+    sq0 = trans (sym (lagrange x₁ y₁ x₂ y₂))
+      (trans (cong (λ u → norm² v * norm² w + - u) eq2')  (Q.+-inverseʳ (norm² v * norm² w)))
+      where
+      eq2' : dot v w * dot v w ≡ norm² v * norm² w
+      eq2' = eq2
+    cross0 : x₁ * y₂ + - (x₂ * y₁) ≡ 0ℚ
+    cross0 = sq-zero (x₁ * y₂ + - (x₂ * y₁)) sq0
