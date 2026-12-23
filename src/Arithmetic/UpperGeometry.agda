@@ -185,3 +185,43 @@ strict-trans {e₁ , e₂} {f₁ , f₂} {x₁ , x₂} ue uf ux A B =
   plucker : ∀ x₁ x₂ y₁ y₂ z₁ z₂ →
     y₂ * (x₁ * z₂ - x₂ * z₁) ≡ (x₁ * y₂ - x₂ * y₁) * z₂ + (y₁ * z₂ - y₂ * z₁) * x₂
   plucker = solve-∀
+
+-- Parallel vectors are transitive through a nonzero vector.
+par-trans : ∀ {e f h} → Upper e → cross e f ≡ 0ℚ → cross e h ≡ 0ℚ → cross f h ≡ 0ℚ
+par-trans {e₁ , e₂} {f₁ , f₂} {h₁ , h₂} ue c₁ c₂ = mul-zero (norm-pos ue)
+  (trans (gen 0ℚ 0ℚ (sym c₂) (sym c₁)) (zero-lem f₁ f₂ h₁ h₂ e₁ e₂))
+  where
+  gen : ∀ a b → a ≡ e₁ * h₂ - e₂ * h₁ → b ≡ e₁ * f₂ - e₂ * f₁ →
+    (e₁ * e₁ + e₂ * e₂) * (f₁ * h₂ - f₂ * h₁) ≡
+    e₁ * (a * f₁ + (- b) * h₁) + e₂ * (a * f₂ + (- b) * h₂)
+  gen .(e₁ * h₂ - e₂ * h₁) .(e₁ * f₂ - e₂ * f₁) refl refl = lem e₁ e₂ f₁ f₂ h₁ h₂
+    where
+    lem : ∀ e₁ e₂ f₁ f₂ h₁ h₂ →
+      (e₁ * e₁ + e₂ * e₂) * (f₁ * h₂ - f₂ * h₁) ≡
+      e₁ * ((e₁ * h₂ - e₂ * h₁) * f₁ + (- (e₁ * f₂ - e₂ * f₁)) * h₁)
+      + e₂ * ((e₁ * h₂ - e₂ * h₁) * f₂ + (- (e₁ * f₂ - e₂ * f₁)) * h₂)
+    lem = solve-∀
+  zero-lem : ∀ f₁ f₂ h₁ h₂ e₁ e₂ → e₁ * (0ℚ * f₁ + (- 0ℚ) * h₁) + e₂ * (0ℚ * f₂ + (- 0ℚ) * h₂) ≡ 0ℚ
+  zero-lem = solve-∀
+
+-- Equal projections along and across e force equal vectors.
+par-eq : ∀ {e g} → Upper e → cross e g ≡ 0ℚ → dot e g ≡ dot e e → g ≡ e
+par-eq {e₁ , e₂} {g₁ , g₂} ue c d =
+  cong₂ _,_ (sub-zero (mul-zero (norm-pos ue) (trans (gen1 n 0ℚ (sym d) (sym c)) (z1 n e₁ e₂))))
+            (sub-zero (mul-zero (norm-pos ue) (trans (gen2 n 0ℚ (sym d) (sym c)) (z2 n e₁ e₂))))
+  where
+  n = e₁ * e₁ + e₂ * e₂
+  gen1 : ∀ D C → D ≡ e₁ * g₁ + e₂ * g₂ → C ≡ e₁ * g₂ - e₂ * g₁ → n * (g₁ - e₁) ≡ e₁ * (D - n) - e₂ * C
+  gen1 .(e₁ * g₁ + e₂ * g₂) .(e₁ * g₂ - e₂ * g₁) refl refl = r1 e₁ e₂ g₁ g₂
+    where
+    r1 : ∀ e₁ e₂ g₁ g₂ → (e₁ * e₁ + e₂ * e₂) * (g₁ - e₁) ≡ e₁ * ((e₁ * g₁ + e₂ * g₂) - (e₁ * e₁ + e₂ * e₂)) - e₂ * (e₁ * g₂ - e₂ * g₁)
+    r1 = solve-∀
+  gen2 : ∀ D C → D ≡ e₁ * g₁ + e₂ * g₂ → C ≡ e₁ * g₂ - e₂ * g₁ → n * (g₂ - e₂) ≡ e₂ * (D - n) + e₁ * C
+  gen2 .(e₁ * g₁ + e₂ * g₂) .(e₁ * g₂ - e₂ * g₁) refl refl = r2 e₁ e₂ g₁ g₂
+    where
+    r2 : ∀ e₁ e₂ g₁ g₂ → (e₁ * e₁ + e₂ * e₂) * (g₂ - e₂) ≡ e₂ * ((e₁ * g₁ + e₂ * g₂) - (e₁ * e₁ + e₂ * e₂)) + e₁ * (e₁ * g₂ - e₂ * g₁)
+    r2 = solve-∀
+  z1 : ∀ n e₁ e₂ → e₁ * (n - n) - e₂ * 0ℚ ≡ 0ℚ
+  z1 = solve-∀
+  z2 : ∀ n e₁ e₂ → e₂ * (n - n) + e₁ * 0ℚ ≡ 0ℚ
+  z2 = solve-∀
