@@ -318,3 +318,13 @@ closest-min {x = x₁ , x₂} {y = y₁ , y₂} (_ , h) q@(q₁ , q₂) s =
     where
     go : ∀ B D → B + (- D + - D) ≡ B - (D + D)
     go = solve-∀
+
+-- A vanishing difference of points gives equal points.
+diff≡0⇒≡ : ∀ p q → diff p q ≡ (0ℚ , 0ℚ) → p ≡ q
+diff≡0⇒≡ (p₁ , p₂) (q₁ , q₂) h = cong₂ _,_ (go p₁ q₁ (cong proj₁ h)) (go p₂ q₂ (cong proj₂ h))
+  where
+  go : ∀ x y → x - y ≡ 0ℚ → x ≡ y
+  go x y e = trans (sym (back x y)) (trans (cong (λ t → y + t) e) (Q.+-identityʳ y))
+    where
+    back : ∀ x y → y + (x - y) ≡ x
+    back = solve-∀
