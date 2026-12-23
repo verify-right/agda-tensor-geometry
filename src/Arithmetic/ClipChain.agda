@@ -19,7 +19,7 @@
 module Arithmetic.ClipChain where
 
 open import Arithmetic.ClipPerimeter using (Has; per-total-rel)
-open import Arithmetic.ClipStep
+open import Arithmetic.ClipStep using (Hull; Clipped; clip-step)
 open import Arithmetic.ConvexCalculus using (module Calc)
 open import Arithmetic.ConvexSplit using (Point; diff)
 open import Arithmetic.FiniteLengthTower using (FiniteTower; finite-tower)
@@ -49,6 +49,7 @@ open import Data.Product.Base using (Σ; _×_; _,_; ∃; proj₁; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _-_; _*_; -_; _≤_)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
+open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Unit.Base using (⊤; tt)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; subst; subst₂; cong)
 open import Relation.Nullary.Decidable using (Dec; yes; no)
@@ -137,3 +138,112 @@ module _ (Z : List Point) where
     ; N = C.N ; per = C.per }
     where
     module C = Clipped (clip-step Q q (nrm a b) (lvl a b) (z₀ , W z₀∈ , orient→ge {a} {b} {z₀} (s z₀∈)))
+
+  -- Clipping by every edge of a list, in order.
+  record Chain (Q : Polygon) (q : Vec) (ps : List (Point × Point)) : Set₁ where
+    field
+      Q′ : Polygon
+      q′ : Vec
+      ⊆ : ∀ {x} → Hull Q′ q′ x → Hull Q q x × Keeps ps x
+      ⊇ : ∀ {x} → Hull Q q x → Keeps ps x → Hull Q′ q′ x
+      N : List Point
+      per : PerStep Q′ Q N
+
+  chain : ∀ {z₀} → z₀ ∈ Z → ∀ ps Q q → (∀ {z} → z ∈ Z → Hull Q q z) → Chain Q q ps
+  chain z₀∈ [] Q q W = record
+    { Q′ = Q ; q′ = q ; ⊆ = λ h → h , tt ; ⊇ = λ h _ → h ; N = edges Q ; per = per-step-refl Q }
+  chain z₀∈ ((a , b) ∷ ps) Q q W = go (one z₀∈ Q q a b W (supports? a b))
+    where
+    go : One Q q a b → Chain Q q ((a , b) ∷ ps)
+    go O = record
+      { Q′ = R.Q′ ; q′ = R.q′
+      ; ⊆ = λ h → let r = R.⊆ h ; o = O.⊆ (proj₁ r) in proj₁ o , (proj₂ o , proj₂ r)
+      ; ⊇ = λ h (k , ks) → R.⊇ (O.⊇ h k) ks
+      ; N = R.N ++ O.N ; per = per-step-trans {R.Q′} {O.Q₁} {Q} {R.N} {O.N} R.per O.per }
+      where
+      module O = One O
+      module R = Chain (chain z₀∈ ps O.Q₁ O.q₁ (λ {z} m → O.⊇ (W m) (λ s → s m)))
+
+pairs : List Point → List Point → List (Point × Point)
+pairs [] ys = []
+pairs (a ∷ as) ys = map (a ,_) ys ++ pairs as ys
+
+pairs⁺ : ∀ {as ys a b} → a ∈ as → b ∈ ys → (a , b) ∈ pairs as ys
+pairs⁺ {a ∷ as} {ys} (here refl) m = Mem.∈-++⁺ˡ (Mem.∈-map⁺ (a ,_) m)
+pairs⁺ {a ∷ as} {ys} (there m₁) m₂ = Mem.∈-++⁺ʳ (map (a ,_) ys) (pairs⁺ m₁ m₂)
+
+pairs⁻ : ∀ {as ys a b} → (a , b) ∈ pairs as ys → a ∈ as × b ∈ ys
+pairs⁻ {a₀ ∷ as} {ys} m with Mem.∈-++⁻ (map (a₀ ,_) ys) m
+... | inj₁ m₁ = split (Mem.∈-map⁻ (a₀ ,_) m₁)
+  where
+  split : ∃ (λ y → y ∈ ys × _ ≡ (a₀ , y)) → _
+  split (y , my , refl) = here refl , my
+... | inj₂ m₂ = let r = pairs⁻ {as} m₂ in there (proj₁ r) , proj₂ r
+
+------------------------------------------------------------------------
+-- Perimeter monotonicity
+
+module _ (P : Polygon) (p : Vec) (Q : Polygon) (q : Vec) where
+  private
+    Z = vertices p (edges P)
+    ps = pairs Z Z
+
+  module _ (nc : NonCollinear Z) (incl : ∀ {z} → z ∈ Z → Hull Q q z) where
+    private
+      z₀∈ : proj₁ nc ∈ Z
+      z₀∈ = proj₁ (proj₂ (proj₂ (proj₂ nc)))
+
+      CH : Chain Z Q q ps
+      CH = chain Z z₀∈ ps Q q incl
+      module CH = Chain CH
+
+      -- the half-planes of all supporting edges hold exactly on Hull P
+      keeps→edges : ∀ {x} → Keeps Z ps x → InEdgeHalfPlanes Z x
+      keeps→edges ks {a} {b} ma mb s = keeps-lookup Z (pairs⁺ ma mb) ks s
+
+      edges→keeps : ∀ {x} → InEdgeHalfPlanes Z x → Keeps Z ps x
+      edges→keeps h = keeps-intro Z ps (λ {a} {b} m s → let r = pairs⁻ m in h (proj₁ r) (proj₂ r) s)
+
+      hullP⊆ : ∀ {x} → Hull P p x → Hull Q q x
+      hullP⊆ h = conv-idem (conv-mono incl h)
+
+    -- Hull Q′ = Hull P.
+    chain-⊆ : ∀ {x} → Hull CH.Q′ CH.q′ x → Hull P p x
+    chain-⊆ h = let r = CH.⊆ h in hull→conv (proj₂ (hull⇔edges nc) (keeps→edges (proj₂ r)))
+
+    chain-⊇ : ∀ {x} → Hull P p x → Hull CH.Q′ CH.q′ x
+    chain-⊇ h = CH.⊇ (hullP⊆ h) (edges→keeps (proj₁ (hull⇔edges nc) (conv→hull h)))
+
+    -- Theorem. Per P ≤ Per Q whenever N has lengths.
+    per-mono : ∃ λ N → ∀ (K : OrderedDomain) (E : Embedding K) →
+      All (Has (Lengths.group K E) (Lengths.lengths K E)) N →
+      ∃ λ pP → ∃ λ pQ → Per (Lengths.group K E) (Lengths.lengths K E) (edges P) pP ×
+        Per (Lengths.group K E) (Lengths.lengths K E) (edges Q) pQ ×
+        OrderedAbelianGroup._≤_ (Lengths.group K E) pP pQ
+    per-mono = (CH.N ++ edges P) , λ K E hs → finish K E (AllP.++⁻ CH.N hs)
+      where
+      finish : ∀ K E → All (Has (Lengths.group K E) (Lengths.lengths K E)) CH.N ×
+        All (Has (Lengths.group K E) (Lengths.lengths K E)) (edges P) → _
+      finish K E (h₁ , h₂) with CH.per K E h₁ | per-total-rel (Lengths.group K E) (Lengths.lengths K E) h₂
+      ... | pq′ , pQ , Pq′ , PQ , le | pP , PP = pP , pQ , PP , PQ ,
+        subst (λ z → OrderedAbelianGroup._≤_ (Lengths.group K E) z pQ) (sym eq) le
+        where
+        eq : pP ≡ pq′
+        eq = per-hull {P} {p} {CH.Q′} {CH.q′} chain-⊆⁻ chain-⊇⁻ (Lengths.group K E) (Lengths.lengths K E)
+               (Lengths.scaling K E) (Lengths.homogeneous K E) PP Pq′
+          where
+          chain-⊆⁻ : ∀ {x} → Hull P p x → Hull CH.Q′ CH.q′ x
+          chain-⊆⁻ = chain-⊇
+          chain-⊇⁻ : ∀ {x} → Hull CH.Q′ CH.q′ x → Hull P p x
+          chain-⊇⁻ = chain-⊆
+
+    -- Theorem. In one radical tower.
+    per-mono-finite : Σ (FiniteTower (proj₁ per-mono)) λ T →
+      ∃ λ pP → ∃ λ pQ →
+        Per (Lengths.group (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)))
+            (Lengths.lengths (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T))) (edges P) pP ×
+        Per (Lengths.group (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)))
+            (Lengths.lengths (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T))) (edges Q) pQ ×
+        OrderedAbelianGroup._≤_ (Lengths.group (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T))) pP pQ
+    per-mono-finite = T , proj₂ per-mono _ _ (FiniteTower.lengths T)
+      where T = finite-tower (proj₁ per-mono)
