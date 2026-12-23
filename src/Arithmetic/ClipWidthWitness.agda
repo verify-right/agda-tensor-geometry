@@ -13,11 +13,23 @@
 --   chord-d    the chord has length d p q,
 --
 -- the fields `widths`, `hull-w` and `flat-w` hold. The hypotheses on Q⁺, Q⁻
--- are exactly the missing angle-sorted polygons of the clipped walk.
+-- are angle-sorted polygons of the clipped and the cut-off walk.
+--
+-- Theorem `planar-witness-clipped`. If the walk is the sorted rotation
+-- (Arithmetic.ClipRotateSorted) of poly (Z ∪ C), the polygon Q⁺ of the clipped
+-- walk is constructed (Arithmetic.ClipPolygonClipped.clipped-polygon-hull) and
+-- its hull hypotheses reduce, through Arithmetic.ClipHull.clipped-hull, to
+-- the equality of the site hull of the closed side Z⁺ with the hull of the
+-- generators `Gen X` (vertices of the walk in the half-plane and the two
+-- crossing points). Only Q⁻ remains a hypothesis.
 open import Data.Nat.Base using (ℕ)
 module Arithmetic.ClipWidthWitness {n : ℕ} where
 
 open import Arithmetic.ClipDecomp using (Cut)
+open import Arithmetic.ClipHull using (Gen; clipped-hull)
+open import Arithmetic.ClipPolygonClipped using (clipped-polygon-hull)
+open import Arithmetic.ClipRotate using (Rotation)
+open import Arithmetic.ClipRotateSorted using (TOrderedRotation; SortedRotation)
 open import Arithmetic.ClipPerimeter using (run; clipped)
 open import Arithmetic.ClipWidthCut
 open import Arithmetic.ConvexCalculus
@@ -38,11 +50,13 @@ open import Arithmetic.Zonogon using (∈L)
 open import Data.Fin.Base using (Fin)
 open import Data.Fin.Subset using (Subset; ⁅_⁆; _∈_; _∪_; Nonempty; _⊆_)
 open import Data.List.Base using (List; _++_; _∷_; [])
-open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_)
-open import Data.Product.Base using (_×_; _,_; ∃)
+open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_; ↭-reflexive)
+import Data.List.Relation.Binary.Permutation.Propositional as Perm
+open import Data.List.Relation.Binary.Permutation.Propositional.Properties using (++-comm)
+open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
 import Data.Vec.Base
 open import Level using () renaming (zero to lzero)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym)
 
 open Calc QPlane using (Conv)
 
@@ -84,3 +98,33 @@ module _ {pts : Fin n → Point} (M : PlanarModel pts)
     ; hull-w = hull-w-planar M G L S D H ℓ isℓ total Z C (λ m → hull-geom (cert m))
     ; flat-w = flat chord-d
     }
+
+  planar-witness-clipped : ∀ {u} (Z : Subset n) (ss : Data.Vec.Base.Vec Sign n) (C : Subset n) (ne : Nonempty Z)
+    (T : TOrderedRotation (PlanarModel.poly M (Z ∪ C)) u) {c p₀}
+    (X : Cut u c p₀ (Rotation.D (SortedRotation.base (TOrderedRotation.sorted T)))
+                    (Rotation.U (SortedRotation.base (TOrderedRotation.sorted T)))) →
+    (cert : ∀ {z} → z ∈ C → O.St.Hull Z z) (p q : Fin n)
+    (pk : p ∈ meet ss Z C) (qk : q ∈ meet ss Z C)
+    (line : ∀ {z} → z ∈ meet ss Z C → O.St.Between p z q) →
+    (hull-geom : ∀ {Z′ z} → O.St.Hull Z′ z → Conv (sites pts Z′) (pts z)) →
+    (Q⁻ : Polygon) (q⁻ : Vec) →
+    edges Q⁻ ↭ dropZero (run X ++ neg (sumV (run X)) ∷ []) →
+    (∀ {x} → Conv (sites pts (closedSide⁺ ss Z C)) x → Conv (Gen X) x) →
+    (∀ {x} → Conv (Gen X) x → Conv (sites pts (closedSide⁺ ss Z C)) x) →
+    (∀ {x} → Conv (sites pts (closedSide⁻ ss Z C)) x → Conv (∈L (vertices q⁻ (edges Q⁻))) x) →
+    (∀ {x} → Conv (∈L (vertices q⁻ (edges Q⁻))) x → Conv (sites pts (closedSide⁻ ss Z C)) x) →
+    (∀ {l} → LengthLaws.IsLen L (sumV (run X)) l → w M G L S D H ℓ isℓ total (meet ss Z C) ≡ l) →
+    LengthLaws.IsLen L (sumV (run X)) (O.St.d p q) →
+    ∀ {Z⁺ Z⁻} → Z⁺ ≡ closedSide⁺ ss Z C → Z⁻ ≡ closedSide⁻ ss Z C → O.CutWitness Z Z⁺ Z⁻
+  planar-witness-clipped {u} Z ss C ne T X cert p q pk qk line hull-geom Q⁻ q⁻ p⁻ gen⁺ gen⁺⁻ f⁻ g⁻ flat chord-d plus minus =
+    go (clipped-polygon-hull T X)
+    where
+    R = SortedRotation.base (TOrderedRotation.sorted T)
+    pP : edges (PlanarModel.poly M (Z ∪ C)) ↭ Rotation.D R ++ Rotation.U R
+    pP = Perm.trans (↭-reflexive (Rotation.split R)) (Perm.trans (++-comm (Rotation.c R) (Rotation.d R)) (↭-reflexive (Rotation.rot R)))
+    go : (∃ λ (Q⁺ : Polygon) → ∃ λ (q⁺ : Vec) → edges Q⁺ ↭ dropZero (clipped X) ×
+           (∀ {x} → Conv (∈L (vertices _ (clipped X))) x → Conv (∈L (vertices q⁺ (edges Q⁺))) x) ×
+           (∀ {x} → Conv (∈L (vertices q⁺ (edges Q⁺))) x → Conv (∈L (vertices _ (clipped X))) x)) →
+      O.CutWitness Z _ _
+    go (Q⁺ , q⁺ , p⁺ , hf , hg) = planar-witness X Z ss C ne cert p q pk qk line hull-geom Q⁺ Q⁻ q⁺ q⁻ pP p⁺ p⁻
+      (λ m → hf (proj₂ (clipped-hull X) (gen⁺ m))) (λ m → gen⁺⁻ (proj₁ (clipped-hull X) (hg m))) f⁻ g⁻ flat chord-d plus minus
