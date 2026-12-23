@@ -41,19 +41,19 @@ module _ {c ℓ : Level} (G : OrderedAbelianGroup c ℓ) where
   ; +-inverseʳ = Q.+-inverseʳ ; ≤-reflexive = Q.≤-reflexive
   ; ≤-trans = Q.≤-trans ; ≤-antisym = Q.≤-antisym ; +-mono-≤ = Q.+-mono-≤ }
 
-private
-  half : ℚ → ℚ
-  half x = ℚ.½ ℚ.* x
+half : ℚ → ℚ
+half x = ℚ.½ ℚ.* x
 
-  half+half : ∀ x → half x +ℚ half x ≡ x
-  half+half x = trans (sym (Q.*-distribʳ-+ x ℚ.½ ℚ.½)) (Q.*-identityˡ x)
 
-  half-pos : ∀ x → 0ℚ <ℚ x → 0ℚ <ℚ half x
-  half-pos x 0<x = subst (_<ℚ half x) (Q.*-zeroʳ ℚ.½) (Q.*-monoʳ-<-pos ℚ.½ 0<x)
+half+half : ∀ x → half x +ℚ half x ≡ x
+half+half x = trans (sym (Q.*-distribʳ-+ x ℚ.½ ℚ.½)) (Q.*-identityˡ x)
 
-  half<self : ∀ x → 0ℚ <ℚ x → half x <ℚ x
-  half<self x 0<x = subst₂ _<ℚ_ (Q.+-identityʳ (half x)) (half+half x)
-    (Q.+-monoʳ-< (half x) (half-pos x 0<x))
+half-pos : ∀ x → 0ℚ <ℚ x → 0ℚ <ℚ half x
+half-pos x 0<x = subst (_<ℚ half x) (Q.*-zeroʳ ℚ.½) (Q.*-monoʳ-<-pos ℚ.½ 0<x)
+
+half<self : ∀ x → 0ℚ <ℚ x → half x <ℚ x
+half<self x 0<x = subst₂ _<ℚ_ (Q.+-identityʳ (half x)) (half+half x)
+  (Q.+-monoʳ-< (half x) (half-pos x 0<x))
 
 ℚ-noinf : NoInfinitesimals ℚ-group (λ q → q)
 ℚ-noinf x h with Q.<-cmp x 0ℚ
