@@ -4,7 +4,8 @@
 #  - heap limit $MEM: by default 3G, or 6G if the last check of FILE used more than 2.2 GB; a check that
 #    exhausts the automatic 3G is repeated once with 6G
 #  - a check starts only if free memory, less what running checks may still claim, covers MEM + 2.5 GB
-#  - short checks go first come, first served; --bulk (whole-library sweeps) starts only when none waits
+#  - short checks go first come, first served; --bulk (whole-library sweeps) starts only when none
+#    could start instead
 #  - checks share the dependency lock; --refresh (rebuild stale shared dependencies) holds it alone
 #  - slot 0 also takes the legacy /tmp/agda-research.lock ($LEGACY=0 to skip)
 #  - $LIMIT seconds stop a runaway check (default 300, --bulk 1500); LIMIT=0 means no limit
@@ -28,10 +29,11 @@ key=$(echo "$root" | md5sum | cut -c1-12)
 claim_kb=$(( ${MEM%G} * 1048576 + 524288 ))           # heap limit and 0.5 GB outside the heap
 t0=$(date +%s.%N); me=$DIR/short/$(date +%s%N).$$.$key; got=
 trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
-live_short() {                                   # live waiting short checks; drops markers of dead processes
-  local f p n=0
-  for f in $DIR/short/*; do [ -e "$f" ] || continue; p=$(basename $f | cut -d. -f2)
-    if kill -0 "$p" 2>/dev/null; then n=$((n+1)); else rm -f "$f"; fi; done; echo $n; }
+live_short() {                                   # waiting short checks whose tree is free; drops dead markers
+  local f b t p k n=0
+  for f in $(ls $DIR/short 2>/dev/null); do b=$DIR/short/$f; IFS=. read -r t p k <<< "$f"
+    kill -0 "$p" 2>/dev/null || { rm -f "$b"; continue; }
+    ( exec 5>$DIR/tree.$k.lock; flock -n 5 ) && n=$((n+1)); done; echo $n; }
 must_wait() {                                    # as many older waiters as slots, or one waiting over 2 minutes
   local f b t p k n=0
   for f in $(ls $DIR/short 2>/dev/null | sort); do b=$DIR/short/$f; [ "$b" = "$me" ] && break
