@@ -28,6 +28,7 @@ open import Data.Nat.Base using (ℕ)
 module Arithmetic.NodeGeomWidth {N : ℕ} where
 
 open import Arithmetic.ClipDecomp using (Cut)
+import Arithmetic.CutData {N} as CutDataM
 open import Arithmetic.ClipPerimeter using (run)
 open import Arithmetic.ClipWidthCut using () renaming (sites to msites)
 open import Arithmetic.ConvexCalculus using (module Calc)
@@ -96,26 +97,7 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
   open Geom G δ sub point grows cancel w
   open T.O.St using (Hull; Between; d)
 
-  -- Chord, cut and polygons for the width identity.
-  record CutData (Z⁺ Z⁻ Zc K : Mask) (chord : Point) : Set where
-    field
-      {u} : PC.Vec
-      {c} : ℚ
-      {p₀} : Point
-      {D′ U′} : List PC.Vec
-      X : Cut u c p₀ D′ U′
-      Q⁺ Q⁻ Qc : Polygon
-      q⁺ q⁻ qc : PC.Vec
-      pc : edges Qc ↭ D′ ++ U′
-      p⁺ : edges Q⁺ ↭ dropZero (Arithmetic.ClipPerimeter.clipped X)
-      p⁻ : edges Q⁻ ↭ dropZero (run X ++ neg (sumV (run X)) ∷ [])
-      f⁺ : ∀ {x} → Conv (msites P Z⁺) x → Conv (∈L (vertices q⁺ (edges Q⁺))) x
-      g⁺ : ∀ {x} → Conv (∈L (vertices q⁺ (edges Q⁺))) x → Conv (msites P Z⁺) x
-      f⁻ : ∀ {x} → Conv (msites P Z⁻) x → Conv (∈L (vertices q⁻ (edges Q⁻))) x
-      g⁻ : ∀ {x} → Conv (∈L (vertices q⁻ (edges Q⁻))) x → Conv (msites P Z⁻) x
-      fc : ∀ {x} → Conv (msites P Zc) x → Conv (∈L (vertices qc (edges Qc))) x
-      gc : ∀ {x} → Conv (∈L (vertices qc (edges Qc))) x → Conv (msites P Zc) x
-      chord-eq : sumV (run X) ≡ chord
+  CutData = CutDataM.CutData P
 
   -- The exact hypotheses from which the fields of NodeGeom follow.
   record NodeGeomHyp {Z : List Point} (c : PCut Z) (p q : Site) : Set where
@@ -150,7 +132,7 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
     ; hull⁺ = hull⁺ ; hull⁻ = hull⁻ ; w⁺ = w⁺ ; w⁻ = w⁻ }
     where
     open NodeGeomHyp h
-    open CutData cut using (X; Q⁺; Q⁻; Qc; q⁺; q⁻; qc; pc; p⁺; p⁻; f⁺; g⁺; f⁻; g⁻; fc; gc; chord-eq)
+    open CutDataM.CutData cut using (X; Q⁺; Q⁻; Qc; q⁺; q⁻; qc; pc; p⁺; p⁻; f⁺; g⁺; f⁻; g⁻; fc; gc; chord-eq)
     Zm = maskOf pts Z
     C = maskOf pts (PCut.E c)
     ss = Vec.map (PCut.sg c) pts
