@@ -306,14 +306,16 @@ both : ∀ {A B : Set} → Maybe A → Maybe B → Maybe (A × B)
 both (just a) (just b) = just (a , b)
 both _ _ = nothing
 
-select : ∀ {m n m′ n′ r s} {M : Matrix m n} (f : Fin m′ → Fin m) (g : Fin n′ → Fin n)
+-- Generic in the budget: bb transports the budget along the filtering map.
+selectw : ∀ {m n m′ n′ r B B′} {M : Matrix m n} (f : Fin m′ → Fin m) (g : Fin n′ → Fin n)
   (f⁻ : Fin m → Maybe (Fin m′)) (g⁻ : Fin n → Maybe (Fin n′)) →
   (∀ a → f⁻ (f a) ≡ just a) → (∀ b → g⁻ (g b) ≡ just b) →
-  SF r s M → SF r s (λ a b → M (f a) (g b))
-select {s = s} f g f⁻ g⁻ fi gi X = record
+  (∀ {L} → B L → B′ (catM (λ p → both (f⁻ (proj₁ p)) (g⁻ (proj₂ p))) L)) →
+  SFw r B M → SFw r B′ (λ a b → M (f a) (g b))
+selectw f g f⁻ g⁻ fi gi bb X = record
   { S = λ a b → S X (f a) (g b) ; U = λ a k → U X (f a) k ; V = λ k b → V X k (g b)
   ; L = catM (λ p → both (f⁻ (proj₁ p)) (g⁻ (proj₂ p))) (L X)
-  ; bud = ℕP.≤-trans (len-catM _ (L X)) (bud X)
+  ; bud = bb (bud X)
   ; off = λ a b nin → off′ a b nin
   ; eq = λ a b → eq X (f a) (g b) }
   where
@@ -323,6 +325,12 @@ select {s = s} f g f⁻ g⁻ fi gi X = record
   ... | yes h = contradiction (mem-catM (λ p → both (f⁻ (proj₁ p)) (g⁻ (proj₂ p))) (both-eq a b) h) nin
     where both-eq : ∀ a b → both (f⁻ (f a)) (g⁻ (g b)) ≡ just (a , b)
           both-eq a b rewrite fi a | gi b = P.refl
+
+select : ∀ {m n m′ n′ r s} {M : Matrix m n} (f : Fin m′ → Fin m) (g : Fin n′ → Fin n)
+  (f⁻ : Fin m → Maybe (Fin m′)) (g⁻ : Fin n → Maybe (Fin n′)) →
+  (∀ a → f⁻ (f a) ≡ just a) → (∀ b → g⁻ (g b) ≡ just b) →
+  SF r s M → SF r s (λ a b → M (f a) (g b))
+select {s = s} f g f⁻ g⁻ fi gi X = selectw {B = Tot s} {B′ = Tot s} f g f⁻ g⁻ fi gi (λ {L} h → ℕP.≤-trans (len-catM _ L) h) X
 
 ------------------------------------------------------------------------
 -- dense-compose: P·M keeps the factorization size, but the support budget grows by the row count of P
