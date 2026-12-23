@@ -1,0 +1,152 @@
+{-# OPTIONS --safe --without-K #-}
+-- The edge cuts of Arithmetic.EdgeCutChain for lists of points over a finite universe, and the
+-- comparison e(S) ≤ e(S′) of Lemma A.10.
+--
+-- Eto, The Integers We Thought We Knew, Lemma A.10 with Lemmas A.8, A.9:
+-- https://hexagonmath.org/pdf/2612.04265v1#page=45
+--
+-- Setting. pts : Vec Point N lists distinct points (`inj`). A list Z of points of the universe
+-- has the mask `maskOf pts Z` (Arithmetic.PointUniverse), and
+--   eL Z = e (maskOf pts Z),   e X = w X − δ X   (Arithmetic.CutTreeValidG, w = WidthMask.wMask)
+-- is the excess of a list. `Ok Z = Covers pts Z`: every point of Z is in the universe.
+-- Arithmetic.MaskListBridge identifies the two excesses: eL (members pts X) ≡ e X for a mask X
+-- (maskOf-members) and eL is constant on lists with the same members (maskOf-≈).
+--
+-- Cut of Z along the line of an edge (p, q) of S, S ⊆ conv Z, when some point of Z lies
+-- strictly beyond the line. With Crossings x₁, x₂ (the ends of conv Z ∩ line, a point cut
+-- of Z′ = Z ++ [x₁, x₂] by `mk-cut`):
+--   Z⁺ = open⁺ Z′ ++ E,   Z⁻ = open⁻ Z′ ++ E,   E = [x₁, x₂].
+-- Proved here (all from existing lemmas):
+--   side      conv Z⁺ ⊆ {0 ≤ orient p q}                 (Arithmetic.EdgeCutGeometry.side-⁺)
+--   inside    conv Z⁺ ⊆ conv Z                           (inside-⁺)
+--   split     eL Z⁺ + eL Z⁻ ≤ eL Z                       Lemma A.8: `split-list`, from
+--                                                        NodeGeomWidth.node-of-width,
+--                                                        CutTreeValidG.node-split, Y⁺-mask, and
+--                                                        hull invariance eL Z′ ≡ eL Z
+--   nonneg    0 ≤ eL Z⁻                                  Lemma A.9 (field A9)
+--   a point of Z strictly inside                         Arithmetic.EdgeCutPositive
+-- When no point of Z is strictly beyond the line, Z⁺ = Z and Z⁻ = [p], with eL [p] = 0.
+--
+-- Hypotheses. All remaining assumptions are the fields of the record `Hyp`:
+--   hull-inv     eL A ≡ eL B for covered lists with conv A = conv B
+--                (wMask-≈ʰ for w; for δ the hull invariance of CutTreeValidG.e-hull
+--                 needs a price certificate, so it stays a hypothesis);
+--   A9           0 ≤ eL Z for covered Z (Lemma A.9; Arithmetic.PointCutNode.e-nonneg-root
+--                for a cut tree of Z with Facts);
+--   point-zero   eL [x] ≡ 0 (width of a point is 0 and δ of a point is 0);
+--   crossings    the two crossings of the line with conv Z for Z with points strictly on
+--                both sides (Arithmetic.CutCrossHull, Arithmetic.SeamCrossings), including
+--                `half`: conv Z′ ∩ {0 ≤ orient p q} ⊆ conv Z⁺ (see EdgeCutGeometry.Cut.HalfHull);
+--   cover-E      the crossings are points of the universe;
+--   geom         NodeGeomHyp of the cut `mk-cut` (price law, CutData of the closed sides;
+--                Arithmetic.CutDataCrossings.cutData-of-crossings).
+-- The theorem `a10-edge` states e(S) ≤ e(S′) for non-collinear S ⊆ conv S′ over the universe.
+open import Data.Nat.Base using (ℕ)
+module Arithmetic.EdgeCutPoints {N : ℕ} where
+
+open import Arithmetic.ConvexSplit using (Point)
+open import Arithmetic.CutTreeValidG {N} using (module OnTreesG)
+open import Arithmetic.EdgeCutGeometry
+open import Arithmetic.EdgeCutPositive using (positive-point)
+import Arithmetic.EdgeCutChain as ECC
+open import Arithmetic.Halving using (DistribOverSum)
+open import Arithmetic.HullHalfPlane using (hull-left)
+open import Arithmetic.Intersecting {N} using (module Prices)
+open import Arithmetic.LengthHomogeneity using (Homogeneous)
+open import Arithmetic.LengthLaws using (LengthLaws)
+import Arithmetic.NodeGeomWidth {N} as NGW
+open import Arithmetic.Orientation using (orient; orient-same₁)
+open import Arithmetic.OrderedGroup using (OrderedAbelianGroup; Scaling)
+open import Arithmetic.PlanarEdgeSeparation using (NonCollinear)
+open import Arithmetic.PlanarHull using (InHull; hull-point)
+open import Arithmetic.PlanarHullEdges using (Supports)
+open import Arithmetic.PointCutFlatten using (Covers; mask-cut; Y⁺-mask; Y⁻-mask)
+open import Arithmetic.PointCutNode {N} using (module Geom)
+open import Arithmetic.PointCutTree using (PCut; Y⁺; Y⁻; open⁺; open⁻; part)
+open import Arithmetic.PointUniverse using (maskOf)
+import Arithmetic.WidthMask as WM
+open import Data.Empty using (⊥; ⊥-elim)
+open import Data.Fin.Base using (Fin)
+open import Data.Fin.Subset using (Subset; ⁅_⁆; Nonempty; _⊆_)
+open import Data.List.Base using (List; []; _∷_; _++_)
+open import Data.List.Membership.Propositional using (_∈_; find)
+open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-++⁻)
+open import Data.List.Relation.Unary.All using (All)
+import Data.List.Relation.Unary.All as All
+open import Data.List.Relation.Unary.All.Properties using (¬Any⇒All¬)
+open import Data.List.Relation.Unary.Any using (Any; any?; here; there)
+open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂; ∃)
+open import Data.Rational.Base using (ℚ; 0ℚ; _<_) renaming (_≤_ to _≤ℚ_)
+import Data.Rational.Properties as Q
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Vec.Base using (Vec; lookup)
+open import Level using () renaming (zero to lzero)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Nullary.Decidable using (Dec; yes; no)
+
+private
+  Mask = Subset N
+  Site = Fin N
+
+module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scaling G)
+  (D : DistribOverSum G S) (H : Homogeneous G L S)
+  (ℓ : Point → OrderedAbelianGroup.Carrier G) (isℓ : ∀ e → LengthLaws.IsLen L e (ℓ e))
+  (total : ∀ v → ∃ λ a → LengthLaws.IsLen L v a)
+  (let open OrderedAbelianGroup G renaming (Carrier to V))
+  (δ : Mask → V)
+  (sub : Prices.Intersecting commutativeMonoid _≤_ ≤-reflexive ≤-trans +-mono-≤ δ)
+  (point : ∀ p → δ ⁅ p ⁆ ≡ 0#)
+  (grows : ∀ {A B} → Nonempty A → A ⊆ B → δ A ≤ δ B)
+  (cancel : Prices.Cancel commutativeMonoid _≤_ ≤-reflexive ≤-trans +-mono-≤ δ)
+  (pts : Vec Point N)
+  (inj : ∀ i j → lookup pts i ≡ lookup pts j → i ≡ j) where
+
+  private
+    module NG = NGW.Over G L S D H ℓ isℓ total δ sub point grows cancel pts
+    module Gm = Geom G δ sub point grows cancel (WM.wMask (lookup pts) G L S D H ℓ isℓ)
+    module EC = ECC G
+
+  e : Mask → V
+  e = Gm.T.O.St.e
+
+  -- The excess of a list of points of the universe.
+  eL : List Point → V
+  eL Z = e (maskOf pts Z)
+
+  Ok : List Point → Set
+  Ok = Covers pts
+
+  _⊑_ : List Point → List Point → Set
+  _⊑_ = EC._⊑_ eL Ok
+
+  -- Lemma A.8 for lists: the split of the point cut `c` of Z.
+  split-list : ∀ {Z} (c : PCut Z) (cov : Covers pts Z) (x₁ x₂ : Point) (eq : PCut.E c ≡ x₁ ∷ x₂ ∷ [])
+    (covE : Covers pts (PCut.E c)) →
+    NG.NodeGeomHyp c (proj₁ (covE (subst (x₁ ∈_) (sym eq) (here refl))))
+                     (proj₁ (covE (subst (x₂ ∈_) (sym eq) (there (here refl))))) →
+    eL (Y⁺ c) + eL (Y⁻ c) ≤ eL Z
+  split-list c cov x₁ x₂ eq covE h = ≤-trans
+    (≤-reflexive (cong₂ _+_ (cong e (sym (Y⁺-mask pts inj c cov))) (cong e (sym (Y⁻-mask pts inj c cov)))))
+    (Gm.T.node-split (mask-cut pts inj c cov) (NG.node-of-width inj c cov x₁ x₂ eq covE h))
+
+  ------------------------------------------------------------------
+  -- The hypotheses.
+
+  tail-cov : ∀ {Z E : List Point} → Covers pts (Z ++ E) → Covers pts E
+  tail-cov {Z} cz m = cz (∈-++⁺ʳ Z m)
+
+  record Hyp : Set where
+    field
+      hull-inv : EC.HullInvariant eL Ok
+      A9 : ∀ {Z} → Ok Z → 0# ≤ eL Z
+      point-zero : ∀ {x} → Ok (x ∷ []) → eL (x ∷ []) ≡ 0#
+      crossings : ∀ (p q : Point) {Z a b} → Ok Z → a ∈ Z → 0ℚ < orient p q a → b ∈ Z → orient p q b < 0ℚ →
+        Crossings p q Z
+      cover-E : ∀ (p q : Point) {Z a b} (okZ : Ok Z) (a∈ : a ∈ Z) (a⁺ : 0ℚ < orient p q a)
+        (b∈ : b ∈ Z) (b⁻ : orient p q b < 0ℚ) →
+        Ok (Z ++ Crossings.E (crossings p q okZ a∈ a⁺ b∈ b⁻))
+      geom : ∀ (p q : Point) {Z a b} (okZ : Ok Z) (a∈ : a ∈ Z) (a⁺ : 0ℚ < orient p q a)
+        (b∈ : b ∈ Z) (b⁻ : orient p q b < 0ℚ) →
+        NG.NodeGeomHyp (mk-cut (crossings p q okZ a∈ a⁺ b∈ b⁻) a∈ a⁺ b∈ b⁻)
+          (proj₁ (tail-cov (cover-E p q okZ a∈ a⁺ b∈ b⁻) (here refl)))
+          (proj₁ (tail-cov (cover-E p q okZ a∈ a⁺ b∈ b⁻) (there (here refl))))
