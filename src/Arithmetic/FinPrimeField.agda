@@ -12,6 +12,8 @@ open import Modular.Base using (modulus)
 module Arithmetic.FinPrimeField (k : ℕ) (prime : Prime (modulus k)) where
 
 open import Data.Nat.Base using (_+_; _*_; _<_; s≤s; z≤n)
+import Data.Nat.Base as ℕ
+import Data.Nat.Properties as NP
 open import Data.Nat.DivMod using (m%n<n)
 open import Data.Fin.Base using (Fin; toℕ; fromℕ<)
 import Data.Fin.Properties as Fin
@@ -254,3 +256,32 @@ nontrivial : 𝟙 ≢ 𝟘
 nontrivial h = PF.one-nonzero (R.trans {1} {⟦ 𝟙 ⟧} {0}
   (R.sym {⟦ 𝟙 ⟧} {1} (≋-out one-hom))
   (R.trans {⟦ 𝟙 ⟧} {⟦ 𝟘 ⟧} {0} (subst (λ z → ⟦ 𝟙 ⟧ ≈ ⟦ z ⟧) h (R.refl {⟦ 𝟙 ⟧})) (≋-out zero-hom)))
+
+------------------------------------------------------------------------
+-- The prime subring: `reduce i` is `i · 1`, and the residues 1, …, p − 1 are the nonzero elements.
+
+reduce-suc : ∀ i → reduce (ℕ.suc i) ≡ reduce i ⊕ 𝟙
+reduce-suc i = fin-eqᵃ (begin
+  ⟦ reduce (ℕ.suc i) ⟧   ≈⟨ ≋-in (reduce-≈ (ℕ.suc i)) ⟩
+  ℕ.suc i                ≈⟨ ≋-in (subst (λ z → ℕ.suc i ≈ z) (sym (NP.+-comm i 1)) (R.refl {ℕ.suc i})) ⟩
+  i + 1                  ≈⟨ symᵃ (+ʳ i one-hom) ⟩
+  i + ⟦ 𝟙 ⟧              ≈⟨ symᵃ (+ˡ ⟦ 𝟙 ⟧ (≋-in (reduce-≈ i))) ⟩
+  ⟦ reduce i ⟧ + ⟦ 𝟙 ⟧   ≈⟨ symᵃ (add-hom (reduce i) 𝟙) ⟩
+  ⟦ reduce i ⊕ 𝟙 ⟧       ∎)
+
+reduce-p : reduce p ≡ 𝟘
+reduce-p = fin-eqᵃ (begin
+  ⟦ reduce p ⟧   ≈⟨ ≋-in (reduce-≈ p) ⟩
+  p              ≈⟨ ≋-in (R.sym {0} {p} (subst (λ z → 0 ≈ z) (NP.+-identityʳ p) (M.modulus-shift 0))) ⟩
+  0              ≈⟨ symᵃ zero-hom ⟩
+  ⟦ 𝟘 ⟧          ∎)
+
+reduce-nonzero : ∀ m → 0 ℕ.< m → m ℕ.< p → reduce m ≢ 𝟘
+reduce-nonzero m 0<m m<p h = NP.<⇒≢ 0<m (sym m≡0)
+  where
+  m≡0 : m ≡ 0
+  m≡0 = M.canonical-unique m 0 m<p (s≤s z≤n) (≋-out (begin
+    m               ≈⟨ symᵃ (≋-in (reduce-≈ m)) ⟩
+    ⟦ reduce m ⟧    ≈⟨ ≋-in (subst (λ z → ⟦ reduce m ⟧ ≈ ⟦ z ⟧) h (R.refl {⟦ reduce m ⟧})) ⟩
+    ⟦ 𝟘 ⟧           ≈⟨ ≋-in (≋-out zero-hom) ⟩
+    0               ∎))
