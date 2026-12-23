@@ -14,8 +14,8 @@
 -- Hadamard: (S+UV)∘(S′+XY) = S∘M′ + UV∘S′ + (UV)∘(XY), and (UV)∘(XY) = (U∘X)(V∘Y) over Fin (r·r′) (`combine`).
 -- Product: M·M′ = S·M′ + U·(V·M′) with S·M′ = S·S′ + (S·X)·Y, giving sparse part S·S′ and rank r′ + r.
 -- Not preserved: sparsity under dense left multiplication (`dense-compose`: the bound grows by the row count)
--- and under non-injective row selection (see `SparseFactorExample`).
--- Per-row/column budget for `mult` is not proved (see the status notes): the total-count budget is.
+-- and under non-injective row selection.
+-- `mult` is proved for the total-count budget only; the per-row/column bound for products is not proved.
 open import Algebra.Bundles using (CommutativeRing)
 module Matrix.SparseFactor {c ℓ} (R : CommutativeRing c ℓ) where
 
