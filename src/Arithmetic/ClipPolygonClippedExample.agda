@@ -17,10 +17,18 @@ open import Arithmetic.ConvexSplit using (add)
 open import Arithmetic.PolygonNormalize using (dropZero)
 open import Arithmetic.PolygonPerimeter using (sumV)
 open import Arithmetic.ProjectionChain using (Vec; Polygon; edges)
+open import Arithmetic.ConvexSplit using (Point)
+open import Arithmetic.ProjectionChain using (vertices)
+open import Arithmetic.WalkTelescope using (QPlane)
+open import Arithmetic.ConvexCalculus
+open import Arithmetic.Zonogon using (∈L)
+open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.Product.Base using (_×_; _,_; ∃)
 open import Data.Rational.Base using (0ℚ)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
+
+open Calc QPlane using (Conv)
 
 T : TOrderedRotation triangle u
 T = t-ordered-rotation triangle u
@@ -53,3 +61,18 @@ polygon-of (outside _ _) = triangle
 
 example : polygon cases
 example = polygon-of cases
+
+-- The polygon has the same vertex hull as the clipped walk.
+hull-statement : ClipCases u (n 1) p₀ D U → Set
+hull-statement (cut _ X) = ∃ λ (Q : Polygon) → ∃ λ (q : Vec) → edges Q ↭ dropZero (clipped X) ×
+  (∀ {x} → Conv (∈L (vertices p₀ (clipped X))) x → Conv (∈L (vertices q (edges Q))) x) ×
+  (∀ {x} → Conv (∈L (vertices q (edges Q))) x → Conv (∈L (vertices p₀ (clipped X))) x)
+hull-statement _ = Polygon
+
+hull-of : ∀ cs → hull-statement cs
+hull-of (cut _ X) = clipped-polygon-hull T X
+hull-of (inside _ _) = triangle
+hull-of (outside _ _) = triangle
+
+hull-example : hull-statement cases
+hull-example = hull-of cases
