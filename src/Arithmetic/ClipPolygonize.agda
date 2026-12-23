@@ -21,17 +21,20 @@ open import Arithmetic.ClipChordPosition using (along)
 open import Arithmetic.ClipZeroOrder using (vd; Lower; UOrd; DOrd)
 open import Arithmetic.PolygonBody using (classify)
 open import Arithmetic.PolygonNormalize using (isZero; dropZero; dropZero-sumV)
-open import Arithmetic.PolygonPerimeter using (sumV)
+open import Arithmetic.PolygonPerimeter using (sumV; sumV-++)
+open import Arithmetic.ConvexSplit using (add)
 open import Arithmetic.ProjectionChain using (Vec; Upper; Sorted; dot; cross; neg; Polygon; edges)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.List.Base using (List; []; _∷_; _++_)
+open import Data.List.Properties using (++-assoc; ++-identityʳ; ∷-injectiveˡ; ∷-injectiveʳ)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 import Data.List.Relation.Unary.All as All
 open import Data.List.Relation.Unary.AllPairs using (AllPairs; []; _∷_)
 open import Data.Product.Base using (_×_; _,_; ∃)
-open import Data.Rational.Base using (ℚ; 0ℚ; _≤_; _<_)
+open import Data.Rational.Base using (ℚ; 0ℚ; _≤_; _<_; _-_; _+_; _*_)
+import Data.Rational.Properties as Q
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Relation.Nullary.Decidable using (yes; no)
 
 ------------------------------------------------------------------------
@@ -133,3 +136,73 @@ polygonize u D′ U′ ch 0<n fD rU dch hch sD oD sU oU dC Cu cl = go (dz-cons c
     where
     hch′ : 0ℚ ≤ vd u ch
     hch′ = subst (0ℚ ≤_) (along≡vd u ch) hch
+
+------------------------------------------------------------------------
+-- Windows without a chord
+
+private
+  zero-dot : ∀ u → dot u (0ℚ , 0ℚ) ≡ 0ℚ
+  zero-dot (u₁ , u₂) = trans (cong₂ _+_ (Q.*-zeroʳ u₁) (Q.*-zeroʳ u₂)) refl
+
+  zero-vd : ∀ u → vd u (0ℚ , 0ℚ) ≡ 0ℚ
+  zero-vd (u₁ , u₂) = trans (cong₂ _-_ (Q.*-zeroʳ u₂) (Q.*-zeroʳ u₁)) refl
+
+  zero-cross-r : ∀ x → cross x (0ℚ , 0ℚ) ≡ 0ℚ
+  zero-cross-r (x₁ , x₂) = trans (cong₂ _-_ (Q.*-zeroʳ x₁) (Q.*-zeroʳ x₂)) refl
+
+  zero-cross-l : ∀ y → cross (0ℚ , 0ℚ) y ≡ 0ℚ
+  zero-cross-l (y₁ , y₂) = trans (cong₂ _-_ (Q.*-zeroˡ y₂) (Q.*-zeroˡ y₁)) refl
+
+  add-zero : ∀ v → add (0ℚ , 0ℚ) v ≡ v
+  add-zero (a , b) = cong₂ _,_ (Q.+-identityˡ a) (Q.+-identityˡ b)
+
+  dz-zero : ∀ xs ys → dropZero (xs ++ (0ℚ , 0ℚ) ∷ ys) ≡ dropZero (xs ++ ys)
+  dz-zero xs ys = trans (dz-++ xs ((0ℚ , 0ℚ) ∷ ys)) (trans (cong (dropZero xs ++_) e) (sym (dz-++ xs ys)))
+    where
+    e : dropZero ((0ℚ , 0ℚ) ∷ ys) ≡ dropZero ys
+    e with dz-cons (0ℚ , 0ℚ) ys
+    ... | inj₁ (_ , eq) = eq
+    ... | inj₂ (nz , _) = ⊥-elim (nz refl)
+
+  sum-zero : ∀ xs ys → sumV (xs ++ (0ℚ , 0ℚ) ∷ ys) ≡ sumV (xs ++ ys)
+  sum-zero xs ys = trans (sumV-++ xs ((0ℚ , 0ℚ) ∷ ys))
+    (trans (cong (add (sumV xs)) (add-zero (sumV ys))) (sym (sumV-++ xs ys)))
+
+-- Theorem. As `polygonize`, for a closed window D′ ++ U′ without chord.
+polygonize₀ : ∀ u D′ U′ → 0ℚ < dot u u →
+  All (λ x → dot u x ≤ 0ℚ) D′ → All (λ x → 0ℚ ≤ dot u x) U′ →
+  AllPairs Sorted D′ → AllPairs (DOrd u) D′ → AllPairs Sorted U′ → AllPairs (UOrd u) U′ →
+  sumV (D′ ++ U′) ≡ (0ℚ , 0ℚ) →
+  ∃ λ (Q : Polygon) → ∃ λ c → ∃ λ d → edges Q ≡ c ++ d × dropZero (D′ ++ U′) ≡ d ++ c
+polygonize₀ u D′ U′ 0<n fD rU sD oD sU oU cl with
+  polygonize u D′ U′ (0ℚ , 0ℚ) 0<n fD rU (zero-dot u) (subst (0ℚ ≤_) (sym (trans (along≡vd u (0ℚ , 0ℚ)) (zero-vd u))) Q.≤-refl)
+    sD oD sU oU (All.universal (λ x → subst (0ℚ ≤_) (sym (zero-cross-r x)) Q.≤-refl) D′)
+    (All.universal (λ y → subst (0ℚ ≤_) (sym (zero-cross-l y)) Q.≤-refl) U′) (trans (sum-zero D′ U′) cl)
+... | Q , c , d , e₁ , e₂ = Q , c , d , e₁ , trans (sym (dz-zero D′ U′)) e₂
+
+------------------------------------------------------------------------
+-- Moving the first edge to the end of a rotation
+
+private
+  rot-cons : ∀ x R c d → x ∷ dropZero R ≡ d ++ c →
+    ∃ λ c′ → ∃ λ d′ → c ++ d ≡ c′ ++ d′ × dropZero R ++ x ∷ [] ≡ d′ ++ c′
+  rot-cons x R c [] e = x ∷ [] , dropZero R , trans (++-identityʳ c) (sym e) , refl
+  rot-cons x R c (y ∷ d) e = c ++ x ∷ [] , d ,
+    trans (cong (λ z → c ++ z ∷ d) (sym (∷-injectiveˡ e))) (sym (++-assoc c (x ∷ []) d)) ,
+    trans (cong (_++ x ∷ []) (∷-injectiveʳ e)) (++-assoc d c (x ∷ []))
+
+  rot-go : ∀ x R c d → dropZero (x ∷ R) ≡ d ++ c →
+    (Zero x × dropZero (x ∷ R) ≡ dropZero R) ⊎ ((Zero x → ⊥) × dropZero (x ∷ R) ≡ x ∷ dropZero R) →
+    (Zero x × dropZero (x ∷ []) ≡ []) ⊎ ((Zero x → ⊥) × dropZero (x ∷ []) ≡ x ∷ []) →
+    ∃ λ c′ → ∃ λ d′ → c ++ d ≡ c′ ++ d′ × dropZero (R ++ x ∷ []) ≡ d′ ++ c′
+  rot-go x R c d e (inj₁ (_ , e0)) (inj₁ (_ , z)) = c , d , refl ,
+    trans (dz-++ R (x ∷ [])) (trans (cong (dropZero R ++_) z) (trans (++-identityʳ _) (trans (sym e0) e)))
+  rot-go x R c d e (inj₁ (z , _)) (inj₂ (nz , _)) = ⊥-elim (nz z)
+  rot-go x R c d e (inj₂ (nz , _)) (inj₁ (z , _)) = ⊥-elim (nz z)
+  rot-go x R c d e (inj₂ (_ , e1)) (inj₂ (_ , o)) with rot-cons x R c d (trans (sym e1) e)
+  ... | c′ , d′ , e₁ , e₂ = c′ , d′ , e₁ , trans (dz-++ R (x ∷ [])) (trans (cong (dropZero R ++_) o) e₂)
+
+-- Theorem. If x ∷ R is a rotation of Q (up to zero edges), so is R ++ x ∷ [].
+rotate-front : ∀ x R c d → dropZero (x ∷ R) ≡ d ++ c →
+  ∃ λ c′ → ∃ λ d′ → c ++ d ≡ c′ ++ d′ × dropZero (R ++ x ∷ []) ≡ d′ ++ c′
+rotate-front x R c d e = rot-go x R c d e (dz-cons x R) (dz-cons x [])
