@@ -167,15 +167,16 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 Aegle is a type-based search over indexed Agda libraries. Search before writing a new lemma.
 
 ```sh
-export DATABASE_URL="postgresql:///aegle_incremental?host=/var/run/postgresql"
-aegle search 'p : (m n : ℕ) → m ≤ n → n ≤ m → m ≡ n'   # one name before ':' , then a type
-psql "$DATABASE_URL" -Atc "select canonical_name, module_name from library_items where canonical_name like '%assoc%' limit 20"
+AEGLE=/home/piter/agda_research/aegle/tools/aegle-local        # works from any directory, no Agda slot, 0.5–2 s
+"$AEGLE" find 'x ≤ y → y ≤ x → x ≡ y'
+"$AEGLE" find 'Prime p → p ∣ m * n → p ∣ m ⊎ p ∣ n'
+"$AEGLE" find 'det, _*_' --library agda-tensor-geometry        # a comma means "and"
+"$AEGLE" lookup length-map                                     # the module is optional
 ```
 
-- The query is `name : type`. Bare identifiers, `{}` binders and operators without a binding name are rejected. Names in the type must resolve without imports, so operators such as `≡` or `*` may report `Not found`; search by the shape of the type or query the table by `canonical_name`.
-- `aegle search --timeout MICROSECONDS` bounds the search. Run it from `/tmp`; it needs no checkout.
+- Write statements in ordinary Agda syntax and omit implicit arguments. `_` matches anything; `x`, `A`, `xs` and names bound by `∀` are variables. With `→` the pattern is the whole statement and hypotheses match in any order. `⊢ P` matches a conclusion. Definitions such as `Commutative` and `_⇒_` are unfolded. Results show the declaration with its implicit arguments and the headers of the enclosing modules.
 - The index `aegle_incremental` (tables `library_items`, `exports`, `indexed_modules`) holds about 85,000 declarations across our libraries and the standard library. It is refreshed by the Aegle session and may lag the newest branches; confirm hits in the source, and use `rg` over `src/` and `docs/THEOREM-INDEX.md` for recent modules.
-- Guide: `~/agda_research/aegle/AEGLE-AGENT-GUIDE.md` (search by name or type; `deps` lists the constants in a statement, `uses` the statements that mention a constant). Searches take 0.1–3 s and need no Agda slot. Proofs are not indexed, so an empty `uses` does not mean a definition is unused. The index was built from ATG commit 08c03bf; newer modules need `rg`.
+- Guide: `~/agda_research/aegle/AEGLE-AGENT-GUIDE.md` (search by name or type; `deps` lists the constants in a statement, `uses` the statements that mention a constant). Searches take 0.1–3 s and need no Agda slot. Proofs are not indexed, so an empty `uses` does not mean a definition is unused. The active index is from ATG commit 08c03bf and covers about half of the modules (for example `Seg`, `seg-sym`, `conv-empty`, `hull-small`, `rank-kron` are missing), so use `rg` over `src/` for recent modules. A newer index will be announced.
 - A hit is a candidate. Confirm the statement and its assumptions in the source, then type-check the use.
 - Do not run `aegle index`. Indexing belongs to the Aegle session.
 
