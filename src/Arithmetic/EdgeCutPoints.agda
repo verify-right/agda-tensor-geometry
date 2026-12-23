@@ -34,9 +34,8 @@
 --                 needs a price certificate, so it stays a hypothesis);
 --   A9           0 ≤ eL Z for covered Z (Lemma A.9; `A9-from-trees` from a cut tree of Z with
 --                Arithmetic.PointCutNode.Facts, by e-nonneg-root);
---   crossings    the two crossings of the line with conv Z for Z with points strictly on
---                both sides (Arithmetic.CutCrossHull, Arithmetic.SeamCrossings), including
---                `half`: conv Z′ ∩ {0 ≤ orient p q} ⊆ conv Z⁺ (EdgeCutHalf.half-of-LH, from the chord property LH);
+-- The crossings of the line with conv Z are no longer a hypothesis: `crossings-of-polygon`
+-- (Arithmetic.EdgeCutCrossings) constructs them from p ≠ q in conv Z.
 --   cover-E      the crossings are points of the universe;
 --   geom         NodeGeomHyp of the cut `mk-cut` (price law, CutData of the closed sides;
 --                Arithmetic.CutDataCrossings.cutData-of-crossings).
@@ -48,6 +47,7 @@ open import Arithmetic.ConvexSplit using (Point)
 open import Arithmetic.CutMasks using (⊕; ⊖)
 open import Arithmetic.CutTreeValidG {N} using (module OnTreesG)
 open import Arithmetic.EdgeCutGeometry
+open import Arithmetic.EdgeCutCrossings using (crossings-of-polygon)
 open import Arithmetic.EdgeCutPositive using (positive-point)
 import Arithmetic.EdgeCutChain as ECC
 open import Arithmetic.Halving using (DistribOverSum)
@@ -194,16 +194,14 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
     field
       hull-inv : EC.HullInvariant eL Ok
       A9 : ∀ {Z} → Ok Z → 0# ≤ eL Z
-      crossings : ∀ (p q : Point) {Z a b} → Ok Z → a ∈ Z → 0ℚ < orient p q a → b ∈ Z → orient p q b < 0ℚ →
-        Crossings p q Z
       cover-E : ∀ (p q : Point) {Z a b} (okZ : Ok Z) (a∈ : a ∈ Z) (a⁺ : 0ℚ < orient p q a)
-        (b∈ : b ∈ Z) (b⁻ : orient p q b < 0ℚ) →
-        Ok (Z ++ Crossings.E (crossings p q okZ a∈ a⁺ b∈ b⁻))
+        (b∈ : b ∈ Z) (b⁻ : orient p q b < 0ℚ) (ip : InHull Z p) (iq : InHull Z q) (p≢q : p ≡ q → ⊥) →
+        Ok (Z ++ Crossings.E (crossings-of-polygon p q Z a∈ a⁺ b∈ b⁻ ip iq p≢q))
       geom : ∀ (p q : Point) {Z a b} (okZ : Ok Z) (a∈ : a ∈ Z) (a⁺ : 0ℚ < orient p q a)
-        (b∈ : b ∈ Z) (b⁻ : orient p q b < 0ℚ) →
-        NG.NodeGeomHyp (mk-cut (crossings p q okZ a∈ a⁺ b∈ b⁻) a∈ a⁺ b∈ b⁻)
-          (proj₁ (tail-cov (cover-E p q okZ a∈ a⁺ b∈ b⁻) (here refl)))
-          (proj₁ (tail-cov (cover-E p q okZ a∈ a⁺ b∈ b⁻) (there (here refl))))
+        (b∈ : b ∈ Z) (b⁻ : orient p q b < 0ℚ) (ip : InHull Z p) (iq : InHull Z q) (p≢q : p ≡ q → ⊥) →
+        NG.NodeGeomHyp (mk-cut (crossings-of-polygon p q Z a∈ a⁺ b∈ b⁻ ip iq p≢q) a∈ a⁺ b∈ b⁻)
+          (proj₁ (tail-cov (cover-E p q okZ a∈ a⁺ b∈ b⁻ ip iq p≢q) (here refl)))
+          (proj₁ (tail-cov (cover-E p q okZ a∈ a⁺ b∈ b⁻ ip iq p≢q) (there (here refl))))
 
   ------------------------------------------------------------------
   -- The edge cut.
@@ -233,9 +231,9 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
       pz = point-zero-of (λ { (here refl) → okS p∈ })
 
     -- Some point b of Z strictly beyond the line.
-    cutting : ∀ {S Z p q b} → NonCollinear S → Ok Z → Supports S p q → S ⊑ Z →
+    cutting : ∀ {S Z p q b} → NonCollinear S → Ok Z → p ∈ S → q ∈ S → Supports S p q → S ⊑ Z →
       b ∈ Z → orient p q b < 0ℚ → EC.EdgeCut eL Ok S Z p q
-    cutting {S} {Z} {p} {q} {b} nc okZ sup SZ b∈ b⁻ = decide (any? (λ z → 0ℚ Q.<? orient p q z) Z)
+    cutting {S} {Z} {p} {q} {b} nc okZ p∈S q∈S sup SZ b∈ b⁻ = decide (any? (λ z → 0ℚ Q.<? orient p q z) Z)
       where
       p≢q : p ≡ q → ⊥
       p≢q refl = Q.<-irrefl (orient-same₁ p b) b⁻
@@ -248,11 +246,11 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
         go : (∃ λ a → a ∈ Z × 0ℚ < orient p q a) → EC.EdgeCut eL Ok S Z p q
         go (a , a∈ , a⁺) = build
           where
-          cr = crossings p q okZ a∈ a⁺ b∈ b⁻
+          cr = crossings-of-polygon p q Z a∈ a⁺ b∈ b⁻ (SZ (hull-point p∈S)) (SZ (hull-point q∈S)) p≢q
           open Crossings cr using (x₁; x₂; on₁; on₂; in₁; in₂; half) renaming (E to E′)
           c = mk-cut cr a∈ a⁺ b∈ b⁻
           cE : Ok (Z ++ E′)
-          cE = cover-E p q okZ a∈ a⁺ b∈ b⁻
+          cE = cover-E p q okZ a∈ a⁺ b∈ b⁻ (SZ (hull-point p∈S)) (SZ (hull-point q∈S)) p≢q
           sideE : ∀ {y} → y ∈ E′ → 0ℚ ≤ℚ orient p q y
           sideE (here refl) = Q.≤-reflexive (sym on₁)
           sideE (there (here refl)) = Q.≤-reflexive (sym on₂)
@@ -282,7 +280,7 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
             ; keeps = λ {x} hx → half (hull-sub ∈-++⁺ˡ (SZ hx)) (hull-left p q sup hx)
             ; inside = Cut.inside-⁺ p q {Z} {Z ++ E′} {E′} hullL hullE
             ; side = Cut.side-⁺ p q {Z ++ E′} {E′} sideE
-            ; split = ≤-trans (split-list c cE x₁ x₂ refl (tail-cov cE) (geom p q okZ a∈ a⁺ b∈ b⁻)) (≤-reflexive eq)
+            ; split = ≤-trans (split-list c cE x₁ x₂ refl (tail-cov cE) (geom p q okZ a∈ a⁺ b∈ b⁻ (SZ (hull-point p∈S)) (SZ (hull-point q∈S)) p≢q)) (≤-reflexive eq)
             ; nonneg = A9 (covY ⊖)
             ; ok⁺ = covY ⊕
             }
@@ -294,7 +292,7 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
       dispatch : Dec (Any (λ z → orient p q z < 0ℚ) Z) → EC.EdgeCut eL Ok S Z p q
       dispatch (yes neg) = go (find neg)
         where go : (∃ λ b → b ∈ Z × orient p q b < 0ℚ) → EC.EdgeCut eL Ok S Z p q
-              go (b , b∈ , b⁻) = cutting nc okZ sup SZ b∈ b⁻
+              go (b , b∈ , b⁻) = cutting nc okZ p∈ q∈ sup SZ b∈ b⁻
       dispatch (no ¬neg) = vacuous okS okZ p∈ (λ {z} m → Q.≮⇒≥ (All.lookup (¬Any⇒All¬ Z ¬neg) m)) SZ
 
     -- Lemma A.10: e(S) ≤ e(S′) for non-collinear S ⊆ conv S′ over the universe.

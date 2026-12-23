@@ -143,5 +143,7 @@ module _ (p q : Point) (Z : List Point) {a b : Point} (a∈ : a ∈ Z) (a⁺ : 0
       pt : ∀ {x} → InHull Z x → orient p q x ≡ 0ℚ → x ≡ x₁
       pt h l = pt′ (chord h l)
 
-  crossings-of-polygon : Crossings p q Z
-  crossings-of-polygon = crossings-of-LH p q Z x₁ x₂ on₁ on₂ (in-Z (CDC.crossing₁-conv pts u c ⊤ ne {proj₁ ia} {proj₁ ib} ∈⊤ ∈⊤ a<c c<b)) (in-Z (CDC.crossing₂-conv pts u c ⊤ ne {proj₁ ia} {proj₁ ib} ∈⊤ ∈⊤ a<c c<b)) distinct LH
+  -- Abstract: clients use the fields of Crossings and must not unfold the cut of the polygon.
+  abstract
+    crossings-of-polygon : Crossings p q Z
+    crossings-of-polygon = crossings-of-LH p q Z x₁ x₂ on₁ on₂ (in-Z (CDC.crossing₁-conv pts u c ⊤ ne {proj₁ ia} {proj₁ ib} ∈⊤ ∈⊤ a<c c<b)) (in-Z (CDC.crossing₂-conv pts u c ⊤ ne {proj₁ ia} {proj₁ ib} ∈⊤ ∈⊤ a<c c<b)) distinct LH
