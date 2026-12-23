@@ -23,7 +23,7 @@ import Algebra.Properties.Ring
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Modular.Base using (normalize)
 open import Arithmetic.FinPrimeField k prime
-  using (F; reduce; _⊕_; _⊗_; ⊖_; 𝟘; 𝟙; isCommutativeRing)
+  using (F; reduce; _⊕_; _⊗_; ⊖_; 𝟘; 𝟙; isCommutativeRing; reduce-suc)
 
 private
   p : ℕ
@@ -69,9 +69,6 @@ private
 
   neg-+ : ∀ a b → ⊖ (a ⊕ b) ≡ ⊖ a ⊕ ⊖ b
   neg-+ a b = sym (G.⁻¹-∙-comm a b)
-
-  reduce-suc : ∀ n → reduce (suc n) ≡ reduce n ⊕ 𝟙
-  reduce-suc n = trans (reduce-+ 1 n) (R.+-comm (reduce 1) (reduce n))
 
 modp-suc : ∀ x → modp (Z.suc x) ≡ modp x ⊕ 𝟙
 modp-suc (+ n) = reduce-suc n
