@@ -30,6 +30,7 @@ open import Arithmetic.LengthHomogeneity using (Homogeneous)
 open import Arithmetic.LengthLaws using (LengthLaws)
 open import Arithmetic.OrderedGroup using (OrderedAbelianGroup)
 open import Arithmetic.OrderedGroup using (Scaling)
+open import Arithmetic.PolygonNormalize using (dropZero)
 open import Arithmetic.PolygonPerimeter using (sumV)
 open import Arithmetic.ProjectionChain using (Polygon; edges; Vec; vertices; neg)
 open import Arithmetic.WalkTelescope using (QPlane)
@@ -66,8 +67,8 @@ module _ {pts : Fin n → Point} (M : PlanarModel pts)
     (line : ∀ {z} → z ∈ meet ss Z C → O.St.Between p z q) →
     (hull-geom : ∀ {Z′ z} → O.St.Hull Z′ z → Conv (sites pts Z′) (pts z)) →
     (Q⁺ Q⁻ : Polygon) (q⁺ q⁻ : Vec) →
-    edges (PlanarModel.poly M (Z ∪ C)) ↭ D′ ++ U′ → edges Q⁺ ↭ clipped X →
-    edges Q⁻ ↭ run X ++ neg (sumV (run X)) ∷ [] →
+    edges (PlanarModel.poly M (Z ∪ C)) ↭ D′ ++ U′ → edges Q⁺ ↭ dropZero (clipped X) →
+    edges Q⁻ ↭ dropZero (run X ++ neg (sumV (run X)) ∷ []) →
     (∀ {x} → Conv (sites pts (closedSide⁺ ss Z C)) x → Conv (∈L (vertices q⁺ (edges Q⁺))) x) →
     (∀ {x} → Conv (∈L (vertices q⁺ (edges Q⁺))) x → Conv (sites pts (closedSide⁺ ss Z C)) x) →
     (∀ {x} → Conv (sites pts (closedSide⁻ ss Z C)) x → Conv (∈L (vertices q⁻ (edges Q⁻))) x) →

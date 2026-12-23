@@ -3,8 +3,8 @@
 -- two pieces.
 --
 -- Let X cut the closed walk D ++ U of a polygon P. Suppose polygons Q⁺ and Q⁻
--- have the same edges, up to permutation, as the kept walk `clipped X` and
--- the cut-off walk `run X` closed by its chord. Theorem `clip-width-polygons`:
+-- have the same edges, up to permutation and zero edges (`dropZero`), as the
+-- kept walk `clipped X` and the cut-off walk `run X` closed by its chord. Theorem `clip-width-polygons`:
 --
 --     width Q⁺ + width Q⁻ ≡ width P + ‖chord‖.
 --
@@ -22,6 +22,7 @@ open import Arithmetic.Halving using (DistribOverSum)
 open import Arithmetic.LengthHomogeneity using (Homogeneous)
 open import Arithmetic.LengthLaws using (LengthLaws)
 open import Arithmetic.OrderedGroup using (OrderedAbelianGroup; Scaling)
+open import Arithmetic.PolygonNormalize using (dropZero; dropZero-Per)
 open import Arithmetic.PolygonPerimeter using (Per; per-unique; sumV; module Width)
 open import Arithmetic.PolygonSum using (per-perm)
 open import Arithmetic.PolygonWidth using (width; perF-Per)
@@ -45,10 +46,10 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scaling G
 
   -- Theorem (A.6(c) for polygons).
   clip-width-polygons : ∀ {u c p₀ D′ U′} (X : Cut u c p₀ D′ U′) (P Q⁺ Q⁻ : Polygon) →
-    edges P ↭ D′ ++ U′ → edges Q⁺ ↭ clipped X → edges Q⁻ ↭ run X ++ neg (sumV (run X)) ∷ [] →
+    edges P ↭ D′ ++ U′ → edges Q⁺ ↭ dropZero (clipped X) → edges Q⁻ ↭ dropZero (run X ++ neg (sumV (run X)) ∷ []) →
     ∃ λ l → LengthLaws.IsLen L (sumV (run X)) l ×
       (width G L S D ℓ isℓ Q⁺ + width G L S D ℓ isℓ Q⁻ ≡ width G L S D ℓ isℓ P + l)
   clip-width-polygons X P Q⁺ Q⁻ pP p⁺ p⁻ with clip-width-identity G L S D H total X
   ... | a⁺ , a⁻ , az , l , A⁺ , A⁻ , AZ , C , eq =
-    l , C , trans (cong₂ _+_ (width-perm Q⁺ p⁺ A⁺) (width-perm Q⁻ p⁻ A⁻))
+    l , C , trans (cong₂ _+_ (width-perm Q⁺ p⁺ (dropZero-Per G L A⁺)) (width-perm Q⁻ p⁻ (dropZero-Per G L A⁻)))
       (trans eq (cong (_+ l) (sym (width-perm P pP AZ))))

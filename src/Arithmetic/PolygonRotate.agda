@@ -9,7 +9,9 @@
 --   dropZero-vertices    removing zero edges does not change the vertices;
 --   normalise-hull       a closed walk whose zero-free form is a rotation of
 --                        the edge list of a polygon P has its vertices among
---                        those of P.
+--                        those of P;
+--   normalise-hull⁻      conversely, the vertices of P (from the shifted start)
+--                        are vertices of the walk.
 --
 -- This is the hull-preserving part of normalising a convex boundary walk. The
 -- certificate that the rotated list is in angular order is the hypothesis
@@ -38,6 +40,9 @@ private
 
   ⊞-assoc′ : ∀ p u v → (p ⊞ u) ⊞ v ≡ p ⊞ add u v
   ⊞-assoc′ (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
+
+  add-comm : ∀ v w → add v w ≡ add w v
+  add-comm (a , b) (c , d) = cong₂ _,_ (Q.+-comm a c) (Q.+-comm b d)
 
   ⊞-zero : ∀ p → p ⊞ (0ℚ , 0ℚ) ≡ p
   ⊞-zero (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
@@ -98,3 +103,30 @@ normalise-hull p es c d P cl dz rot m =
   where
   cl′ : sumV (c ++ d) ≡ (0ℚ , 0ℚ)
   cl′ = trans (cong sumV (sym dz)) (trans (dropZero-sumV es) cl)
+
+-- Zero edges add no vertices.
+dropZero-vertices⁻ : ∀ p es {x} → x ∈ vertices p (dropZero es) → x ∈ vertices p es
+dropZero-vertices⁻ p [] m = m
+dropZero-vertices⁻ p (e ∷ es) m with isZero e
+dropZero-vertices⁻ p (e ∷ es) m | yes refl =
+  there (subst (λ q → _ ∈ vertices q es) (sym (⊞-zero p)) (dropZero-vertices⁻ p es m))
+dropZero-vertices⁻ p (e ∷ es) (here eq) | no _ = here eq
+dropZero-vertices⁻ p (e ∷ es) (there m) | no _ = there (dropZero-vertices⁻ (p ⊞ e) es m)
+
+-- Converse of `normalise-hull`.
+normalise-hull⁻ : ∀ p es c d (P : Polygon) → sumV es ≡ (0ℚ , 0ℚ) →
+  dropZero es ≡ c ++ d → d ++ c ≡ edges P → ∀ {x} →
+  x ∈ vertices (p ⊞ sumV c) (edges P) → x ∈ vertices p es
+normalise-hull⁻ p es c d P cl dz rot {x} m =
+  dropZero-vertices⁻ p es (subst (λ l → x ∈ vertices p l) (sym dz) (subst (λ q → x ∈ vertices q (c ++ d)) back m₂))
+  where
+  cl′ : sumV (c ++ d) ≡ (0ℚ , 0ℚ)
+  cl′ = trans (cong sumV (sym dz)) (trans (dropZero-sumV es) cl)
+  cl″ : sumV (d ++ c) ≡ (0ℚ , 0ℚ)
+  cl″ = trans (sumV-++ d c) (trans (add-comm (sumV d) (sumV c)) (trans (sym (sumV-++ c d)) cl′))
+  m₁ : x ∈ vertices (p ⊞ sumV c) (d ++ c)
+  m₁ = subst (λ l → x ∈ vertices (p ⊞ sumV c) l) (sym rot) m
+  m₂ : x ∈ vertices ((p ⊞ sumV c) ⊞ sumV d) (c ++ d)
+  m₂ = rotate-closed (p ⊞ sumV c) d c cl″ m₁
+  back : (p ⊞ sumV c) ⊞ sumV d ≡ p
+  back = ⊞-cancel p (sumV c) (sumV d) (trans (sym (sumV-++ c d)) cl′)
