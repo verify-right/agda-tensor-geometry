@@ -37,7 +37,7 @@ record PTensor : Set c where
   field
     shape  : Vec ℕ n
     tensor : Tensor (toList shape)
-open PTensor
+open PTensor public
 
 infix 4 _≳_ _≃_
 _≳_ : PTensor → PTensor → Set (c ⊔ ℓ)
@@ -48,7 +48,7 @@ record _≃_ (X Y : PTensor) : Set (c ⊔ ℓ) where
   field
     forth : X ≳ Y
     back  : Y ≳ X
-open _≃_
+open _≃_ public
 
 infixl 6 _⊕_
 infixl 7 _⊗_

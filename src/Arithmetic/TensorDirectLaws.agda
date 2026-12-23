@@ -13,7 +13,7 @@ open import Algebra.Bundles using (CommutativeSemiring)
 module Arithmetic.TensorDirectLaws {c ℓ} (R : CommutativeSemiring c ℓ) where
 
 open CommutativeSemiring R hiding (zero)
-open import Data.Nat.Base using (ℕ) renaming (_+_ to _+ₙ_)
+open import Data.Nat.Base using (ℕ; suc) renaming (_+_ to _+ₙ_)
 open import Data.Vec.Base using (Vec; []; _∷_; toList; zipWith; replicate)
 open import Data.Fin.Base using (Fin; splitAt; _↑ˡ_; _↑ʳ_)
 open import Data.Fin.Properties using (splitAt-↑ˡ; splitAt-↑ʳ)
@@ -473,6 +473,48 @@ restricts-D-zero {n} v X = restricts (sel (ul-maps v)) λ j → begin
     ≈⟨ act-D (sel (ul-maps v)) X (𝟎 n) j ⟩
   act (sel (ul-maps v) ⊙ Lᵛ v (replicate n 0)) X j + act (sel (ul-maps v) ⊙ Rᵛ v (replicate n 0)) (𝟎 n) j
     ≈⟨ +-cong (act-cong (ul-L v) (λ _ → refl) j) (act-zero (sel (ul-maps v) ⊙ Rᵛ v (replicate n 0)) j) ⟩
+  act (idMaps (toList v)) X j + 0#
+    ≈⟨ trans (+-identityʳ _) (act-id _ X j) ⟩
+  X j ∎
+
+------------------------------------------------------------------------
+-- Projection X ⊕ Y ≥ X.  It needs a leg: with no legs the direct sum is X + Y.
+
+Pm : ∀ d e → Matrix d (d +ₙ e)
+Pm d e j i = [ (λ k → I j k) , (λ _ → 0#) ] (splitAt d i)
+
+private
+  Pm-inl : ∀ d e j k → Pm d e j (k ↑ˡ e) ≈ I j k
+  Pm-inl d e j k rewrite splitAt-↑ˡ d k e = refl
+
+  Pm-inr : ∀ d e j k → Pm d e j (d ↑ʳ k) ≈ 0#
+  Pm-inr d e j k rewrite splitAt-↑ʳ d e k = refl
+
+  Pm·Lm : ∀ d e → (Pm d e · Lm d e) ≋ I
+  Pm·Lm d e j k = trans (·Lm (Pm d e) j k) (Pm-inl d e j k)
+
+  Pm·Rm : ∀ d e → (Pm d e · Rm d e) ≋ (λ _ _ → 0#)
+  Pm·Rm d e j k = trans (·Rm (Pm d e) j k) (Pm-inr d e j k)
+
+Pmaps : ∀ {n} (v w : Vec ℕ n) → Maps (toList v) (toList (Sh+ v w))
+Pmaps [] [] = []
+Pmaps (d ∷ v) (e ∷ w) = Pm d e ∷ Pmaps v w
+
+private
+  Pmaps-L : ∀ {n} (v w : Vec ℕ n) → (Pmaps v w ⊙ Lᵛ v w) ≋ᵐ idMaps (toList v)
+  Pmaps-L [] [] = []
+  Pmaps-L (d ∷ v) (e ∷ w) = Pm·Lm d e ∷ Pmaps-L v w
+
+  Pmaps-R : ∀ {m} (v w : Vec ℕ (suc m)) (Y : Tensor (toList w)) → ∀ j → act (Pmaps v w ⊙ Rᵛ v w) Y j ≈ 0#
+  Pmaps-R (d ∷ v) (e ∷ w) Y (j , js) = null {e} _ (λ k → trans (*-cong (Pm·Rm d e j k) refl) (zeroˡ _))
+
+-- X ⊕ Y ≥ X, for at least one leg.
+restricts-D-proj : ∀ {m} (v w : Vec ℕ (suc m)) (X : Tensor (toList v)) (Y : Tensor (toList w)) → Restricts (D v w X Y) X
+restricts-D-proj v w X Y = restricts (Pmaps v w) λ j → begin
+  act (Pmaps v w) (D v w X Y) j
+    ≈⟨ act-D (Pmaps v w) X Y j ⟩
+  act (Pmaps v w ⊙ Lᵛ v w) X j + act (Pmaps v w ⊙ Rᵛ v w) Y j
+    ≈⟨ +-cong (act-cong (Pmaps-L v w) (λ _ → refl) j) (Pmaps-R v w Y j) ⟩
   act (idMaps (toList v)) X j + 0#
     ≈⟨ trans (+-identityʳ _) (act-id _ X j) ⟩
   X j ∎
