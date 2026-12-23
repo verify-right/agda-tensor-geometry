@@ -58,8 +58,9 @@ cases = polygon-clip triangle u (n 1) origin
 
 perimeters : ClipCases u (n 1) (start triangle u origin)
           (Rotation.D (rotation triangle u)) (Rotation.U (rotation triangle u)) → ℚ × ℚ
-perimeters (cut _ X) with polygon-clip-perimeter ℚ-group ℓ¹ ℚ-scaling ℓ¹-homogeneous ℓ¹-total triangle u (n 1) origin X
-... | _ , pc , po , _ = pc , po
+perimeters (cut _ X) =
+  let _ , pc , po , _ = polygon-clip-perimeter ℚ-group ℓ¹ ℚ-scaling ℓ¹-homogeneous ℓ¹-total triangle u (n 1) origin X
+  in pc , po
 perimeters _ = 0ℚ , 0ℚ
 
 clipped-and-original : perimeters cases ≡ (n 4 , n 8)
