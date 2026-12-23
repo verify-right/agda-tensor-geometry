@@ -33,6 +33,7 @@ module Arithmetic.ClipWidthWitness {n : ℕ} where
 
 open import Arithmetic.ClipDecomp using (Cut)
 open import Arithmetic.ClipHull using (Gen; clipped-hull)
+open import Arithmetic.ClipCutHull using (GenCut; cut-hull)
 open import Arithmetic.ClipPolygonClipped using (clipped-polygon-hull)
 open import Arithmetic.ClipPolygonCut using (cut-polygon-hull)
 open import Arithmetic.ClipRotate using (Rotation)
@@ -164,3 +165,23 @@ module _ {pts : Fin n → Point} (M : PlanarModel pts)
       O.CutWitness Z _ _
     go (Q⁻ , q⁻ , p⁻ , hf , hg) = planar-witness-clipped Z ss C ne T X cert p q pk qk line hull-geom Q⁻ q⁻ p⁻
       gen⁺ gen⁺⁻ (λ m → hf (gen⁻ m)) (λ m → gen⁻⁻ (hg m)) flat chord-d plus minus
+
+  -- The cut-off side stated on the generators `GenCut X` (Arithmetic.ClipCutHull).
+  planar-witness-cut-gen : ∀ {u} (Z : Subset n) (ss : Data.Vec.Base.Vec Sign n) (C : Subset n) (ne : Nonempty Z)
+    (T : TOrderedRotation (PlanarModel.poly M (Z ∪ C)) u) {c p₀}
+    (X : Cut u c p₀ (Rotation.D (SortedRotation.base (TOrderedRotation.sorted T)))
+                    (Rotation.U (SortedRotation.base (TOrderedRotation.sorted T)))) →
+    (cert : ∀ {z} → z ∈ C → O.St.Hull Z z) (p q : Fin n)
+    (pk : p ∈ meet ss Z C) (qk : q ∈ meet ss Z C)
+    (line : ∀ {z} → z ∈ meet ss Z C → O.St.Between p z q) →
+    (hull-geom : ∀ {Z′ z} → O.St.Hull Z′ z → Conv (sites pts Z′) (pts z)) →
+    (∀ {x} → Conv (sites pts (closedSide⁺ ss Z C)) x → Conv (Gen X) x) →
+    (∀ {x} → Conv (Gen X) x → Conv (sites pts (closedSide⁺ ss Z C)) x) →
+    (∀ {x} → Conv (sites pts (closedSide⁻ ss Z C)) x → Conv (GenCut X) x) →
+    (∀ {x} → Conv (GenCut X) x → Conv (sites pts (closedSide⁻ ss Z C)) x) →
+    (∀ {l} → LengthLaws.IsLen L (sumV (run X)) l → w M G L S D H ℓ isℓ total (meet ss Z C) ≡ l) →
+    LengthLaws.IsLen L (sumV (run X)) (O.St.d p q) →
+    ∀ {Z⁺ Z⁻} → Z⁺ ≡ closedSide⁺ ss Z C → Z⁻ ≡ closedSide⁻ ss Z C → O.CutWitness Z Z⁺ Z⁻
+  planar-witness-cut-gen Z ss C ne T X cert p q pk qk line hull-geom gen⁺ gen⁺⁻ gen⁻ gen⁻⁻ =
+    planar-witness-cut Z ss C ne T X cert p q pk qk line hull-geom gen⁺ gen⁺⁻
+      (λ m → proj₂ (cut-hull X) (gen⁻ m)) (λ m → gen⁻⁻ (proj₁ (cut-hull X) m))
