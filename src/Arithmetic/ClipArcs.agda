@@ -273,6 +273,17 @@ arcs-B {u} pb 0<n {D} {M} {U} fD rU cD cU sD oD sU oU uM sM dM mU =
   swap {e} (inj₁ ue) = inj₂ (up-lo {e} ue)
   swap (inj₂ le) = inj₁ le
 
+-- The chord along the cut line is lower in pattern A and upper in pattern B.
+chord-lower : ∀ {u} → PA u → 0ℚ < dot u u → ∀ {c} → Upper c ⊎ Lower c → dot u c ≡ 0ℚ → 0ℚ ≤ vd u c → Lower c
+chord-lower pa 0<n (inj₁ uc) d h = ⊥-elim (chord-not-upper pa 0<n uc d h)
+chord-lower pa 0<n (inj₂ lc) d h = lc
+
+chord-upper : ∀ {u} → PB u → 0ℚ < dot u u → ∀ {c} → Upper c ⊎ Lower c → dot u c ≡ 0ℚ → 0ℚ ≤ vd u c → Upper c
+chord-upper pb 0<n (inj₁ uc) d h = uc
+chord-upper {u} pb 0<n {c} (inj₂ lc) d h = ⊥-elim
+  (chord-not-upper {neg u} pb (subst (0ℚ <_) (sym (dot-nn u u)) 0<n) {neg c} lc
+    (trans (dot-nn u c) d) (subst (0ℚ ≤_) (sym (vd-nn u c)) h))
+
 ------------------------------------------------------------------------
 -- From arcs to polygons
 
