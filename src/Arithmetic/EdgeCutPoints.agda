@@ -32,8 +32,8 @@
 --   hull-inv     eL A ≡ eL B for covered lists with conv A = conv B
 --                (wMask-≈ʰ for w; for δ the hull invariance of CutTreeValidG.e-hull
 --                 needs a price certificate, so it stays a hypothesis);
---   A9           0 ≤ eL Z for covered Z (Lemma A.9; Arithmetic.PointCutNode.e-nonneg-root
---                for a cut tree of Z with Facts);
+--   A9           0 ≤ eL Z for covered Z (Lemma A.9; `A9-from-trees` from a cut tree of Z with
+--                Arithmetic.PointCutNode.Facts, by e-nonneg-root);
 --   crossings    the two crossings of the line with conv Z for Z with points strictly on
 --                both sides (Arithmetic.CutCrossHull, Arithmetic.SeamCrossings), including
 --                `half`: conv Z′ ∩ {0 ≤ orient p q} ⊆ conv Z⁺ (see EdgeCutGeometry.Cut.HalfHull);
@@ -70,7 +70,7 @@ open import Arithmetic.PlanarHull using (InHull; hull-point)
 open import Arithmetic.PlanarHullEdges using (Supports)
 open import Arithmetic.PointCutFlatten using (Covers; mask-cut; Y⁺-mask; Y⁻-mask)
 open import Arithmetic.PointCutNode {N} using (module Geom)
-open import Arithmetic.PointCutTree using (PCut; Y⁺; Y⁻; open⁺; open⁻; part)
+open import Arithmetic.PointCutTree using (PCut; PTree; sites; Y⁺; Y⁻; open⁺; open⁻; part)
 open import Arithmetic.PointUniverse using (maskOf)
 import Arithmetic.WidthMask as WM
 open import Data.Empty using (⊥; ⊥-elim)
@@ -178,6 +178,11 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
   split-list c cov x₁ x₂ eq covE h = ≤-trans
     (≤-reflexive (cong₂ _+_ (cong e (sym (Y⁺-mask pts inj c cov))) (cong e (sym (Y⁻-mask pts inj c cov)))))
     (Gm.T.node-split (mask-cut pts inj c cov) (NG.node-of-width inj c cov x₁ x₂ eq covE h))
+
+  -- Lemma A.9 for lists: it holds when every covered list has a cut tree with its node facts.
+  A9-from-trees : (∀ {Z} → Ok Z → Σ (PTree Z) λ t → Σ (Covers pts (sites t)) λ cov → Gm.Facts pts inj t cov) →
+    ∀ {Z} → Ok Z → 0# ≤ eL Z
+  A9-from-trees trees {Z} okZ = let t , cov , f = trees okZ in Gm.e-nonneg-root pts inj t cov f
 
   ------------------------------------------------------------------
   -- The hypotheses.

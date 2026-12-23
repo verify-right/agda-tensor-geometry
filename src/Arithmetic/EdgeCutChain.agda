@@ -29,7 +29,8 @@
 --                       Z⁺ = (Z ∩ open side) ++ E, E the two crossings of the line with
 --                       conv Z (Arithmetic.PointCutTree); the geometry part needs that
 --                       E ⊆ conv Z and that p, q ∈ conv E, as in
---                       Arithmetic.CutDataCrossings. It is the missing statement.
+--                       Arithmetic.CutDataCrossings. Arithmetic.EdgeCutPoints constructs it
+--                       from these facts for lists over a finite universe.
 --   HullInvariant e     hull-equal lists have equal excess (wMask-≈ʰ and the hull
 --                       invariance of δ, Arithmetic.CutTreeValidG.e-hull).
 --
