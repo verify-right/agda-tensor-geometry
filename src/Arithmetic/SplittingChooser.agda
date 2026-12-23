@@ -28,7 +28,7 @@ open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Fin.Properties using (_≟_; any?)
 open import Data.Fin.Subset using (Subset; _∈_; _∉_; _⊆_; _⊂_; ⁅_⁆; _∪_; _∩_; ∣_∣) renaming (⊥ to ∅)
 open import Data.Fin.Subset.Properties
-  using (_∈?_; ⊥⊆; ∉⊥; ∣⊥∣≡0; ∣⁅x⁆∣≡1; x∈⁅x⁆; x∈⁅y⁆⇒x≡y; x∈p∩q⁺; p⊂q⇒∣p∣<∣q∣; p⊆q⇒∣p∣≤∣q∣; x∈p∪q⁺)
+  using (_∈?_; ⊥⊆; ∉⊥; ∣⊥∣≡0; ∣⁅x⁆∣≡1; x∈⁅x⁆; x∈⁅y⁆⇒x≡y; x∈p∩q⁺; x∈p∩q⁻; p⊂q⇒∣p∣<∣q∣; p⊆q⇒∣p∣≤∣q∣; x∈p∪q⁺)
 open import Data.Maybe.Base using (Maybe; just; nothing)
 open import Data.Nat.Base using (ℕ; _≤_; _+_; s≤s; z≤n)
 import Data.Nat.Properties as N
@@ -37,7 +37,7 @@ open import Data.Rational.Base using (ℚ; 0ℚ; _<_)
 import Data.Rational.Properties as Q
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Vec.Base using (Vec; lookup; tabulate; map)
-open import Data.Vec.Properties using (lookup∘tabulate; lookup-map; lookup⇒[]=)
+open import Data.Vec.Properties using (lookup∘tabulate; lookup-map; lookup⇒[]=; []=⇒lookup)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; subst)
 open import Relation.Nullary.Decidable using (Dec; yes; no; _×?_; ¬?)
 open import Relation.Nullary.Negation.Core using (¬_)
@@ -203,6 +203,42 @@ module _ {n : ℕ} (pts : Vec Point n) where
     iz = trans (look i j i) (sign-zero (orientation _ _ _) (orient-same₂ (P i) (P j)))
     jz : lookup (ssOf i j) j ≡ 0s
     jz = trans (look i j j) (sign-zero (orientation _ _ _) (orient-same₃ (P i) (P j)))
+
+  ------------------------------------------------------------------
+  -- The seam of the cut: Z ∩ line, read back from the signs
+
+  -- The sign vector of the cut of the witness (i, j, …).
+  seamSigns : Fin n → Fin n → Vec Sign n
+  seamSigns = ssOf
+
+  cutOf-ss : ∀ {Z} (w : SplitWitness Z) E h → Cut.ss (cutOf w E h) ≡ seamSigns (proj₁ w) (proj₁ (proj₂ w))
+  cutOf-ss (i , j , _) E h = refl
+
+  private
+    isSide⇒ : ∀ s t → isSide s t ≡ Data.Fin.Subset.inside → t ≡ s
+    isSide⇒ ⊕ ⊕ _ = refl
+    isSide⇒ 0s 0s _ = refl
+    isSide⇒ ⊖ ⊖ _ = refl
+    isSide⇒ ⊕ 0s ()
+    isSide⇒ ⊕ ⊖ ()
+    isSide⇒ 0s ⊕ ()
+    isSide⇒ 0s ⊖ ()
+    isSide⇒ ⊖ ⊕ ()
+    isSide⇒ ⊖ 0s ()
+
+    zero-sign : ∀ {p q r} (o : Orientation p q r) → signOf o ≡ 0s → orient p q r ≡ 0ℚ
+    zero-sign (ccw _) ()
+    zero-sign (collinear z) _ = z
+    zero-sign (cw _) ()
+
+  -- k lies on the line of the cut exactly when k ∈ Z and orient (P i) (P j) (P k) = 0.
+  online⇒ : ∀ i j Z k → k ∈ online (seamSigns i j) Z → k ∈ Z × orient (P i) (P j) (P k) ≡ 0ℚ
+  online⇒ i j Z k m with x∈p∩q⁻ _ _ m
+  ... | k∈Z , k∈side = k∈Z , zero-sign (orientation (P i) (P j) (P k))
+    (trans (sym (look i j k)) (isSide⇒ 0s _ (trans (sym (lookup-map k (isSide 0s) (ssOf i j))) ([]=⇒lookup k∈side))))
+
+  ⇒online : ∀ i j Z k → k ∈ Z → orient (P i) (P j) (P k) ≡ 0ℚ → k ∈ online (seamSigns i j) Z
+  ⇒online i j Z k k∈ z = in-part 0s (ssOf i j) Z k k∈ (trans (look i j k) (sign-zero (orientation _ _ _) z))
 
   -- The chooser of cuts, for a given choice of seam masks.
   chooseCut : (seam : ∀ Z → SplitWitness Z → Σ (Subset n) λ E → ∣ E ∣ ≤ 2) → ∀ Z → Maybe (Cut Z)
