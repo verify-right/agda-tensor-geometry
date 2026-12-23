@@ -186,6 +186,23 @@ module _ {n : ℕ} (pts : V.Vec Point n) (u : Vec) (c : ℚ) (Z : Subset n) (ne 
     pos : ∀ i → P′ (i ↑ˡ 2) ≡ P₀ i
     pos i = VP.lookup-++ˡ pts qs i
 
+  -- The crossings lie on the line and the line meets the hull of the sites Z only between them.
+  crossing₁-line : dot u crossing₁ ≡ c
+  crossing₁-line = Cut.exit-line X₀
+
+  crossing₂-line : dot u crossing₂ ≡ c
+  crossing₂-line = Cut.entry-line X₀
+
+  crossing₁-conv : Conv (sites P₀ Z) crossing₁
+  crossing₁-conv = conv-mono unkeep hull₁
+
+  crossing₂-conv : Conv (sites P₀ Z) crossing₂
+  crossing₂-conv = conv-mono unkeep hull₂
+
+  line-chord : ∀ {x} → Conv (sites P₀ Z) x → dot u x ≡ c →
+    ∃ λ α → ∃ λ β → 0ℚ ≤ α × 0ℚ ≤ β × α +ℚ β ≡ 1ℚ × x ≡ add (scale α crossing₁) (scale β crossing₂)
+  line-chord cx l = LH (conv-mono keep cx) l
+
   -- The cut of the polygon of Z ∪ C.
   X : Cut u c (CD.startOf {n + 2} P′ Zc′ u) _ _
   X = CD.cut-exists {n + 2} P′ u c ss′ SL′ Z′ C′ ne′
