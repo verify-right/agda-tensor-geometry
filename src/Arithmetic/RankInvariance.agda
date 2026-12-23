@@ -39,12 +39,14 @@ private
   ∙-idʳ : ∀ {m n} (A : Matrix m n) i k → (A ∙ Id n) i k ≡ A i k
   ∙-idʳ A i k = dot-col (A i) k
 
-  ∙-congˡ : ∀ {m n p} {A A′ : Matrix m n} (B : Matrix n p) → (∀ i j → A i j ≡ A′ i j) → ∀ i k → (A ∙ B) i k ≡ (A′ ∙ B) i k
-  ∙-congˡ {A = A} {A′} B e i k = trans (dot-sym′ (A i) (λ j → B j k)) (trans (dot-cong (λ j → B j k) (e i)) (dot-sym′ (λ j → B j k) (A′ i)))
-    where open import LinearAlgebra.RankTranspose isField inverse nontrivial using () renaming (dot-sym to dot-sym′)
 
-  ∙-congʳ : ∀ {m n p} (A : Matrix m n) {B B′ : Matrix n p} → (∀ i j → B i j ≡ B′ i j) → ∀ i k → (A ∙ B) i k ≡ (A ∙ B′) i k
-  ∙-congʳ A e i k = dot-cong (A i) (λ j → e j k)
+-- The product respects entrywise equality in each factor.
+∙-congˡ : ∀ {m n p} {A A′ : Matrix m n} (B : Matrix n p) → (∀ i j → A i j ≡ A′ i j) → ∀ i k → (A ∙ B) i k ≡ (A′ ∙ B) i k
+∙-congˡ {A = A} {A′} B e i k = trans (dot-sym′ (A i) (λ j → B j k)) (trans (dot-cong (λ j → B j k) (e i)) (dot-sym′ (λ j → B j k) (A′ i)))
+  where open import LinearAlgebra.RankTranspose isField inverse nontrivial using () renaming (dot-sym to dot-sym′)
+
+∙-congʳ : ∀ {m n p} (A : Matrix m n) {B B′ : Matrix n p} → (∀ i j → B i j ≡ B′ i j) → ∀ i k → (A ∙ B) i k ≡ (A ∙ B′) i k
+∙-congʳ A e i k = dot-cong (A i) (λ j → e j k)
 
 -- If N·M = I then rank(M·A) = rank A.
 rank-left : ∀ {m k n} (M : Matrix m k) (N : Matrix k m) (A : Matrix k n) →
