@@ -42,6 +42,7 @@ open import Counting.CountConvolution using (count-pairs)
 open import Counting.CountSlices
 open import Tensor.Index using (Shape; Index)
 open import Tensor.AnalyticBias isField
+open import Tensor.AnalyticBiasLinear isField using (evalT-lin; Zero-cong)
 open import Tensor.AnalyticBiasRestrict isField inverse nontrivial using (restrict; restrict-zero; N-leg)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix)
 
@@ -55,29 +56,7 @@ open import Tensor.Finite R using (Tensor; Maps; act; tail-at; act-sum; act-scal
 open import Tensor.Finite R using () renaming (_∷_ to _∷ᵐ_; [] to []ᵐ)
 
 ------------------------------------------------------------------------
--- Linearity of evaluation in the tensor
-
-swap-scalar : ∀ x c t → x ⊗ (c ⊗ t) ≡ c ⊗ (x ⊗ t)
-swap-scalar x c t = trans (sym (*-assoc x c t)) (trans (cong (_⊗ t) (*-comm x c)) (*-assoc c x t))
-
-evalT-lin : ∀ ds {n} (c : Fin n → Fin q) (T : Fin n → Tensor ds) (ys : Vecs ds) →
-  evalT (λ is → sum {n} (λ i → c i ⊗ T i is)) ys ≡ sum {n} (λ i → c i ⊗ evalT (T i) ys)
-evalT-lin []       c T tt       = refl
-evalT-lin (d ∷ ds) {n} c T (x , ys) =
-  trans (evalT-cong {ds} swap ys) (evalT-lin ds c (λ i is → sum {d} (λ k → lookup x k ⊗ T i (k , is))) ys)
-  where
-  swap : ∀ is → sum {d} (λ k → lookup x k ⊗ sum {n} (λ i → c i ⊗ T i (k , is)))
-              ≡ sum {n} (λ i → c i ⊗ sum {d} (λ k → lookup x k ⊗ T i (k , is)))
-  swap is = trans (sum-cong-≋ {d} (λ k → *-distribˡ-sum {n} (lookup x k) (λ i → c i ⊗ T i (k , is))))
-           (trans (∑-comm {d} {n} (λ k i → lookup x k ⊗ (c i ⊗ T i (k , is))))
-           (trans (sum-cong-≋ {n} (λ i → sum-cong-≋ {d} (λ k → swap-scalar (lookup x k) (c i) (T i (k , is)))))
-                  (sum-cong-≋ {n} (λ i → sym (*-distribˡ-sum {d} (c i) (λ k → lookup x k ⊗ T i (k , is)))))))
-
--- Equal tables have equal zero counts.
-Zero-cong : ∀ {w ds} {F F′ : Map w ds} → (∀ o i → F o i ≡ F′ o i) → Zero F ≡ Zero F′
-Zero-cong {ds = ds} {F} {F′} e = count-cong (points ds) (vanishes? F) (vanishes? F′)
-  (λ x → does-⇔ (λ van o → trans (sym (evalT-cong (e o) x)) (van o)) (λ van o → trans (evalT-cong (e o) x) (van o))
-                (vanishes? F x) (vanishes? F′ x))
+-- Linearity of evaluation in the tensor: `Tensor.AnalyticBiasLinear`
 
 N-cons : ∀ d ds → N (d ∷ ds) ≡ q ^ d * N ds
 N-cons d ds = cong (_* N ds) (vectors-size q d)
