@@ -37,6 +37,10 @@
 --      price {L, R} = ι(2t) and the comparison price (S ∪ {L, R}) ≤ price S
 --      for every ε (the comparison comes from the cutting trace,
 --      Arithmetic.CutStep, and is not derived).
+-- The comparison in 3 is false in general (Arithmetic.A10Compare). `Hyp′`
+-- gives `a10-ε-M′` and `a10-limit′` with the comparison of excesses
+--      W_S + price S′ ≤ W_S′ + price S      (in M)
+-- in its place, and without monotonicity of W.
 module Arithmetic.A10Limit where
 
 open import Arithmetic.A10Finite using (RatHull; Measured; InSquare; far-set; module Nest)
@@ -207,3 +211,60 @@ module Limit (M : OrderedDomain) (EM : Embedding M)
     -- The limit: W_S ≤ price S in M.
     a10-limit : Measured.W AM ≤ price S
     a10-limit = limit NI a10-ε-M
+
+  -- The same theorems with `ExcessCompare` (e S ≤ e S′, e = W − price)
+  -- instead of `compare`. W_S′ is measured in M, W_S′ = hom_ε(W_S′ in K_ε).
+  module Hyp′
+    (price : List Vec → Carrier)
+    (mono : ∀ {Z Z′} → (∀ {z} → z ∈ Z → z ∈ Z′) → price Z ≤ price Z′)
+    (wire : ∀ ε (0<ε : 0ℚ <ℚ ε) → price (L cx cy ρ (farT⁺ ρ ε 0<ε) 0<ρ (farT⁺-> ρ ε 0<ε 0<ρ)
+              ∷ R cx cy ρ (farT⁺ ρ ε 0<ε) 0<ρ (farT⁺-> ρ ε 0<ε 0<ρ) ∷ []) ≡ ι (farT⁺ ρ ε 0<ε +ℚ farT⁺ ρ ε 0<ε))
+    (measK : ∀ ε (0<ε : 0ℚ <ℚ ε) → Measured (Kε ε 0<ε) (Eε ε 0<ε) (RB ε 0<ε))
+    (measM : ∀ ε (0<ε : 0ℚ <ℚ ε) → Measured M EM (RB ε 0<ε))
+    (AM : Measured M EM RS)
+    (compare′ : ∀ ε (0<ε : 0ℚ <ℚ ε) →
+      Measured.W AM + price (far-set cx cy ρ 0<ρ S ε 0<ε) ≤ Measured.W (measM ε 0<ε) + price S) where
+
+    private
+      module Stage′ (ε : ℚ) (0<ε : 0ℚ <ℚ ε) where
+        T = Tw ε 0<ε
+        open Nest cx cy ρ 0<ρ S inbox ε 0<ε RS (RB ε 0<ε) using (t; ρ<t; vec; module In)
+        open In T using (a; la; width≤hexagon)
+        H = proj₁ (hom ε 0<ε)
+        open OHom H using (f; f-+; f-≤)
+        module TR = Transport (Eε ε 0<ε) EM H (proj₂ (hom ε 0<ε))
+        B = measK ε 0<ε
+        open S using (solve; _:+_; :-_; _:=_)
+        Δ = price (far-set cx cy ρ 0<ρ S ε 0<ε)
+
+        -- The half perimeter of hull(S′) in M is the image of the one in K_ε.
+        WB≡ : Measured.W (measM ε 0<ε) ≡ f (Measured.W B)
+        WB≡ = W-unique {Z = far-set cx cy ρ 0<ρ S ε 0<ε} {RZ = RB ε 0<ε} (measM ε 0<ε)
+                (TR.measured-hom {Z = far-set cx cy ρ 0<ρ S ε 0<ε} {RZ = RB ε 0<ε} B)
+
+        hexagon-M : f (Measured.W B) ≤ ι (ρ +ℚ ρ) + (f a + f a)
+        hexagon-M = ≤-trans (f-≤ (width≤hexagon B))
+          (≤-reflexive (trans (f-+ _ _) (cong₂ _+_ (proj₂ (hom ε 0<ε) _) (f-+ a a))))
+
+        grows = mono {L cx cy ρ t 0<ρ ρ<t ∷ R cx cy ρ t 0<ρ ρ<t ∷ []} {far-set cx cy ρ 0<ρ S ε 0<ε}
+          (λ { (here refl) → ∈-++⁺ʳ S (here refl) ; (there (here refl)) → ∈-++⁺ʳ S (there (here refl)) })
+
+        excess : f (Measured.W B) + - Δ ≤ ι ε
+        excess = FPB.far-point-excess M EM ρ t ε 0<ρ ρ<t (farT⁺-gap ρ ε 0<ε) (TR.len-hom la)
+          hexagon-M (wire ε 0<ε) grows
+
+        cmp : Measured.W AM + Δ ≤ f (Measured.W B) + price S
+        cmp = subst (λ x → Measured.W AM + Δ ≤ x + price S) WB≡ (compare′ ε 0<ε)
+
+        W≤ : Measured.W AM ≤ price S + ι ε
+        W≤ = ≤-trans (≤-reflexive (solve 2 (λ w d → w := ((w :+ d) :+ (:- d))) refl (Measured.W AM) Δ))
+          (≤-trans (+-mono-≤ cmp ≤-refl)
+            (≤-trans (≤-reflexive (solve 3 (λ b s d → ((b :+ s) :+ (:- d)) := ((b :+ (:- d)) :+ s)) refl (f (Measured.W B)) (price S) Δ))
+              (≤-trans (+-mono-≤ excess ≤-refl)
+                (≤-reflexive (+-comm (ι ε) (price S))))))
+
+    a10-ε-M′ : ∀ ε (0<ε : 0ℚ <ℚ ε) → Measured.W AM ≤ price S + ι ε
+    a10-ε-M′ = Stage′.W≤
+
+    a10-limit′ : Measured.W AM ≤ price S
+    a10-limit′ = limit NI a10-ε-M′
