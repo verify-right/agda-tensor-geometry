@@ -216,3 +216,49 @@ rank-step ρ idem a b (no q) r h =
 rank-cnt : ∀ E → rank E + cnt (fixB (rep E)) ≡ n
 rank-cnt [] = trans (cong (0 +_) (cnt-cong {n} {fixB (rep [])} {λ _ → true} (λ x → dec-true (x ≟ x) refl))) (cnt-true n)
 rank-cnt ((a , b) ∷ E) = rank-step (rep E) (rep-idem E) a b (rep E a ≟ rep E b) (rank E) (rank-cnt E)
+
+forest⇒rank≡length : ∀ {E} → Forest E → rank E ≡ length E
+forest⇒rank≡length nil = refl
+forest⇒rank≡length (cons {E} a b F ne) = go (rep E a ≟ rep E b)
+  where
+  go : (d : Dec (rep E a ≡ rep E b)) → bumpD d + rank E ≡ suc (length E)
+  go (yes p) = ⊥-elim (ne p)
+  go (no _) = cong suc (forest⇒rank≡length F)
+
+-- Decision step: a full-rank extension is a Kruskal step.
+step-full : {P : Set} (d : Dec P) (r l : ℕ) → r ≤ l → bumpD d + r ≡ suc l → ¬ P × r ≡ l
+step-full (yes _) r l le eq = ⊥-elim (<⇒≱ (s≤s le) (≤-reflexive (sym eq)))
+step-full (no q) r l le eq = q , suc-injective eq
+
+rank≡length⇒forest : ∀ E → rank E ≡ length E → Forest E
+rank≡length⇒forest [] _ = nil
+rank≡length⇒forest ((a , b) ∷ E) eq =
+  cons a b (rank≡length⇒forest E (proj₂ r)) (proj₁ r)
+  where
+  r = step-full (rep E a ≟ rep E b) (rank E) (length E) (rank-≤-length E) eq
+
+------------------------------------------------------------------------
+-- Connectivity
+
+Conn : Edges → Edge → Set
+Conn E (a , b) = rep E a ≡ rep E b
+
+-- An edge of E joins vertices in one component of E.
+edge-conn : ∀ {E e} → e ∈ E → Conn E e
+edge-conn {(a , b) ∷ E} (here refl) =
+  trans (relabel-a (rep E) a b) (sym (relabel-yes (rep E) a b (rep E b) refl))
+edge-conn {(c , d) ∷ E} {(a , b)} (there m) = cong (relabel (rep E) (c , d)) (edge-conn {E} m)
+
+-- σ refines ρ: σ-equal vertices are ρ-equal.
+Refines : Rep → Rep → Set
+Refines σ ρ = ∀ u v → σ u ≡ σ v → ρ u ≡ ρ v
+
+refines-union : ∀ σ ρ a b → Refines σ ρ → ρ a ≡ ρ b → Refines (union σ (a , b)) ρ
+refines-union σ ρ a b R hab u v = go (σ u ≟ σ b) (σ v ≟ σ b)
+  where
+  go : (du : Dec (σ u ≡ σ b)) (dv : Dec (σ v ≡ σ b))
+     → pick du (σ a) (σ u) ≡ pick dv (σ a) (σ v) → ρ u ≡ ρ v
+  go (yes pu) (yes pv) _ = R u v (trans pu (sym pv))
+  go (yes pu) (no _) e = trans (R u b pu) (trans (sym hab) (R a v e))
+  go (no _) (yes pv) e = trans (R u a e) (trans hab (sym (R v b pv)))
+  go (no _) (no _) e = R u v e
