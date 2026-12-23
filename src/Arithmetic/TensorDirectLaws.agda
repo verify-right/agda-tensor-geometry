@@ -18,7 +18,7 @@ open import Data.Vec.Base using (Vec; []; _∷_; toList; zipWith; replicate)
 open import Data.Fin.Base using (Fin; splitAt; _↑ˡ_; _↑ʳ_)
 open import Data.Fin.Properties using (splitAt-↑ˡ; splitAt-↑ʳ)
 open import Data.Sum.Base using ([_,_])
-open import Data.Product.Base using (_,_)
+open import Data.Product.Base using (_,_; _×_; proj₁; proj₂)
 open import Data.Unit.Base using (tt)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_; cong)
 import Data.List.Base as L
@@ -28,7 +28,7 @@ open import Tensor.Finite R
 open import Tensor.Restriction R using (Restricts; restricts)
 open import Tensor.Zero R using (act-zero)
 open import Tensor.PartitionRankRestrict R using (act-+)
-open import Matrix.Base semiring using (delta-right)
+open import Matrix.Base semiring using (delta-right; ·-assoc)
 open import Freyd.Cokernel semiring using (sum-split)
 open import Matrix.BlockCat semiring using (fin-cases)
 open import Arithmetic.IndexSelection R
@@ -230,3 +230,249 @@ restricts-D-comm v w X Y = restricts (sel (swap-maps v w)) λ j → begin
   act (Rᵛ w v) X j + act (Lᵛ w v) Y j
     ≈⟨ +-comm _ _ ⟩
   D w v Y X j ∎
+
+------------------------------------------------------------------------
+-- Associativity.  Coordinates of Fin (d+(e+f)) (type y) and Fin ((d+e)+f) (type x), by block:
+--   y₁ a = a ↑ˡ (e+f), y₂ b = d ↑ʳ (b ↑ˡ f), y₃ c = d ↑ʳ (e ↑ʳ c)
+--   x₁ a = (a ↑ˡ e) ↑ˡ f, x₂ b = (d ↑ʳ b) ↑ˡ f, x₃ c = (d+e) ↑ʳ c.
+
+module _ (d e f : ℕ) where
+  y₁ : Fin d → Fin (d +ₙ (e +ₙ f))
+  y₁ a = a ↑ˡ (e +ₙ f)
+  y₂ : Fin e → Fin (d +ₙ (e +ₙ f))
+  y₂ b = d ↑ʳ (b ↑ˡ f)
+  y₃ : Fin f → Fin (d +ₙ (e +ₙ f))
+  y₃ c = d ↑ʳ (e ↑ʳ c)
+  x₁ : Fin d → Fin ((d +ₙ e) +ₙ f)
+  x₁ a = (a ↑ˡ e) ↑ˡ f
+  x₂ : Fin e → Fin ((d +ₙ e) +ₙ f)
+  x₂ b = (d ↑ʳ b) ↑ˡ f
+  x₃ : Fin f → Fin ((d +ₙ e) +ₙ f)
+  x₃ c = (d +ₙ e) ↑ʳ c
+
+  asσF : Fin (d +ₙ (e +ₙ f)) → Fin ((d +ₙ e) +ₙ f)
+  asσF j = [ x₁ , (λ w → [ x₂ , x₃ ] (splitAt e w)) ] (splitAt d j)
+
+  asσB : Fin ((d +ₙ e) +ₙ f) → Fin (d +ₙ (e +ₙ f))
+  asσB j = [ (λ u → [ y₁ , y₂ ] (splitAt d u)) , y₃ ] (splitAt (d +ₙ e) j)
+
+  caseY : ∀ {a} (P : Fin (d +ₙ (e +ₙ f)) → Set a) → (∀ a → P (y₁ a)) → (∀ b → P (y₂ b)) → (∀ c → P (y₃ c)) → ∀ j → P j
+  caseY P p₁ p₂ p₃ = fin-cases d (e +ₙ f) P p₁ (λ w → fin-cases e f (λ w′ → P (d ↑ʳ w′)) p₂ p₃ w)
+
+  caseX : ∀ {a} (P : Fin ((d +ₙ e) +ₙ f) → Set a) → (∀ a → P (x₁ a)) → (∀ b → P (x₂ b)) → (∀ c → P (x₃ c)) → ∀ j → P j
+  caseX P p₁ p₂ p₃ = fin-cases (d +ₙ e) f P (λ u → fin-cases d e (λ u′ → P (u′ ↑ˡ f)) p₁ p₂ u) p₃
+
+  asσF-y₁ : ∀ a → asσF (y₁ a) ≡ x₁ a
+  asσF-y₁ a rewrite splitAt-↑ˡ d a (e +ₙ f) = PE.refl
+  asσF-y₂ : ∀ b → asσF (y₂ b) ≡ x₂ b
+  asσF-y₂ b rewrite splitAt-↑ʳ d (e +ₙ f) (b ↑ˡ f) | splitAt-↑ˡ e b f = PE.refl
+  asσF-y₃ : ∀ c → asσF (y₃ c) ≡ x₃ c
+  asσF-y₃ c rewrite splitAt-↑ʳ d (e +ₙ f) (e ↑ʳ c) | splitAt-↑ʳ e f c = PE.refl
+  asσB-x₁ : ∀ a → asσB (x₁ a) ≡ y₁ a
+  asσB-x₁ a rewrite splitAt-↑ˡ (d +ₙ e) (a ↑ˡ e) f | splitAt-↑ˡ d a e = PE.refl
+  asσB-x₂ : ∀ b → asσB (x₂ b) ≡ y₂ b
+  asσB-x₂ b rewrite splitAt-↑ˡ (d +ₙ e) (d ↑ʳ b) f | splitAt-↑ʳ d e b = PE.refl
+  asσB-x₃ : ∀ c → asσB (x₃ c) ≡ y₃ c
+  asσB-x₃ c rewrite splitAt-↑ʳ (d +ₙ e) f c = PE.refl
+
+  -- The six composite block matrices: x-side (nested left) and y-side (nested right).
+  M₁ : Matrix ((d +ₙ e) +ₙ f) d
+  M₁ = Lm (d +ₙ e) f · Lm d e
+  M₂ : Matrix ((d +ₙ e) +ₙ f) e
+  M₂ = Lm (d +ₙ e) f · Rm d e
+  M₃ : Matrix ((d +ₙ e) +ₙ f) f
+  M₃ = Rm (d +ₙ e) f
+  N₁ : Matrix (d +ₙ (e +ₙ f)) d
+  N₁ = Lm d (e +ₙ f)
+  N₂ : Matrix (d +ₙ (e +ₙ f)) e
+  N₂ = Rm d (e +ₙ f) · Lm e f
+  N₃ : Matrix (d +ₙ (e +ₙ f)) f
+  N₃ = Rm d (e +ₙ f) · Rm e f
+
+  -- Entries at the block coordinates: Mₖ at xₜ and Nₖ at yₜ are I for k = t and 0 otherwise.
+  M₁x₁ : ∀ a i → M₁ (x₁ a) i ≈ I a i
+  M₁x₁ a i = trans (Lm·-l {d +ₙ e} {f} (Lm d e) (a ↑ˡ e) i) (Lm-inl {d} {e} a i)
+  M₁x₂ : ∀ b i → M₁ (x₂ b) i ≈ 0#
+  M₁x₂ b i = trans (Lm·-l {d +ₙ e} {f} (Lm d e) (d ↑ʳ b) i) (Lm-inr {d} {e} b i)
+  M₁x₃ : ∀ c i → M₁ (x₃ c) i ≈ 0#
+  M₁x₃ c i = Lm·-r {d +ₙ e} {f} (Lm d e) c i
+  M₂x₁ : ∀ a i → M₂ (x₁ a) i ≈ 0#
+  M₂x₁ a i = trans (Lm·-l {d +ₙ e} {f} (Rm d e) (a ↑ˡ e) i) (Rm-inl {d} {e} a i)
+  M₂x₂ : ∀ b i → M₂ (x₂ b) i ≈ I b i
+  M₂x₂ b i = trans (Lm·-l {d +ₙ e} {f} (Rm d e) (d ↑ʳ b) i) (Rm-inr {d} {e} b i)
+  M₂x₃ : ∀ c i → M₂ (x₃ c) i ≈ 0#
+  M₂x₃ c i = Lm·-r {d +ₙ e} {f} (Rm d e) c i
+  M₃x₁ : ∀ a i → M₃ (x₁ a) i ≈ 0#
+  M₃x₁ a i = Rm-inl {d +ₙ e} {f} (a ↑ˡ e) i
+  M₃x₂ : ∀ b i → M₃ (x₂ b) i ≈ 0#
+  M₃x₂ b i = Rm-inl {d +ₙ e} {f} (d ↑ʳ b) i
+  M₃x₃ : ∀ c i → M₃ (x₃ c) i ≈ I c i
+  M₃x₃ c i = Rm-inr {d +ₙ e} {f} c i
+  N₁y₁ : ∀ a i → N₁ (y₁ a) i ≈ I a i
+  N₁y₁ a i = Lm-inl {d} {e +ₙ f} a i
+  N₁y₂ : ∀ b i → N₁ (y₂ b) i ≈ 0#
+  N₁y₂ b i = Lm-inr {d} {e +ₙ f} (b ↑ˡ f) i
+  N₁y₃ : ∀ c i → N₁ (y₃ c) i ≈ 0#
+  N₁y₃ c i = Lm-inr {d} {e +ₙ f} (e ↑ʳ c) i
+  N₂y₁ : ∀ a i → N₂ (y₁ a) i ≈ 0#
+  N₂y₁ a i = Rm·-l {d} {e +ₙ f} (Lm e f) a i
+  N₂y₂ : ∀ b i → N₂ (y₂ b) i ≈ I b i
+  N₂y₂ b i = trans (Rm·-r {d} {e +ₙ f} (Lm e f) (b ↑ˡ f) i) (Lm-inl {e} {f} b i)
+  N₂y₃ : ∀ c i → N₂ (y₃ c) i ≈ 0#
+  N₂y₃ c i = trans (Rm·-r {d} {e +ₙ f} (Lm e f) (e ↑ʳ c) i) (Lm-inr {e} {f} c i)
+  N₃y₁ : ∀ a i → N₃ (y₁ a) i ≈ 0#
+  N₃y₁ a i = Rm·-l {d} {e +ₙ f} (Rm e f) a i
+  N₃y₂ : ∀ b i → N₃ (y₂ b) i ≈ 0#
+  N₃y₂ b i = trans (Rm·-r {d} {e +ₙ f} (Rm e f) (b ↑ˡ f) i) (Rm-inl {e} {f} b i)
+  N₃y₃ : ∀ c i → N₃ (y₃ c) i ≈ I c i
+  N₃y₃ c i = trans (Rm·-r {d} {e +ₙ f} (Rm e f) (e ↑ʳ c) i) (Rm-inr {e} {f} c i)
+
+  -- Selection by asσF / asσB turns agreement at the block coordinates into agreement everywhere.
+  fwd : ∀ {m} (M : Matrix ((d +ₙ e) +ₙ f) m) (N : Matrix (d +ₙ (e +ₙ f)) m) →
+    (∀ a i → M (x₁ a) i ≈ N (y₁ a) i) → (∀ b i → M (x₂ b) i ≈ N (y₂ b) i) → (∀ c i → M (x₃ c) i ≈ N (y₃ c) i) →
+    ∀ j i → ((λ j′ → I (asσF j′)) · M) j i ≈ N j i
+  fwd M N p₁ p₂ p₃ j i = trans (sel· asσF M j i)
+    (caseY (λ j′ → M (asσF j′) i ≈ N j′ i)
+      (λ a → trans (cong-≡ M (asσF-y₁ a) i) (p₁ a i))
+      (λ b → trans (cong-≡ M (asσF-y₂ b) i) (p₂ b i))
+      (λ c → trans (cong-≡ M (asσF-y₃ c) i) (p₃ c i)) j)
+
+  bwd : ∀ {m} (M : Matrix ((d +ₙ e) +ₙ f) m) (N : Matrix (d +ₙ (e +ₙ f)) m) →
+    (∀ a i → M (x₁ a) i ≈ N (y₁ a) i) → (∀ b i → M (x₂ b) i ≈ N (y₂ b) i) → (∀ c i → M (x₃ c) i ≈ N (y₃ c) i) →
+    ∀ j i → ((λ j′ → I (asσB j′)) · N) j i ≈ M j i
+  bwd M N p₁ p₂ p₃ j i = trans (sel· asσB N j i)
+    (caseX (λ j′ → N (asσB j′) i ≈ M j′ i)
+      (λ a → trans (cong-≡ N (asσB-x₁ a) i) (sym (p₁ a i)))
+      (λ b → trans (cong-≡ N (asσB-x₂ b) i) (sym (p₂ b i)))
+      (λ c → trans (cong-≡ N (asσB-x₃ c) i) (sym (p₃ c i))) j)
+
+  agree₁ : (∀ a i → M₁ (x₁ a) i ≈ N₁ (y₁ a) i) × (∀ b i → M₁ (x₂ b) i ≈ N₁ (y₂ b) i) × (∀ c i → M₁ (x₃ c) i ≈ N₁ (y₃ c) i)
+  agree₁ = (λ a i → trans (M₁x₁ a i) (sym (N₁y₁ a i))) , (λ b i → trans (M₁x₂ b i) (sym (N₁y₂ b i))) , (λ c i → trans (M₁x₃ c i) (sym (N₁y₃ c i)))
+  agree₂ : (∀ a i → M₂ (x₁ a) i ≈ N₂ (y₁ a) i) × (∀ b i → M₂ (x₂ b) i ≈ N₂ (y₂ b) i) × (∀ c i → M₂ (x₃ c) i ≈ N₂ (y₃ c) i)
+  agree₂ = (λ a i → trans (M₂x₁ a i) (sym (N₂y₁ a i))) , (λ b i → trans (M₂x₂ b i) (sym (N₂y₂ b i))) , (λ c i → trans (M₂x₃ c i) (sym (N₂y₃ c i)))
+  agree₃ : (∀ a i → M₃ (x₁ a) i ≈ N₃ (y₁ a) i) × (∀ b i → M₃ (x₂ b) i ≈ N₃ (y₂ b) i) × (∀ c i → M₃ (x₃ c) i ≈ N₃ (y₃ c) i)
+  agree₃ = (λ a i → trans (M₃x₁ a i) (sym (N₃y₁ a i))) , (λ b i → trans (M₃x₂ b i) (sym (N₃y₂ b i))) , (λ c i → trans (M₃x₃ c i) (sym (N₃y₃ c i)))
+
+  -- (G · L₁) · L₂ ≋ N₁ etc. for G = selection by asσF, and the reverse for asσB.
+  AA₁ : ((((λ j → I (asσF j)) · Lm (d +ₙ e) f) · Lm d e)) ≋ N₁
+  AA₁ j i = trans (·-assoc (λ j′ → I (asσF j′)) (Lm (d +ₙ e) f) (Lm d e) j i)
+    (fwd M₁ N₁ (proj₁ agree₁) (proj₁ (proj₂ agree₁)) (proj₂ (proj₂ agree₁)) j i)
+  AA₂ : ((((λ j → I (asσF j)) · Lm (d +ₙ e) f) · Rm d e)) ≋ N₂
+  AA₂ j i = trans (·-assoc (λ j′ → I (asσF j′)) (Lm (d +ₙ e) f) (Rm d e) j i)
+    (fwd M₂ N₂ (proj₁ agree₂) (proj₁ (proj₂ agree₂)) (proj₂ (proj₂ agree₂)) j i)
+  AA₃ : ((λ j → I (asσF j)) · Rm (d +ₙ e) f) ≋ N₃
+  AA₃ = fwd M₃ N₃ (proj₁ agree₃) (proj₁ (proj₂ agree₃)) (proj₂ (proj₂ agree₃))
+  BB₁ : ((λ j → I (asσB j)) · Lm d (e +ₙ f)) ≋ M₁
+  BB₁ = bwd M₁ N₁ (proj₁ agree₁) (proj₁ (proj₂ agree₁)) (proj₂ (proj₂ agree₁))
+  BB₂ : (((λ j → I (asσB j)) · Rm d (e +ₙ f)) · Lm e f) ≋ M₂
+  BB₂ j i = trans (·-assoc (λ j′ → I (asσB j′)) (Rm d (e +ₙ f)) (Lm e f) j i)
+    (bwd M₂ N₂ (proj₁ agree₂) (proj₁ (proj₂ agree₂)) (proj₂ (proj₂ agree₂)) j i)
+  BB₃ : (((λ j → I (asσB j)) · Rm d (e +ₙ f)) · Rm e f) ≋ M₃
+  BB₃ j i = trans (·-assoc (λ j′ → I (asσB j′)) (Rm d (e +ₙ f)) (Rm e f) j i)
+    (bwd M₃ N₃ (proj₁ agree₃) (proj₁ (proj₂ agree₃)) (proj₂ (proj₂ agree₃)) j i)
+
+as-maps : ∀ {n} (u v w : Vec ℕ n) → IMaps (toList (Sh+ u (Sh+ v w))) (toList (Sh+ (Sh+ u v) w))
+as-maps [] [] [] = ε
+as-maps (d ∷ u) (e ∷ v) (f ∷ w) = asσF d e f ◂ as-maps u v w
+
+as-maps′ : ∀ {n} (u v w : Vec ℕ n) → IMaps (toList (Sh+ (Sh+ u v) w)) (toList (Sh+ u (Sh+ v w)))
+as-maps′ [] [] [] = ε
+as-maps′ (d ∷ u) (e ∷ v) (f ∷ w) = asσB d e f ◂ as-maps′ u v w
+
+private
+  AAL₁ : ∀ {n} (u v w : Vec ℕ n) →
+    ((sel (as-maps u v w) ⊙ Lᵛ (Sh+ u v) w) ⊙ Lᵛ u v) ≋ᵐ Lᵛ u (Sh+ v w)
+  AAL₁ [] [] [] = []
+  AAL₁ (d ∷ u) (e ∷ v) (f ∷ w) = AA₁ d e f ∷ AAL₁ u v w
+
+  AAL₂ : ∀ {n} (u v w : Vec ℕ n) →
+    ((sel (as-maps u v w) ⊙ Lᵛ (Sh+ u v) w) ⊙ Rᵛ u v) ≋ᵐ (Rᵛ u (Sh+ v w) ⊙ Lᵛ v w)
+  AAL₂ [] [] [] = []
+  AAL₂ (d ∷ u) (e ∷ v) (f ∷ w) = AA₂ d e f ∷ AAL₂ u v w
+
+  AAL₃ : ∀ {n} (u v w : Vec ℕ n) →
+    (sel (as-maps u v w) ⊙ Rᵛ (Sh+ u v) w) ≋ᵐ (Rᵛ u (Sh+ v w) ⊙ Rᵛ v w)
+  AAL₃ [] [] [] = []
+  AAL₃ (d ∷ u) (e ∷ v) (f ∷ w) = AA₃ d e f ∷ AAL₃ u v w
+
+  BBL₁ : ∀ {n} (u v w : Vec ℕ n) →
+    (sel (as-maps′ u v w) ⊙ Lᵛ u (Sh+ v w)) ≋ᵐ (Lᵛ (Sh+ u v) w ⊙ Lᵛ u v)
+  BBL₁ [] [] [] = []
+  BBL₁ (d ∷ u) (e ∷ v) (f ∷ w) = BB₁ d e f ∷ BBL₁ u v w
+
+  BBL₂ : ∀ {n} (u v w : Vec ℕ n) →
+    ((sel (as-maps′ u v w) ⊙ Rᵛ u (Sh+ v w)) ⊙ Lᵛ v w) ≋ᵐ (Lᵛ (Sh+ u v) w ⊙ Rᵛ u v)
+  BBL₂ [] [] [] = []
+  BBL₂ (d ∷ u) (e ∷ v) (f ∷ w) = BB₂ d e f ∷ BBL₂ u v w
+
+  BBL₃ : ∀ {n} (u v w : Vec ℕ n) →
+    ((sel (as-maps′ u v w) ⊙ Rᵛ u (Sh+ v w)) ⊙ Rᵛ v w) ≋ᵐ Rᵛ (Sh+ u v) w
+  BBL₃ [] [] [] = []
+  BBL₃ (d ∷ u) (e ∷ v) (f ∷ w) = BB₃ d e f ∷ BBL₃ u v w
+
+-- (X ⊕ Y) ⊕ Z ≥ X ⊕ (Y ⊕ Z)
+restricts-D-assoc : ∀ {n} (u v w : Vec ℕ n) (X : Tensor (toList u)) (Y : Tensor (toList v)) (Z : Tensor (toList w)) →
+  Restricts (D (Sh+ u v) w (D u v X Y) Z) (D u (Sh+ v w) X (D v w Y Z))
+restricts-D-assoc u v w X Y Z = restricts (sel (as-maps u v w)) λ j → begin
+  act G (D (Sh+ u v) w (D u v X Y) Z) j
+    ≈⟨ act-D G (D u v X Y) Z j ⟩
+  act (G ⊙ Lᵛ (Sh+ u v) w) (D u v X Y) j + act (G ⊙ Rᵛ (Sh+ u v) w) Z j
+    ≈⟨ +-cong (act-D (G ⊙ Lᵛ (Sh+ u v) w) X Y j) refl ⟩
+  (act ((G ⊙ Lᵛ (Sh+ u v) w) ⊙ Lᵛ u v) X j + act ((G ⊙ Lᵛ (Sh+ u v) w) ⊙ Rᵛ u v) Y j) + act (G ⊙ Rᵛ (Sh+ u v) w) Z j
+    ≈⟨ +-cong (+-cong (act-cong (AAL₁ u v w) (λ _ → refl) j) (act-cong (AAL₂ u v w) (λ _ → refl) j))
+              (act-cong (AAL₃ u v w) (λ _ → refl) j) ⟩
+  (act (Lᵛ u (Sh+ v w)) X j + act (Rᵛ u (Sh+ v w) ⊙ Lᵛ v w) Y j) + act (Rᵛ u (Sh+ v w) ⊙ Rᵛ v w) Z j
+    ≈⟨ +-assoc _ _ _ ⟩
+  act (Lᵛ u (Sh+ v w)) X j + (act (Rᵛ u (Sh+ v w) ⊙ Lᵛ v w) Y j + act (Rᵛ u (Sh+ v w) ⊙ Rᵛ v w) Z j)
+    ≈⟨ +-cong refl (sym (act-D (Rᵛ u (Sh+ v w)) Y Z j)) ⟩
+  D u (Sh+ v w) X (D v w Y Z) j ∎
+  where G = sel (as-maps u v w)
+
+-- X ⊕ (Y ⊕ Z) ≥ (X ⊕ Y) ⊕ Z
+restricts-D-assoc′ : ∀ {n} (u v w : Vec ℕ n) (X : Tensor (toList u)) (Y : Tensor (toList v)) (Z : Tensor (toList w)) →
+  Restricts (D u (Sh+ v w) X (D v w Y Z)) (D (Sh+ u v) w (D u v X Y) Z)
+restricts-D-assoc′ u v w X Y Z = restricts (sel (as-maps′ u v w)) λ j → begin
+  act G (D u (Sh+ v w) X (D v w Y Z)) j
+    ≈⟨ act-D G X (D v w Y Z) j ⟩
+  act (G ⊙ Lᵛ u (Sh+ v w)) X j + act (G ⊙ Rᵛ u (Sh+ v w)) (D v w Y Z) j
+    ≈⟨ +-cong refl (act-D (G ⊙ Rᵛ u (Sh+ v w)) Y Z j) ⟩
+  act (G ⊙ Lᵛ u (Sh+ v w)) X j + (act ((G ⊙ Rᵛ u (Sh+ v w)) ⊙ Lᵛ v w) Y j + act ((G ⊙ Rᵛ u (Sh+ v w)) ⊙ Rᵛ v w) Z j)
+    ≈⟨ +-cong (act-cong (BBL₁ u v w) (λ _ → refl) j)
+              (+-cong (act-cong (BBL₂ u v w) (λ _ → refl) j) (act-cong (BBL₃ u v w) (λ _ → refl) j)) ⟩
+  act (Lᵛ (Sh+ u v) w ⊙ Lᵛ u v) X j + (act (Lᵛ (Sh+ u v) w ⊙ Rᵛ u v) Y j + act (Rᵛ (Sh+ u v) w) Z j)
+    ≈⟨ sym (+-assoc _ _ _) ⟩
+  (act (Lᵛ (Sh+ u v) w ⊙ Lᵛ u v) X j + act (Lᵛ (Sh+ u v) w ⊙ Rᵛ u v) Y j) + act (Rᵛ (Sh+ u v) w) Z j
+    ≈⟨ +-cong (sym (act-D (Lᵛ (Sh+ u v) w) X Y j)) refl ⟩
+  D (Sh+ u v) w (D u v X Y) Z j ∎
+  where G = sel (as-maps′ u v w)
+
+------------------------------------------------------------------------
+-- Unit: the zero tensor on the shape (0, …, 0)
+
+𝟎 : ∀ n → Tensor (toList (replicate n 0))
+𝟎 n _ = 0#
+
+-- X ≥ X ⊕ 𝟎
+restricts-D-zero′ : ∀ {n} (v : Vec ℕ n) (X : Tensor (toList v)) → Restricts X (D v (replicate n 0) X (𝟎 n))
+restricts-D-zero′ {n} v X = restricts (Lᵛ v (replicate n 0)) λ j →
+  trans (sym (+-identityʳ _)) (+-cong refl (sym (act-zero (Rᵛ v (replicate n 0)) j)))
+
+private
+  ul-maps : ∀ {n} (v : Vec ℕ n) → IMaps (toList v) (toList (Sh+ v (replicate n 0)))
+  ul-maps [] = ε
+  ul-maps (d ∷ v) = (λ a → a ↑ˡ 0) ◂ ul-maps v
+
+  ul-L : ∀ {n} (v : Vec ℕ n) → (sel (ul-maps v) ⊙ Lᵛ v (replicate n 0)) ≋ᵐ idMaps (toList v)
+  ul-L [] = []
+  ul-L (d ∷ v) = (λ j i → trans (sel· (λ a → a ↑ˡ 0) (Lm d 0) j i) (Lm-inl {d} {0} j i)) ∷ ul-L v
+
+-- X ⊕ 𝟎 ≥ X
+restricts-D-zero : ∀ {n} (v : Vec ℕ n) (X : Tensor (toList v)) → Restricts (D v (replicate n 0) X (𝟎 n)) X
+restricts-D-zero {n} v X = restricts (sel (ul-maps v)) λ j → begin
+  act (sel (ul-maps v)) (D v (replicate n 0) X (𝟎 n)) j
+    ≈⟨ act-D (sel (ul-maps v)) X (𝟎 n) j ⟩
+  act (sel (ul-maps v) ⊙ Lᵛ v (replicate n 0)) X j + act (sel (ul-maps v) ⊙ Rᵛ v (replicate n 0)) (𝟎 n) j
+    ≈⟨ +-cong (act-cong (ul-L v) (λ _ → refl) j) (act-zero (sel (ul-maps v) ⊙ Rᵛ v (replicate n 0)) j) ⟩
+  act (idMaps (toList v)) X j + 0#
+    ≈⟨ trans (+-identityʳ _) (act-id _ X j) ⟩
+  X j ∎
