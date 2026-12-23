@@ -261,3 +261,30 @@ module Limit (M : OrderedDomain) (EM : Embedding M)
 
     a10-limit′ : Measured.W AM ≤ price S
     a10-limit′ = limit NI a10-ε-M′
+
+  -- The hypothesis `measK` of `Hyp′` for use in a record. The positivity check
+  -- evaluates the types of record fields, here the towers K_ε, and runs out of
+  -- memory. An opaque type is not evaluated.
+  opaque
+    TowerMeasured : Set
+    TowerMeasured = ∀ ε (0<ε : 0ℚ <ℚ ε) → Measured (Kε ε 0<ε) (Eε ε 0<ε) (RB ε 0<ε)
+
+    tower-measured : (∀ ε (0<ε : 0ℚ <ℚ ε) → Measured (Kε ε 0<ε) (Eε ε 0<ε) (RB ε 0<ε)) → TowerMeasured
+    tower-measured m = m
+
+    measured-at : TowerMeasured → ∀ ε (0<ε : 0ℚ <ℚ ε) → Measured (Kε ε 0<ε) (Eε ε 0<ε) (RB ε 0<ε)
+    measured-at m = m
+
+  a10-measured :
+    (price : List Vec → Carrier)
+    (mono : ∀ {Z Z′} → (∀ {z} → z ∈ Z → z ∈ Z′) → price Z ≤ price Z′)
+    (wire : ∀ ε (0<ε : 0ℚ <ℚ ε) → price (L cx cy ρ (farT⁺ ρ ε 0<ε) 0<ρ (farT⁺-> ρ ε 0<ε 0<ρ)
+              ∷ R cx cy ρ (farT⁺ ρ ε 0<ε) 0<ρ (farT⁺-> ρ ε 0<ε 0<ρ) ∷ []) ≡ ι (farT⁺ ρ ε 0<ε +ℚ farT⁺ ρ ε 0<ε))
+    (measK : TowerMeasured)
+    (measM : ∀ ε (0<ε : 0ℚ <ℚ ε) → Measured M EM (RB ε 0<ε))
+    (AM : Measured M EM RS)
+    (compare′ : ∀ ε (0<ε : 0ℚ <ℚ ε) →
+      Measured.W AM + price (far-set cx cy ρ 0<ρ S ε 0<ε) ≤ Measured.W (measM ε 0<ε) + price S) →
+    Measured.W AM ≤ price S
+  a10-measured price mono wire measK measM AM compare′ =
+    Hyp′.a10-limit′ price mono wire (measured-at measK) measM AM compare′
