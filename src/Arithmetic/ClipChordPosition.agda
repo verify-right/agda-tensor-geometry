@@ -17,12 +17,11 @@
 -- (Arithmetic.ProjectionChain): it sits at the turning point between D and U,
 -- not merely between ed and ed′.
 --
--- The remaining hypothesis h ≥ 0 says that x₂ lies on the side of x₁ towards
--- which the kept polygon lies along the cut line. It is the convexity of P:
--- every vertex of P is to the left of the exit edge ed, that is
--- cross ed (x − q) ≥ 0, which gives h · ⟨u,ed⟩ ≤ 0 with ⟨u,ed⟩ < 0. It is not
--- proved here: it needs that the blocks D and U are angle-sorted, which
--- Arithmetic.ClipRotate.Rotation does not record.
+-- The hypothesis h ≥ 0 says that x₂ lies on the side of x₁ towards which the
+-- kept polygon lies along the cut line. It is the convexity of P: every vertex
+-- is to the left of the exit edge ed. It is proved for the sorted rotation of a
+-- polygon in Arithmetic.ClipChordSide (`chord-side`) and
+-- Arithmetic.ClipChordRotated.
 module Arithmetic.ClipChordPosition where
 
 open import Arithmetic.ClipDecomp using (Cut)

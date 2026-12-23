@@ -55,6 +55,7 @@ open import Level using () renaming (zero to lzero)
 open import Data.List.Base using (List; _++_; _∷_; [])
 open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong₂)
+open import Arithmetic.PolygonNormalize using (dropZero)
 open import Arithmetic.PolygonPerimeter using (sumV)
 open import Arithmetic.ProjectionChain using (neg)
 
@@ -124,7 +125,7 @@ module _ {n : ℕ} {pts : Fin n → Point} (M : PlanarModel pts)
   -- The width identity for the two closed sides.
   widths-clip : ∀ {u c p₀ D′ U′} (X : Cut u c p₀ D′ U′) (Z⁺ Z⁻ Zc K : Subset n)
     (Q⁺ Q⁻ : Polygon) (q⁺ q⁻ : Vec) →
-    edges (poly Zc) ↭ D′ ++ U′ → edges Q⁺ ↭ clipped X → edges Q⁻ ↭ run X ++ neg (sumV (run X)) ∷ [] →
+    edges (poly Zc) ↭ D′ ++ U′ → edges Q⁺ ↭ dropZero (clipped X) → edges Q⁻ ↭ dropZero (run X ++ neg (sumV (run X)) ∷ []) →
     (∀ {x} → Conv (sites pts Z⁺) x → Conv (∈L (vertices q⁺ (edges Q⁺))) x) →
     (∀ {x} → Conv (∈L (vertices q⁺ (edges Q⁺))) x → Conv (sites pts Z⁺) x) →
     (∀ {x} → Conv (sites pts Z⁻) x → Conv (∈L (vertices q⁻ (edges Q⁻))) x) →
