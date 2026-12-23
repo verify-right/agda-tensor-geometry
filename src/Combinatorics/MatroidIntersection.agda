@@ -1,6 +1,12 @@
 {-# OPTIONS --safe --without-K #-}
--- Matroid intersection min–max theorem (Edmonds 1970; Schrijver, Combinatorial Optimization,
--- Thm 41.1 and 41.2), constructively for finite matroids with decidable independence.
+-- Matroid intersection min–max theorem, constructively for finite matroids with decidable
+-- independence.
+--
+-- Sources: J. Edmonds, "Submodular functions, matroids, and certain polyhedra" (1970);
+-- A. Schrijver, A Course in Combinatorial Optimization, §10.5, Thm 10.9
+-- (https://homepages.cwi.nl/~lex/files/dict.pdf); Combinatorial Optimization, Thm 41.1–41.2.
+-- The arc convention is that of §10.5; the shortest-path swap lemma is Schrijver, Combinatorial
+-- Optimization, Cor. 39.12a.  Here the proof uses only the independence axioms.
 --
 --   max { |I| : I independent in M₁ and M₂ } = min_A  r₁(A) + r₂(E∖A).
 --
@@ -167,7 +173,7 @@ module Optimise {n : ℕ} (M₁ M₂ : Matroid n) where
     grow : ∀ f I (h₁ : Ind M₁ I) (h₂ : Ind M₂ I) → n ≤ cnt I + f
          → (Σ (Mask n) λ F → Ind M₁ F × Ind M₂ F × cnt F ≡ suc (cnt I)) → Optimal M₁ M₂
     grow zero I h₁ h₂ fuel (F , i₁ , i₂ , c) =
-      ⊥-elim (<-irrefl refl (≤-trans (subst (suc (cnt I) ≤_) (sym (cong (λ q → q) refl)) (subst (_≤ n) c (cnt≤n F))) (subst (n ≤_) (+-identityʳ' (cnt I)) fuel)))
+      ⊥-elim (<-irrefl refl (≤-trans (subst (_≤ n) c (cnt≤n F)) (subst (n ≤_) (+-identityʳ' (cnt I)) fuel)))
       where +-identityʳ' : ∀ m → m + 0 ≡ m
             +-identityʳ' zero = refl
             +-identityʳ' (suc m) = cong suc (+-identityʳ' m)
