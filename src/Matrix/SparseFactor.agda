@@ -6,15 +6,14 @@
 -- (A list that may repeat positions is equivalent to a duplicate-free one: it only over-counts.)
 -- Two budgets are provided:
 --   `Tot s`:  at most s positions in total;
---   `Per τ`:  at most τ positions in every row and in every column (the usual sparsity of sparse-plus-low-rank
---             decompositions; the budget
---             Bhowmick–Lovett-style sparse-plus-low-rank decompositions is of this kind).
+--   `Per τ`:  at most τ positions in every row and in every column.
 -- Laws (each is generic in the budget, with a budget lemma for each instance):
 --   add (r+r′), transpose (r), hadamard (r·r′), mult (r+r′, support composed), dense-compose.
 -- Hadamard: (S+UV)∘(S′+XY) = S∘M′ + UV∘S′ + (UV)∘(XY), and (UV)∘(XY) = (U∘X)(V∘Y) over Fin (r·r′) (`combine`).
 -- Product: M·M′ = S·M′ + U·(V·M′) with S·M′ = S·S′ + (S·X)·Y, giving sparse part S·S′ and rank r′ + r.
 -- Not preserved: sparsity under dense left multiplication (`dense-compose`: the bound grows by the row count)
--- and under non-injective row selection.
+-- and under non-injective selection (`Matrix.SparseFactorExample.dup-not-SF₀₁`).
+-- Over F_q, rank (M − S) ≤ r: `Matrix.SparseFactorRank`.
 -- `mult` is proved for the total-count budget only; the per-row/column bound for products is not proved.
 open import Algebra.Bundles using (CommutativeRing)
 module Matrix.SparseFactor {c ℓ} (R : CommutativeRing c ℓ) where
