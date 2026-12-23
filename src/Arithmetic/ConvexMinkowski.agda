@@ -130,3 +130,49 @@ module Mink (M : QModule) where
   conv→zono [] c = conv-point (λ { (here eq) → eq }) c
   conv→zono (e ∷ es) c with conv-sum⁻ (conv-mono (incl⁻ e es) c)
   ... | x , y , cx , cy , eq = x , y , cx , conv→zono es cy , eq
+
+  ---------------------------------------------------------------------
+  -- Support values.  IsSup W h c : c is the maximum of h on W.
+
+  IsSup : (P → Set) → (P → ℚ) → ℚ → Set
+  IsSup W h c = (∀ {p} → W p → h p ≤ c) × Σ P λ p → W p × h p ≡ c
+
+  -- images: the support of g[W] for h is the support of W for h ∘ g.
+  -- (Translation, scaling and reflection are instances of g.)
+  sup-image : ∀ {W h c} (g : P → P) → IsSup W (λ p → h (g p)) c → IsSup (Image g W) h c
+  sup-image g (ub , p , m , e) =
+    (λ { (q , mq , refl) → ub mq }) , g p , (p , m , refl) , e
+
+  sup-image⁻ : ∀ {W h c} (g : P → P) → IsSup (Image g W) h c → IsSup W (λ p → h (g p)) c
+  sup-image⁻ g (ub , z , (p , m , refl) , e) = (λ {q} mq → ub (q , mq , refl)) , p , m , e
+
+  -- Minkowski sums add support values of additive h.
+  sup-sum : ∀ {A B h c d} → (∀ a b → h (a ⊕ b) ≡ h a + h b) →
+    IsSup A h c → IsSup B h d → IsSup (Sum A B) h (c + d)
+  sup-sum {h = h} add (uba , a , ma , ea) (ubb , b , mb , eb) =
+    (λ { (a′ , b′ , ma′ , mb′ , refl) → Q.≤-trans (Q.≤-reflexive (add a′ b′)) (Q.+-mono-≤ (uba ma′) (ubb mb′)) })
+    , a ⊕ b , (a , b , ma , mb , refl) , trans (add a b) (cong₂ _+_ ea eb)
+
+  -- monotonicity in the set
+  sup-mono : ∀ {W V h c d} → (∀ {p} → W p → V p) → IsSup W h c → IsSup V h d → c ≤ d
+  sup-mono sub (_ , p , m , e) (ubv , _) = Q.≤-trans (Q.≤-reflexive (sym e)) (ubv (sub m))
+
+  -- a linear function has the same support value on a set and on its hull
+  module Hull (L : Linear M) where
+    open Linear L
+
+    ℓ-bound : ∀ {W c} → (∀ {p} → W p → ℓ p ≤ c) → ∀ ws → mass ws ≡ 1ℚ → ℓ ⟦ ws ⟧ ≤ c
+    ℓ-bound {W} {c} ub ws m1 = Q.≤-trans (go ws) (Q.≤-reflexive (trans (cong (c *_) m1) (Q.*-identityʳ c)))
+      where
+      go : ∀ (ws : List (Item W)) → ℓ ⟦ ws ⟧ ≤ c * mass ws
+      go [] = Q.≤-reflexive (trans ℓ-𝟎 (sym (Q.*-zeroʳ c)))
+      go (i ∷ r) = Q.≤-trans (Q.≤-reflexive (trans (ℓ-⊕ _ _) (cong₂ _+_ (ℓ-⊙ (w i) (pt i)) refl)))
+        (Q.≤-trans (Q.+-mono-≤ (Q.*-monoˡ-≤-nonNeg (w i) {{nonNegative (nn i)}} (ub (mem i))) (go r))
+                   (Q.≤-reflexive (lem (w i) c (mass r))))
+        where
+        lem : ∀ s c m → s * c + c * m ≡ c * (s + m)
+        lem = solve-∀
+
+    sup-conv : ∀ {W c} → IsSup W ℓ c → IsSup (Conv W) ℓ c
+    sup-conv (ub , p , m , e) =
+      (λ { (ws , m1 , refl) → ℓ-bound ub ws m1 }) , p , gen m , e
