@@ -22,6 +22,8 @@ open import Arithmetic.ClipChordSide using (ed-cyclic; ed′-cyclic; exit-neg; e
 open import Arithmetic.ClipDecomp using (Cut)
 open import Arithmetic.ClipHull using (Gen; x₁; x₂)
 open import Arithmetic.ClipLineSegment using (between)
+open import Arithmetic.ClipConvGen using (conv-ge₁)
+open import Arithmetic.Zonogon using (∈L)
 open import Arithmetic.ClipRotate using (Rotation)
 open import Arithmetic.ClipRotateSorted using (TOrderedRotation; SortedRotation)
 open import Arithmetic.ClipVertexLeft using (left-of)
@@ -67,6 +69,9 @@ private
   eq< refl refl k = k
 
   -- 0 ≤ b − a gives a ≤ b; b − a ≤ 0 gives b ≤ a.
+  sub≤ : ∀ {a b} → a ≤ b → 0ℚ ≤ b - a
+  sub≤ {a} {b} h = eq< (Q.+-inverseʳ a) refl (Q.+-mono-≤ h (Q.≤-refl { - a }))
+
   from-pos : ∀ {a b} → 0ℚ ≤ b - a → a ≤ b
   from-pos {a} {b} h = eq< (Q.+-identityˡ a) (shift b a) (Q.+-mono-≤ h (Q.≤-refl {a}))
 
@@ -141,6 +146,17 @@ private
     subst (0ℚ ≤_) (sym (lin-cross a₁ a₂ q₁ q₂ s t x₁ x₂ y₁ y₂ h))
       (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityˡ 0ℚ))) (Q.+-mono-≤ (nn* ns lx) (nn* nt ly)))
 
+-- The half-plane left of the directed line through a and q₀ is convex: it contains the hull of
+-- any list of its points.
+left-hull : ∀ (V : List Point) a q₀ → (∀ {v} → v ∈ V → 0ℚ ≤ cross a (diff v q₀)) →
+  ∀ {x} → Conv (∈L V) x → 0ℚ ≤ cross a (diff x q₀)
+left-hull V (a₁ , a₂) (q₁ , q₂) h {x₁ , x₂} cx =
+  eq< refl (sym (ident a₁ a₂ q₁ q₂ x₁ x₂)) (sub≤ (conv-ge₁ (- a₂ , a₁) (a₁ * q₂ - a₂ * q₁) {∈L V} cx
+    (λ {v} m → from-pos (eq< refl (ident a₁ a₂ q₁ q₂ (proj₁ v) (proj₂ v)) (h m)))))
+  where
+  ident : ∀ a₁ a₂ q₁ q₂ x₁ x₂ → a₁ * (x₂ - q₂) - a₂ * (x₁ - q₁) ≡ ((- a₂) * x₁ + a₁ * x₂) - (a₁ * q₂ - a₂ * q₁)
+  ident = solve-∀
+
 module _ {u c p₀ D U} (fall : All (λ e → dot u e ≤ 0ℚ) D) (rise : All (λ e → 0ℚ ≤ dot u e) U)
   (sD : AllPairs Sorted D) (sU : AllPairs Sorted U) (oU : AllPairs (UOrd u) U) (oD : AllPairs (DOrd u) D)
   (X : Cut u c p₀ D U) where
@@ -177,20 +193,33 @@ module _ {u c p₀ D U} (fall : All (λ e → dot u e ≤ 0ℚ) D) (rise : All (
       (left-of p₀ (D₁ ++ ed ∷ M) U₃ (ed′-cyclic fall rise sD sU oD X) (subst (λ E → add p₀ (sumV E) ≡ p₀) (sym (++-assoc D₁ (ed ∷ M) (ed′ ∷ U₃))) closed)
         (subst (λ E → _ ∈ vertices p₀ E) (sym (++-assoc D₁ (ed ∷ M) (ed′ ∷ U₃))) (vert m)))
 
-  -- Theorem. A chord of the walk meets the line in conv {x₁, x₂}.
-  chord-in-gen : ∀ {a b σ τ} → a ∈ vertices p₀ (D ++ U) → b ∈ vertices p₀ (D ++ U) → 0ℚ ≤ σ → 0ℚ ≤ τ → σ + τ ≡ 1ℚ →
-    dot u (add (scale σ a) (scale τ b)) ≡ c → Conv (Gen X) (add (scale σ a) (scale τ b))
-  chord-in-gen {a} {b} {σ} {τ} ma mb ns nt h line =
-    go (between {u} {c} {x₁ X} {x₂ X} {add (scale σ a) (scale τ b)} (cut-norm-pos X) exit-line entry-line line lo hi)
+  left-hull′ : ∀ a q₀ → (∀ {v} → v ∈ vertices p₀ (D ++ U) → 0ℚ ≤ cross a (diff v q₀)) →
+    ∀ {x} → Conv (∈L (vertices p₀ (D ++ U))) x → 0ℚ ≤ cross a (diff x q₀)
+  left-hull′ a q₀ h cx = left-hull (vertices p₀ (D ++ U)) a q₀ h cx
+
+  -- Theorem. A chord of points of the hull meets the line in conv {x₁, x₂}.
+  chord-seg : ∀ {a b σ τ} → Conv (∈L (vertices p₀ (D ++ U))) a → Conv (∈L (vertices p₀ (D ++ U))) b →
+    0ℚ ≤ σ → 0ℚ ≤ τ → σ + τ ≡ 1ℚ → dot u (add (scale σ a) (scale τ b)) ≡ c →
+    ∃ λ α → ∃ λ β → 0ℚ ≤ α × 0ℚ ≤ β × α + β ≡ 1ℚ × add (scale σ a) (scale τ b) ≡ add (scale α (x₁ X)) (scale β (x₂ X))
+  chord-seg {a} {b} {σ} {τ} ca cb ns nt h line =
+    between {u} {c} {x₁ X} {x₂ X} {add (scale σ a) (scale τ b)} (cut-norm-pos X) exit-line entry-line line lo hi
     where
     z : Point
     z = add (scale σ a) (scale τ b)
     lo : vd u (x₁ X) ≤ vd u z
     lo = exit-side u ed q t z (cut-norm-pos X) (exit-neg X) (trans line (sym exit-line))
-           (left-comb ed q σ τ a b ns nt h (left-ed ma) (left-ed mb))
+           (left-comb ed q σ τ a b ns nt h (left-hull′ ed q left-ed ca) (left-hull′ ed q left-ed cb))
     hi : vd u z ≤ vd u (x₂ X)
     hi = entry-side u ed′ r s z (cut-norm-pos X) (entry-pos X) (trans line (sym entry-line))
-           (left-comb ed′ r σ τ a b ns nt h (left-ed′ ma) (left-ed′ mb))
-    go : (∃ λ α → ∃ λ β → 0ℚ ≤ α × 0ℚ ≤ β × α + β ≡ 1ℚ × z ≡ add (scale α (x₁ X)) (scale β (x₂ X))) → Conv (Gen X) z
-    go (α , β , nα , nβ , sum , eq) = subst (Conv (Gen X)) (sym eq)
+           (left-comb ed′ r σ τ a b ns nt h (left-hull′ ed′ r left-ed′ ca) (left-hull′ ed′ r left-ed′ cb))
+
+  -- The chord lies in the hull of the generators.
+  chord-in-gen : ∀ {a b σ τ} → Conv (∈L (vertices p₀ (D ++ U))) a → Conv (∈L (vertices p₀ (D ++ U))) b →
+    0ℚ ≤ σ → 0ℚ ≤ τ → σ + τ ≡ 1ℚ → dot u (add (scale σ a) (scale τ b)) ≡ c →
+    Conv (Gen X) (add (scale σ a) (scale τ b))
+  chord-in-gen ca cb ns nt h line = fin (chord-seg ca cb ns nt h line)
+    where
+    fin : ∀ {z} → (∃ λ α → ∃ λ β → 0ℚ ≤ α × 0ℚ ≤ β × α + β ≡ 1ℚ × z ≡ add (scale α (x₁ X)) (scale β (x₂ X))) →
+      Conv (Gen X) z
+    fin (α , β , nα , nβ , sum , eq) = subst (Conv (Gen X)) (sym eq)
       (conv-mix α β nα nβ sum (gen (inj₂ (inj₁ refl))) (gen (inj₂ (inj₂ refl))))
