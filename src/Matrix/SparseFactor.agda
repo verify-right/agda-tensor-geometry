@@ -29,10 +29,11 @@ open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 import Data.Product.Properties as ×P
 open import Data.List.Base using (List; []; _∷_; _++_; length; map)
 import Data.List.Properties as LP
+import Data.List.Base as LB
 open import Data.List.Membership.Propositional using (_∈_; _∉_)
 import Data.List.Membership.DecPropositional
 open import Data.List.Relation.Unary.Any using (here; there)
-open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-map⁺; ∈-++⁻)
+open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-map⁺; ∈-allFin)
 open import Data.Maybe.Base using (Maybe; just; nothing)
 open import Data.Bool.Base using (Bool; true; false; if_then_else_)
 open import Data.Sum.Base using (inj₁; inj₂)
@@ -323,3 +324,36 @@ select {s = s} f g f⁻ g⁻ fi gi X = record
   ... | yes h = contradiction (mem-catM (λ p → both (f⁻ (proj₁ p)) (g⁻ (proj₂ p))) (both-eq a b) h) nin
     where both-eq : ∀ a b → both (f⁻ (f a)) (g⁻ (g b)) ≡ just (a , b)
           both-eq a b rewrite fi a | gi b = P.refl
+
+------------------------------------------------------------------------
+-- dense-compose: P·M keeps the factorization size, but the support budget grows by the row count of P
+
+spread : ∀ {m n} (m′ : ℕ) → List (Pos m n) → List (Pos m′ n)
+spread m′ [] = []
+spread m′ ((l , j) ∷ L) = map (λ a → a , j) (LB.allFin m′) ++ spread m′ L
+
+len-allFin : ∀ n → length (LB.allFin n) ≡ n
+len-allFin n = LP.length-tabulate (λ x → x)
+
+len-spread : ∀ {m n} m′ (L : List (Pos m n)) → length (spread m′ L) ≡ length L ℕ.* m′
+len-spread m′ [] = P.refl
+len-spread m′ ((l , j) ∷ L) rewrite LP.length-++ (map (λ a → a , j) (LB.allFin m′)) {spread m′ L}
+  | LP.length-map (λ a → a , j) (LB.allFin m′) | len-allFin m′ | len-spread m′ L = P.refl
+
+mem-spread : ∀ {m n m′} {L : List (Pos m n)} {l j} (a : Fin m′) → (l , j) ∈ L → (a , j) ∈ spread m′ L
+mem-spread {L = (l , j) ∷ L} {l} {j} a (here P.refl) = ∈-++⁺ˡ (∈-map⁺ (λ a → a , j) (∈-allFin a))
+mem-spread {m′ = m′} {L = (l₀ , j₀) ∷ L} a (there h) = ∈-++⁺ʳ _ (mem-spread a h)
+
+dense-compose : ∀ {m n m′ r s} {M : Matrix m n} (P : Matrix m′ m) → SF r s M → SF r (s ℕ.* m′) (P · M)
+dense-compose {m = m} {m′ = m′} {s = s} {M = M} P X = record
+  { S = P · S X ; U = P · U X ; V = V X ; L = spread m′ (L X)
+  ; bud = P.subst (_≤ s ℕ.* m′) (P.sym (len-spread m′ (L X))) (ℕP.*-monoˡ-≤ m′ (bud X))
+  ; off = λ a j nin → trans (sum-cong-≋ {m} (λ l → term a j nin l)) (sum-zero m)
+  ; eq = chain }
+  where
+  term : ∀ a j → (a , j) ∉ spread m′ (L X) → ∀ l → P a l * S X l j ≈ 0#
+  term a j nin l with (l , j) ∈? L X
+  ... | no n = trans (*-congˡ (off X l j n)) (zeroʳ _)
+  ... | yes h = contradiction (mem-spread a h) nin
+  chain : (P · M) ≋ ((P · S X) ⊞ ((P · U X) · V X))
+  chain = ≋-trans (·-cong ≋-refl (eq X)) (≋-trans (·-distribˡ-⊞ P (S X) (U X · V X)) (⊞-cong ≋-refl (≋-sym (·-assoc P (U X) (V X)))))
