@@ -44,6 +44,7 @@ open import Arithmetic.WalkTelescope using (QPlane)
 open import Arithmetic.Zonogon using (∈L)
 open import Data.Empty using (⊥-elim)
 open import Data.Fin.Base using (Fin; _↑ˡ_)
+import Data.Fin.Base as Fin
 open import Data.Fin.Subset using (Subset; Nonempty; inside; outside; _∈_; _∪_; ⊥)
 open import Data.Fin.Subset.Properties using (x∈p∪q⁺; x∈p∪q⁻; ∉⊥)
 open import Data.List.Base using (_++_)
@@ -155,3 +156,47 @@ module _ {n : ℕ} (pts : V.Vec Point n) (u : Vec) (c : ℚ) (Z : Subset n) (ne 
               add (scale 1ℚ x) (scale 0ℚ x) ≡ add (scale α crossing₁) (scale β crossing₂)) →
         ∃ λ α → ∃ λ β → 0ℚ ≤ α × 0ℚ ≤ β × α +ℚ β ≡ 1ℚ × x ≡ add (scale α crossing₁) (scale β crossing₂)
       fin (α , β , nα , nβ , s , e) = α , β , nα , nβ , s , trans (sym (unit-pt x)) e
+
+    -- The crossings lie in the hull of the sites Z.
+    hull₁ : Conv (sites P′ Z′) crossing₁
+    hull₁ = conv-mono keepZc₀ (conv-idem (conv-mono W₀.whole⁻ (cross₁-hull X₀)))
+
+    hull₂ : Conv (sites P′ Z′) crossing₂
+    hull₂ = conv-mono keepZc₀ (conv-idem (conv-mono W₀.whole⁻ (cross₂-hull X₀)))
+
+    -- CH: the sites of C lie in the hull of the sites Z.
+    CH : ∀ {z} → z ∈ C′ → Conv (sites P′ Z′) (P′ z)
+    CH {z} m = at (located-seam⁻¹ pts qs (z , VP.[]=⇒lookup m , refl))
+      where
+      at : (∃ λ j → V.lookup qs j ≡ P′ z) → Conv (sites P′ Z′) (P′ z)
+      at (Fin.zero , e) = subst (Conv (sites P′ Z′)) e hull₁
+      at (Fin.suc Fin.zero , e) = subst (Conv (sites P′ Z′)) e hull₂
+
+    MC = crossing-maskSites pts u c crossing₁ crossing₂ (Cut.exit-line X₀) (Cut.entry-line X₀) ss′
+
+    keepIx : ∀ {i} → i ∈ Z → (i ↑ˡ 2) ∈ Z′
+    keepIx {i} m = VP.lookup⇒[]= (i ↑ˡ 2) Z′ (proj₁ (proj₂ (located-keep pts qs {S = Z} (i , VP.[]=⇒lookup m , refl))))
+
+    ne′ : Nonempty Z′
+    ne′ = (proj₁ ne ↑ˡ 2) , keepIx (proj₂ ne)
+
+    neZc′ : Nonempty Zc′
+    neZc′ = proj₁ ne′ , x∈p∪q⁺ (inj₁ (proj₂ ne′))
+
+    pos : ∀ i → P′ (i ↑ˡ 2) ≡ P₀ i
+    pos i = VP.lookup-++ˡ pts qs i
+
+  -- The cut of the polygon of Z ∪ C.
+  X : Cut u c (CD.startOf {n + 2} P′ Zc′ u) _ _
+  X = CD.cut-exists {n + 2} P′ u c ss′ SL′ Z′ C′ ne′
+    (x∈p∪q⁺ (inj₁ (keepIx ma))) (x∈p∪q⁺ (inj₁ (keepIx mb)))
+    (subst (_< c) (cong (dot u) (sym (pos a))) a<c) (subst (c <_) (cong (dot u) (sym (pos b))) c<b)
+
+  -- Theorem. CutData of the closed sides, with chord Σ run X.
+  cutData-of-crossings : CutData P′ (closedSide⁺ ss′ Z′ C′) (closedSide⁻ ss′ Z′ C′) Zc′ (meet ss′ Z′ C′) (sumV (run X))
+  cutData-of-crossings = CD.cutData-of {n + 2} P′ u c ss′ SL′ Z′ C′ ne′ X
+    (seam-of-line-hull P′ u c ss′ SL′ Z′ C′ crossing₁ crossing₂ LH MC (λ {z} → CH {z}) X (Whole.whole⁻ P′ Zc′ neZc′ u)) refl
+
+  -- The chord runs from the first to the second crossing.
+  chord-diff : add (x₁ X) (sumV (run X)) ≡ x₂ X
+  chord-diff = chord X
