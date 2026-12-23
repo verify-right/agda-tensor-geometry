@@ -23,7 +23,15 @@ open import Data.Nat.Base using (ℕ)
 module Arithmetic.CutDataOf {N : ℕ} where
 
 open import Arithmetic.ClipCutHull using (GenCut; cut-hull)
-open import Arithmetic.ClipDecomp using (Cut)
+open import Arithmetic.ClipDecomp using (Cut; ClipCases; clip-cases; inside; outside; cut)
+open import Arithmetic.ClipConvGen using (conv-ge₁)
+open import Arithmetic.ClipRotationWalk using (rotated-walk)
+open import Arithmetic.Zonogon using (conv-bound)
+import Data.Rational.Properties as Q
+open import Data.Empty using (⊥-elim)
+open import Data.Rational.Base using (ℚ; _<_)
+open import Arithmetic.ProjectionChain using (dot)
+open import Relation.Binary.PropositionalEquality using (refl)
 open import Arithmetic.ClipHull using (Gen; clipped-hull; x₁; x₂)
 open import Arithmetic.ClipPerimeter using (run; clipped)
 open import Arithmetic.ClipPolygonClipped using (clipped-polygon-hull)
@@ -45,7 +53,7 @@ open import Arithmetic.ProjectionChain using (Polygon; edges; Vec; vertices; neg
 open import Arithmetic.WalkTelescope using (QPlane)
 open import Arithmetic.Zonogon using (∈L)
 open import Data.Fin.Base using (Fin)
-open import Data.Fin.Subset using (Subset; Nonempty; _∪_)
+open import Data.Fin.Subset using (Subset; Nonempty; _∪_; _∈_)
 open import Data.List.Base using (List; _++_; _∷_; [])
 open import Data.List.Membership.Propositional using () renaming (_∈_ to _∈ₗ_)
 open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_; ↭-reflexive)
@@ -72,7 +80,7 @@ module _ (P : Fin N → Point) where
   startOf : ∀ Y u → Vec
   startOf Y u = rot-start (SortedRotation.base (TOrderedRotation.sorted (rotOf Y u))) (PlanarModelNE.base (hullModel P) Y)
 
-  module _ (u : Vec) (c : _) (ss : V.Vec Sign N) (SL : SH.SignLink P u c ss) (Z C : Subset N) (ne : Nonempty Z)
+  module _ (u : Vec) (c : ℚ) (ss : V.Vec Sign N) (SL : SH.SignLink P u c ss) (Z C : Subset N) (ne : Nonempty Z)
     where
     private
       Zc = Z ∪ C
@@ -80,6 +88,26 @@ module _ (P : Fin N → Point) where
       T = rotOf Zc u
       R = SortedRotation.base (TOrderedRotation.sorted T)
       p₀ = startOf Zc u
+
+      neZc : Nonempty Zc
+      neZc = proj₁ ne , x∈p∪q⁺ (inj₁ (proj₂ ne))
+
+      -- Vertices of the rotated walk and the sites of Z ∪ C span the same hull.
+      whole⁺ : ∀ {p} → sites P Zc p → Conv (∈L (vertices p₀ (Rotation.D R ++ Rotation.U R))) p
+      whole⁺ m = conv-mono (rot-in R (PlanarModelNE.base M Zc)) (PlanarModelNE.to M neZc (gen m))
+      whole⁻ : ∀ {p} → p ∈ₗ vertices p₀ (Rotation.D R ++ Rotation.U R) → Conv (sites P Zc) p
+      whole⁻ m = PlanarModelNE.from M neZc (gen (rot-out R (PlanarModelNE.base M Zc) m))
+
+    -- The walk is cut by the line when Z ∪ C has sites strictly on both sides.
+    cut-exists : ∀ {a b} → a ∈ Zc → b ∈ Zc → dot u (P a) < c → c < dot u (P b) →
+      Cut u c p₀ (Rotation.D R) (Rotation.U R)
+    cut-exists {a} {b} ma mb a<c c<b = pick (clip-cases u c p₀ (Rotation.D R) (Rotation.U R)
+      (rotated-walk R (PlanarModelNE.base M Zc)) (Rotation.falling R) (Rotation.rising R))
+      where
+      pick : ClipCases u c p₀ (Rotation.D R) (Rotation.U R) → Cut u c p₀ (Rotation.D R) (Rotation.U R)
+      pick (inside _ all) = ⊥-elim (Q.≤⇒≯ (conv-ge₁ u c (whole⁺ (a , ma , refl)) (λ m → all m)) a<c)
+      pick (outside _ all) = ⊥-elim (Q.≤⇒≯ (conv-bound u (λ m → Q.<⇒≤ (all m)) (whole⁺ (b , mb , refl))) c<b)
+      pick (cut _ X) = X
 
     -- Typed helper: from the cut-off and clipped polygons to CutData.
     cutData-of : (X : Cut u c p₀ (Rotation.D R) (Rotation.U R)) →
@@ -97,8 +125,6 @@ module _ (P : Fin N → Point) where
       ; fc = PlanarModelNE.to M neZc ; gc = PlanarModelNE.from M neZc
       ; chord-eq = ch }
       where
-      neZc : Nonempty Zc
-      neZc = proj₁ ne , x∈p∪q⁺ (inj₁ (proj₂ ne))
       st = add (Cut.q X) (scale (Cut.t X) (Cut.ed X))
       CP = clipped-polygon-hull T X
       CC = cut-polygon-hull T X st
@@ -109,11 +135,6 @@ module _ (P : Fin N → Point) where
       pP : edges (polyOf Zc) ↭ Rotation.D R ++ Rotation.U R
       pP = Perm.trans (↭-reflexive (Rotation.split R)) (Perm.trans (++-comm (Rotation.c R) (Rotation.d R)) (↭-reflexive (Rotation.rot R)))
 
-      -- Vertices of the rotated walk and the sites of Z ∪ C span the same hull.
-      whole⁺ : ∀ {p} → sites P Zc p → Conv (∈L (vertices p₀ (Rotation.D R ++ Rotation.U R))) p
-      whole⁺ m = conv-mono (rot-in R (PlanarModelNE.base M Zc)) (PlanarModelNE.to M neZc (gen m))
-      whole⁻ : ∀ {p} → p ∈ₗ vertices p₀ (Rotation.D R ++ Rotation.U R) → Conv (sites P Zc) p
-      whole⁻ m = PlanarModelNE.from M neZc (gen (rot-out R (PlanarModelNE.base M Zc) m))
       module Pl = SH.Plus P u c ss SL Z C X
         (Rotation.falling R) (Rotation.rising R)
         (SortedRotation.D-sorted (TOrderedRotation.sorted T)) (SortedRotation.U-sorted (TOrderedRotation.sorted T))
