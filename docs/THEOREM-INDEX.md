@@ -1601,3 +1601,14 @@ All modules below check with exit status 0.
 | [`Arithmetic.ClipPolygonClipped`](../src/Arithmetic/ClipPolygonClipped.agda), [`Arithmetic.ClipPolygonCut`](../src/Arithmetic/ClipPolygonCut.agda) | `clipped-polygon-hull`: the clipped walk is a polygon Q⁺ with edges Q⁺ ↭ dropZero (clipped X) and the same vertex hull. `cut-polygon-hull`: the same for the cut-off walk run X ++ neg ch ∷ []. |
 | [`Arithmetic.ClipWidthPolygons`](../src/Arithmetic/ClipWidthPolygons.agda), [`Arithmetic.ClipWidthWitness`](../src/Arithmetic/ClipWidthWitness.agda) | Polygon hypotheses are stated with `dropZero`. `planar-witness-cut` builds Q⁺ and Q⁻. Conditional: it still assumes that Conv of the sites of each closed side equals Conv of the walk's vertices (`Gen X` for the plus side). |
 
+## Cut-off side generators, graphic matroids, slice rank
+
+All modules below check with exit status 0.
+
+| Module | Result |
+|---|---|
+| [`Arithmetic.ClipCutHull`](../src/Arithmetic/ClipCutHull.agda) | `cut-gen`, `gen-cut`: x is a vertex of the closed cut-off walk iff x is a crossing point x₁, x₂ or a vertex of the middle walk (`GenCut X`); the middle vertices have ⟨u,x⟩ < c. `ClipWidthWitness.planar-witness-cut-gen` states the hull hypotheses of the cut-off side on `GenCut X`. Conditional: Conv of the sites of each closed side equals Conv of the generator set; this needs the walk to be convex (a line meets it in one segment [x₁,x₂]), a sign vector matching ⟨u,pts i⟩ against c, and mask sites on the line. The generic statement without convexity is false: for the corners of [0,1]² cut at x = 1/2, the points x₁ = x₂ = (1/2,1/2) give a wrong hull. |
+| [`Combinatorics.FinCount`](../src/Combinatorics/FinCount.agda), [`Combinatorics.GraphicRank`](../src/Combinatorics/GraphicRank.agda) | FI-3, graphic matroid on `List (Fin n × Fin n)` with a union-find labelling: `Forest` is an inductive type with a Kruskal step; `rank-cnt`: rank E + #components = n; `forest⇒rank≡length`, `rank≡length⇒forest`; `rank-mono`; `augment`: forests F, F′ with \|F\| < \|F′\| give an edge e ∈ F′ with Forest (e ∷ F), computed. |
+| [`Combinatorics.GraphicIntersection`](../src/Combinatorics/GraphicIntersection.agda) | `common-≤`: for a common forest I of two graphic matroids on one ground list S and any Boolean selection p, \|I\| ≤ rank_A(p-part of S) + rank_B(complement part). This is the easy direction of Edmonds' matroid intersection theorem. The equality needs the exchange-graph augmenting path argument and is not proved. |
+| [`Tensor.SliceRank`](../src/Tensor/SliceRank.agda) | Slice rank of a 3-tensor over a semiring: `restrict-slice` (non-increasing under restriction), `slice≤ˣ`, `slice≤ʸ`, `slice≤ᶻ` (at most each dimension), `diagonal≤` (the diagonal tensor Δ_d has slice rank at most d), `slice≤0`. Definition after Tao's symmetric formulation of the capset bound. Not proved: srk(Δ_d) ≥ d over a field. |
+
