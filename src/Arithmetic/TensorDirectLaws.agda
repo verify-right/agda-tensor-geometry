@@ -176,3 +176,57 @@ restricts-D {v = v} {v′ = v′} {w = w} {w′ = w′} {X = X} {X′ = X′} {Y
     act (Lᵛ v′ w′) (act As X) j + act (Rᵛ v′ w′) (act Bs Y) j
       ≈⟨ +-cong (act-cong {As = Lᵛ v′ w′} ≋ᵐ-refl p j) (act-cong {As = Rᵛ v′ w′} ≋ᵐ-refl q j) ⟩
     D v′ w′ X′ Y′ j ∎
+
+------------------------------------------------------------------------
+-- Commutativity
+
+private
+  cong-≡ : ∀ {m n} (M : Matrix m n) {x y} → x ≡ y → ∀ i → M x i ≈ M y i
+  cong-≡ M eq i = reflexive (cong (λ z → M z i) eq)
+
+swσ : ∀ d e → Fin (e +ₙ d) → Fin (d +ₙ e)
+swσ d e j = [ (λ b → d ↑ʳ b) , (λ a → a ↑ˡ e) ] (splitAt e j)
+
+private
+  swσ-inl : ∀ d e (b : Fin e) → swσ d e (b ↑ˡ d) ≡ d ↑ʳ b
+  swσ-inl d e b rewrite splitAt-↑ˡ e b d = PE.refl
+
+  swσ-inr : ∀ d e (a : Fin d) → swσ d e (e ↑ʳ a) ≡ a ↑ˡ e
+  swσ-inr d e a rewrite splitAt-↑ʳ e d a = PE.refl
+
+  sw-L : ∀ d e → ((λ j → I (swσ d e j)) · Lm d e) ≋ Rm e d
+  sw-L d e j k = trans (sel· (swσ d e) (Lm d e) j k)
+    (fin-cases e d (λ j′ → Lm d e (swσ d e j′) k ≈ Rm e d j′ k)
+      (λ b → trans (cong-≡ (Lm d e) (swσ-inl d e b) k) (trans (Lm-inr {d} {e} b k) (sym (Rm-inl {e} {d} b k))))
+      (λ a → trans (cong-≡ (Lm d e) (swσ-inr d e a) k) (trans (Lm-inl {d} {e} a k) (sym (Rm-inr {e} {d} a k)))) j)
+
+  sw-R : ∀ d e → ((λ j → I (swσ d e j)) · Rm d e) ≋ Lm e d
+  sw-R d e j k = trans (sel· (swσ d e) (Rm d e) j k)
+    (fin-cases e d (λ j′ → Rm d e (swσ d e j′) k ≈ Lm e d j′ k)
+      (λ b → trans (cong-≡ (Rm d e) (swσ-inl d e b) k) (trans (Rm-inr {d} {e} b k) (sym (Lm-inl {e} {d} b k))))
+      (λ a → trans (cong-≡ (Rm d e) (swσ-inr d e a) k) (trans (Rm-inl {d} {e} a k) (sym (Lm-inr {e} {d} a k)))) j)
+
+swap-maps : ∀ {n} (v w : Vec ℕ n) → IMaps (toList (Sh+ w v)) (toList (Sh+ v w))
+swap-maps [] [] = ε
+swap-maps (d ∷ v) (e ∷ w) = swσ d e ◂ swap-maps v w
+
+private
+  swap-L : ∀ {n} (v w : Vec ℕ n) → (sel (swap-maps v w) ⊙ Lᵛ v w) ≋ᵐ Rᵛ w v
+  swap-L [] [] = []
+  swap-L (d ∷ v) (e ∷ w) = sw-L d e ∷ swap-L v w
+
+  swap-R : ∀ {n} (v w : Vec ℕ n) → (sel (swap-maps v w) ⊙ Rᵛ v w) ≋ᵐ Lᵛ w v
+  swap-R [] [] = []
+  swap-R (d ∷ v) (e ∷ w) = sw-R d e ∷ swap-R v w
+
+-- X ⊕ Y ≥ Y ⊕ X
+restricts-D-comm : ∀ {n} (v w : Vec ℕ n) (X : Tensor (toList v)) (Y : Tensor (toList w)) →
+  Restricts (D v w X Y) (D w v Y X)
+restricts-D-comm v w X Y = restricts (sel (swap-maps v w)) λ j → begin
+  act (sel (swap-maps v w)) (D v w X Y) j
+    ≈⟨ act-D (sel (swap-maps v w)) X Y j ⟩
+  act (sel (swap-maps v w) ⊙ Lᵛ v w) X j + act (sel (swap-maps v w) ⊙ Rᵛ v w) Y j
+    ≈⟨ +-cong (act-cong (swap-L v w) (λ _ → refl) j) (act-cong (swap-R v w) (λ _ → refl) j) ⟩
+  act (Rᵛ w v) X j + act (Lᵛ w v) Y j
+    ≈⟨ +-comm _ _ ⟩
+  D w v Y X j ∎
