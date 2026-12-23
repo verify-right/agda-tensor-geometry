@@ -493,7 +493,7 @@ index. Reversing y and z changes the pairing.
   the r channels of `f` with `LinearAlgebra.RankSum.rank-through`. This bounds the rank of one cut
   of `Works f g`, not a minimality claim; the companion cut `g`, evaluated at `rev q`, mixes the row
   and column halves of the quad and is not of the same factored form, so no rank bound for it is
-  proved here. [Arithmetic.CrossingRankExample](../src/Arithmetic/CrossingRankExample.agda) checks a
+  proved here. [Arithmetic.CrossingRankExample](../examples/agda/Arithmetic/CrossingRankExample.agda) checks a
   one-channel crossing over `𝔽₂` where the bound is tight, by computation.
 
 These are constructive counterparts of

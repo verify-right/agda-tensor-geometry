@@ -244,13 +244,15 @@ private
 
 -- Every nonzero element has an inverse (`Prime.Field.nonzero-inverse`).
 inverse : ∀ x → x ≢ 𝟘 → Σ F (λ y → x ⊗ y ≡ 𝟙)
-inverse x ne with PF.nonzero-inverse ⟦ x ⟧ (≢𝟘⇒≉0 ne)
-... | b , xb≈1 = reduce b , fin-eqᵃ (begin
-  ⟦ x ⊗ reduce b ⟧ ≈⟨ mul-hom x (reduce b) ⟩
-  ⟦ x ⟧ * ⟦ reduce b ⟧ ≈⟨ *ʳ ⟦ x ⟧ (≋-in (reduce-≈ b)) ⟩
-  ⟦ x ⟧ * b ≈⟨ ≋-in xb≈1 ⟩
-  1 ≈⟨ symᵃ one-hom ⟩
-  ⟦ 𝟙 ⟧ ∎)
+inverse x ne = from (PF.nonzero-inverse ⟦ x ⟧ (≢𝟘⇒≉0 ne))
+  where
+  from : Σ ℕ (λ b → (⟦ x ⟧ * b) ≈ 1) → Σ F (λ y → x ⊗ y ≡ 𝟙)
+  from (b , xb≈1) = reduce b , fin-eqᵃ (begin
+    ⟦ x ⊗ reduce b ⟧ ≈⟨ mul-hom x (reduce b) ⟩
+    ⟦ x ⟧ * ⟦ reduce b ⟧ ≈⟨ *ʳ ⟦ x ⟧ (≋-in (reduce-≈ b)) ⟩
+    ⟦ x ⟧ * b ≈⟨ ≋-in xb≈1 ⟩
+    1 ≈⟨ symᵃ one-hom ⟩
+    ⟦ 𝟙 ⟧ ∎)
 
 nontrivial : 𝟙 ≢ 𝟘
 nontrivial h = PF.one-nonzero (R.trans {1} {⟦ 𝟙 ⟧} {0}
