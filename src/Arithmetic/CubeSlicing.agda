@@ -17,6 +17,7 @@ open import Data.Rational.Base as Q using (ℚ; 0ℚ; _+_; _-_; _*_; -_; _<_; po
 import Data.Rational.Properties as R
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Arithmetic.CubeBasics
+open import Arithmetic.QOrder using (pos-mul; neg-mul)
 open import Arithmetic.CutMasks using (Sign; ⊕; 0s; ⊖)
 
 -- Σ wᵢxᵢ, reading true as 1.
@@ -95,11 +96,6 @@ sgn-pos {q} 0<q with R.<-cmp q 0ℚ
 ... | tri≈ _ e _ = ⊥-elim (R.<-irrefl (sym e) 0<q)
 ... | tri> _ _ _ = refl
 
-private
-  pos-mul : ∀ {a b} → 0ℚ < a → 0ℚ < b → 0ℚ < a * b
-  pos-mul {a} {b} pa pb = R.positive⁻¹ (a * b) {{R.pos*pos⇒pos a {{positive pa}} b {{positive pb}}}}
-  neg-mul : ∀ {a b} → a < 0ℚ → b < 0ℚ → 0ℚ < a * b
-  neg-mul {a} {b} na nb = R.positive⁻¹ (a * b) {{R.neg*neg⇒pos a {{negative na}} b {{negative nb}}}}
 
 -- A sliced edge has strictly opposite signs at its endpoints.
 sliced-signs : ∀ {a b} → a * b < 0ℚ → (0ℚ < a × b < 0ℚ) ⊎ (a < 0ℚ × 0ℚ < b)
