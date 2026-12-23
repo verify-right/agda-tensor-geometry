@@ -75,13 +75,15 @@ private
 
   -- the first argument scaled
   dord-scale-l : ∀ {u e y k} → 0ℚ ≤ k → DOrd u e y → DOrd u (scale k e) y
-  dord-scale-l {u} {e} {y} {k} 0≤k d dx dy vx vy with factors⁺ 0≤k (subst (0ℚ <_) (vd-scale u k e) vx)
-  ... | 0<k , 0<ve = d (pos-zero 0<k (trans (sym (dot-scale u k e)) dx)) dy 0<ve vy
+  dord-scale-l {u} {e} {y} {k} 0≤k d dx dy vx vy =
+    let 0<k , 0<ve = factors⁺ 0≤k (subst (0ℚ <_) (vd-scale u k e) vx)
+    in d (pos-zero 0<k (trans (sym (dot-scale u k e)) dx)) dy 0<ve vy
 
   -- the second argument scaled
   uord-scale-r : ∀ {u x e k} → 0ℚ ≤ k → UOrd u x e → UOrd u x (scale k e)
-  uord-scale-r {u} {x} {e} {k} 0≤k d dx dy vx vy with factors⁺ 0≤k (subst (0ℚ <_) (vd-scale u k e) vy)
-  ... | 0<k , 0<ve = d dx (pos-zero 0<k (trans (sym (dot-scale u k e)) dy)) vx 0<ve
+  uord-scale-r {u} {x} {e} {k} 0≤k d dx dy vx vy =
+    let 0<k , 0<ve = factors⁺ 0≤k (subst (0ℚ <_) (vd-scale u k e) vy)
+    in d dx (pos-zero 0<k (trans (sym (dot-scale u k e)) dy)) vx 0<ve
 
   add-zeroʳ : ∀ v → add v (0ℚ , 0ℚ) ≡ v
   add-zeroʳ (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
@@ -121,8 +123,9 @@ module _ {P : Polygon} {u : Vec} (T : TOrderedRotation P u) where
 
     finish : ∀ (Q : Polygon) (c′ d′ : List Vec) →
       edges Q ≡ c′ ++ d′ → dropZero (neg ch ∷ run X) ≡ d′ ++ c′ → Result
-    finish Q c′ d′ e₁ e₂ with rotate-front (neg ch) (run X) c′ d′ e₂
-    ... | c″ , d″ , e₃ , e₄ = Q , c″ , d″ , trans e₁ e₃ , e₄
+    finish Q c′ d′ e₁ e₂ =
+      let c″ , d″ , e₃ , e₄ = rotate-front (neg ch) (run X) c′ d′ e₂
+      in Q , c″ , d″ , trans e₁ e₃ , e₄
 
     body : (∃ λ D₃′ → ∃ λ U₀ → Rotation.D R ≡ D₁ ++ ed ∷ D₃′ × Rotation.U R ≡ U₀ ++ ed′ ∷ U₃) → Result
     body (D₃′ , U₀ , eqD , eqU) = go (polygonize₀ u D′ U′ (cut-norm-pos X) fD′ rU′ sD′ oD′ sU′ oU′ cl)
