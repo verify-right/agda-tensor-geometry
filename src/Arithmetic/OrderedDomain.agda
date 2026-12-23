@@ -69,8 +69,8 @@ module Lemmas (K : OrderedDomain) where
   <⇒≤ : ∀ {a b} → a < b → a ≤ b
   <⇒≤ = proj₁
 
-  <-irrefl : ∀ {a} → ¬ (a < a)
-  <-irrefl (_ , ne) = ne refl
+  <-irrefl : ∀ {a b} → a ≡ b → ¬ (a < b)
+  <-irrefl e (_ , ne) = ne e
 
   <-≤-trans : ∀ {a b c} → a < b → b ≤ c → a < c
   <-≤-trans (ab , ne) bc = ≤-trans ab bc , λ e → ne (≤-antisym ab (subst (_ ≤_) (sym e) bc))
@@ -160,8 +160,8 @@ module Lemmas (K : OrderedDomain) where
     neg0 : - 0# ≡ 0#
     neg0 = trans (sym (+-identityˡ (- 0#))) (+-inverseʳ 0#)
 
-  neg≥0 : ∀ {q} → q ≤ 0# → 0# ≤ - q
-  neg≥0 {q} h = ≤-trans (≤-reflexive (sym neg0)) (neg-antimono-≤ h)
+  neg-nonneg : ∀ {q} → q ≤ 0# → 0# ≤ - q
+  neg-nonneg {q} h = ≤-trans (≤-reflexive (sym neg0)) (neg-antimono-≤ h)
     where
     neg0 : - 0# ≡ 0#
     neg0 = trans (sym (+-identityˡ (- 0#))) (+-inverseʳ 0#)
@@ -169,14 +169,14 @@ module Lemmas (K : OrderedDomain) where
   square≥0 : ∀ p → 0# ≤ p * p
   square≥0 p with ≤-total 0# p
   ... | inj₁ h = mul⁺ h h
-  ... | inj₂ h = ≤-trans (mul⁺ (neg≥0 h) (neg≥0 h)) (≤-reflexive (sq-neg p))
+  ... | inj₂ h = ≤-trans (mul⁺ (neg-nonneg h) (neg-nonneg h)) (≤-reflexive (sq-neg p))
 
   sq-le : ∀ {u v} → 0# ≤ v → v ≤ u → v * v ≤ u * u
   sq-le hv vu = mul-mono hv hv vu vu
 
   sq-anti : ∀ {p q} → q ≤ 0# → p ≤ q → q * q ≤ p * p
   sq-anti {p} {q} q≤0 p≤q = ≤-trans (≤-reflexive (sym (sq-neg q)))
-    (≤-trans (sq-le {u = - p} {v = - q} (neg≥0 q≤0) (neg-antimono-≤ p≤q)) (≤-reflexive (sq-neg p)))
+    (≤-trans (sq-le {u = - p} {v = - q} (neg-nonneg q≤0) (neg-antimono-≤ p≤q)) (≤-reflexive (sq-neg p)))
 
   -- cancellation by a nonzero factor
   *-cancelˡ : ∀ {c p q} → c ≢ 0# → c * p ≡ c * q → p ≡ q
