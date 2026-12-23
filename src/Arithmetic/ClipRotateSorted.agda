@@ -24,9 +24,11 @@
 -- ⟨u,·⟩ ≥ 0 lies on the positive x-axis and every vector of `lo` with
 -- ⟨u,·⟩ ≤ 0 on the negative x-axis, and the cross product is read off directly.
 --
--- Unlike the unimodal blocks themselves, pairwise sortedness of D alone does
--- not fix the order of antiparallel edges: the cyclic order is the content of
--- the concatenation D ++ U.
+-- Pairwise sortedness does not fix the order of antiparallel edges parallel to
+-- the cut line. `t-ordered-rotation` adds it: the same rotation, with the edges
+-- ⟨u,·⟩ = 0 ordered by Arithmetic.ClipZeroOrder.ZeroOrder. For u₁ ≥ 0 the
+-- blocks are D = B₁ ++ A₂ and U = B₂ ++ A₁ (u₁ < 0: D = B₂ ++ A₁, U = B₁ ++ A₂),
+-- and the signs of ⟨v,·⟩ on parallel upper and lower edges are opposite.
 module Arithmetic.ClipRotateSorted where
 
 open import Arithmetic.ChainSpread using (pnp; npn)
