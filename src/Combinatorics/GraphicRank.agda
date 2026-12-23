@@ -27,14 +27,14 @@ open import Data.Fin.Properties using (_≟_)
 open import Data.List.Base using (List; []; _∷_; length)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Relation.Unary.Any using (here; there)
-open import Data.List.Relation.Unary.All using (All; []; _∷_)
+open import Data.List.Relation.Unary.All as All using (All; []; _∷_)
 open import Data.Product.Base using (_×_; _,_; Σ; proj₁; proj₂)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Bool.Base using (Bool; true; false)
 open import Data.Empty using (⊥-elim)
 open import Relation.Nullary.Decidable using (Dec; yes; no; does; dec-true; dec-false)
 open import Relation.Nullary.Negation using (¬_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 open import Combinatorics.FinCount
 
 ------------------------------------------------------------------------
@@ -262,3 +262,57 @@ refines-union σ ρ a b R hab u v = go (σ u ≟ σ b) (σ v ≟ σ b)
   go (yes pu) (no _) e = trans (R u b pu) (trans (sym hab) (R a v e))
   go (no _) (yes pv) e = trans (R u a e) (trans hab (sym (R v b pv)))
   go (no _) (no _) e = R u v e
+
+rep-refines : ∀ (ρ : Rep) E′ → All (λ e → ρ (proj₁ e) ≡ ρ (proj₂ e)) E′ → Refines (rep E′) ρ
+rep-refines ρ [] [] u v e = cong ρ e
+rep-refines ρ ((a , b) ∷ E′) (h ∷ hs) = refines-union (rep E′) ρ a b (rep-refines ρ E′ hs) h
+
+-- Fewer components cannot be gained: if every edge of E′ lies inside a component of E,
+-- then rank E′ ≤ rank E.
+rank-≤-connected : ∀ E E′ → All (Conn E) E′ → rank E′ ≤ rank E
+rank-≤-connected E E′ hs = +-cancelʳ-≤ (cnt (fixB σ)) (rank E′) (rank E) step
+  where
+  ρ = rep E
+  σ = rep E′
+  R : Refines σ ρ
+  R = rep-refines ρ E′ hs
+  c≤ : cnt (fixB ρ) ≤ cnt (fixB σ)
+  c≤ = cnt-≤ (fixB ρ) (fixB σ) σ
+         (λ x _ → fixB-true σ (σ x) (rep-idem E′ x))
+         (λ x y px py e → trans (sym (fixB-elim ρ x px)) (trans (R x y e) (fixB-elim ρ y py)))
+  step : rank E′ + cnt (fixB σ) ≤ rank E + cnt (fixB σ)
+  step = subst (λ k → k ≤ rank E + cnt (fixB σ)) (sym (trans (rank-cnt E′) (sym (rank-cnt E)))) refl'
+    where
+    refl' : rank E + cnt (fixB ρ) ≤ rank E + cnt (fixB σ)
+    refl' = +-mono-≤ ≤-refl c≤
+
+------------------------------------------------------------------------
+-- Augmentation
+
+data Search (F : Edges) (E′ : Edges) : Set where
+  inside : All (Conn F) E′ → Search F E′
+  joins : ∀ a b → (a , b) ∈ E′ → ¬ (rep F a ≡ rep F b) → Search F E′
+
+search : ∀ F E′ → Search F E′
+search F [] = inside []
+search F ((a , b) ∷ E′) = go (rep F a ≟ rep F b) (search F E′)
+  where
+  go : Dec (rep F a ≡ rep F b) → Search F E′ → Search F ((a , b) ∷ E′)
+  go (no q) _ = joins a b (here refl) q
+  go (yes p) (inside hs) = inside (p ∷ hs)
+  go (yes _) (joins c d m q) = joins c d (there m) q
+
+-- Augmentation axiom of the graphic matroid: a smaller forest F is extended by an edge of any
+-- larger forest F′ (the edge (a , b) is in F′ and joins two components of F).
+augment : ∀ {F F′} → Forest F → Forest F′ → length F < length F′
+  → Σ (Fin n × Fin n) λ e → e ∈ F′ × Forest (e ∷ F)
+augment {F} {F′} FF FF′ lt = go (search F F′)
+  where
+  go : Search F F′ → Σ (Fin n × Fin n) λ e → e ∈ F′ × Forest (e ∷ F)
+  go (joins a b m q) = (a , b) , m , cons a b FF q
+  go (inside hs) = ⊥-elim (<⇒≱ lt (subst₂ _≤_ (forest⇒rank≡length FF′) (forest⇒rank≡length FF)
+                                    (rank-≤-connected F F′ hs)))
+
+-- Rank is monotone for inclusion of edge sets.
+rank-mono : ∀ {E E′} → (∀ {e} → e ∈ E → e ∈ E′) → rank E ≤ rank E′
+rank-mono {E} {E′} sub = rank-≤-connected E′ E (All.tabulate (λ m → edge-conn (sub m)))
