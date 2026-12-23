@@ -10,8 +10,7 @@
 -- perimeter measured in M:
 --   wL-measured   wL (x ∷ ys) ≡ Measured.W (measured-total R) for every RatHull R of x ∷ ys
 --                 (Arithmetic.PolygonHullWidth.per-hull).
--- M is a parameter: the same proofs checked for the concrete carrier Rad exhaust
--- memory. Arithmetic.A10RadEdge instantiates M := Rad.
+-- M is a parameter; Arithmetic.A10RadEdge instantiates M := Rad.
 --
 -- Hypotheses of `Edge.a10-edge-total`, besides the square, a non-collinear x ∷ xs and
 -- rational hulls RS, RB ε:
@@ -106,6 +105,30 @@ module _ (δL : List Vec → RD.Carrier) (P : LP.ListPrice G δL) where
     per-eq = per-hull {HullRep.poly hp} {HullRep.base hp} {poly Rh} {start Rh} PQ QP G Lg Sc Len.homogeneous
       (perF-Per G Lg Sc D ℓ isℓ (edges (HullRep.poly hp))) (Measured.per (measured-total Rh))
 
+  -- The comparison for any two lists with rational hulls; no far points occur here.
+  compare : O.Hyp → ∀ {x xs y ys} → NonCollinear (x ∷ xs) → (∀ {z} → z ∈ (x ∷ xs) → z ∈ (y ∷ ys)) →
+    (R : RatHull (x ∷ xs)) (R′ : RatHull (y ∷ ys)) →
+    Measured.W (measured-total R) RD.+ δL (y ∷ ys) RD.≤ Measured.W (measured-total R′) RD.+ δL (x ∷ xs)
+  compare Hy {x} {xs} {y} {ys} nc sub R R′ =
+    subst₂ (λ a b → a RD.+ δL (y ∷ ys) RD.≤ b RD.+ δL (x ∷ xs)) (wL-measured R) (wL-measured R′)
+      (ExcessLemma.excess⇒compare {O.wL (x ∷ xs)} {O.wL (y ∷ ys)} {δL (x ∷ xs)} {δL (y ∷ ys)}
+        (O.a10-edge′ Hy {x ∷ xs} {y ∷ ys} nc (hull-sub sub)))
+
+  -- The limit ε → 0. `Limit` is applied directly: a local copy `module Lim = Limit M …` makes the checker
+  -- unfold the towers K_ε when it compares the types of the lengths, and the check does not finish.
+  limit : ∀ (cx cy ρ : ℚ) (0<ρ : 0ℚ <ℚ ρ) (S : List Vec) (inbox : InSquare cx cy ρ S)
+    (RS : RatHull S) (RB : ∀ ε (0<ε : 0ℚ <ℚ ε) → RatHull (far-set cx cy ρ 0<ρ S ε 0<ε))
+    (mono : ∀ {Z Z′} → (∀ {z} → z ∈ Z → z ∈ Z′) → δL Z RD.≤ δL Z′)
+    (wire : ∀ ε (0<ε : 0ℚ <ℚ ε) → δL (L cx cy ρ (farT⁺ ρ ε 0<ε) 0<ρ (farT⁺-> ρ ε 0<ε 0<ρ)
+              ∷ R cx cy ρ (farT⁺ ρ ε 0<ε) 0<ρ (farT⁺-> ρ ε 0<ε 0<ρ) ∷ []) ≡ ι (farT⁺ ρ ε 0<ε +ℚ farT⁺ ρ ε 0<ε)) →
+    (∀ ε (0<ε : 0ℚ <ℚ ε) → Measured.W (measured-total RS) RD.+ δL (far-set cx cy ρ 0<ρ S ε 0<ε)
+      RD.≤ Measured.W (measured-total (RB ε 0<ε)) RD.+ δL S) →
+    Measured.W (measured-total RS) RD.≤ δL S
+  limit cx cy ρ 0<ρ S inbox RS RB mono wire compare′ = Limit.a10-measured M EM NI hr cx cy ρ 0<ρ S inbox RS RB δL mono wire
+    (Limit.tower-measured M EM NI hr cx cy ρ 0<ρ S inbox RS RB
+      (λ ε 0<ε → measured-tower cx cy ρ 0<ρ S inbox ε 0<ε RS (RB ε 0<ε) (finite-tower _)))
+    (λ ε 0<ε → measured-total (RB ε 0<ε)) (measured-total RS) compare′
+
   module Edge (cx cy ρ : ℚ) (0<ρ : 0ℚ <ℚ ρ) (x : Vec) (xs : List Vec) (nc : NonCollinear (x ∷ xs))
     (inbox : InSquare cx cy ρ (x ∷ xs)) (Hy : O.Hyp)
     (RS : RatHull (x ∷ xs)) (RB : ∀ ε (0<ε : 0ℚ <ℚ ε) → RatHull (far-set cx cy ρ 0<ρ (x ∷ xs) ε 0<ε))
@@ -120,26 +143,12 @@ module _ (δL : List Vec → RD.Carrier) (P : LP.ListPrice G δL) where
     mono {[]} _ = mono-empty _
     mono {z ∷ _} f = LP.ListPrice.grows P (here refl) f
 
-    -- e S ≤ e S′ from the edge-cut trace.
-    e≤ : ∀ ε (0<ε : 0ℚ <ℚ ε) → O.eL S RD.≤ O.eL (far-set cx cy ρ 0<ρ S ε 0<ε)
-    e≤ ε 0<ε = O.a10-edge′ Hy {S} {far-set cx cy ρ 0<ρ S ε 0<ε} nc (hull-sub (λ m → ∈-++⁺ˡ m))
-
-    compare-wL : ∀ ε (0<ε : 0ℚ <ℚ ε) →
-      O.wL S RD.+ δL (far-set cx cy ρ 0<ρ S ε 0<ε) RD.≤ O.wL (far-set cx cy ρ 0<ρ S ε 0<ε) RD.+ δL S
-    compare-wL ε 0<ε = ExcessLemma.excess⇒compare
-      {O.wL S} {O.wL (far-set cx cy ρ 0<ρ S ε 0<ε)} {δL S} {δL (far-set cx cy ρ 0<ρ S ε 0<ε)} (e≤ ε 0<ε)
-
     -- ExcessCompare in M.
     compare′ : ∀ ε (0<ε : 0ℚ <ℚ ε) →
       Measured.W (measured-total RS) RD.+ δL (far-set cx cy ρ 0<ρ S ε 0<ε)
         RD.≤ Measured.W (measured-total (RB ε 0<ε)) RD.+ δL S
-    compare′ ε 0<ε = subst₂ (λ a b → a RD.+ δL (far-set cx cy ρ 0<ρ S ε 0<ε) RD.≤ b RD.+ δL S)
-      (wL-measured RS) (wL-measured (RB ε 0<ε)) (compare-wL ε 0<ε)
-
-    private module Lim = Limit M EM NI hr cx cy ρ 0<ρ S inbox RS RB
+    compare′ ε 0<ε = compare Hy {x} {xs} {x} nc (λ m → ∈-++⁺ˡ m) RS (RB ε 0<ε)
 
     -- Lemma A.10 for non-collinear S: W_S ≤ δ S.
     a10-edge-total : Measured.W (measured-total RS) RD.≤ δL S
-    a10-edge-total = Lim.Hyp′.a10-limit′ δL mono wire
-      (λ ε 0<ε → measured-tower cx cy ρ 0<ρ S inbox ε 0<ε RS (RB ε 0<ε) (finite-tower _))
-      (λ ε 0<ε → measured-total (RB ε 0<ε)) (measured-total RS) compare′
+    a10-edge-total = limit cx cy ρ 0<ρ S inbox RS RB mono wire compare′
