@@ -1,0 +1,116 @@
+{-# OPTIONS --safe --without-K #-}
+-- Specialization profiles over 𝔽₂[t], computed from the generic Smith algorithm and checked by `refl`.
+--   diag(1, t²)         R = 2, σ = (0, 2), δ = (0, 0, 2)
+--   diag(t, t³)         R = 2, σ = (1, 3), δ = (0, 1, 4)
+--   [[t, t], [t, t]]    R = 1, σ = (1)
+--   [[t, 1], [t², t]]   R = 1, σ = (0)        (`Algebra.PolynomialSmithExample`)
+--   2 × 3 with a zero row, and the zero matrix.
+module Algebra.SpecializationProfileExample where
+
+open import Data.Nat.Base using (ℕ)
+open import Data.Fin.Base using (Fin; zero; suc)
+open import Data.Fin.Properties using (_≟_)
+open import Data.List.Base using (List; []; _∷_)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl)
+open import Freyd.F2 using (F; o; i; isField; inverse; nontrivial)
+open import Algebra.Polynomial.Base isField using (Poly; polyRing)
+open import Algebra.PolynomialEuclidean isField _≟_ inverse nontrivial using (smith)
+open import Algebra.SpecializationProfile isField _≟_ inverse nontrivial
+open import Algebra.SmithShape polyRing using (Result; normal)
+open import Algebra.Bundles using (CommutativeRing)
+open import Data.Product.Base using (_×_; _,_)
+open import Matrix.Base (CommutativeRing.semiring polyRing) using (Matrix)
+
+-- 1, t, t², t³.
+t⁰ t¹ t² t³ : Poly
+t⁰ = i ∷ []
+t¹ = o ∷ i ∷ []
+t² = o ∷ o ∷ i ∷ []
+t³ = o ∷ o ∷ o ∷ i ∷ []
+
+open import Data.List.Base using (map; upTo)
+open import Algebra.SmithShape polyRing using (Smith)
+
+-- The orders σ 0 … σ (R−1) and the sums δ 0 … δ R.
+orders : ∀ {m n} {B : Matrix m n} → Smith B → List ℕ
+orders P = map (σ P) (upTo (rk P))
+
+sums : ∀ {m n} {B : Matrix m n} → Smith B → List ℕ
+sums P = map (δ P) (upTo (ℕ.suc (rk P)))
+  where import Data.Nat.Base as ℕ
+
+diag12 diag13 hot : Matrix 2 2
+diag12 zero zero = t⁰
+diag12 (suc _) (suc _) = t²
+diag12 _ _ = []
+diag13 zero zero = t¹
+diag13 (suc _) (suc _) = t³
+diag13 _ _ = []
+hot _ _ = t¹
+
+-- [[t, 1], [t², t]], the matrix of `Algebra.PolynomialSmithExample`.
+smithEx : Matrix 2 2
+smithEx zero zero = t¹
+smithEx zero (suc _) = t⁰
+smithEx (suc _) zero = t²
+smithEx (suc _) (suc _) = t¹
+
+-- 2 × 3: rows (t, 0, t²) and (0, 0, 0).
+zeroRow : Matrix 2 3
+zeroRow zero zero = t¹
+zeroRow zero (suc (suc _)) = t²
+zeroRow _ _ = []
+
+-- 3 × 2: the transpose.
+zeroCol : Matrix 3 2
+zeroCol zero zero = t¹
+zeroCol (suc (suc _)) zero = t²
+zeroCol _ _ = []
+
+zeroM : Matrix 2 3
+zeroM _ _ = []
+
+-- A degree-1 matrix: diag(t, t) has δ R = 2 = a·R for a = 1.
+diag11 : Matrix 2 2
+diag11 zero zero = t¹
+diag11 (suc _) (suc _) = t¹
+diag11 _ _ = []
+
+private
+  P₁₂ = normal (smith diag12)
+  P₁₃ = normal (smith diag13)
+  P-hot = normal (smith hot)
+  P-ex = normal (smith smithEx)
+  P-row = normal (smith zeroRow)
+  P-col = normal (smith zeroCol)
+  P-0 = normal (smith zeroM)
+  P₁₁ = normal (smith diag11)
+
+diag12-orders : orders P₁₂ ≡ 0 ∷ 2 ∷ []
+diag12-orders = refl
+diag12-sums : sums P₁₂ ≡ 0 ∷ 0 ∷ 2 ∷ []
+diag12-sums = refl
+
+diag13-orders : orders P₁₃ ≡ 1 ∷ 3 ∷ []
+diag13-orders = refl
+diag13-sums : sums P₁₃ ≡ 0 ∷ 1 ∷ 4 ∷ []
+diag13-sums = refl
+
+hot-orders : orders P-hot ≡ 1 ∷ []
+hot-orders = refl
+
+smith-orders : orders P-ex ≡ 0 ∷ []
+smith-orders = refl
+
+zeroRow-orders : orders P-row ≡ 1 ∷ []
+zeroRow-orders = refl
+
+zeroCol-orders : orders P-col ≡ 1 ∷ []
+zeroCol-orders = refl
+
+zero-orders : orders P-0 ≡ []
+zero-orders = refl
+
+-- δ R = a·R with a = 1 and R = 2: the degree budget is attained.
+tight : sums P₁₁ ≡ 0 ∷ 1 ∷ 2 ∷ []
+tight = refl
