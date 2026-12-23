@@ -8,15 +8,10 @@
 -- ‖(1,1)‖² = 2 and ‖(1,2)‖² = 5 one needs √2 and √5, and 2·5 is not a
 -- square, so no single ℚ[√d] contains both.
 --
--- Towers (not formalised). ℚ[√d₁,…,√dₖ] is built by iterating K ↦ K[√d]
--- with d ∈ K positive and not a square in K. The proofs of
--- Arithmetic.RadicalOrder use only: a decidable total order on K, its
--- compatibility with + and ×, and `irr` (a² = d b² implies a = b = 0).
--- Two statements are missing for a tower: (i) Order over an ordered field
--- K instead of ℚ (the ring-solver identities become CommutativeRing
--- identities); (ii) `irr` for K = ℚ[√d₁,…,√dₖ] and d = dₖ₊₁, which follows
--- when every nonempty product of distinct dᵢ is a non-square in ℚ
--- (Besicovitch 1940; Mordell 1953, linear independence of square roots).
+-- Towers. Several radicands need Arithmetic.RadicalTowerOrder, where the
+-- order of Arithmetic.RadicalOrderOver is stated over an ordered domain K and
+-- the lengths of Arithmetic.OrderedDomainLength give length laws in
+-- ℚ[√d₁,…,√dₖ].
 --
 -- All laws of `LengthLaws` hold, in particular Minkowski's inequality
 -- ‖v + w‖ ≤ ‖v‖ + ‖w‖, proved as in Arithmetic.EuclidLength (Cauchy–Schwarz,
