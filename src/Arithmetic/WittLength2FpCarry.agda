@@ -5,7 +5,7 @@
 -- modp : ℤ → 𝔽_p the reduction homomorphism (`Arithmetic.ModPHom`). Put
 --     carryF a b = modp (c (toℕ a) (toℕ b)).
 -- Since c respects congruence mod p in each argument (`Arithmetic.WittCarryPrimeMod`), modp ∘ c
--- factors through modp × modp (`carryF-modp`). Every axiom of `Arithmetic.WittLength2Carry.Carry`
+-- factors through modp × modp (`carryF-lift`). Every axiom of `Arithmetic.WittLength2Carry.Carry`
 -- is then the image under modp of an integer identity.
 -- Reference: Hazewinkel, "Witt vectors. Part 1", arXiv:0804.3888, §5.
 module Arithmetic.WittLength2FpCarry where
