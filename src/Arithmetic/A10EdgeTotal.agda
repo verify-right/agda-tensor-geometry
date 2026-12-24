@@ -22,6 +22,7 @@ open import Arithmetic.A10Final using (measured-tower; measured-of)
 open import Arithmetic.A10Finite using (RatHull; Measured; InSquare; far-set; poly; start; sites; covers)
 open import Arithmetic.A10Limit using (HasRoots; module Limit)
 open import Arithmetic.A10Trace using (farT⁺; farT⁺->)
+open import Arithmetic.A9Induction using (module Over‴)
 open import Arithmetic.ClipPerimeter using (per-total)
 open import Arithmetic.ConvexCalculus using (module Calc)
 open import Arithmetic.EdgeCutGeometry using (hull-sub)
@@ -113,6 +114,17 @@ module _ (δL : List Vec → RD.Carrier) (P : LP.ListPrice G δL) where
     subst₂ (λ a b → a RD.+ δL (y ∷ ys) RD.≤ b RD.+ δL (x ∷ xs)) (wL-measured R) (wL-measured R′)
       (ExcessLemma.excess⇒compare {O.wL (x ∷ xs)} {O.wL (y ∷ ys)} {δL (x ∷ xs)} {δL (y ∷ ys)}
         (O.a10-edge′ Hy {x ∷ xs} {y ∷ ys} nc (hull-sub sub)))
+
+  -- The same comparison from the hypotheses of Arithmetic.A9Induction.Hyp‴ (leaf laws, price laws,
+  -- converse laws, crossing edges) instead of `O.Hyp`; Lemma A.9 is then derived.
+  compare‴ : Over‴.Hyp‴ G Lg Sc D Len.homogeneous ℓ isℓ total δL P →
+    ∀ {x xs y ys} → NonCollinear (x ∷ xs) → (∀ {z} → z ∈ (x ∷ xs) → z ∈ (y ∷ ys)) →
+    (R : RatHull (x ∷ xs)) (R′ : RatHull (y ∷ ys)) →
+    Measured.W (measured-total R) RD.+ δL (y ∷ ys) RD.≤ Measured.W (measured-total R′) RD.+ δL (x ∷ xs)
+  compare‴ Hy {x} {xs} {y} {ys} nc sub R R′ =
+    subst₂ (λ a b → a RD.+ δL (y ∷ ys) RD.≤ b RD.+ δL (x ∷ xs)) (wL-measured R) (wL-measured R′)
+      (ExcessLemma.excess⇒compare {O.wL (x ∷ xs)} {O.wL (y ∷ ys)} {δL (x ∷ xs)} {δL (y ∷ ys)}
+        (Over‴.a10-edge‴ G Lg Sc D Len.homogeneous ℓ isℓ total δL P Hy {x ∷ xs} {y ∷ ys} nc (hull-sub sub)))
 
   -- The limit ε → 0. `Limit` is applied directly: a local copy `module Lim = Limit M …` makes the checker
   -- unfold the towers K_ε when it compares the types of the lengths, and the check does not finish.
