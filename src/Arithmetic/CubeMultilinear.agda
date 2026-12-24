@@ -191,10 +191,8 @@ mono-mul (s ∷ S) (t ∷ T) (x ∷ X) =
 ------------------------------------------------------------------------
 -- Degree
 
-weight : ∀ {n} → Cube n → ℕ
-weight []           = 0
-weight (false ∷ S) = weight S
-weight (true ∷ S)  = suc (weight S)
+-- `weight` is ∣_∣ of the standard library: the number of entries `true`.
+open import Data.Fin.Subset public using () renaming (∣_∣ to weight)
 
 -- c has degree at most d.
 Deg≤ : ∀ {n} → ℕ → (Cube n → ℚ) → Set

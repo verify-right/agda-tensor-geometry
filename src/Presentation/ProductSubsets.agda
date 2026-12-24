@@ -35,10 +35,8 @@ split-++ (b ∷ A) B rewrite split-++ A B = P.refl
 ++-split zero v = P.refl
 ++-split (suc m) (b ∷ v) = P.cong (b ∷_) (++-split m v)
 
-size : ∀ {m} → Subset m → ℕ
-size [] = 0
-size (false ∷ v) = size v
-size (true ∷ v) = suc (size v)
+-- `size` is ∣_∣ of the standard library: the number of entries `true`.
+open import Data.Fin.Subset public using () renaming (∣_∣ to size)
 
 size-++ : ∀ {m n} (A : Subset m) (B : Subset n) → size (A ++ B) P.≡ size A +ℕ size B
 size-++ [] B = P.refl

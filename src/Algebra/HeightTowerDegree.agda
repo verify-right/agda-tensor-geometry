@@ -28,18 +28,18 @@ module _ (m : ℕ) where
     module Z = AbelianGroup (Kn 1)
     module T = HI.HomologyIs (tower m)
 
-  local : ∀ f g → (∀ U → TV.size G U P.≡ m → f U G.≈ g U) → T.λ′ f Z.≈ T.λ′ g
+  local : ∀ f g → (∀ U → TV.size U P.≡ m → f U G.≈ g U) → T.λ′ f Z.≈ T.λ′ g
   local = go m
     where
     go : ∀ k (f g : DC.Chain (Kn (suc k)) (suc (suc k))) →
-         (∀ U → TV.size (Kn (suc k)) U P.≡ k → AbelianGroup._≈_ (Kn (suc k)) (f U) (g U)) →
+         (∀ U → TV.size U P.≡ k → AbelianGroup._≈_ (Kn (suc k)) (f U) (g U)) →
          AbelianGroup._≈_ (Kn 1) (HI.HomologyIs.λ′ (tower k) f) (HI.HomologyIs.λ′ (tower k) g)
     go zero f g e = e (false ∷ false ∷ []) P.refl
     go (suc k) f g e = go k _ _ (λ V s → λ i → e (true ∷ V) (P.cong suc s) (Data.Fin.Base.suc i))
       where import Data.Fin.Base
 
   off-degree : ∀ f → CT.Chain-in G (whole (suc m)) (As (suc m)) f → DA.Cycle G f →
-    (∀ U → TV.size G U P.≡ m → f U G.≈ G.ε) →
+    (∀ U → TV.size U P.≡ m → f U G.≈ G.ε) →
     Σ[ b ∈ DC.Chain G (suc (suc m)) ] (CT.Chain-in G (whole (suc m)) (As (suc m)) b × DC._≋_ G (DC.∂ G b) f)
   off-degree f f-in f-cyc vanish =
     T.0→bd f f-in f-cyc
