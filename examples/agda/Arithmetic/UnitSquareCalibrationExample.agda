@@ -233,3 +233,22 @@ module UnitSquare (K : OrderedDomain) (E : Embedding K)
   table id′ id′ = K00 _ refl refl refl refl refl
   table (there (there (there (there ())))) _
   table _ (there (there (there (there ()))))
+
+  cal-all : ∀ x L → (∀ {v} → v ∈ x ∷ L → v ∈ Sq) → CalOn D (x ∷ L)
+  cal-all x L sub = hull-edges-All (λ e → cabK D e ≡ ℓ e) x L
+    (λ p q p∈ q∈ → table {p} {q} (sub p∈) (sub q∈))
+
+  unit-square : EuclidCalibration ((0ℚ , 0ℚ) ∷ (1ℚ , 0ℚ) ∷ []) (0ℚ , 1ℚ) (1ℚ , 1ℚ) D
+  unit-square = record
+    { nonneg = D-nonneg
+    ; cal-C   = cal-all (0ℚ , 0ℚ) ((1ℚ , 0ℚ) ∷ []) (⊆Sq (ia ∷ ib ∷ []))
+    ; cal-xC  = cal-all (0ℚ , 1ℚ) ((0ℚ , 0ℚ) ∷ (1ℚ , 0ℚ) ∷ []) (⊆Sq (ic ∷ ia ∷ ib ∷ []))
+    ; cal-yC  = cal-all (1ℚ , 1ℚ) ((0ℚ , 0ℚ) ∷ (1ℚ , 0ℚ) ∷ []) (⊆Sq (id′ ∷ ia ∷ ib ∷ []))
+    ; cal-xyC = cal-all (0ℚ , 1ℚ) ((1ℚ , 1ℚ) ∷ (0ℚ , 0ℚ) ∷ (1ℚ , 0ℚ) ∷ []) (⊆Sq (ic ∷ id′ ∷ ia ∷ ib ∷ []))
+    }
+
+-- The certificate over Rad, with the length ℓRad of every vector given by rad-total-length.
+private module U = UnitSquare Rad Rad-embedding ER.ℓRad (λ e → proj₂ (rad-total-length e))
+
+unit-square : ER.EuclidCalibration ((0ℚ , 0ℚ) ∷ (1ℚ , 0ℚ) ∷ []) (0ℚ , 1ℚ) (1ℚ , 1ℚ) U.D
+unit-square = U.unit-square
