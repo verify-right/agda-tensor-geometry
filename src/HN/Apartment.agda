@@ -21,6 +21,7 @@ open import Relation.Nullary using (yes; no)
 open import Relation.Binary using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_; _≢_)
 open import Finite.SumZ
+import Finite.SumZOrder as Order
 
 -- Kronecker delta
 δ₀ : ℕ → ℕ → ℤ
@@ -39,8 +40,7 @@ open import Finite.SumZ
 ... | no _ = PE.refl
 
 sumZ-zeros : ∀ n (f : ℕ → ℤ) → (∀ i → i <ₙ n → f i ≡ 0ℤ) → sumZ n f ≡ 0ℤ
-sumZ-zeros zero f _ = PE.refl
-sumZ-zeros (suc n) f h = PE.trans (PE.cong₂ _+_ (sumZ-zeros n f (λ i lt → h i (Data.Nat.Properties.m<n⇒m<1+n lt))) (h n (Data.Nat.Properties.n<1+n n))) PE.refl
+sumZ-zeros n f = Order.sumZ-zeros n
 
 -- selection: Σ_{j<n} [c = j] xⱼ = x_c
 select : ∀ n c (x : ℕ → ℤ) → c <ₙ n → sumZ n (λ j → δ₀ c j * x j) ≡ x c

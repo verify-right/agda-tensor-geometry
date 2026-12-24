@@ -27,14 +27,11 @@ import Data.Integer.Properties as ZP
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
 open import Relation.Nullary using (¬_)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_; _≢_)
+open import Finite.SumZ using (sumZ-cong)
 open import Lattice.PairingMonotone using (Σ<)
 open import Arithmetic.AffineCycle using (next; next-suc; next-end)
 
 private
-  -- Bounded congruence for Σ<.
-  Σ<-cong-< : ∀ n {f g : ℕ → ℤ} → (∀ i → i < n → f i ≡ g i) → Σ< n f ≡ Σ< n g
-  Σ<-cong-< zero h = PE.refl
-  Σ<-cong-< (suc n) h = PE.cong₂ _+_ (Σ<-cong-< n (λ i lt → h i (NP.m<n⇒m<1+n lt))) (h n (NP.n<1+n n))
 
   cancelˡ : ∀ a b c → a + b ≡ a + c → b ≡ c
   cancelˡ a b c e = PE.trans (PE.sym (r a b)) (PE.trans (PE.cong (λ t → - a + t) e) (r a c))
@@ -100,7 +97,7 @@ module _ (m : ℕ) (u : ℕ → ℤ) where
 
   -- Rotation invariance of the cycle sum.
   rotate : ∀ p → p ≤ m → Σ< (suc m) (λ j → u (nextⁱ j p)) ≡ S
-  rotate zero le = Σ<-cong-< (suc m) (λ i lt → PE.cong u (nextⁱ-inrange i 0 (NP.≤-trans (NP.≤-reflexive (PE.trans (NP.+-identityˡ i) PE.refl)) (NP.≤-pred lt))))
+  rotate zero le = sumZ-cong (suc m) (λ i lt → PE.cong u (nextⁱ-inrange i 0 (NP.≤-trans (NP.≤-reflexive (PE.trans (NP.+-identityˡ i) PE.refl)) (NP.≤-pred lt))))
   rotate (suc p) le = PE.trans step (rotate p (NP.<⇒≤ le))
     where
     g : ℕ → ℤ
@@ -111,7 +108,7 @@ module _ (m : ℕ) (u : ℕ → ℤ) where
     ends : g (suc m) ≡ g 0
     ends = PE.cong u (nextⁱ-return p (NP.<⇒≤ le))
     step : Σ< (suc m) (λ j → u (nextⁱ j (suc p))) ≡ Σ< (suc m) g
-    step = PE.trans (Σ<-cong-< (suc m) (λ i _ → at-next i))
+    step = PE.trans (sumZ-cong (suc m) (λ i _ → at-next i))
       (cancelʳ _ _ (g 0) (PE.trans (shift-sum (suc m) g) (PE.cong (λ t → Σ< (suc m) g + t) ends)))
 
   -- The affine map and its iterates.
@@ -130,7 +127,7 @@ module _ (m : ℕ) (u : ℕ → ℤ) where
   iter-formula (suc k) x p = PE.trans (PE.cong (_+ u p) (iter-formula k x (next m p)))
     (PE.trans (assoc (x (nextⁱ k (next m p))) (Σ< k (λ j → u (nextⁱ j (next m p)))) (u p))
       (PE.cong₂ _+_ (PE.cong x (nextⁱ-suc k p))
-        (PE.trans (PE.cong (_+ u p) (Σ<-cong-< k {f = λ i → u (nextⁱ i (next m p))} {g = λ i → u (nextⁱ (suc i) p)} (λ i _ → PE.cong u (nextⁱ-suc i p)))) (shift-sum k (λ j → u (nextⁱ j p))))))
+        (PE.trans (PE.cong (_+ u p) (sumZ-cong k {f = λ i → u (nextⁱ i (next m p))} {g = λ i → u (nextⁱ (suc i) p)} (λ i _ → PE.cong u (nextⁱ-suc i p)))) (shift-sum k (λ j → u (nextⁱ j p))))))
     where assoc : ∀ a b c → (a + b) + c ≡ a + (b + c)
           assoc = solve-∀
 

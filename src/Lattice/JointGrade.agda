@@ -22,9 +22,7 @@ open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 ------------------------------------------------------------------------
 -- Rectangular sums of an arbitrary ℕ-table
 
-sumN : ℕ → (ℕ → ℕ) → ℕ
-sumN zero    f = 0
-sumN (suc n) f = sumN n f + f n
+open import Finite.SumN public using (sumN)
 
 rect : (ℕ → ℕ → ℕ) → ℕ → ℕ → ℕ
 rect t p q = sumN p (λ i → sumN q (t i))

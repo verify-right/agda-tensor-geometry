@@ -12,13 +12,10 @@ module Lattice.PermutationTable where
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _∸_; _≤_; _<_; z≤n; s≤s)
 open import Data.Nat.Properties using (m∸n+n≡m; +-comm; +-assoc; +-cancelʳ-≡; ≤-refl; ≤-trans; n≤1+n)
 open import Data.Nat.Solver using (module +-*-Solver)
+open import Finite.SumN using (sumN-cong; sumN-zero⇒)
+open import Finite.SumN public using () renaming (sumN to sumTo; sumN-cong to sumTo-cong-<)
 open +-*-Solver using (solve; _:+_; _:=_; con; _:*_)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
-
--- Σ_{j<k} f j.
-sumTo : ℕ → (ℕ → ℕ) → ℕ
-sumTo zero f = 0
-sumTo (suc k) f = sumTo k f + f k
 
 record Table (n : ℕ) (R : ℕ → ℕ → ℕ) : Set where
   field
@@ -72,12 +69,7 @@ module _ {n R} (T : Table n R) where
         i<n′ = i<n
 
 sumTo-cong : ∀ k {f g : ℕ → ℕ} → (∀ i → f i ≡ g i) → sumTo k f ≡ sumTo k g
-sumTo-cong zero e = refl
-sumTo-cong (suc k) e = cong₂ _+_ (sumTo-cong k e) (e k)
-
-sumTo-cong-< : ∀ k {f g : ℕ → ℕ} → (∀ i → i < k → f i ≡ g i) → sumTo k f ≡ sumTo k g
-sumTo-cong-< zero e = refl
-sumTo-cong-< (suc k) e = cong₂ _+_ (sumTo-cong-< k (λ i p → e i (≤-trans p (n≤1+n k)))) (e k ≤-refl)
+sumTo-cong k e = sumN-cong k (λ i _ → e i)
 
 -- The transposed table of a flag table is a flag table; w commutes with transposition.
 flip-table : ∀ {n R} → Table n R → Table n (λ i j → R j i)
@@ -110,13 +102,7 @@ import Relation.Binary.Definitions
 
 -- If a sum of naturals is 0, each term is 0.
 sumTo-zero : ∀ k {f} → sumTo k f ≡ 0 → ∀ j → j < k → f j ≡ 0
-sumTo-zero (suc k) {f} e j (s≤s j≤k) with +-eq0 (sumTo k f) (f k) e
-  where
-  +-eq0 : ∀ x y → x + y ≡ 0 → x ≡ 0 × y ≡ 0
-  +-eq0 zero zero refl = refl , refl
-sumTo-zero (suc k) {f} e j (s≤s j≤k) | sk0 , fk0 with j ≟ k
-... | yes refl = fk0
-... | no j≢k = sumTo-zero k sk0 j (Data.Nat.Properties.≤∧≢⇒< j≤k j≢k)
+sumTo-zero k = sumN-zero⇒ k _
 
 -- a + b = 1.
 sum-one : ∀ x y → x + y ≡ 1 → (x ≡ 1 × y ≡ 0) ⊎ (x ≡ 0 × y ≡ 1)

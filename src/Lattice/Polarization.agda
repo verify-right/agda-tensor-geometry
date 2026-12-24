@@ -14,12 +14,10 @@ open import Data.Integer.Properties using (pos-+; pos-*)
 open import Data.Integer.Tactic.RingSolver
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Finite.SumZ
+open import Finite.SumZOrder using (sumZ-pos; sumZ-nonneg)
 open import Lattice.JointGrade using (sumN)
 
 private
-  sumZ-pos : ∀ n (f : ℕ → ℕ) → sumZ n (λ j → + f j) ≡ + sumN n f
-  sumZ-pos zero f = PE.refl
-  sumZ-pos (suc n) f = PE.trans (PE.cong (_+ + f n) (sumZ-pos n f)) (PE.sym (pos-+ (sumN n f) (f n)))
 
 module _ (p q : ℕ) (m : ℕ → ℕ → ℕ) (R S : ℕ → ℕ) (h g : ℕ → ℤ) where
 
@@ -92,11 +90,6 @@ private
   open import Data.Integer.Properties using (≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; *-zeroʳ; +-identityʳ)
   open import Data.Nat.Base using (z≤n)
   open import Data.Nat.Properties using (m<n⇒m<1+n; n<1+n)
-
-  sumZ-nonneg : ∀ n (f : ℕ → ℤ) → (∀ i → i <ₙ n → 0ℤ ≤ᶻ f i) → 0ℤ ≤ᶻ sumZ n f
-  sumZ-nonneg zero f _ = ≤-refl
-  sumZ-nonneg (suc n) f h = ≤-trans (≤-reflexive (PE.sym (+-identityʳ 0ℤ)))
-    (+-mono-≤ (sumZ-nonneg n f (λ i lt → h i (m<n⇒m<1+n lt))) (h n (n<1+n n)))
 
   sq : ∀ x → 0ℤ ≤ᶻ x * x
   sq (+ n) = ≤-trans (+≤+ z≤n) (≤-reflexive (pos-* n n))

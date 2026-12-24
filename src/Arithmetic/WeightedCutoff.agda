@@ -27,6 +27,7 @@ open import Data.Product.Base using (∃; _×_; _,_)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Nullary using (yes; no; does)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong; cong₂)
+import Finite.SumN as S
 open import Arithmetic.TailCount using (sumRange; sumRange-mono)
 open import Arithmetic.DeterminantBudget using (sumN; sumN-+; swapF)
 
@@ -45,8 +46,7 @@ at-no {x} {t} lt with x ℕ.≤ᵇ t in eq
 ... | true = ⊥-elim (NP.<⇒≱ lt (NP.≤ᵇ⇒≤ x t (E.subst T (sym eq) tt)))
 
 sumRange-zero : ∀ N (f : ℕ → ℕ) → (∀ t → t < N → f t ≡ 0) → sumRange N f ≡ 0
-sumRange-zero zero f h = refl
-sumRange-zero (suc N) f h = trans (cong₂ _+_ (sumRange-zero N f (λ t lt → h t (NP.m<n⇒m<1+n lt))) (h N (NP.n<1+n N))) refl
+sumRange-zero N f = S.sumN-zeros N
 
 module _ (ω : ℕ → ℕ) where
   d : ℕ → ℕ
@@ -102,8 +102,7 @@ module Weighted (ω : ℕ → ℕ) (W : ℕ) (anti : ∀ t → t < W → ω (suc
                  (sumRange-cong W (λ t → sumN-scale (λ a → at (σ a) t) (d ω t))))))
     where
     sumRange-cong : ∀ N {f g : ℕ → ℕ} → (∀ t → f t ≡ g t) → sumRange N f ≡ sumRange N g
-    sumRange-cong zero h = refl
-    sumRange-cong (suc N) h = cong₂ _+_ (sumRange-cong N h) (h N)
+    sumRange-cong N h = S.sumN-cong N (λ t _ → h t)
 
   -- Domination of every cutoff count gives the weighted inequality.
   dominated : ∀ {n m} (σ : Fin n → ℕ) (τ : Fin m → ℕ) → (∀ a → σ a ≤ W) → (∀ c → τ c ≤ W) →

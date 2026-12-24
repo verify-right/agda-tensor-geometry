@@ -18,33 +18,17 @@ import Data.Integer.Properties as ZP
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 
-Σ< : ℕ → (ℕ → ℤ) → ℤ
-Σ< zero f = 0ℤ
-Σ< (suc n) f = Σ< n f + f n
+-- Σ_{i<n} f i.
+open import Finite.SumZ public using ()
+  renaming (sumZ to Σ<; sumZ-add to Σ<-+; sumZ-swap to Σ<-swap; sumZ-scale to Σ<-scale)
+open import Finite.SumZ using (sumZ-cong)
+open import Finite.SumZOrder using (sumZ-nonneg)
 
 Σ<-cong : ∀ n {f g : ℕ → ℤ} → (∀ i → f i ≡ g i) → Σ< n f ≡ Σ< n g
-Σ<-cong zero e = refl
-Σ<-cong (suc n) e = cong₂ _+_ (Σ<-cong n e) (e n)
-
-Σ<-+ : ∀ n (f g : ℕ → ℤ) → Σ< n (λ i → f i + g i) ≡ Σ< n f + Σ< n g
-Σ<-+ zero f g = refl
-Σ<-+ (suc n) f g = trans (cong (_+ (f n + g n)) (Σ<-+ n f g)) (lemma (Σ< n f) (Σ< n g) (f n) (g n))
-  where
-  lemma : ∀ a b c d → (a + b) + (c + d) ≡ (a + c) + (b + d)
-  lemma = solve-∀
-
-Σ<-swap : ∀ p q (f : ℕ → ℕ → ℤ) → Σ< p (λ i → Σ< q (f i)) ≡ Σ< q (λ j → Σ< p (λ i → f i j))
-Σ<-swap zero q f = sym (Σ<-zero q)
-  where
-  Σ<-zero : ∀ q → Σ< q (λ _ → 0ℤ) ≡ 0ℤ
-  Σ<-zero zero = refl
-  Σ<-zero (suc q) = trans (cong (_+ 0ℤ) (Σ<-zero q)) refl
-Σ<-swap (suc p) q f = trans (cong (_+ Σ< q (f p)) (Σ<-swap p q f))
-  (sym (Σ<-+ q (λ j → Σ< p (λ i → f i j)) (f p)))
+Σ<-cong n e = sumZ-cong n (λ i _ → e i)
 
 Σ<-nonneg : ∀ n {f : ℕ → ℤ} → (∀ i → 0ℤ ≤ f i) → 0ℤ ≤ Σ< n f
-Σ<-nonneg zero h = ZP.≤-refl
-Σ<-nonneg (suc n) h = ZP.+-mono-≤ (Σ<-nonneg n h) (h n)
+Σ<-nonneg n h = sumZ-nonneg n _ (λ i _ → h i)
 
 Δ : (ℕ → ℤ) → ℕ → ℤ
 Δ a i = a i - a (pred i)
@@ -60,10 +44,6 @@ abel₁ (suc p) a x = trans (cong (_+ (a p * (x p - x (suc p)))) (abel₁ p a x)
   where
   step : ∀ s t a1 ap xp xq → (s + t - a1 * xp) + ap * (xp - xq) ≡ s + (t + (ap - a1) * xp) - ap * xq
   step = solve-∀
-
-Σ<-scale : ∀ n c (f : ℕ → ℤ) → Σ< n (λ i → c * f i) ≡ c * Σ< n f
-Σ<-scale zero c f = sym (ZP.*-zeroʳ c)
-Σ<-scale (suc n) c f = trans (cong (_+ c * f n) (Σ<-scale n c f)) (sym (ZP.*-distribˡ-+ c (Σ< n f) (f n)))
 
 mul-nonneg : ∀ {a b} → 0ℤ ≤ a → 0ℤ ≤ b → 0ℤ ≤ a * b
 mul-nonneg {+ m} {+ n} 0≤a 0≤b = ZP.*-monoʳ-≤-nonNeg (+ n) 0≤a
