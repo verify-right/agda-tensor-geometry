@@ -21,9 +21,15 @@ open import Level using (_⊔_)
 open import Data.Fin.Base using (Fin)
 import Data.Fin.Base as Fin
 import Relation.Binary.PropositionalEquality as P
+open P using (_≡_)
+import Data.Fin.Properties as FP
+open import Data.Bool.Base using (Bool; true; false; not)
+open import Data.Empty using (⊥; ⊥-elim)
+import Algebra.FinComplement as FC
 import Matrix.Base (CommutativeRing.semiring K) as KB
 open import Algebra.KCoordinateDimension K zero? inv nz1
-open CommutativeRing K using (Carrier; 0#; 1#; _+_; _*_; _≈_; refl; trans; sym; +-cong; *-cong; +-identityˡ; +-identityʳ; *-identityˡ; *-identityʳ; zeroˡ; zeroʳ; distribˡ; *-comm; *-assoc)
+open CommutativeRing K using (Carrier; 0#; 1#; _+_; _*_; _≈_; refl; trans; sym; +-cong; *-cong; +-identityˡ; +-identityʳ; *-identityˡ; *-identityʳ; zeroˡ; zeroʳ; distribˡ; reflexive; -_; *-comm; *-assoc)
+open import Matrix.PartialPermutation K using (PP)
 open import Ring.IntegerSolver K using (solve; _:=_; _:+_; :-_)
 
 ------------------------------------------------------------------------
@@ -77,3 +83,111 @@ act-assoc {k = k} {n} P Q x i =
   trans (sumᴷ-cong n (λ j → trans (*-cong (sym (sumᴷ≈sum k _)) refl) (sym (sumᴷ-scaleʳ k (x j) _))))
   (trans (sumᴷ-comm n k _)
          (sumᴷ-cong k (λ l → trans (sumᴷ-cong n (λ j → *-assoc (P i l) (Q l j) (x j))) (sumᴷ-scale n (P i l) _))))
+
+------------------------------------------------------------------------
+-- The cokernel relation:  v ~ w  iff  v = w + M x  for some x
+
+Coker : ∀ {m n} → KB.Matrix m n → Col m → Col m → Set (c ⊔ ℓ)
+Coker M v w = ∃ λ x → ∀ i → v i ≈ w i + act M x i
+
+------------------------------------------------------------------------
+-- Kronecker delta on Fin, in propositional equality
+
+δ-refl : ∀ {n} (s : Fin n) → δ s s ≡ 1#
+δ-refl Fin.zero = P.refl
+δ-refl (Fin.suc s) = δ-refl s
+
+δ-off : ∀ {n} {s t : Fin n} → ¬ (s ≡ t) → δ s t ≡ 0#
+δ-off {s = Fin.zero} {Fin.zero} ne = ⊥-elim (ne P.refl)
+δ-off {s = Fin.zero} {Fin.suc t} ne = P.refl
+δ-off {s = Fin.suc s} {Fin.zero} ne = P.refl
+δ-off {s = Fin.suc s} {Fin.suc t} ne = δ-off (λ e → ne (P.cong Fin.suc e))
+
+δ-inj : ∀ {r n} (f : Fin r → Fin n) → (∀ {a b} → f a ≡ f b → a ≡ b) → ∀ a b → δ (f a) (f b) ≡ δ a b
+δ-inj f inj a b with a FP.≟ b
+... | yes P.refl = P.trans (δ-refl (f a)) (P.sym (δ-refl a))
+... | no ne = P.trans (δ-off (λ e → ne (inj e))) (P.sym (δ-off ne))
+
+private
+  true≢false : true ≡ false → ⊥
+  true≢false ()
+
+  not-true : ∀ b → not b ≡ true → b ≡ false
+  not-true false _ = P.refl
+  not-true true ()
+
+------------------------------------------------------------------------
+-- Cokernel of a partial permutation matrix: the rows outside the image of ι are free coordinates
+
+module _ {m n r} (N : KB.Matrix m n) (pp : PP N r) where
+  open PP pp
+
+  private
+    img : Fin m → Bool
+    img = FC.inImg ι ι-inj
+
+    out : Fin m → Bool
+    out x = not (img x)
+
+  -- the number of coordinates
+  coker-len : ℕ
+  coker-len = FC.cnt out
+
+  coker-len+r : coker-len ℕ.+ r ≡ m
+  coker-len+r = FC.cnt-complement ι ι-inj
+
+  private
+    row-out : ∀ {i} → img i ≡ false → ∀ j → N i j ≈ 0#
+    row-out {i} h j = miss i j (λ a eq _ →
+      true≢false (P.trans (P.sym (P.subst (λ z → img z ≡ true) eq (FC.⇒inImg ι ι-inj a))) h))
+
+    act-out : ∀ {i} → img i ≡ false → ∀ x → act N x i ≈ 0#
+    act-out h x = sumᴷ-zero _ _ (λ j → trans (*-cong (row-out h j) refl) (zeroˡ _))
+
+    row-img : ∀ a₀ j → N (ι a₀) j ≈ δ j (κ a₀)
+    row-img a₀ j with j FP.≟ κ a₀
+    ... | yes P.refl = trans (hit a₀) (reflexive (P.sym (δ-refl (κ a₀))))
+    ... | no ne = trans (miss (ι a₀) j (λ a eq eq′ → ne (P.sym (P.subst (λ z → κ z ≡ j) (ι-inj eq) eq′))))
+                        (reflexive (P.sym (δ-off ne)))
+
+    -- the column of preimages realising the differences d on the rows ι a
+    pre : (Fin r → Carrier) → Col n
+    pre d j = sumᴷ r (λ a → d a * δ (κ a) j)
+
+    act-ι : ∀ d a₀ → act N (pre d) (ι a₀) ≈ d a₀
+    act-ι d a₀ =
+      trans (sumᴷ-cong n (λ j → trans (*-cong (row-img a₀ j) refl) (*-comm _ _)))
+      (trans (sumᴷ-δ (pre d) (κ a₀))
+      (trans (sumᴷ-cong r (λ a → *-cong refl (reflexive (δ-inj κ κ-inj a a₀))))
+             (sumᴷ-δ d a₀)))
+
+    cover : ∀ {v w : Col m} → (∀ k → v (FC.enum out k) ≈ w (FC.enum out k)) → Coker N v w
+    cover {v} {w} h = pre d , λ i → step i (img i) P.refl
+      where
+      d : Fin r → Carrier
+      d a = v (ι a) + (- w (ι a))
+
+      step : ∀ i b → img i ≡ b → v i ≈ w i + act N (pre d) i
+      step i true eq with FC.inImg⇒ ι ι-inj eq
+      ... | a₀ , P.refl =
+        trans (solve 2 (λ p q → p := (q :+ (p :+ :- q))) refl (v (ι a₀)) (w (ι a₀)))
+              (+-cong refl (sym (act-ι d a₀)))
+      step i false eq with FC.enum-surj out i (P.subst (λ b → not b ≡ true) (P.sym eq) P.refl)
+      ... | k , P.refl =
+        trans (h k) (trans (sym (+-identityʳ _)) (+-cong refl (sym (act-out eq (pre d)))))
+
+  pp-sys : Sys (Coker N) coker-len
+  pp-sys = record
+    { coord = λ v k → v (FC.enum out k)
+    ; rel-≋ = λ {v} {w} e → (λ _ → 0#) ,
+        (λ i → trans (e i) (sym (trans (+-cong refl (act-O N i)) (+-identityʳ _))))
+    ; iff⇒ = λ {v} {w} → λ { (x , h) k →
+        trans (h (FC.enum out k))
+          (trans (+-cong refl (act-out (not-true _ (FC.enum-p out k)) x)) (+-identityʳ _)) }
+    ; iff⇐ = cover
+    ; add = λ v w s → refl
+    ; hom = λ v a s → refl
+    ; onto = λ y → (λ i → sumᴷ coker-len (λ k → y k * δ (FC.enum out k) i)) ,
+        (λ l → trans (sumᴷ-cong coker-len (λ k → *-cong refl (reflexive (δ-inj (FC.enum out) (FC.enum-inj out) k l))))
+                     (sumᴷ-δ y l))
+    }
