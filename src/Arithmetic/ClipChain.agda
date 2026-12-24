@@ -23,6 +23,7 @@ open import Arithmetic.ClipStep using (Hull; Clipped; clip-step)
 open import Arithmetic.ConvexCalculus using (module Calc)
 open import Arithmetic.ConvexSplit using (Point; diff)
 open import Arithmetic.FiniteLengthTower using (FiniteTower; finite-tower)
+open import Arithmetic.LenStr using (LenStr; euclid)
 open import Arithmetic.Orientation using (orient)
 open import Arithmetic.OrderedDomain using (OrderedDomain)
 open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
@@ -214,35 +215,43 @@ module _ (P : Polygon) (p : Vec) (Q : Polygon) (q : Vec) where
     chain-⊇ : ∀ {x} → Hull P p x → Hull CH.Q′ CH.q′ x
     chain-⊇ h = CH.⊇ (hullP⊆ h) (edges→keeps (proj₁ (hull⇔edges nc) (conv→hull h)))
 
-    -- Theorem. Per P ≤ Per Q whenever N has lengths.
-    per-mono : ∃ λ N → ∀ (K : OrderedDomain) (E : Embedding K) →
-      All (Has (Lengths.group K E) (Lengths.lengths K E)) N →
-      ∃ λ pP → ∃ λ pQ → Per (Lengths.group K E) (Lengths.lengths K E) (edges P) pP ×
-        Per (Lengths.group K E) (Lengths.lengths K E) (edges Q) pQ ×
-        OrderedAbelianGroup._≤_ (Lengths.group K E) pP pQ
-    per-mono = (CH.N ++ edges P) , λ K E hs → finish K E (AllP.++⁻ CH.N hs)
+    -- Theorem. Per P ≤ Per Q in every length structure with lengths of N.
+    per-monoΛ : ∃ λ N → ∀ (Λ : LenStr) →
+      All (Has (LenStr.G Λ) (LenStr.L Λ)) N →
+      ∃ λ pP → ∃ λ pQ → Per (LenStr.G Λ) (LenStr.L Λ) (edges P) pP ×
+        Per (LenStr.G Λ) (LenStr.L Λ) (edges Q) pQ ×
+        OrderedAbelianGroup._≤_ (LenStr.G Λ) pP pQ
+    per-monoΛ = (CH.N ++ edges P) , λ Λ hs → finish Λ (AllP.++⁻ CH.N hs)
       where
-      finish : ∀ K E → All (Has (Lengths.group K E) (Lengths.lengths K E)) CH.N ×
-        All (Has (Lengths.group K E) (Lengths.lengths K E)) (edges P) →
-        ∃ λ pP → ∃ λ pQ → Per (Lengths.group K E) (Lengths.lengths K E) (edges P) pP ×
-          Per (Lengths.group K E) (Lengths.lengths K E) (edges Q) pQ ×
-          OrderedAbelianGroup._≤_ (Lengths.group K E) pP pQ
-      finish K E (h₁ , h₂) =
-        let pq′ , pQ , Pq′ , PQ , le = CH.per K E h₁
-            pP , PP = per-total-rel (Lengths.group K E) (Lengths.lengths K E) h₂
+      finish : ∀ Λ → All (Has (LenStr.G Λ) (LenStr.L Λ)) CH.N ×
+        All (Has (LenStr.G Λ) (LenStr.L Λ)) (edges P) →
+        ∃ λ pP → ∃ λ pQ → Per (LenStr.G Λ) (LenStr.L Λ) (edges P) pP ×
+          Per (LenStr.G Λ) (LenStr.L Λ) (edges Q) pQ ×
+          OrderedAbelianGroup._≤_ (LenStr.G Λ) pP pQ
+      finish Λ (h₁ , h₂) =
+        let pq′ , pQ , Pq′ , PQ , le = CH.per Λ h₁
+            pP , PP = per-total-rel (LenStr.G Λ) (LenStr.L Λ) h₂
         in pP , pQ , PP , PQ ,
-           subst (λ z → OrderedAbelianGroup._≤_ (Lengths.group K E) z pQ) (sym (same PP Pq′)) le
+           subst (λ z → OrderedAbelianGroup._≤_ (LenStr.G Λ) z pQ) (sym (same Λ PP Pq′)) le
         where
         -- P and Q′ have the same hull, hence the same perimeter.
-        same : ∀ {pP pq′} → Per (Lengths.group K E) (Lengths.lengths K E) (edges P) pP →
-          Per (Lengths.group K E) (Lengths.lengths K E) (edges CH.Q′) pq′ → pP ≡ pq′
-        same PP Pq′ = per-hull {P} {p} {CH.Q′} {CH.q′} chain-⊆⁻ chain-⊇⁻ (Lengths.group K E) (Lengths.lengths K E)
-               (Lengths.scaling K E) (Lengths.homogeneous K E) PP Pq′
+        same : ∀ Λ {pP pq′} → Per (LenStr.G Λ) (LenStr.L Λ) (edges P) pP →
+          Per (LenStr.G Λ) (LenStr.L Λ) (edges CH.Q′) pq′ → pP ≡ pq′
+        same Λ PP Pq′ = per-hull {P} {p} {CH.Q′} {CH.q′} chain-⊆⁻ chain-⊇⁻ (LenStr.G Λ) (LenStr.L Λ)
+               (LenStr.S Λ) (LenStr.H Λ) PP Pq′
           where
           chain-⊆⁻ : ∀ {x} → Hull P p x → Hull CH.Q′ CH.q′ x
           chain-⊆⁻ = chain-⊇
           chain-⊇⁻ : ∀ {x} → Hull CH.Q′ CH.q′ x → Hull P p x
           chain-⊇⁻ = chain-⊆
+
+    -- The Euclidean case.
+    per-mono : ∃ λ N → ∀ (K : OrderedDomain) (E : Embedding K) →
+      All (Has (Lengths.group K E) (Lengths.lengths K E)) N →
+      ∃ λ pP → ∃ λ pQ → Per (Lengths.group K E) (Lengths.lengths K E) (edges P) pP ×
+        Per (Lengths.group K E) (Lengths.lengths K E) (edges Q) pQ ×
+        OrderedAbelianGroup._≤_ (Lengths.group K E) pP pQ
+    per-mono = proj₁ per-monoΛ , λ K E → proj₂ per-monoΛ (euclid K E)
 
     -- Theorem. In one radical tower.
     per-mono-finite : Σ (FiniteTower (proj₁ per-mono)) λ T →
