@@ -254,16 +254,27 @@ represent {L} {s₀} {ss} L⊆S S⊆L (P , V⊆S , cover) = record
   ; from = λ c → conv-mono (λ vm → S⊆L (V⊆S vm)) c
   }
 
+-- The polygon for a sorted list.
+sorted-rep : ∀ x L → (∃ λ s₀ → ∃ λ ss → sort (x ∷ L) ≡ s₀ ∷ ss) → HullRep (x ∷ L)
+sorted-rep x L (s₀ , ss , eq) = represent S∋ ∈S⇒∈L (core s₀ ss ord)
+  where
+  ord : AllPairs _<ˡ_ (s₀ ∷ ss)
+  ord = subst (AllPairs _<ˡ_) eq (sort-sorted (x ∷ L))
+  S∋ : ∀ {z} → z ∈ (x ∷ L) → z ∈ (s₀ ∷ ss)
+  S∋ {z} zm = subst (z ∈_) eq (∈-sort (x ∷ L) zm)
+  ∈S⇒∈L : ∀ {z} → z ∈ (s₀ ∷ ss) → z ∈ (x ∷ L)
+  ∈S⇒∈L {z} zm = sort-∈ (x ∷ L) (subst (z ∈_) (sym eq) zm)
+
 -- Theorem. Every nonempty finite set of points has a polygon with the same hull.
 hullPolygon : ∀ x L → HullRep (x ∷ L)
-hullPolygon x L = from-sorted (sort-nonempty x L)
-  where
-  from-sorted : (∃ λ s₀ → ∃ λ ss → sort (x ∷ L) ≡ s₀ ∷ ss) → HullRep (x ∷ L)
-  from-sorted (s₀ , ss , eq) = represent S∋ ∈S⇒∈L (core s₀ ss ord)
-    where
-    ord : AllPairs _<ˡ_ (s₀ ∷ ss)
-    ord = subst (AllPairs _<ˡ_) eq (sort-sorted (x ∷ L))
-    S∋ : ∀ {z} → z ∈ (x ∷ L) → z ∈ (s₀ ∷ ss)
-    S∋ {z} zm = subst (z ∈_) eq (∈-sort (x ∷ L) zm)
-    ∈S⇒∈L : ∀ {z} → z ∈ (s₀ ∷ ss) → z ∈ (x ∷ L)
-    ∈S⇒∈L {z} zm = sort-∈ (x ∷ L) (subst (z ∈_) (sym eq) zm)
+hullPolygon x L = sorted-rep x L (sort-nonempty x L)
+
+-- The vertices of the polygon are points of the list.
+sorted-rep-vertices : ∀ x L t {v} →
+  v ∈ vertices (HullRep.base (sorted-rep x L t)) (edges (HullRep.poly (sorted-rep x L t))) → v ∈ (x ∷ L)
+sorted-rep-vertices x L (s₀ , ss , eq) m =
+  sort-∈ (x ∷ L) (subst (_ ∈_) (sym eq) (proj₁ (proj₂ (core s₀ ss (subst (AllPairs _<ˡ_) eq (sort-sorted (x ∷ L))))) m))
+
+hullPolygon-vertices : ∀ x L {v} →
+  v ∈ vertices (HullRep.base (hullPolygon x L)) (edges (HullRep.poly (hullPolygon x L))) → v ∈ (x ∷ L)
+hullPolygon-vertices x L = sorted-rep-vertices x L (sort-nonempty x L)

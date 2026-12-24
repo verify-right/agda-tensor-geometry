@@ -9,6 +9,7 @@
 --
 -- `PlanarModelNE` asks for the hull equality of nonempty masks only.
 --
+--   hullModel-vertices the vertices of hullModel X are the points of X (X nonempty);
 --   hullModel          the instance, from Arithmetic.HullPolygon.hullPolygon on
 --                      the list of points of the mask (nullP for the empty mask);
 --   w-poly-NE          w X = width Q for every polygon Q with the hull of the
@@ -25,7 +26,7 @@ open import Arithmetic.ClipWidthPolygons using (clip-width-polygons)
 open import Arithmetic.ConvexCalculus
 open import Arithmetic.ConvexSplit using (Point)
 open import Arithmetic.Halving using (DistribOverSum)
-open import Arithmetic.HullPolygon using (HullRep; hullPolygon)
+open import Arithmetic.HullPolygon using (HullRep; hullPolygon; hullPolygon-vertices)
 open import Arithmetic.LengthHomogeneity using (Homogeneous)
 open import Arithmetic.LengthLaws using (LengthLaws)
 open import Arithmetic.MaskMembers
@@ -118,6 +119,17 @@ module _ {n : ℕ} (pts : Fin n → Point) where
     where
     r : ∀ X i → i ∈ X → _
     r X i i∈ = repL (members pts X) (sites-members pts X (i , i∈ , refl))
+
+private
+  vertices-L : ∀ L x xs → L ≡ x ∷ xs → ∀ {v} → v ∈ˡ vertices (baseL L) (edges (polyL L)) → v ∈ˡ L
+  vertices-L .(x ∷ xs) x xs refl m = hullPolygon-vertices x xs m
+
+-- The vertices of the polygon of a nonempty mask are its sites.
+hullModel-vertices : ∀ {n : ℕ} (pts : Fin n → Point) {X : Subset n} → Nonempty X →
+  ∀ {v} → v ∈ˡ vertices (PlanarModelNE.base (hullModel pts) X) (edges (PlanarModelNE.poly (hullModel pts) X)) →
+  ∃ λ i → i ∈ X × pts i ≡ v
+hullModel-vertices pts {X} ne m with members-nonempty pts X ne
+... | x , xs , eq = members-sites pts X (vertices-L (members pts X) x xs eq m)
 
 module _ {n : ℕ} {pts : Fin n → Point} (M : PlanarModelNE pts)
          (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scaling G)
