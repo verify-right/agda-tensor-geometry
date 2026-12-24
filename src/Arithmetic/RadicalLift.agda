@@ -135,6 +135,24 @@ Roots M E []       = ⊤
 Roots M E (p ∷ ps) = (Σ[ r ∈ OrderedDomain.Carrier M ]
   (OrderedDomain._≤_ M (OrderedDomain.0# M) r × OrderedDomain._*_ M r r ≡ Embedding.ι E p)) × Roots M E ps
 
+-- One extension step, stated for an arbitrary level L.
+tower-step : ∀ {ps} (L : Level ps) p (pos : Pos p) (Ip : Indep ps p) (M : OrderedDomain) (E : Embedding M) →
+  (Σ[ H ∈ OHom (Level.K L) M ] (∀ q → OHom.f H (Embedding.ι (Level.embedding L) q) ≡ Embedding.ι E q)) →
+  (Σ[ r ∈ OrderedDomain.Carrier M ] (OrderedDomain._≤_ M (OrderedDomain.0# M) r × OrderedDomain._*_ M r r ≡ Embedding.ι E p)) →
+  Σ[ H ∈ OHom (Level.K (next L p pos Ip)) M ]
+    (∀ q → OHom.f H (Embedding.ι (Level.embedding (next L p pos Ip)) q) ≡ Embedding.ι E q)
+tower-step {ps} L p (pos) Ip M E (H , comm) (t , 0≤t , tt) =
+  Step.extHom K M H q 0<q (irr p Ip) t 0≤t (trans tt (sym (comm p)))
+  , (λ x → trans (Step.ext-emb K M H q 0<q (irr p Ip) t 0≤t (trans tt (sym (comm p))) (ι x)) (comm x))
+  where
+  open Level L
+  open Embedding embedding
+  q = ι p
+  open Lemmas K using (_<_; ≤-trans; ≤-reflexive)
+  open OrderedDomain K using (0#)
+  0<q : 0# < q
+  0<q = ≤-trans (≤-reflexive (sym ι-0)) (ι-≤ (proj₁ pos)) , λ e → proj₂ pos (sym (ι-inj0 (sym e)))
+
 -- The tower for ps maps monotonically into any M with roots of ps,
 -- compatibly with ι.
 tower-hom : ∀ ps (G : Good ps) (M : OrderedDomain) (E : Embedding M) → Roots M E ps →
@@ -143,18 +161,7 @@ tower-hom : ∀ ps (G : Good ps) (M : OrderedDomain) (E : Embedding M) → Roots
 tower-hom [] _ M E _ = record
   { f = ι ; f-0 = ι-0 ; f-1 = ι-1 ; f-+ = ι-+ ; f-* = ι-* ; f-≤ = ι-≤ } , (λ q → refl)
   where open Embedding E
-tower-hom (p ∷ ps) (G , pos , Ip) M E ((t , 0≤t , tt) , rs) with tower-hom ps G M E rs
-... | H , comm = Step.extHom K′ M H q 0<q (irr p Ip) t 0≤t (trans tt (sym (comm p)))
-               , (λ x → trans (Step.ext-emb K′ M H q 0<q (irr p Ip) t 0≤t (trans tt (sym (comm p))) (ι x)) (comm x))
-  where
-  open Level (tower ps G)
-  K′ = K
-  open Embedding embedding
-  q = ι p
-  open Lemmas K using (_<_; ≤-trans; ≤-reflexive)
-  open OrderedDomain K using (0#)
-  0<q : 0# < q
-  0<q = ≤-trans (≤-reflexive (sym ι-0)) (ι-≤ (proj₁ pos)) , λ e → proj₂ pos (sym (ι-inj0 (sym e)))
+tower-hom (p ∷ ps) (G , pos , Ip) M E (r , rs) = tower-step (tower ps G) p pos Ip M E (tower-hom ps G M E rs) r
 
 ------------------------------------------------------------------------
 -- Comparing towers: NoInfinitesimals transfers along a monotone homomorphism
