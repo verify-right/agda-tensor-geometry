@@ -28,6 +28,7 @@ open import Arithmetic.Orientation using (orient)
 open import Arithmetic.PlanarHull using (hull-seg; InHull)
 open import Arithmetic.EdgeCutGeometry using (hull-sub)
 open import Arithmetic.LengthLaws using (LengthLaws)
+open import Arithmetic.ListPrice using (module ListPrice)
 open import Arithmetic.TriplePriceLeaf using (pair-wL)
 open import Arithmetic.PlanarHullCollinear using (Collinear; ExtremePair; extreme-pair; hull⊆seg)
 import Arithmetic.WListPrice as WP0
@@ -107,3 +108,20 @@ module _ (AP : WP.AddPoint) (SB : WP.Sub) where
       f h = hull-seg {a ∷ c ∷ []} (here refl) (there (here refl)) (hull⊆seg (line⇒collinear onl) ep h)
       g : ∀ {y} → InHull (a ∷ c ∷ []) y → InHull (z ∷ zs) y
       g = hull-sub {a ∷ c ∷ []} {z ∷ zs} (λ { (here refl) → a∈ ; (there (here refl)) → c∈ })
+
+  -- The wire law of Assemble.Price: the two far points (cx ∓ t, cy) are at distance t + t.
+  wire-wL : ∀ t → 0ℚ ≤ℚ t → WP.wL ((cx -ℚ t , cy) ∷ (cx +ℚ t , cy) ∷ []) ≡ ι (t +ℚ t)
+  wire-wL t 0≤t = trans (pair-wL Len.group Len.lengths Len.scaling D Len.homogeneous ℓ isℓ total WP.wL lp (cx -ℚ t , cy) (cx +ℚ t , cy))
+    (trans (horiz-len (cx -ℚ t , cy) (cx +ℚ t , cy) refl refl)
+      (cong ι (trans (cong ∣_∣ (span cx t)) (Q.0≤p⇒∣p∣≡p (Q.+-mono-≤ 0≤t 0≤t)))))
+    where
+    span : ∀ c t → (c +ℚ t) -ℚ (c -ℚ t) ≡ t +ℚ t
+    span = solve-∀
+
+  -- Monotonicity on all lists, the empty one included.
+  mono-wL : ∀ {Z Z′} → (∀ {z} → z ∈ Z → z ∈ Z′) → RD._≤_ (WP.wL Z) (WP.wL Z′)
+  mono-wL {[]} {[]} _ = RL.≤-refl
+  mono-wL {[]} {z ∷ zs} _ = RL.≤-trans (RL.≤-reflexive (sym (point z)))
+    (grows {z ∷ []} {z ∷ zs} {z} (here refl) (λ { (here refl) → here refl }))
+    where open ListPrice lp
+  mono-wL {z ∷ zs} {Z′} sub = ListPrice.grows lp {z ∷ zs} {Z′} {z} (here refl) sub
