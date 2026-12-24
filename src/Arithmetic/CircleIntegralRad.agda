@@ -79,6 +79,9 @@ module _ (G : OrderedAbelianGroup lzero lzero) (S : Scaling G)
     L-scaleZ a ((q , e) ∷ z) = trans (cong₂ _⊹_ (sym (M a q (ℓ e))) (L-scaleZ a z))
       (sym (D a (q ⊙ ℓ e) (L z)))
 
+    ¼ : ℚ
+    ¼ = ½ R.* ½
+
     two : ℚ
     two = R.1ℚ R.+ R.1ℚ
 
@@ -151,3 +154,66 @@ module _ (G : OrderedAbelianGroup lzero lzero) (S : Scaling G)
       ; even = λ u → trans (cong (fun f (neg u) R.+_) (cong (fun f) (neg-neg u)))
           (trans (Q.+-comm (fun f (neg u)) (fun f u))
             (trans (cong (fun f u R.+_) (cong (fun f) (sym refl))) (even f u))) }
+
+    absd-neg : ∀ u e → ∣ dot (neg u) e ∣ ≡ ∣ dot u e ∣
+    absd-neg u e = trans (cong ∣_∣ (dot-neg u e)) (Q.∣-p∣≡∣p∣ (dot u e))
+
+    absdᵢ : Vec → Ig
+    absdᵢ e = record
+      { fun = λ u → ∣ dot u e ∣
+      ; zon = (R.1ℚ , e) ∷ []
+      ; even = λ u → trans (cong (∣ dot u e ∣ R.+_) (absd-neg u e)) (twice ∣ dot u e ∣ (W ((R.1ℚ , e) ∷ []) u) (W-1 u e)) }
+      where
+      twice : ∀ x y → y ≡ x → x R.+ x ≡ two R.* y
+      twice x y eq = trans (solve x) (cong (two R.*_) (sym eq))
+        where
+        solve : ∀ x → x R.+ x ≡ two R.* x
+        solve = solve-∀
+      W-1 : ∀ u e → W ((R.1ℚ , e) ∷ []) u ≡ ∣ dot u e ∣
+      W-1 u e = trans (cong₂ R._+_ (Q.*-identityˡ ∣ dot u e ∣) refl) (Q.+-identityʳ ∣ dot u e ∣)
+
+    linᵢ : Vec → Ig
+    linᵢ c = record
+      { fun = λ u → dot u c ; zon = []
+      ; even = λ u → trans (dot-neg-lin u c) (sym (Q.*-zeroʳ two)) }
+
+    W-map : ∀ es u → two R.* W (map (λ e → (¼ , e)) es) u ≡ ½ R.* absSum (map (dot u) es)
+    W-map [] u = trans (Q.*-zeroʳ two) (sym (Q.*-zeroʳ ½))
+    W-map (e ∷ es) u = trans (Q.*-distribˡ-+ two (¼ R.* ∣ dot u e ∣) (W (map (λ e → (¼ , e)) es) u))
+      (trans (cong₂ R._+_ (c1 ∣ dot u e ∣) (W-map es u))
+        (sym (Q.*-distribˡ-+ ½ ∣ dot u e ∣ (absSum (map (dot u) es)))))
+      where
+      c1 : ∀ x → two R.* (¼ R.* x) ≡ ½ R.* x
+      c1 = solve-∀
+
+    suppᵢ : Polygon → Vec → Ig
+    suppᵢ P p = record
+      { fun = h P p
+      ; zon = map (λ e → (¼ , e)) (edges P)
+      ; even = λ u → trans (width-identity P p u) (sym (W-map (edges P) u)) }
+
+    open Interface G S ℓ
+
+    ∮ᵢ : Ig → Carrier
+    ∮ᵢ f = four ⊙ L (zon f)
+
+    zeq : ∀ f g → (∀ u → fun f u ≡ fun g u) → ∀ u → W (zon f) u ≡ W (zon g) u
+    zeq f g h u = half-cancel _ _
+      (trans (sym (even f u)) (trans (cong₂ R._+_ (h u) (h (neg u))) (even g u)))
+
+    Rad-CI : CircleIntegral
+    Rad-CI = record
+      { Integrand = Ig ; ev = fun ; 𝟎 = 𝟎ᵢ ; _⊕_ = _⊕ᵢ_ ; _•_ = _•ᵢ_ ; flip = flipᵢ
+      ; absd = absdᵢ ; lin = linᵢ ; supp = suppᵢ
+      ; ev-𝟎 = λ _ → refl ; ev-⊕ = λ _ _ _ → refl ; ev-• = λ _ _ _ → refl
+      ; ev-flip = λ _ _ → refl ; ev-absd = λ _ _ → refl ; ev-lin = λ _ _ → refl
+      ; ev-supp = λ _ _ _ → refl
+      ; ∮ = ∮ᵢ
+      ; ∮-ext = λ {f} {g} h → cong (four ⊙_) (kernel (zon f) (zon g) (zeq f g h))
+      ; ∮-add = λ f g → trans (cong (four ⊙_) (L-++ (zon f) (zon g))) (D four (L (zon f)) (L (zon g)))
+      ; ∮-scale = λ a f → trans (cong (four ⊙_) (L-scaleZ a (zon f)))
+          (trans (M four a (L (zon f)))
+            (trans (cong (_⊙ L (zon f)) (Q.*-comm four a)) (sym (M a four (L (zon f))))))
+      ; ∮-flip = λ _ → refl
+      ; ∮-absd = λ e → cong (four ⊙_) (trans (cong (_⊹ 0#) (⊙-one (ℓ e))) (+-identityʳ (ℓ e)))
+      }
