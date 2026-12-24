@@ -34,7 +34,7 @@ open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
 open import Level using () renaming (zero to lzero)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
-open import Relation.Nullary using (yes; no)
+open import Relation.Nullary using (Dec; yes; no)
 open R using (_+_; _*_; _-_; 0ℚ; 1ℚ)
 open R using () renaming (_≤_ to _≤ℚ_)
 
@@ -184,3 +184,86 @@ bound e₁ e₂ ((q , f) ∷ R) (c≢0 All.∷ np) = step (bound e₁ e₂ R np)
                   ∣ dot (e₁ , e₂) (proj₂ p) ∣ ≤ℚ (b + s) * ∣ cross (e₁ , e₂) (proj₂ p) ∣
         tailfix p h = Q.≤-trans h (Q.≤-trans (grow s b _ 0≤b (Q.0≤∣p∣ _))
                           (Q.≤-reflexive (cong (_* ∣ cross (e₁ , e₂) (proj₂ p) ∣) (Q.+-comm s b))))
+
+------------------------------------------------------------------------
+-- Norm, projection onto a line, and ring identities
+
+nrm : ℚ → ℚ → ℚ
+nrm e₁ e₂ = e₁ * e₁ + e₂ * e₂
+
+tpeP : ∀ s e₁ e₂ → (s * (R.- e₂) + 1ℚ * e₁) * e₁ + (s * e₁ + 1ℚ * e₂) * e₂ ≡ e₁ * e₁ + e₂ * e₂
+tpeP = solve-∀
+
+tpeM : ∀ s e₁ e₂ → (s * (R.- e₂) + (R.- 1ℚ) * e₁) * e₁ + (s * e₁ + (R.- 1ℚ) * e₂) * e₂ ≡ R.- (e₁ * e₁ + e₂ * e₂)
+tpeM = solve-∀
+
+tpeZ : ∀ s e₁ e₂ → (s * (R.- e₂) + 0ℚ * e₁) * e₁ + (s * e₁ + 0ℚ * e₂) * e₂ ≡ 0ℚ
+tpeZ = solve-∀
+
+par₁ : ∀ e₁ e₂ f₁ f₂ ι → ((e₁ * f₁ + e₂ * f₂) * ι) * e₁
+  ≡ (ι * (e₁ * e₁ + e₂ * e₂)) * f₁ + (ι * e₂) * (e₁ * f₂ - e₂ * f₁)
+par₁ = solve-∀
+
+par₂ : ∀ e₁ e₂ f₁ f₂ ι → ((e₁ * f₁ + e₂ * f₂) * ι) * e₂
+  ≡ (ι * (e₁ * e₁ + e₂ * e₂)) * f₂ - (ι * e₁) * (e₁ * f₂ - e₂ * f₁)
+par₂ = solve-∀
+
+par-f : ∀ e₁ e₂ f₁ f₂ ι → e₁ * f₂ - e₂ * f₁ ≡ 0ℚ → ι * nrm e₁ e₂ ≡ 1ℚ →
+  (((e₁ * f₁ + e₂ * f₂) * ι) * e₁ ≡ f₁) × (((e₁ * f₁ + e₂ * f₂) * ι) * e₂ ≡ f₂)
+par-f e₁ e₂ f₁ f₂ ι cr ιN =
+  trans (par₁ e₁ e₂ f₁ f₂ ι) (trans (cong₂ (λ a b → a * f₁ + b) ιN (cong ((ι * e₂) *_) cr)) (c₁ f₁ (ι * e₂)))
+  , trans (par₂ e₁ e₂ f₁ f₂ ι) (trans (cong₂ (λ a b → a * f₂ - b) ιN (cong ((ι * e₁) *_) cr)) (c₂ f₂ (ι * e₁)))
+  where
+    c₁ : ∀ a b → 1ℚ * a + b * 0ℚ ≡ a
+    c₁ = solve-∀
+    c₂ : ∀ a b → 1ℚ * a - b * 0ℚ ≡ a
+    c₂ = solve-∀
+
+dotk : ∀ u₁ u₂ k e₁ e₂ → u₁ * (k * e₁) + u₂ * (k * e₂) ≡ k * (u₁ * e₁ + u₂ * e₂)
+dotk = solve-∀
+
+∣0∣ : ∣ 0ℚ ∣ ≡ 0ℚ
+∣0∣ = Q.0≤p⇒∣p∣≡p Q.≤-refl
+
+dot0 : ∀ u₁ u₂ e₁ e₂ → e₁ ≡ 0ℚ → e₂ ≡ 0ℚ → ∣ u₁ * e₁ + u₂ * e₂ ∣ ≡ 0ℚ
+dot0 u₁ u₂ e₁ e₂ h₁ h₂ =
+  trans (cong ∣_∣ (trans (cong₂ (λ a b → u₁ * a + u₂ * b) h₁ h₂) (z u₁ u₂))) ∣0∣
+  where
+    z : ∀ a b → a * 0ℚ + b * 0ℚ ≡ 0ℚ
+    z = solve-∀
+
+0≤nrm : ∀ e₁ e₂ → 0ℚ ≤ℚ nrm e₁ e₂
+0≤nrm e₁ e₂ = Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ 0ℚ)))
+  (Q.≤-trans (Q.+-monoˡ-≤ 0ℚ (0≤sq e₁)) (Q.+-monoʳ-≤ (e₁ * e₁) (0≤sq e₂)))
+
+absN : ∀ e₁ e₂ → ∣ nrm e₁ e₂ ∣ ≡ nrm e₁ e₂
+absN e₁ e₂ = Q.0≤p⇒∣p∣≡p (0≤nrm e₁ e₂)
+
+absNeg : ∀ e₁ e₂ → ∣ R.- (nrm e₁ e₂) ∣ ≡ nrm e₁ e₂
+absNeg e₁ e₂ = trans (Q.∣-p∣≡∣p∣ (nrm e₁ e₂)) (absN e₁ e₂)
+
+r-nil : ∀ x → 0ℚ ≡ x * 0ℚ + 0ℚ
+r-nil = solve-∀
+
+r-par : ∀ q K d c w → q * (K * d) + (d * c + w) ≡ d * (q * K + c) + w
+r-par = solve-∀
+
+r-np : ∀ q x c w → q * x + (x * c + w) ≡ x * (q + c) + w
+r-np = solve-∀
+
+r-swap : ∀ x y z → x + (y + z) ≡ y + (x + z)
+r-swap = solve-∀
+
+r-cancel : ∀ x → x + (R.- 1ℚ) * x ≡ 0ℚ
+r-cancel = solve-∀
+
+r-zero : ∀ x w → w ≡ x * 0ℚ + w
+r-zero = solve-∀
+
+r-q0 : ∀ q w → q * 0ℚ + w ≡ w
+r-q0 = solve-∀
+
+r-inv : ∀ ι n s → ι * n ≡ 1ℚ → n * s ≡ 0ℚ → s ≡ 0ℚ
+r-inv ι n s ιn ns =
+  trans (sym (Q.*-identityˡ s))
+   (trans (cong (_* s) (sym ιn)) (trans (Q.*-assoc ι n s) (trans (cong (ι *_) ns) (Q.*-zeroʳ ι))))
