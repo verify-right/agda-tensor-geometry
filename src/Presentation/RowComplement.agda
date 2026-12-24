@@ -17,6 +17,7 @@ module Presentation.RowComplement {q : ℕ}
   (nontrivial : 𝟙 ≢ 𝟘) where
 
 open import Data.Fin.Properties using (_≟_)
+open import Data.Product.Base using (_,_)
 open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; cong₂)
 open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; Kernel; dot; dot-cong; module Solve)
@@ -25,6 +26,7 @@ open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; do
 open import Presentation.Image isField inverse nontrivial using (dot-zeroVec)
 open import LinearAlgebra.RowBasis isField inverse nontrivial using (module Factorization; kernel-trivial)
 open import Presentation.Join isField inverse nontrivial using (dot-add-vec)
+open import LinearAlgebra.Factorization isField _≟_ inverse using (factor-kernel)
 open CommutativeRing Field using (0#; -_; +-identityʳ; -‿inverseʳ; +-comm; +-assoc; -‿cong)
   renaming (_+_ to _⊞_)
 open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-‿distribʳ-*)
@@ -57,7 +59,7 @@ module _ {m n} (A : Matrix m n) where
   RS y c = trans (dot-dot (R c) S y) (trans (dot-congˡ y (λ c′ → right-inverse c c′)) (dot-row c y))
 
   ker-R⇒A : ∀ x → Kernel R x → Kernel A x
-  ker-R⇒A x k i = trans (dot-congˡ x (factor i)) (trans (sym (dot-dot (F i) R x)) (trans (dot-cong (F i) k) (dot-zeroVec (F i))))
+  ker-R⇒A x k = factor-kernel R A (F , factor) x k
 
   ker-A⇒R : ∀ x → Kernel A x → Kernel R x
   ker-A⇒R x k = kernel-trivial F nullity-F (apply R x)
