@@ -23,14 +23,14 @@ open import Arithmetic.WalkTelescope using (QPlane)
 open import Arithmetic.WidthMask pts using (wMask; wMask-flat)
 open import Arithmetic.ClipWidthCut using () renaming (sites to msites)
 open import Arithmetic.Zonogon using (∈L)
-open import Data.Fin.Subset using (⁅_⁆; Nonempty; _∪_; _∈_)
+open import Data.Fin.Subset using (Subset; ⁅_⁆; Nonempty; _∪_; _∈_)
 open import Data.Fin.Subset.Properties using (x∈⁅x⁆; x∈p∪q⁺; x∈p∪q⁻; x∈⁅y⁆⇒x≡y)
 open import Data.List.Base using (_∷_; [])
 open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.Product.Base using (_,_; ∃)
 open import Data.Sum.Base using (inj₁; inj₂; _⊎_)
 open import Data.List.Membership.Propositional renaming (_∈_ to _∈ˡ_) using ()
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; sym; trans; subst)
 
 open Calc QPlane using (conv-mono)
 
@@ -51,3 +51,15 @@ wMask-pair p q le = wMask-flat G L S D H ℓ isℓ ne (pts p) (pts q)
     mem′ : ∀ j → (j ∈ ⁅ p ⁆) ⊎ (j ∈ ⁅ q ⁆) → pts j ∈ˡ (pts p ∷ pts q ∷ [])
     mem′ j (inj₁ e) = here (cong pts (x∈⁅y⁆⇒x≡y p e))
     mem′ j (inj₂ e) = there (here (cong pts (x∈⁅y⁆⇒x≡y q e)))
+
+-- Field `price` of EuclideanPriceLaws for any seam price δ that agrees with wMask on pairs.
+price-of : (total : ∀ v → ∃ λ a → LengthLaws.IsLen L v a)
+  (δ : Subset n → OrderedAbelianGroup.Carrier G) →
+  (∀ p q → δ (pair p q) ≡ wMask G L S D H ℓ isℓ (pair p q)) →
+  ∀ p q → LengthLaws.IsLen L (diff (pts q) (pts p)) (δ (pair p q))
+price-of total δ agree p q = go (total (diff (pts q) (pts p)))
+  where
+  go : (r : ∃ λ a → LengthLaws.IsLen L (diff (pts q) (pts p)) a) →
+    LengthLaws.IsLen L (diff (pts q) (pts p)) (δ (pair p q))
+  go (a , le) = subst (LengthLaws.IsLen L (diff (pts q) (pts p)))
+    (sym (trans (agree p q) (wMask-pair p q le))) le
