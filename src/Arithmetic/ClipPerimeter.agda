@@ -139,17 +139,40 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) where
 
   module _ (S : Scaling G) (H : Homogeneous G L S) where
 
+    -- The inequality for abstract data: edge lists D₁, M, U₃, crossing edges
+    -- ed, ed′, parameters t, s and a walk W with the edge list
+    -- D₁ ++ ed ∷ M ++ ed′ ∷ U₃. Stated without `Cut`, so that no term of a
+    -- concrete cut is normalised.
+    Assemble : (D₁ M U₃ : List Point) (ed ed′ : Point) (t s : ℚ) (W : List Point) → Set
+    Assemble D₁ M U₃ ed ed′ t s W =
+      W ≡ D₁ ++ ed ∷ M ++ ed′ ∷ U₃ → 0ℚ R.≤ t → t R.≤ 1ℚ → 0ℚ R.≤ s → s R.≤ 1ℚ →
+      ∀ {p₁ p₂ pm z z′ x y x′ y′ p c₀} →
+      Per G L D₁ p₁ → Per G L M pm → Per G L U₃ p₂ →
+      IsLen ed z → IsLen (scale t ed) x → IsLen (scale (1ℚ R.- t) ed) y →
+      IsLen ed′ z′ → IsLen (scale s ed′) x′ → IsLen (scale (1ℚ R.- s) ed′) y′ →
+      PerLens G L (scale (1ℚ R.- t) ed ∷ M ++ scale s ed′ ∷ []) p c₀ →
+      ∃ λ pc → ∃ λ po →
+        Per G L (D₁ ++ scale t ed ∷ sumV (scale (1ℚ R.- t) ed ∷ M ++ scale s ed′ ∷ []) ∷ scale (1ℚ R.- s) ed′ ∷ U₃) pc
+        × Per G L W po × pc ≤ po
+
+    pack : ∀ {A B pc po} → Per G L A pc × Per G L B po × pc ≤ po →
+      ∃ λ pc → ∃ λ po → Per G L A pc × Per G L B po × pc ≤ po
+    pack {pc = pc} {po = po} r = pc , po , r
+
+    assemble-gen : ∀ D₁ M U₃ ed ed′ t s W → Assemble D₁ M U₃ ed ed′ t s W
+    assemble-gen D₁ M U₃ ed ed′ t s W refl t≥0 t≤1 s≥0 s≤1 A Mp B le la lb le′ la′ lb′ R =
+      pack (clip-per G L {run = scale (1ℚ R.- t) ed ∷ M ++ scale s ed′ ∷ []} refl A Mp B le la lb
+        (split-additive G L S H t≥0 t≤1 le la lb) le′ la′ lb′
+        (split-additive G L S H s≥0 s≤1 le′ la′ lb′) R)
+
     assemble : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) {p₁ p₂ pm z z′ x y x′ y′ p c₀} →
       Per G L (Cut.D₁ X) p₁ → Per G L (Cut.D₃ X ++ Cut.U₁ X) pm → Per G L (Cut.U₃ X) p₂ →
       IsLen (Cut.ed X) z → IsLen (scale (Cut.t X) (Cut.ed X)) x → IsLen (scale (1ℚ R.- Cut.t X) (Cut.ed X)) y →
       IsLen (Cut.ed′ X) z′ → IsLen (scale (Cut.s X) (Cut.ed′ X)) x′ → IsLen (scale (1ℚ R.- Cut.s X) (Cut.ed′ X)) y′ →
       PerLens G L (run X) p c₀ →
       ∃ λ pc → ∃ λ po → Per G L (clipped X) pc × Per G L (D ++ U) po × pc ≤ po
-    assemble X A M B le la lb le′ la′ lb′ R with
-      clip-per G L {run = run X} refl A M B le la lb
-        (split-additive G L S H (Cut.t≥0 X) (Cut.t≤1 X) le la lb) le′ la′ lb′
-        (split-additive G L S H (Cut.s≥0 X) (Cut.s≤1 X) le′ la′ lb′) R
-    ... | O₁ , O₂ , ineq = _ , _ , O₁ , subst (λ l → Per G L l _) (sym (Cut.edges-eq X)) O₂ , ineq
+    assemble {D = D} {U = U} X = assemble-gen (Cut.D₁ X) (Cut.D₃ X ++ Cut.U₁ X) (Cut.U₃ X) (Cut.ed X) (Cut.ed′ X) (Cut.t X) (Cut.s X)
+      (D ++ U) (Cut.edges-eq X) (Cut.t≥0 X) (Cut.t≤1 X) (Cut.s≥0 X) (Cut.s≤1 X)
 
     -- Theorem (R24 chain inequality). Clipping a closed walk by a half-plane
     -- does not increase its perimeter, given lengths of the vectors in `Closed X`.
