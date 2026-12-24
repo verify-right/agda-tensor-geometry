@@ -21,6 +21,7 @@ module Arithmetic.ClipPerimeterFinite where
 open import Arithmetic.ClipDecomp using (Cut)
 open import Arithmetic.ClipPerimeter
 open import Arithmetic.ConvexSplit using (Point; add; scale)
+open import Arithmetic.LenStr using (LenStr; euclid)
 open import Arithmetic.FiniteLengthTower using (FiniteTower; HasLength; finite-tower)
 open import Arithmetic.LengthLaws using (LengthLaws)
 open import Arithmetic.OrderedDomain using (OrderedDomain)
@@ -48,31 +49,39 @@ suffixes (e ∷ es) = add e (sumV es) ∷ suffixes es
 needed : ∀ {u c p₀ D U} → Cut u c p₀ D U → List Point
 needed X = Cut.D₁ X ++ (Cut.D₃ X ++ Cut.U₁ X) ++ Cut.U₃ X ++ Cut.ed X ∷ Cut.ed′ X ∷ suffixes (run X)
 
--- The clipped perimeter is at most the original one, in the ordered domain K
--- with the Euclidean lengths of Arithmetic.OrderedDomainLength.
-Clips : ∀ (K : OrderedDomain) (E : Embedding K) {u c p₀ D U} → Cut u c p₀ D U → Set
-Clips K E {D = D} {U = U} X =
+-- The clipped perimeter is at most the original one in the length structure Λ.
+ClipsΛ : ∀ (Λ : LenStr) {u c p₀ D U} → Cut u c p₀ D U → Set
+ClipsΛ Λ {D = D} {U = U} X =
   ∃ λ pc → ∃ λ po → Per G L (clipped X) pc × Per G L (D ++ U) po × OrderedAbelianGroup._≤_ G pc po
-  where open Lengths K E using () renaming (group to G; lengths to L)
+  where open LenStr Λ using (G; L)
 
-module _ (K : OrderedDomain) (E : Embedding K) where
+-- The same with the Euclidean lengths of Arithmetic.OrderedDomainLength.
+Clips : ∀ (K : OrderedDomain) (E : Embedding K) {u c p₀ D U} → Cut u c p₀ D U → Set
+Clips K E = ClipsΛ (euclid K E)
+
+module _ (Λ : LenStr) where
   private
-    module Le = Lengths K E
+    open LenStr Λ
     Hs : Point → Set
-    Hs = Has Le.group Le.lengths
+    Hs = Has G L
 
-  sufs-from : ∀ es → All Hs (suffixes es) → Sufs Le.group Le.lengths es
-  sufs-from [] [] = tt
-  sufs-from (e ∷ es) (h ∷ hs) = h , sufs-from es hs
+  sufs-fromΛ : ∀ es → All Hs (suffixes es) → Sufs G L es
+  sufs-fromΛ [] [] = tt
+  sufs-fromΛ (e ∷ es) (h ∷ hs) = h , sufs-fromΛ es hs
 
   -- Lengths of the vectors in `needed X` give a clipping.
-  clips-from : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) → All Hs (needed X) → Clips K E X
-  clips-from X hs with AllP.++⁻ (Cut.D₁ X) hs
+  clips-fromΛ : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) → All Hs (needed X) → ClipsΛ Λ X
+  clips-fromΛ X hs with AllP.++⁻ (Cut.D₁ X) hs
   ... | pre , hs₁ with AllP.++⁻ (Cut.D₃ X ++ Cut.U₁ X) hs₁
   ... | mid , hs₂ with AllP.++⁻ (Cut.U₃ X) hs₂
   ... | post , (ed-h ∷ ed′-h ∷ sf) =
-    clip-perimeter-rel Le.group Le.lengths Le.scaling Le.homogeneous X
-      (closed-from-edges Le.group Le.lengths Le.scaling Le.homogeneous X pre mid post ed-h ed′-h (sufs-from (run X) sf))
+    clip-perimeter-rel G L S H X
+      (closed-from-edges G L S H X pre mid post ed-h ed′-h (sufs-fromΛ (run X) sf))
+
+module _ (K : OrderedDomain) (E : Embedding K) where
+  clips-from : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) →
+    All (Has (Lengths.group K E) (Lengths.lengths K E)) (needed X) → Clips K E X
+  clips-from = clips-fromΛ (euclid K E)
 
 -- One tower for the cut X.
 clip-perimeter-finite : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) →

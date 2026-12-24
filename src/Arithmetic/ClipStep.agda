@@ -9,7 +9,7 @@
 --
 --   ⊆   Hull Q q ⊆ Hull P p ∩ {c ≤ ⟨u,·⟩},
 --   ⊇   Hull P p ∩ {c ≤ ⟨u,·⟩} ⊆ Hull Q q,
---   per PerStep Q P N: Per Q ≤ Per P in any tower with lengths of N.
+--   per PerStep Q P N: Per Q ≤ Per P in any length structure with lengths of N.
 --
 -- Hull P p is the convex hull of vertices p (edges P).
 --
@@ -29,7 +29,7 @@ open import Arithmetic.ClipConvGen using (clip-gen; conv-ge₁)
 open import Arithmetic.ClipDecomp
 open import Arithmetic.ClipHull using (Gen; x₁; x₂; clipped-hull)
 open import Arithmetic.ClipPerimeter using (clipped; Has)
-open import Arithmetic.ClipPerimeterFinite using (needed; clips-from)
+open import Arithmetic.ClipPerimeterFinite using (needed; clips-fromΛ)
 open import Arithmetic.ClipPolygonClipped using (clipped-polygon; clipped-polygon-hull)
 open import Arithmetic.ClipRotate using (Rotation)
 open import Arithmetic.ClipRotateSorted using (TOrderedRotation; SortedRotation; t-ordered-rotation)
@@ -49,9 +49,8 @@ open import Arithmetic.PolygonSum using (per-perm)
 open import Arithmetic.ProjectionChain using (Vec; Polygon; edges; dot; vertices; maxProj; maxProj-bound; maxProj-attained)
 open import Arithmetic.WalkTelescope using (QPlane)
 open import Arithmetic.Zonogon using (∈L; conv-bound)
-open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
-open import Arithmetic.OrderedDomain using (OrderedDomain)
-open import Arithmetic.ClipPerimeterFinite using (Clips)
+open import Arithmetic.LenStr using (LenStr)
+open import Arithmetic.ClipPerimeterFinite using (ClipsΛ)
 open import Data.Empty using (⊥-elim)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Membership.Propositional using (_∈_)
@@ -120,10 +119,6 @@ module _ (P : Polygon) (p : Vec) (u : Vec) (c : ℚ) where
     hull⁻ : ∀ {x} → Conv (∈L (vertices p₀ (D ++ U))) x → Hull P p x
     hull⁻ = conv-mono V⁻
 
-  private
-    G : (K : OrderedDomain) (E : Embedding K) → OrderedAbelianGroup _ _
-    G K E = Lengths.group K E
-
   -- The cut case.
   module CutCase (X : Cut u c p₀ D U) where
     open Cut X
@@ -180,12 +175,12 @@ module _ (P : Polygon) (p : Vec) (u : Vec) (c : ℚ) where
         (ZeroOrder.U-zero Zo) (ZeroOrder.D-zero Zo) X (gen ma) (gen mb) ns nt sm line
 
     -- transport of the perimeter comparison along the zero-edge removal and rotations
-    per-from : ∀ {Q : Polygon} → edges Q ↭ dropZero (clipped X) → ∀ K E → Clips K E X →
-      ∃ λ pq → ∃ λ pp → Per (G K E) (Lengths.lengths K E) (edges Q) pq ×
-        Per (G K E) (Lengths.lengths K E) (edges P) pp × OrderedAbelianGroup._≤_ (G K E) pq pp
-    per-from perm K E (pc , po , Pc , Po , le) =
-      pc , po , per-perm (G K E) (Lengths.lengths K E) (↭-sym perm) (dropZero-Per (G K E) (Lengths.lengths K E) Pc) ,
-      per-rotated R (G K E) (Lengths.lengths K E) Po , le
+    per-from : ∀ {Q : Polygon} → edges Q ↭ dropZero (clipped X) → ∀ Λ → ClipsΛ Λ X →
+      ∃ λ pq → ∃ λ pp → Per (LenStr.G Λ) (LenStr.L Λ) (edges Q) pq ×
+        Per (LenStr.G Λ) (LenStr.L Λ) (edges P) pp × OrderedAbelianGroup._≤_ (LenStr.G Λ) pq pp
+    per-from perm Λ (pc , po , Pc , Po , le) =
+      pc , po , per-perm (LenStr.G Λ) (LenStr.L Λ) (↭-sym perm) (dropZero-Per (LenStr.G Λ) (LenStr.L Λ) Pc) ,
+      per-rotated R (LenStr.G Λ) (LenStr.L Λ) Po , le
 
     finish : (∃ λ (Q : Polygon) → ∃ λ (q′ : Vec) → edges Q ↭ dropZero (clipped X) ×
         (∀ {x} → Conv (∈L (vertices p₀ (clipped X))) x → Conv (∈L (vertices q′ (edges Q))) x) ×
@@ -197,7 +192,7 @@ module _ (P : Polygon) (p : Vec) (u : Vec) (c : ℚ) where
           conv-idem (conv-mono gen→hull cg) , conv-ge₁ u c cg gen-ge
       ; ⊇ = λ hx ge → h⊆ (proj₂ (clipped-hull X) (clip-gen u c gen-in cross-in (hull⁺ hx) ge))
       ; N = needed X
-      ; per = λ K E hs → per-from {Q} perm K E (clips-from K E X hs)
+      ; per = λ Λ hs → per-from {Q} perm Λ (clips-fromΛ Λ X hs)
       }
 
   cut-case : Cut u c p₀ D U → Clipped P p u c
