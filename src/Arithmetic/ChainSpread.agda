@@ -26,6 +26,7 @@
 -- geometry in the asymptotic spectrum of tensors" (OpenAI, 2026).
 module Arithmetic.ChainSpread where
 
+open import Algebra.FoldMap as FoldMap using (rules)
 open import Data.List.Base using (List; []; _∷_; _++_; foldr)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 import Data.List.Relation.Unary.All as All
@@ -163,8 +164,7 @@ absSum-nonPos {a ∷ as} (h ∷ hs) =
         (sym (Q.neg-distrib-+ a (sumℚ as)))
 
 absSum-++ : ∀ as bs → absSum (as ++ bs) ≡ absSum as + absSum bs
-absSum-++ []       bs = sym (Q.+-identityˡ (absSum bs))
-absSum-++ (a ∷ as) bs = trans (cong (∣ a ∣ +_) (absSum-++ as bs)) (sym (Q.+-assoc ∣ a ∣ (absSum as) (absSum bs)))
+absSum-++ = FoldMap.Laws.++-homo Q.+-0-monoid {g = ∣_∣} {h = absSum} (rules refl λ _ _ → refl)
 
 ------------------------------------------------------------------------
 -- The two sign patterns of a closed convex chain

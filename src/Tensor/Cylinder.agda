@@ -16,6 +16,7 @@ module Tensor.Cylinder {c ℓ} (R : CommutativeRing c ℓ) where
 
 open CommutativeRing R hiding (zero)
 open import Data.Nat.Base using (ℕ; zero; suc) renaming (_*_ to _*ℕ_; _+_ to _+ℕ_)
+open import Algebra.FoldMap as FoldMap using (rules)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.List.Base using (List; []; _∷_; _++_; map; concatMap; length)
 open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
@@ -35,8 +36,7 @@ sumL [] = 0#
 sumL (a ∷ as) = a + sumL as
 
 sumL-++ : ∀ as bs → sumL (as ++ bs) ≈ sumL as + sumL bs
-sumL-++ [] bs = sym (+-identityˡ _)
-sumL-++ (a ∷ as) bs = trans (+-cong refl (sumL-++ as bs)) (sym (+-assoc _ _ _))
+sumL-++ = FoldMap.Laws.++-homo +-monoid {h = sumL} (rules refl λ _ _ → refl)
 
 sumL-scale : ∀ a bs → sumL (map (a *_) bs) ≈ a * sumL bs
 sumL-scale a [] = sym (zeroʳ a)

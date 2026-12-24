@@ -21,6 +21,8 @@ open import Data.Fin.Base using (Fin)
 open import Data.Fin.Properties using (_≟_)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.List.Base using (List; []; _∷_; _++_)
+import Data.List.Relation.Unary.All as All
+open import Algebra.FoldMap as FoldMap using (rules)
 open import Data.Maybe.Base using (Maybe)
 open import Data.Bool.Base using (Bool; true; false; if_then_else_)
 open import Relation.Nullary.Decidable using (yes; no; ⌊_⌋)
@@ -36,17 +38,19 @@ sumL : ∀ {A : Set} → (A → ℕ) → List A → ℕ
 sumL f [] = 0
 sumL f (x ∷ xs) = f x ℕ.+ sumL f xs
 
+private
+  sumL-rules : ∀ {A : Set} {f : A → ℕ} → FoldMap.IsFoldMap ℕP.+-0-monoid f (sumL f)
+  sumL-rules = rules refl λ _ _ → refl
+
 sumL-++ : ∀ {A : Set} (f : A → ℕ) xs ys → sumL f (xs ++ ys) ≡ sumL f xs ℕ.+ sumL f ys
-sumL-++ f [] ys = refl
-sumL-++ f (x ∷ xs) ys = trans (cong (f x ℕ.+_) (sumL-++ f xs ys)) (sym (ℕP.+-assoc (f x) _ _))
+sumL-++ f = FoldMap.Laws.++-homo ℕP.+-0-monoid {h = sumL f} sumL-rules
 
 sumL-cong : ∀ {A : Set} {f g : A → ℕ} → (∀ x → f x ≡ g x) → ∀ xs → sumL f xs ≡ sumL g xs
-sumL-cong e [] = refl
-sumL-cong e (x ∷ xs) = cong₂ ℕ._+_ (e x) (sumL-cong e xs)
+sumL-cong e xs = FoldMap.Laws.cong ℕP.+-0-monoid sumL-rules sumL-rules (All.universal e xs)
 
 sumL-+ : ∀ {A : Set} (f g : A → ℕ) xs → sumL (λ x → f x ℕ.+ g x) xs ≡ sumL f xs ℕ.+ sumL g xs
-sumL-+ f g [] = refl
-sumL-+ f g (x ∷ xs) = trans (cong (f x ℕ.+ g x ℕ.+_) (sumL-+ f g xs)) (+-medial (f x) (g x) _ _)
+sumL-+ f g = FoldMap.Laws.unique ℕP.+-0-monoid sumL-rules
+  (FoldMap.CommutativeLaws.∙-homo ℕP.+-0-commutativeMonoid sumL-rules sumL-rules)
 
 sumL-mono : ∀ {A : Set} {f g : A → ℕ} → (∀ x → f x ≤ g x) → ∀ xs → sumL f xs ≤ sumL g xs
 sumL-mono h [] = z≤n

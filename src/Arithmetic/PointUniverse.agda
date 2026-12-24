@@ -21,7 +21,9 @@ open import Arithmetic.CutSeamSites using (Located)
 open import Arithmetic.CutTreeMeasure using (isSide; size-∪) renaming (part to partM)
 open import Arithmetic.PointCutTree using (ins; part; open⁺; online; open⁻)
 open import Data.Bool.Base using (Bool; true; false; _∧_; _∨_)
-open import Data.Bool.Properties using (∧-zeroʳ; ∨-assoc; ∧-distribʳ-∨)
+open import Data.Bool.Properties using (∧-zeroʳ; ∨-assoc; ∨-commutativeMonoid; ∧-distribʳ-∨)
+open import Algebra.FoldMap as FoldMap using (rules)
+open import Algebra.Bundles using (CommutativeMonoid)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Fin.Subset using (Subset; _∈_; _∪_; _∩_; inside; outside; ∣_∣)
@@ -102,8 +104,7 @@ memSide-part s sg q (x ∷ Z) = go (q ≟P x) (memSide-part s sg q Z)
   go (no ne) ih = no-case s (sg x) q x (part s sg Z) (memSide q Z) (isSide s (sg q)) ne ih
 
 memSide-++ : ∀ q A B → memSide q (A ++ B) ≡ memSide q A ∨ memSide q B
-memSide-++ q [] B = refl
-memSide-++ q (x ∷ A) B = trans (cong (does (q ≟P x) ∨_) (memSide-++ q A B)) (sym (∨-assoc (does (q ≟P x)) (memSide q A) (memSide q B)))
+memSide-++ q = FoldMap.Laws.++-homo (CommutativeMonoid.monoid ∨-commutativeMonoid) {h = memSide q} (rules refl λ _ _ → refl)
 
 ------------------------------------------------------------------------
 -- The mask of a list over a universe.

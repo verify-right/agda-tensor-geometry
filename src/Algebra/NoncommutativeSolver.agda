@@ -12,6 +12,7 @@ module Algebra.NoncommutativeSolver {c ℓ} (R : Ring c ℓ) where
 open Ring R
 open import Algebra.Properties.Ring R using (-‿distribˡ-*; -‿distribʳ-*; -‿involutive; -0#≈0#)
 open import Algebra.Properties.AbelianGroup +-abelianGroup using (⁻¹-∙-comm)
+open import Algebra.FoldMap as FoldMap using (rules)
 import Data.Nat.Base as ℕ
 open ℕ using (ℕ)
 import Data.List.Base
@@ -94,8 +95,7 @@ module _ {n : ℕ} (ρ : Fin n → Carrier) where
   map-flip (m ∷ ms) = trans (+-cong (flip-sound m) (map-flip ms)) (⁻¹-∙-comm _ _)
 
   word-++ : ∀ w v → word (w ++ v) ≈ word w * word v
-  word-++ [] v = sym (*-identityˡ _)
-  word-++ (i ∷ w) v = trans (*-congˡ (word-++ w v)) (sym (*-assoc _ _ _))
+  word-++ = FoldMap.Laws.++-homo *-monoid {h = word} (rules refl λ _ _ → refl)
 
   sgn-mul : ∀ s t x y → sgn s x * sgn t y ≈ sgn (not (s xor t)) (x * y)
   sgn-mul true true x y = refl

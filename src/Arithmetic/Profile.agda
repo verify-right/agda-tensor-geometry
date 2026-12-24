@@ -9,8 +9,9 @@
 -- the counts (`excess-suc`), and both are additive under direct sums (list append).
 module Arithmetic.Profile where
 
+open import Algebra.FoldMap as FoldMap using (rules)
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _∸_; _<_; _≤_; _*_)
-open import Data.Nat.Properties using (0∸n≡0; +-assoc; +-comm; +-identityʳ; ≤-refl; +-mono-≤; *-distribˡ-+)
+open import Data.Nat.Properties using (0∸n≡0; +-0-monoid; +-assoc; +-comm; +-identityʳ; ≤-refl; +-mono-≤; *-distribˡ-+)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.Bool.Base using (Bool; true; false; if_then_else_)
 open import Relation.Nullary.Decidable using (does)
@@ -33,12 +34,10 @@ excess [] k = 0
 excess (a ∷ as) k = (k ∸ a) + excess as k
 
 cum-++ : ∀ as bs k → cum (as ++ bs) k ≡ cum as k + cum bs k
-cum-++ [] bs k = refl
-cum-++ (a ∷ as) bs k = trans (cong (ind a k +_) (cum-++ as bs k)) (sym (+-assoc (ind a k) _ _))
+cum-++ as bs k = FoldMap.Laws.++-homo +-0-monoid {h = λ as → cum as k} (rules refl λ _ _ → refl) as bs
 
 excess-++ : ∀ as bs k → excess (as ++ bs) k ≡ excess as k + excess bs k
-excess-++ [] bs k = refl
-excess-++ (a ∷ as) bs k = trans (cong ((k ∸ a) +_) (excess-++ as bs k)) (sym (+-assoc (k ∸ a) _ _))
+excess-++ as bs k = FoldMap.Laws.++-homo +-0-monoid {h = λ as → excess as k} (rules refl λ _ _ → refl) as bs
 
 -- max(k+1−a,0) = max(k−a,0) + [a < k+1].
 step : ∀ a k → suc k ∸ a ≡ (k ∸ a) + ind a (suc k)
