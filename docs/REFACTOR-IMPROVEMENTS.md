@@ -28,6 +28,7 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | `Reduction.LengthBound`: coefficients beyond the length vanish | five copies | `ce184a5` | +24 −26 |
 | Subset size and `scanl` of the standard library | four counts of `true`, one partial sum | `6a44918`, `4fd7778` | +14 −22 |
 | `Relation.ClosureOperator`: closures as monads relative to membership | new connection, four instances | `99156f5` | +68 −0 |
+| `CutGeometryAuto.upper-piece-from`, `lower-piece-from`: both pieces of a cut hull from one minimum method | the same construction in `CutGeometryAuto` and `CutGeometryClipHull` | `3f89dc5` | +18 −13 |
 | **Total** | | 23 commits | **+1599 −1918** |
 | `Algebra.InterleavedSums.∈-scanl⁻`: partial sums of interleaved lists, for any commutative semigroup | a proof over ℚ × ℚ with its own interleavings in `Arithmetic.PolygonHull` (33.7 s to check, now 12.0 s) | `4969751` | +71 −52 |
 
