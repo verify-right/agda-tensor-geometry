@@ -7,7 +7,8 @@
 -- `A10FlatOffline.a10-flat` with the hypothesis `Over.Hyp` replaced by
 -- `Over‴.Hyp‴`: it uses only A9, and A9 is derived by `Over‴.A9-all`. The statement is for
 -- `far-set` itself and M is a parameter, because the same steps with concrete Rad
--- arguments exhaust the heap (compare Arithmetic.A10EdgeTotal).
+-- arguments exhaust the heap (compare Arithmetic.A10EdgeTotal). D, ℓ and isℓ are parameters so
+-- that clients pass their own terms and the checker never compares two unfoldings.
 open import Arithmetic.A10Finite using (far-set)
 open import Arithmetic.A9Induction using (module Over‴)
 open import Arithmetic.A10FlatOffline using (module Flat)
@@ -31,24 +32,16 @@ open import Relation.Binary.PropositionalEquality using (refl)
 open import Relation.Nullary using (¬_)
 
 module Arithmetic.A10FlatGen (M : OrderedDomain) (EM : Embedding M)
-  (total : ∀ v → Σ (OrderedDomain.Carrier M) (Lengths.IsLenK M EM v)) where
+  (total : ∀ v → Σ (OrderedDomain.Carrier M) (Lengths.IsLenK M EM v))
+  (D : DistribOverSum (Lengths.group M EM) (Lengths.scaling M EM))
+  (ℓ : Vec → OrderedDomain.Carrier M) (isℓ : ∀ e → Lengths.IsLenK M EM e (ℓ e)) where
 
 private
   module RD = OrderedDomain M
   module Len = Lengths M EM
-  open Embedding EM using (ι)
   G = Len.group
   Lg = Len.lengths
   Sc = Len.scaling
-
-  D : DistribOverSum G Sc
-  D a x y = IsCommutativeRing.distribˡ RD.isCommutativeRing (ι a) x y
-
-  ℓ : Vec → RD.Carrier
-  ℓ e = proj₁ (total e)
-
-  isℓ : ∀ e → Len.IsLenK e (ℓ e)
-  isℓ e = proj₂ (total e)
 
 module _ (δL : List Vec → RD.Carrier) (P : LP.ListPrice G δL) where
   private
