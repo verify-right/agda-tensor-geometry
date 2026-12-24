@@ -35,6 +35,7 @@ open import Arithmetic.PlanarHull using (InHull)
 open import Arithmetic.EdgeCutLists using (module Over)
 open import Arithmetic.A9Induction using (module Over‴)
 import Arithmetic.ListPrice as LP
+import Arithmetic.ListPriceCutSub as CS0
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
 open import Arithmetic.OrderedGroup using (OrderedAbelianGroup)
 open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
@@ -90,8 +91,20 @@ private
   ... | yes a = yes (λ m → All.lookup a m)
   ... | no ¬a = no (λ h → ¬a (All.tabulate h))
 
+private module CS = CS0 G
 private module F2 = Arithmetic.A10AllFinal2 cx cy ρ 0<ρ x xs inbox RS RB
 private module Lp = Line⁺ Rad Rad-embedding cx cy ρ 0<ρ
+
+-- cut-sub for cuts through a common point follows from the list price laws (`ListPriceCutSub`);
+-- only the flat bound of Lemma A.9 remains to be assumed.
+laws⁺-of : ∀ {δL} (lp : LP.ListPrice G δL) (P : A.Price) → (∀ Z → A.Price.price P Z ≡ δL Z) →
+  (∀ {Z} → Ln.OnLine Z → RD._≤_ (A.Price.price P Z) (Ln.w Z)) → Lp.PriceLaws1D⁺ P
+laws⁺-of {δL} lp P eq flat = record { cut-sub = cs ; flat≤ = flat }
+  where
+  open Lp using (Cut⁺)
+  cs : ∀ {Z Z′ Z⁻} → Cut⁺ Z Z′ Z⁻ → RD._≤_ (A.Price.price P Z) (RD._+_ (A.Price.price P Z′) (A.Price.price P Z⁻))
+  cs c = subst₂ RD._≤_ (sym (eq _)) (sym (cong₂ RD._+_ (eq _) (eq _)))
+    (CS.cut-sub lp (λ m → subst₂ RD._≤_ (eq _) (eq _) (A.Price.mono P m)) (Cut⁺.cover c) (proj₁ (proj₂ (Cut⁺.common c))) (proj₂ (proj₂ (Cut⁺.common c))))
 
 record Hyps⁺ : Set₁ where
   field
