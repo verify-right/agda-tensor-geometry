@@ -101,3 +101,135 @@ hull-edges-All : ∀ (R : Point → Set) x L →
 hull-edges-All R x L f =
   edges-All R (HullRep.base (hullPolygon x L)) (edges (HullRep.poly (hullPolygon x L)))
     (λ p q p∈ q∈ → f p q (hullPolygon-vertices x L p∈) (hullPolygon-vertices x L q∈))
+
+module UnitSquare (K : OrderedDomain) (E : Embedding K)
+    (ℓ : Point → OrderedDomain.Carrier K)
+    (isℓ : ∀ e → Lengths.IsLenK K E e (ℓ e)) where
+  open OrderedDomain K
+  open Lemmas K
+  open Embedding E
+  private module Len = Lengths K E
+  private module GR = GenericRing K
+  open Len using (mkLen)
+  open import Arithmetic.DirectionalWidthK K E using (WeightsK; NonNegK; cabK)
+  open import Arithmetic.EuclidPair K E Len.lengths Len.homogeneous ℓ isℓ using (EuclidCalibration; CalOn)
+
+  s h w A W : Carrier
+  s = ℓ (1ℚ , 1ℚ)
+  h = ι ½
+  w = h * s
+  A = s + - 1#
+  W = 1# + - w
+
+  hh : h + h ≡ 1#
+  hh = trans (sym (ι-+ ½ ½)) (trans (cong ι refl) ι-1)
+
+  ww : w + w ≡ s
+  ww = GR.hs2 h s hh
+
+  0≤1 : 0# ≤ 1#
+  0≤1 = subst₂ _≤_ ι-0 ι-1 (ι-≤ (toWitness {a? = 0ℚ Q.≤? 1ℚ} tt))
+
+  0≤s : 0# ≤ s
+  0≤s = Len.IsLenK.nonneg (isℓ (1ℚ , 1ℚ))
+  s² : s * s ≡ ι (norm² (1ℚ , 1ℚ))
+  s² = Len.IsLenK.square (isℓ (1ℚ , 1ℚ))
+  1≤2 : 1# ≤ ι (norm² (1ℚ , 1ℚ))
+  1≤2 = subst (λ t → t ≤ ι (norm² (1ℚ , 1ℚ))) ι-1 (ι-≤ q)
+    where
+    q : 1ℚ QB.≤ norm² (1ℚ , 1ℚ)
+    q = toWitness {a? = 1ℚ Q.≤? norm² (1ℚ , 1ℚ)} tt
+  1≤s : 1# ≤ s
+  1≤s = sqrt-monotone {1#} {s} 0≤1 0≤s ineq
+    where
+    ineq : 1# * 1# ≤ s * s
+    ineq = subst (λ t → 1# * 1# ≤ t) (sym s²) (subst (λ t → t ≤ ι (norm² (1ℚ , 1ℚ))) (sym (IsCommutativeRing.*-identityˡ isCommutativeRing 1#)) 1≤2)
+  0≤A : 0# ≤ A
+  0≤A = sub-nonneg {1#} {s} 1≤s
+  0≤h : 0# ≤ h
+  0≤h = subst (λ t → t ≤ h) ι-0 (ι-≤ (toWitness {a? = 0ℚ Q.≤? ½} tt))
+  -- w = s/2 ≤ 1, because w² = ½·½·2 = ½ ≤ 1.
+  w≤1 : w ≤ 1#
+  w≤1 = sqrt-monotone {w} {1#} (mul⁺ {h} {s} 0≤h 0≤s) 0≤1 ww≤11
+    where
+    one : 1# * 1# ≡ ι (1ℚ *ℚ 1ℚ)
+    one = sym (trans (ι-* 1ℚ 1ℚ) (cong₂ _*_ ι-1 ι-1))
+    eq : w * w ≡ ι (½ *ℚ ½ *ℚ norm² (1ℚ , 1ℚ))
+    eq = trans (GR.sq-hs h s) (trans (cong₂ _*_ (sym (ι-* ½ ½)) s²) (sym (ι-* (½ *ℚ ½) (norm² (1ℚ , 1ℚ)))))
+    q : ½ *ℚ ½ *ℚ norm² (1ℚ , 1ℚ) QB.≤ 1ℚ *ℚ 1ℚ
+    q = toWitness {a? = (½ *ℚ ½ *ℚ norm² (1ℚ , 1ℚ)) Q.≤? (1ℚ *ℚ 1ℚ)} tt
+    l : w * w ≤ ι (1ℚ *ℚ 1ℚ)
+    l = subst (λ t → t ≤ ι (1ℚ *ℚ 1ℚ)) (sym eq) (ι-≤ {½ *ℚ ½ *ℚ norm² (1ℚ , 1ℚ)} {1ℚ *ℚ 1ℚ} q)
+    ww≤11 : w * w ≤ 1# * 1#
+    ww≤11 = subst (λ t → w * w ≤ t) (sym one) l
+  0≤W : 0# ≤ W
+  0≤W = sub-nonneg {w} {1#} w≤1
+
+  -- Lengths of the edge classes.
+  ℓ-eq : ∀ e a → 0# ≤ a → a * a ≡ ι (norm² e) → ℓ e ≡ a
+  ℓ-eq e a n sq = LengthLaws.len-unique Len.lengths (isℓ e) (mkLen n sq)
+  ℓ1 : ∀ e → norm² e ≡ 1ℚ → ℓ e ≡ 1#
+  ℓ1 e hn = ℓ-eq e 1# 0≤1 (trans (IsCommutativeRing.*-identityˡ isCommutativeRing 1#) (trans (sym ι-1) (cong ι (sym hn))))
+  ℓs : ∀ e → norm² e ≡ norm² (1ℚ , 1ℚ) → ℓ e ≡ s
+  ℓs e hn = ℓ-eq e s 0≤s (trans s² (cong ι (sym hn)))
+  ℓ0 : ∀ e → norm² e ≡ 0ℚ → ℓ e ≡ 0#
+  ℓ0 e hn = ℓ-eq e 0# (≤-refl {0#}) (trans (IsCommutativeRing.zeroˡ isCommutativeRing 0#) (trans (sym ι-0) (cong ι (sym hn))))
+
+  u₁ u₂ u₃ u₄ : Point
+  u₁ = 1ℚ , 0ℚ
+  u₂ = 0ℚ , 1ℚ
+  u₃ = 1ℚ , 1ℚ
+  u₄ = 1ℚ , QB.-_ 1ℚ
+  D : WeightsK
+  D = (u₁ , A) ∷ (u₂ , A) ∷ (u₃ , W) ∷ (u₄ , W) ∷ []
+  D-nonneg : NonNegK D
+  D-nonneg = 0≤A ∷ 0≤A ∷ 0≤W ∷ 0≤W ∷ []
+  lit0 : ∀ {q} → q ≡ 0ℚ → ι q ≡ 0#
+  lit0 p = trans (cong ι p) ι-0
+  lit1 : ∀ {q} → q ≡ 1ℚ → ι q ≡ 1#
+  lit1 p = trans (cong ι p) ι-1
+  lit2 : ∀ {q} → q ≡ 1ℚ +ℚ 1ℚ → ι q ≡ 1# + 1#
+  lit2 p = trans (cong ι p) (trans (ι-+ 1ℚ 1ℚ) (cong₂ _+_ ι-1 ι-1))
+
+  cabK-step : ∀ (u : Point) (c : Carrier) (F : WeightsK) (e : Point) (k r : Carrier) →
+    ι ∣ dot u e ∣ℚ ≡ k → cabK F e ≡ r → cabK ((u , c) ∷ F) e ≡ c * k + r
+  cabK-step u c F e k r p q = cong₂ _+_ (cong (λ z → c * z) p) q
+
+  cab4 : ∀ e k₁ k₂ k₃ k₄ → ι ∣ dot u₁ e ∣ℚ ≡ k₁ → ι ∣ dot u₂ e ∣ℚ ≡ k₂ → ι ∣ dot u₃ e ∣ℚ ≡ k₃ → ι ∣ dot u₄ e ∣ℚ ≡ k₄ →
+    cabK D e ≡ A * k₁ + (A * k₂ + (W * k₃ + (W * k₄ + 0#)))
+  cab4 e k₁ k₂ k₃ k₄ p₁ p₂ p₃ p₄ =
+    cabK-step u₁ A ((u₂ , A) ∷ (u₃ , W) ∷ (u₄ , W) ∷ []) e k₁ (A * k₂ + (W * k₃ + (W * k₄ + 0#))) p₁
+      (cabK-step u₂ A ((u₃ , W) ∷ (u₄ , W) ∷ []) e k₂ (W * k₃ + (W * k₄ + 0#)) p₂
+        (cabK-step u₃ W ((u₄ , W) ∷ []) e k₃ (W * k₄ + 0#) p₃
+          (cabK-step u₄ W [] e k₄ 0# p₄ refl)))
+
+  K10 : ∀ e → ∣ dot u₁ e ∣ℚ ≡ 1ℚ → ∣ dot u₂ e ∣ℚ ≡ 0ℚ → ∣ dot u₃ e ∣ℚ ≡ 1ℚ → ∣ dot u₄ e ∣ℚ ≡ 1ℚ → norm² e ≡ 1ℚ → cabK D e ≡ ℓ e
+  K10 e a b c d n = trans (cab4 e 1# 0# 1# 1# (lit1 a) (lit0 b) (lit1 c) (lit1 d)) (trans (GR.R10 w s ww) (sym (ℓ1 e n)))
+  K01 : ∀ e → ∣ dot u₁ e ∣ℚ ≡ 0ℚ → ∣ dot u₂ e ∣ℚ ≡ 1ℚ → ∣ dot u₃ e ∣ℚ ≡ 1ℚ → ∣ dot u₄ e ∣ℚ ≡ 1ℚ → norm² e ≡ 1ℚ → cabK D e ≡ ℓ e
+  K01 e a b c d n = trans (cab4 e 0# 1# 1# 1# (lit0 a) (lit1 b) (lit1 c) (lit1 d)) (trans (GR.R01 w s ww) (sym (ℓ1 e n)))
+  K11 : ∀ e → ∣ dot u₁ e ∣ℚ ≡ 1ℚ → ∣ dot u₂ e ∣ℚ ≡ 1ℚ → ∣ dot u₃ e ∣ℚ ≡ 1ℚ +ℚ 1ℚ → ∣ dot u₄ e ∣ℚ ≡ 0ℚ → norm² e ≡ norm² (1ℚ , 1ℚ) → cabK D e ≡ ℓ e
+  K11 e a b c d n = trans (cab4 e 1# 1# (1# + 1#) 0# (lit1 a) (lit1 b) (lit2 c) (lit0 d)) (trans (GR.R11 w s ww) (sym (ℓs e n)))
+  K1m : ∀ e → ∣ dot u₁ e ∣ℚ ≡ 1ℚ → ∣ dot u₂ e ∣ℚ ≡ 1ℚ → ∣ dot u₃ e ∣ℚ ≡ 0ℚ → ∣ dot u₄ e ∣ℚ ≡ 1ℚ +ℚ 1ℚ → norm² e ≡ norm² (1ℚ , 1ℚ) → cabK D e ≡ ℓ e
+  K1m e a b c d n = trans (cab4 e 1# 1# 0# (1# + 1#) (lit1 a) (lit1 b) (lit0 c) (lit2 d)) (trans (GR.R1m w s ww) (sym (ℓs e n)))
+  K00 : ∀ e → ∣ dot u₁ e ∣ℚ ≡ 0ℚ → ∣ dot u₂ e ∣ℚ ≡ 0ℚ → ∣ dot u₃ e ∣ℚ ≡ 0ℚ → ∣ dot u₄ e ∣ℚ ≡ 0ℚ → norm² e ≡ 0ℚ → cabK D e ≡ ℓ e
+  K00 e a b c d n = trans (cab4 e 0# 0# 0# 0# (lit0 a) (lit0 b) (lit0 c) (lit0 d)) (trans (GR.R00 s w) (sym (ℓ0 e n)))
+
+  table : ∀ {p q} → p ∈ Sq → q ∈ Sq → cabK D (diff q p) ≡ ℓ (diff q p)
+  table ia ia = K00 _ refl refl refl refl refl
+  table ia ib = K10 _ refl refl refl refl refl
+  table ia ic = K01 _ refl refl refl refl refl
+  table ia id′ = K11 _ refl refl refl refl refl
+  table ib ia = K10 _ refl refl refl refl refl
+  table ib ib = K00 _ refl refl refl refl refl
+  table ib ic = K1m _ refl refl refl refl refl
+  table ib id′ = K01 _ refl refl refl refl refl
+  table ic ia = K01 _ refl refl refl refl refl
+  table ic ib = K1m _ refl refl refl refl refl
+  table ic ic = K00 _ refl refl refl refl refl
+  table ic id′ = K10 _ refl refl refl refl refl
+  table id′ ia = K11 _ refl refl refl refl refl
+  table id′ ib = K01 _ refl refl refl refl refl
+  table id′ ic = K10 _ refl refl refl refl refl
+  table id′ id′ = K00 _ refl refl refl refl refl
+  table (there (there (there (there ())))) _
+  table _ (there (there (there (there ()))))
