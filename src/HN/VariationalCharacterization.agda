@@ -9,6 +9,12 @@
 -- Lattice part (`Core.Against.cut-equal`, `breakpoint-cut`: every HN breakpoint C_i is ≈ some flag prefix F_q): for each threshold t, the HN prefix C_p and the flag
 -- prefix F_q of grade ≥ t are ≈, because `grades-match` makes both blocks vanish and the
 -- valuation is strict (`Lattice.JointGrade.Chains.reconstruct`).
+-- Rank recovery (`Core.Against.rank-eq`): the flag profile and the HN profile have the same
+-- `rankGE t` for every t, by telescoping `val` over each prefix (`HN.TypeRank.tele`).
+-- Hence `normalize-pF`: the normal form of the flag profile is the HN profile
+-- (`HN.TypeRank.rankGE-injective`).
+-- Lean: no direct counterpart found; related polygon statements are in
+-- google-deepmind-formal-papers/PaperLib/AlgebraicGeometry/Arakelov/CurveSlopeAsymptotic/HarderNarasimhanPolygon.lean.
 open import Relation.Binary.Lattice.Bundles using (Lattice)
 module HN.VariationalCharacterization {c ℓ₁ ℓ₂} (L : Lattice c ℓ₁ ℓ₂) where
 
@@ -22,7 +28,7 @@ open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_]′)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Nullary using (yes; no)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
-open import Lattice.Valued L using (Valuation; Strict; module Valuation)
+open import Lattice.Valued L using (Valuation; Strict; module Valuation; val-cong)
 open import Lattice.JointGrade using (rect)
 import Lattice.JointGrade as JG
 import Finite.SumN
@@ -34,6 +40,12 @@ import HN.Objective L as Obj
 import HN.Variational L as Var
 import HN.GradeOrder L as GO
 import HN.FlagProfile L as FP
+import HN.TypeNormalForm as TN
+import HN.TypeRank as TR
+open import Data.List.Base using (applyUpTo)
+open import Data.List.Relation.Unary.All using (All)
+import Data.List.Relation.Unary.All as All
+open import Data.Nat.Base using (_∸_)
 
 ------------------------------------------------------------------------
 -- Generic part
@@ -153,6 +165,19 @@ anti gg n desc zero j _ j<n = below-first gg n desc j j<n
 anti gg (suc n) desc (suc i) (suc j) (ℕ.s≤s i≤j) (ℕ.s≤s j<n) =
   anti (λ k → gg (suc k)) n (λ k k<n → desc (suc k) (ℕ.s≤s k<n)) i j i≤j j<n
 
+-- Profiles with antitone grades are non-increasing.
+all-le : ∀ (r : ℕ → ℕ) (gg : ℕ → ℤ) n c → (∀ i → i <ₙ n → gg i ≤ᶻ c) →
+         All (λ (p : ℕ × ℤ) → proj₂ p ≤ᶻ c) (applyUpTo (λ i → r i , gg i) n)
+all-le r gg zero c h = All.[]
+all-le r gg (suc n) c h = h 0 (ℕ.s≤s ℕ.z≤n) All.∷ all-le (λ i → r (suc i)) (λ i → gg (suc i)) n c (λ i i<n → h (suc i) (ℕ.s≤s i<n))
+
+nonInc-up : ∀ (r : ℕ → ℕ) (gg : ℕ → ℤ) n → (∀ i j → i ≤ₙ j → j <ₙ n → gg j ≤ᶻ gg i) →
+            TR.NonInc (applyUpTo (λ i → r i , gg i) n)
+nonInc-up r gg zero h = TR.[]
+nonInc-up r gg (suc n) h =
+  all-le (λ i → r (suc i)) (λ i → gg (suc i)) n (gg 0) (λ i i<n → h 0 (suc i) ℕ.z≤n (ℕ.s≤s i<n))
+  TR.∷ nonInc-up (λ i → r (suc i)) (λ i → gg (suc i)) n (λ i j i≤j j<n → h (suc i) (suc j) (ℕ.s≤s i≤j) (ℕ.s≤s j<n))
+
 module Core (V : Valuation) (strict : Strict V)
             (D : A → ℤ) (D-cong : ∀ {x y} → x ≈ y → D x ≡ D y) (D-super : ∀ x y → D x + D y ≤ᶻ D (x ∧ y) + D (x ∨ y))
             {a b : A} where
@@ -218,3 +243,37 @@ module Core (V : Valuation) (strict : Strict V)
             (λ i sk≤i i<len → ≤-<-trans (anti (F.gradeH h) (F.lenH h) (G.grade-desc h) (suc k) i sk≤i i<len)
                                          (FPc.grade-desc< h k (NP.≤-trans (ℕ.s≤s sk≤i) i<len)))
             loF hiF
+
+    -- Step 3 and 4: the flag profile has the HN rank above every threshold, hence
+    -- its normal form is the HN profile.
+    pF : TN.Profile
+    pF = applyUpTo (λ j → val (Fc (suc j)) ∸ val (Fc j) , g j) nq
+
+    private
+      rank-eq-from : J ≤ᶻ JH → ∀ t →
+        Σ ℕ (λ p → p ≤ₙ F.lenH h × (∀ i → i <ₙ p → t ≤ᶻ F.gradeH h i) × (∀ i → p ≤ₙ i → i <ₙ F.lenH h → F.gradeH h i <ᶻ t)) →
+        Σ ℕ (λ q → q ≤ₙ nq × (∀ j → j <ₙ q → t ≤ᶻ g j) × (∀ j → q ≤ₙ j → j <ₙ nq → g j <ᶻ t)) →
+        TR.rankGE t pF ≡ TR.rankGE t (FPc.profile h)
+      rank-eq-from le t (p , p≤len , loH , hiH) (q , q≤nq , loF , hiF) =
+        +-cancelʳ-≡ (val (F.chainH h 0)) (TR.rankGE t pF) (TR.rankGE t (FPc.profile h))
+          (PE.trans (PE.cong (λ x → TR.rankGE t pF +ₙ x) (PE.sym z0))
+            (PE.trans eqF (PE.trans (PE.sym (val-cong V e)) (PE.sym eqH))))
+      -- the explicit lambdas keep `tele` unifying
+        where
+        e : F.chainH h p ≈ Fc q
+        e = cut-at le t p q p≤len q≤nq loH hiH loF hiF
+        z0 : val (Fc 0) ≡ val (F.chainH h 0)
+        z0 = val-cong V (antisym F0 (Flo 0))
+        eqH = TR.tele (F.lenH h) (λ i → val (F.chainH h i)) (F.gradeH h) t p p≤len (λ i → val-mono (F.chain-up h i)) loH hiH
+        eqF = TR.tele nq (λ j → val (Fc j)) g t q q≤nq (λ j → val-mono (Fup j)) loF hiF
+
+    rank-eq : J ≤ᶻ JH → ∀ t → TR.rankGE t pF ≡ TR.rankGE t (FPc.profile h)
+    rank-eq le t = rank-eq-from le t (prefix-cut (F.gradeH h) (F.lenH h) (G.grade-desc h) t)
+                                     (prefix-cut g nq (λ k _ → desc k) t)
+
+    normalize-pF : J ≤ᶻ JH → TN.normalize pF ≡ FPc.profile h
+    normalize-pF le = TR.rankGE-injective (TN.normalize-reduced pF)
+      (TR.normalize-nonInc (nonInc-up (λ j → val (Fc (suc j)) ∸ val (Fc j)) g nq (anti g nq (λ k _ → desc k))))
+      (FPc.flag-profile-reduced h)
+      (nonInc-up (F.rankH h) (F.gradeH h) (F.lenH h) (anti (F.gradeH h) (F.lenH h) (G.grade-desc h)))
+      (λ t → PE.trans (TR.normalize-rankGE t pF) (rank-eq le t))
