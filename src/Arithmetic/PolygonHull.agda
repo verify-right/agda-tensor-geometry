@@ -27,9 +27,9 @@ open import Arithmetic.PolygonSupport using (posSum; width-posSum)
 open import Arithmetic.ProjectionChain
 open import Arithmetic.WalkTelescope using (QPlane)
 open import Arithmetic.ConvexClipTransport using (QModule)
-open import Data.List.Base using (List; []; _∷_; _++_; map)
+open import Data.List.Base using (List; []; _∷_; _++_; map; cartesianProductWith)
 open import Data.List.Membership.Propositional using (_∈_)
-open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-++⁻; ∈-map⁺; ∈-map⁻)
+open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-++⁻; ∈-map⁺; ∈-map⁻; ∈-cartesianProductWith⁺; ∈-cartesianProductWith⁻)
 open import Data.List.Properties using (map-++)
 open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_; refl; prep; swap; trans)
 open import Data.List.Relation.Binary.Permutation.Propositional.Properties using (map⁺)
@@ -184,12 +184,10 @@ max-⊞ A B u p q = arith (maxProj (A ⊞ B) u (p ⊕ q)) (minProj (A ⊞ B) u (
 -- Hulls
 
 pairSums : List Vec → List Vec → List Vec
-pairSums [] bs = []
-pairSums (a ∷ as) bs = map (a ⊕_) bs ++ pairSums as bs
+pairSums = cartesianProductWith _⊕_
 
 pairSums-∈ : ∀ {as bs a b} → a ∈ as → b ∈ bs → a ⊕ b ∈ pairSums as bs
-pairSums-∈ {as = a ∷ as} (here refl) mb = ∈-++⁺ˡ (∈-map⁺ (a ⊕_) mb)
-pairSums-∈ {as = a ∷ as} (there ma) mb = ∈-++⁺ʳ _ (pairSums-∈ ma mb)
+pairSums-∈ = ∈-cartesianProductWith⁺ _⊕_
 
 -- conv V_A + conv V_B ⊆ conv V_{A ⊞ B}
 hull-⊞⁺ : ∀ A B p q {x y} → Conv (∈L (vertices p (edges A))) x → Conv (∈L (vertices q (edges B))) y →
@@ -202,15 +200,7 @@ hull-⊞⁺ A B p q cx cy = support-ext′ (pairSums VA VB) VAB bound
   VAB = vertices (p ⊕ q) (edges (A ⊞ B))
 
   pairs : ∀ {z} → z ∈ pairSums VA VB → ∃ λ a → ∃ λ b → a ∈ VA × b ∈ VB × z ≡ a ⊕ b
-  pairs {z} m = go VA m
-    where
-    go : ∀ as → z ∈ pairSums as VB → ∃ λ a → ∃ λ b → a ∈ as × b ∈ VB × z ≡ a ⊕ b
-    go [] ()
-    go (a ∷ as) m with ∈-++⁻ (map (a ⊕_) VB) m
-    ... | inj₁ m′ with ∈-map⁻ (a ⊕_) m′
-    ...   | b , mb , eq = a , b , here refl , mb , eq
-    go (a ∷ as) m | inj₂ m′ with go as m′
-    ...   | a′ , b , ma , mb , eq = a′ , b , there ma , mb , eq
+  pairs = ∈-cartesianProductWith⁻ _⊕_ VA VB
 
   bound : ∀ u c → (∀ {b} → b ∈ VAB → dot u b ≤ c) → ∀ {z} → z ∈ pairSums VA VB → dot u z ≤ c
   bound u c ub {z} m with pairs m
