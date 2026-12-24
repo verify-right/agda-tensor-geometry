@@ -1747,3 +1747,6 @@ Rechecked by the coordinator with exit 0: `MaskListBridge`, `EdgeCutChain`, `Edg
 | [`Arithmetic.EuclidSupplierRad`](../src/Arithmetic/EuclidSupplierRad.agda) | Rad instance: Euclidean `Pair` with no calibration hypothesis. |
 
 | `Algebra.SpecializationProfile.TorsionLength.δ-presentation` | For two Smith presentations of the same module (each factoring through the other), δ at the rank agrees: δ is the t-primary torsion length of the cokernel. Uses `δ-vsum` and `SmithLocalLength.local-length-presentation`; ref. Lang, *Algebra*, Ch. III §7, Ch. XIII §4. Does not yet relate δ to a `Sys` quotient count. |
+
+| `Arithmetic.WittLength2Carry` | Length-2 Witt vector operations over any commutative ring R, parameterised by a `Carry` record (p, φ, carry c with φ(a+b)+p·c ≈ φa+φb, cocycle, symmetry). Proves ⊕ commutativity, associativity, identity, additive inverse, and ⊗ commutativity, associativity, left identity, left zero, left distributivity by the polynomial solver; no torsion-freeness or ghost injectivity. Right-hand variants and a ring bundle are not yet packaged. |
+| `Arithmetic.WittLength2CarryInstances.p2`, `p3` | `Carry` instances for p = 2 (φ = x², c = −ab) and p = 3 (φ = x³, c = −(a²b + ab²)) over every commutative ring, hence over 𝔽₂ and 𝔽₃. W₂(𝔽_p) ≅ ℤ/p² is checked numerically only (Python, untracked), not formalized. |
