@@ -77,12 +77,12 @@ normalize-rankGE t (p ∷ ps) = PE.trans (cons-rankGE t p (normalize ps))
 -- every grade is ≤ every earlier grade
 data NonInc : Profile → Set where
   []  : NonInc []
-  _∷_ : ∀ {r g ps} → All (λ p → proj₂ p ≤ᶻ g) ps → NonInc ps → NonInc ((r , g) ∷ ps)
+  _∷_ : ∀ {r g ps} → All (λ (p : ℕ × ℤ) → proj₂ p ≤ᶻ g) ps → NonInc ps → NonInc ((r , g) ∷ ps)
 
 -- every grade is < every earlier grade
 data StrictDesc : Profile → Set where
   []  : StrictDesc []
-  _∷_ : ∀ {r g ps} → All (λ p → proj₂ p <ᶻ g) ps → StrictDesc ps → StrictDesc ((r , g) ∷ ps)
+  _∷_ : ∀ {r g ps} → All (λ (p : ℕ × ℤ) → proj₂ p <ᶻ g) ps → StrictDesc ps → StrictDesc ((r , g) ∷ ps)
 
 private
   cons-all : ∀ {B : ℕ × ℤ → Set} → (∀ r r′ g → B (r , g) → B (r′ , g)) → ∀ p {ps} → B p → All B ps → All B (cons p ps)
@@ -96,7 +96,7 @@ private
   normalize-all {ps = []} _ [] = []
   normalize-all {ps = p ∷ ps} cg (bp ∷ bps) = cons-all cg p bp (normalize-all cg bps)
 
-  cons-nonInc : ∀ r g {ps} → All (λ p → proj₂ p ≤ᶻ g) ps → NonInc ps → NonInc (cons (r , g) ps)
+  cons-nonInc : ∀ r g {ps} → All (λ (p : ℕ × ℤ) → proj₂ p ≤ᶻ g) ps → NonInc ps → NonInc (cons (r , g) ps)
   cons-nonInc zero g bs ni = ni
   cons-nonInc (suc r) g [] [] = [] ∷ []
   cons-nonInc (suc r) g (_∷_ {x = r′ , g′} b bs) (_∷_ {g = _} b′ ni) with g ≟ g′
@@ -106,3 +106,23 @@ private
 normalize-nonInc : ∀ {ps} → NonInc ps → NonInc (normalize ps)
 normalize-nonInc [] = []
 normalize-nonInc (_∷_ {r} {g} bs ni) = cons-nonInc r g (normalize-all (λ _ _ _ b → b) bs) (normalize-nonInc ni)
+
+------------------------------------------------------------------------
+-- (b) reduced and non-increasing implies strictly decreasing
+
+private
+  all-<-trans : ∀ {g g′ ps} → g′ <ᶻ g → All (λ (p : ℕ × ℤ) → proj₂ p ≤ᶻ g′) ps → All (λ (p : ℕ × ℤ) → proj₂ p <ᶻ g) ps
+  all-<-trans g′<g [] = []
+  all-<-trans g′<g (b ∷ bs) = ZP.≤-<-trans b g′<g ∷ all-<-trans g′<g bs
+
+  ≤-≢-<  : ∀ {a b} → a ≤ᶻ b → ¬ (b ≡ a) → a <ᶻ b
+  ≤-≢-< a≤b b≢a = ZP.≤∧≢⇒< a≤b (λ a≡b → b≢a (PE.sym a≡b))
+
+  step : ∀ {r′ g g′ ps} → ¬ (g ≡ g′) → g′ ≤ᶻ g → All (λ (p : ℕ × ℤ) → proj₂ p ≤ᶻ g′) ps
+       → All (λ (p : ℕ × ℤ) → proj₂ p <ᶻ g) ((r′ , g′) ∷ ps)
+  step ne b b′ = ≤-≢-< b ne ∷ all-<-trans (≤-≢-< b ne) b′
+
+strict-desc : ∀ {ps} → Reduced ps → NonInc ps → StrictDesc ps
+strict-desc [] [] = []
+strict-desc [_] (_ ∷ _) = [] ∷ []
+strict-desc (ne ∷ rd) ((b ∷ _) ∷ ni@(b′ ∷ _)) = step ne b b′ ∷ strict-desc rd ni
