@@ -1,101 +1,102 @@
 {-# OPTIONS --safe --without-K #-}
--- A point z with (z - p) x (q - z) = 0 and (z - p) . (q - z) >= 0 lies on the segment [p, q].
--- Writing v = z - p and w = q - z, the hypotheses say that v and w are parallel and point the same way.
+-- Three points on a segment are collinear.
+--
+-- Theorem `line3`. If p ≠ q and x, y, z all lie on the line through p, q (orient p q t = 0),
+-- then orient x y z = 0.
+-- Proof. Write α = orient p q x, β = orient p q y, γ = orient p q z and d = q − p. The identity
+-- cross(v, w)·u + cross(w, u)·v + cross(u, v)·w = 0 of the plane gives
+--     d₁ · orient x y z = α (z₁ − y₁) + β (x₁ − z₁) + γ (y₁ − x₁),
+--     d₂ · orient x y z = α (z₂ − y₂) + β (x₂ − z₂) + γ (y₂ − x₂).
+-- With α = β = γ = 0 and d ≠ 0 one of d₁, d₂ is a nonzero factor of orient x y z.
+--
+-- Theorem `seg3`. Seg a c x, Seg a c y, Seg a c z imply orient x y z = 0.
 module Arithmetic.SegmentCollinear where
 
-open import Arithmetic.ConvexSplit using (Point; diff)
-open import Arithmetic.EuclidLength using (norm²; dot)
-open import Arithmetic.Orientation using (orient)
-open import Arithmetic.ProjectionChain using (cross)
-open import Arithmetic.Segment using (Seg; seg-left; between; norm²-nonneg; diff≡0⇒≡)
-open import Arithmetic.EuclidNewton using (square-nonneg)
-open import Data.Empty using (⊥-elim)
-open import Data.Product.Base using (_,_; _×_)
-open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _-_; _*_; _≤_; _<_)
+open import Arithmetic.ConvexSplit using (Point; add; diff; scale)
+open import Arithmetic.Orientation using (orient; orient-same₁)
+open import Arithmetic.Segment using (Seg; seg-orient)
+open import Data.Empty using (⊥; ⊥-elim)
+open import Data.Product.Base using (_,_; ∃)
+open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; 1/_; _+_; _-_; _*_; negative; positive)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Nullary.Decidable using (Dec; yes; no)
+open import Relation.Nullary.Negation using (¬_)
 
 private
-  -- v = z - p, w = q - z, u = q - p = v + w.
-  orient-id : ∀ p z q → orient p q z + cross (diff z p) (diff q z) ≡ 0ℚ
-  orient-id (p₁ , p₂) (z₁ , z₂) (q₁ , q₂) = go p₁ p₂ z₁ z₂ q₁ q₂
+  id₁ : ∀ p₁ p₂ q₁ q₂ x₁ x₂ y₁ y₂ z₁ z₂ →
+    (q₁ - p₁) * ((y₁ - x₁) * (z₂ - x₂) - (y₂ - x₂) * (z₁ - x₁)) ≡
+    ((q₁ - p₁) * (x₂ - p₂) - (q₂ - p₂) * (x₁ - p₁)) * (z₁ - y₁)
+    + ((q₁ - p₁) * (y₂ - p₂) - (q₂ - p₂) * (y₁ - p₁)) * (x₁ - z₁)
+    + ((q₁ - p₁) * (z₂ - p₂) - (q₂ - p₂) * (z₁ - p₁)) * (y₁ - x₁)
+  id₁ = solve-∀
+
+  id₂ : ∀ p₁ p₂ q₁ q₂ x₁ x₂ y₁ y₂ z₁ z₂ →
+    (q₂ - p₂) * ((y₁ - x₁) * (z₂ - x₂) - (y₂ - x₂) * (z₁ - x₁)) ≡
+    ((q₁ - p₁) * (x₂ - p₂) - (q₂ - p₂) * (x₁ - p₁)) * (z₂ - y₂)
+    + ((q₁ - p₁) * (y₂ - p₂) - (q₂ - p₂) * (y₁ - p₁)) * (x₂ - z₂)
+    + ((q₁ - p₁) * (z₂ - p₂) - (q₂ - p₂) * (z₁ - p₁)) * (y₂ - x₂)
+  id₂ = solve-∀
+
+  zero-sum : ∀ a b c → a ≡ 0ℚ → b ≡ 0ℚ → c ≡ 0ℚ → ∀ u v w → a * u + b * v + c * w ≡ 0ℚ
+  zero-sum a b c refl refl refl u v w = zeros u v w
     where
-    go : ∀ p₁ p₂ z₁ z₂ q₁ q₂ →
-      ((q₁ - p₁) * (z₂ - p₂) - (q₂ - p₂) * (z₁ - p₁)) + ((z₁ - p₁) * (q₂ - z₂) - (z₂ - p₂) * (q₁ - z₁)) ≡ 0ℚ
+    zeros : ∀ u v w → 0ℚ * u + 0ℚ * v + 0ℚ * w ≡ 0ℚ
+    zeros = solve-∀
+
+  sub-zero : ∀ a b → a - b ≡ 0ℚ → a ≡ b
+  sub-zero a b e = trans (sym (go a b)) (trans (cong (_+ b) e) (Q.+-identityˡ b))
+    where
+    go : ∀ a b → (a - b) + b ≡ a
     go = solve-∀
 
-  low-id : ∀ p z q → dot (diff z p) (diff q p) ≡ norm² (diff z p) + dot (diff z p) (diff q z)
-  low-id (p₁ , p₂) (z₁ , z₂) (q₁ , q₂) = go p₁ p₂ z₁ z₂ q₁ q₂
+  inv : ∀ d → ¬ d ≡ 0ℚ → ∃ λ i → i * d ≡ 1ℚ
+  inv d nz with Q.<-cmp d 0ℚ
+  ... | tri< lt _ _ = 1/_ d {{Q.neg⇒nonZero d {{negative lt}}}} , Q.*-inverseˡ d {{Q.neg⇒nonZero d {{negative lt}}}}
+  ... | tri≈ _ e _ = ⊥-elim (nz e)
+  ... | tri> _ _ gt = 1/_ d {{Q.pos⇒nonZero d {{positive gt}}}} , Q.*-inverseˡ d {{Q.pos⇒nonZero d {{positive gt}}}}
+
+  mul-zero : ∀ d o → ¬ d ≡ 0ℚ → d * o ≡ 0ℚ → o ≡ 0ℚ
+  mul-zero d o nz e with inv d nz
+  ... | i , ie = trans (sym (Q.*-identityˡ o)) (trans (cong (_* o) (sym ie))
+    (trans (Q.*-assoc i d o) (trans (cong (i *_) e) (Q.*-zeroʳ i))))
+
+line3 : ∀ {p q x y z : Point} → ¬ p ≡ q →
+  orient p q x ≡ 0ℚ → orient p q y ≡ 0ℚ → orient p q z ≡ 0ℚ → orient x y z ≡ 0ℚ
+line3 {p₁ , p₂} {q₁ , q₂} {x₁ , x₂} {y₁ , y₂} {z₁ , z₂} ne ox oy oz with q₁ - p₁ Q.≟ 0ℚ | q₂ - p₂ Q.≟ 0ℚ
+... | no n₁ | _ = mul-zero (q₁ - p₁) (orient (x₁ , x₂) (y₁ , y₂) (z₁ , z₂)) n₁
+  (trans (id₁ p₁ p₂ q₁ q₂ x₁ x₂ y₁ y₂ z₁ z₂)
+    (zero-sum (orient (p₁ , p₂) (q₁ , q₂) (x₁ , x₂)) (orient (p₁ , p₂) (q₁ , q₂) (y₁ , y₂)) (orient (p₁ , p₂) (q₁ , q₂) (z₁ , z₂))
+      ox oy oz (z₁ - y₁) (x₁ - z₁) (y₁ - x₁)))
+... | yes _ | no n₂ = mul-zero (q₂ - p₂) (orient (x₁ , x₂) (y₁ , y₂) (z₁ , z₂)) n₂
+  (trans (id₂ p₁ p₂ q₁ q₂ x₁ x₂ y₁ y₂ z₁ z₂)
+    (zero-sum (orient (p₁ , p₂) (q₁ , q₂) (x₁ , x₂)) (orient (p₁ , p₂) (q₁ , q₂) (y₁ , y₂)) (orient (p₁ , p₂) (q₁ , q₂) (z₁ , z₂))
+      ox oy oz (z₂ - y₂) (x₂ - z₂) (y₂ - x₂)))
+... | yes e₁ | yes e₂ = ⊥-elim (ne (cong₂ _,_ (sym (sub-zero q₁ p₁ e₁)) (sym (sub-zero q₂ p₂ e₂))))
+
+-- A segment of length zero is a point.
+seg-point : ∀ {a x} → Seg a a x → x ≡ a
+seg-point {a₁ , a₂} {x} (t , _ , _ , refl) = cong₂ _,_ (go a₁) (go a₂)
+  where
+  go : ∀ a → a + t * (a - a) ≡ a
+  go a = trans (cong (a +_) (trans (cong (t *_) (Q.+-inverseʳ a)) (Q.*-zeroʳ t))) (Q.+-identityʳ a)
+
+_≟P_ : (u v : Point) → Dec (u ≡ v)
+(u₁ , u₂) ≟P (v₁ , v₂) with u₁ Q.≟ v₁ | u₂ Q.≟ v₂
+... | yes refl | yes refl = yes refl
+... | no n | _ = no (λ { refl → n refl })
+... | _ | no n = no (λ { refl → n refl })
+
+private
+  seg3′ : ∀ {a c x y z} → Dec (a ≡ c) → Seg a c x → Seg a c y → Seg a c z → orient x y z ≡ 0ℚ
+  seg3′ {a} {c} {x} {y} {z} (no ne) sx sy sz = line3 {a} {c} {x} {y} {z} ne (seg-orient {a} {c} {x} sx) (seg-orient {a} {c} {y} sy) (seg-orient {a} {c} {z} sz)
+  seg3′ {a} {.a} {x} {y} {z} (yes refl) sx sy sz = go (seg-point sx) (seg-point sy) (seg-point sz)
     where
-    go : ∀ p₁ p₂ z₁ z₂ q₁ q₂ →
-      (z₁ - p₁) * (q₁ - p₁) + (z₂ - p₂) * (q₂ - p₂)
-      ≡ ((z₁ - p₁) * (z₁ - p₁) + (z₂ - p₂) * (z₂ - p₂)) + ((z₁ - p₁) * (q₁ - z₁) + (z₂ - p₂) * (q₂ - z₂))
-    go = solve-∀
+    go : x ≡ a → y ≡ a → z ≡ a → orient x y z ≡ 0ℚ
+    go refl refl refl = orient-same₁ x x
 
-  high-id : ∀ p z q → dot (diff z p) (diff q p) + (norm² (diff q z) + dot (diff z p) (diff q z)) ≡ norm² (diff q p)
-  high-id (p₁ , p₂) (z₁ , z₂) (q₁ , q₂) = go p₁ p₂ z₁ z₂ q₁ q₂
-    where
-    go : ∀ p₁ p₂ z₁ z₂ q₁ q₂ →
-      ((z₁ - p₁) * (q₁ - p₁) + (z₂ - p₂) * (q₂ - p₂))
-      + (((q₁ - z₁) * (q₁ - z₁) + (q₂ - z₂) * (q₂ - z₂)) + ((z₁ - p₁) * (q₁ - z₁) + (z₂ - p₂) * (q₂ - z₂)))
-      ≡ (q₁ - p₁) * (q₁ - p₁) + (q₂ - p₂) * (q₂ - p₂)
-    go = solve-∀
-
-  nn+ : ∀ {a b} → 0ℚ ≤ a → 0ℚ ≤ b → 0ℚ ≤ a + b
-  nn+ x y = Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityˡ 0ℚ))) (Q.+-mono-≤ x y)
-
-  ≤-add-nn : ∀ {a b} → 0ℚ ≤ b → a ≤ a + b
-  ≤-add-nn {a} h = Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ a))) (Q.+-monoʳ-≤ a h)
-
-  sumsq-zero : ∀ x y → x * x + y * y ≡ 0ℚ → x ≡ 0ℚ × y ≡ 0ℚ
-  sumsq-zero x y h = sq0 x (Q.≤-antisym (Q.≤-trans (≤-add-nn (square-nonneg y)) (Q.≤-reflexive h)) (square-nonneg x))
-                   , sq0 y (Q.≤-antisym (Q.≤-trans (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityˡ _))) (Q.+-monoˡ-≤ _ (square-nonneg x))) (Q.≤-reflexive h)) (square-nonneg y))
-    where
-    open import Arithmetic.CauchySchwarz using (square-zero)
-    sq0 : ∀ t → t * t ≡ 0ℚ → t ≡ 0ℚ
-    sq0 = square-zero
-
-  norm²≡0 : ∀ v → norm² v ≡ 0ℚ → v ≡ (0ℚ , 0ℚ)
-  norm²≡0 (x , y) h with sumsq-zero x y h
-  ... | refl , refl = refl
-
-  -- the nondegenerate case
-  proper : ∀ p z q → 0ℚ < norm² (diff q p) → cross (diff z p) (diff q z) ≡ 0ℚ →
-    0ℚ ≤ dot (diff z p) (diff q z) → Seg p q z
-  proper p z q 0<n h D = between p q z 0<n orient0 low high
-    where
-    orient0 : orient p q z ≡ 0ℚ
-    orient0 = trans (sym (Q.+-identityʳ _)) (trans (cong (orient p q z +_) (sym h)) (orient-id p z q))
-    low : 0ℚ ≤ dot (diff z p) (diff q p)
-    low = subst (0ℚ ≤_) (sym (low-id p z q)) (nn+ (norm²-nonneg (diff z p)) D)
-    high : dot (diff z p) (diff q p) ≤ norm² (diff q p)
-    high = subst (dot (diff z p) (diff q p) ≤_) (high-id p z q) (≤-add-nn (nn+ (norm²-nonneg (diff q z)) D))
-
-  -- the degenerate case q = p forces z = p
-  degenerate : ∀ p z q → norm² (diff q p) ≡ 0ℚ → 0ℚ ≤ dot (diff z p) (diff q z) → Seg p q z
-  degenerate p z q n0 D = subst (Seg p q) (sym zp) (seg-left p q)
-    where
-    A : ℚ
-    A = dot (diff z p) (diff q p)
-    B : ℚ
-    B = norm² (diff q z) + dot (diff z p) (diff q z)
-    0≤A : 0ℚ ≤ A
-    0≤A = subst (0ℚ ≤_) (sym (low-id p z q)) (nn+ (norm²-nonneg (diff z p)) D)
-    0≤B : 0ℚ ≤ B
-    0≤B = nn+ (norm²-nonneg (diff q z)) D
-    A≤0 : A ≤ 0ℚ
-    A≤0 = Q.≤-trans (≤-add-nn 0≤B) (Q.≤-reflexive (trans (high-id p z q) n0))
-    A≡0 : A ≡ 0ℚ
-    A≡0 = Q.≤-antisym A≤0 0≤A
-    v≤0 : norm² (diff z p) ≤ 0ℚ
-    v≤0 = Q.≤-trans (≤-add-nn D) (Q.≤-reflexive (trans (sym (low-id p z q)) A≡0))
-    zp : z ≡ p
-    zp = diff≡0⇒≡ z p (norm²≡0 (diff z p) (Q.≤-antisym v≤0 (norm²-nonneg (diff z p))))
-
-collinear-seg : ∀ p z q → cross (diff z p) (diff q z) ≡ 0ℚ → 0ℚ ≤ dot (diff z p) (diff q z) → Seg p q z
-collinear-seg p z q h D with Q.<-cmp (norm² (diff q p)) 0ℚ
-... | tri< n<0 _ _ = ⊥-elim (Q.≤⇒≯ (norm²-nonneg (diff q p)) n<0)
-... | tri≈ _ n0 _ = degenerate p z q n0 D
-... | tri> _ _ 0<n = proper p z q 0<n h D
+-- Theorem. Three points of a segment are collinear.
+seg3 : ∀ {a c x y z} → Seg a c x → Seg a c y → Seg a c z → orient x y z ≡ 0ℚ
+seg3 {a} {c} = seg3′ (a ≟P c)
