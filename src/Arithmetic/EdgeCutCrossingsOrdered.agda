@@ -27,7 +27,7 @@ open import Arithmetic.SeamCrossings using (form)
 open import Data.Empty using (⊥)
 open import Data.Fin.Subset using (⊤; Nonempty)
 open import Data.Fin.Subset.Properties using (∈⊤)
-open import Data.List.Base using (List; length)
+open import Data.List.Base using (List; length; _∷_; [])
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
 open import Data.Rational.Base using (0ℚ; _<_; _-_)
@@ -89,3 +89,8 @@ module _ (p q : Point) (Z : List Point) {a b : Point} (a∈ : a ∈ Z) (a⁺ : 0
 
     ordered-x₂ : Crossings.x₂ crossings-ordered ≡ x₂X
     ordered-x₂ = refl
+
+    -- The points of conv Z on the line lie in conv E.
+    ordered-LH : ∀ {x} → InHull Z x → orient p q x ≡ 0ℚ →
+      InHull (Crossings.x₁ crossings-ordered ∷ Crossings.x₂ crossings-ordered ∷ []) x
+    ordered-LH = LH
