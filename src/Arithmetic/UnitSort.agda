@@ -67,3 +67,72 @@ Before-trans {a} {b} {c} Ua Ub Uc ab bc with Ub
   where
   e : ∀ x y w → x * y + - (0# * w) ≡ x * y
   e x y w = trans (cong (λ t → x * y + - t) (*-zeroˡ w)) (trans (cong (λ t → x * y + t) Q.-0≡0) (+-identityʳ _))
+
+Before-total : ∀ p q → Before p q ⊎ Before q p
+Before-total p q with ≤-total 0# (crossV p q)
+... | inj₁ h = inj₁ h
+... | inj₂ h = inj₂ (subst (0# ≤_) (sym (cross-flip p q)) (neg-nonneg h))
+
+ins : V → List V → List V
+ins x [] = x ∷ []
+ins x (y ∷ ys) with 0# ≤? crossV x y
+... | yes _ = x ∷ y ∷ ys
+... | no _ = y ∷ ins x ys
+
+isort : List V → List V
+isort [] = []
+isort (x ∷ xs) = ins x (isort xs)
+
+ins-∈⁺ : ∀ {z} x ys → z ∈ (x ∷ ys) → z ∈ ins x ys
+ins-∈⁺ x [] m = m
+ins-∈⁺ x (y ∷ ys) m with 0# ≤? crossV x y
+... | yes _ = m
+... | no _ with m
+...   | here e = there (ins-∈⁺ x ys (here e))
+...   | there (here e) = here e
+...   | there (there m′) = there (ins-∈⁺ x ys (there m′))
+
+ins-∈⁻ : ∀ {z} x ys → z ∈ ins x ys → z ∈ (x ∷ ys)
+ins-∈⁻ x [] m = m
+ins-∈⁻ x (y ∷ ys) m with 0# ≤? crossV x y
+... | yes _ = m
+... | no _ with m
+...   | here e = there (here e)
+...   | there m′ with ins-∈⁻ x ys m′
+...     | here e = here e
+...     | there m″ = there (there m″)
+
+ins-sorted : ∀ {x ys} → P.Upper x → All P.Upper ys → AllPairs Before ys → AllPairs Before (ins x ys)
+ins-sorted {x} {[]} Ux _ _ = [] ∷ []
+ins-sorted {x} {y ∷ ys} Ux (Uy ∷ Uys) (py ∷ sorted) with 0# ≤? crossV x y
+... | yes r = (r ∷ All.map (λ { (Uz , byz) → Before-trans Ux Uy Uz r byz }) (All.zip (Uys , py))) ∷ (py ∷ sorted)
+... | no ¬r = All.tabulate (λ {z} m → ok z (ins-∈⁻ x ys m)) ∷ ins-sorted Ux Uys sorted
+  where
+  yx : Before y x
+  yx with Before-total x y
+  ... | inj₁ r = ⊥-elim (¬r r)
+  ... | inj₂ r = r
+  ok : ∀ z → z ∈ (x ∷ ys) → Before y z
+  ok z (here refl) = yx
+  ok z (there m) = All.lookup py m
+
+isort-sorted : ∀ xs → All P.Upper xs → AllPairs Before (isort xs)
+isort-sorted [] _ = []
+isort-sorted (x ∷ xs) (Ux ∷ Uxs) = ins-sorted Ux (isort-upper xs Uxs) (isort-sorted xs Uxs)
+  where
+  isort-upper : ∀ ys → All P.Upper ys → All P.Upper (isort ys)
+  isort-upper [] _ = []
+  isort-upper (y ∷ ys) (Uy ∷ Uys) = All.tabulate (λ {z} m → go z (ins-∈⁻ y (isort ys) m))
+    where
+    go : ∀ z → z ∈ (y ∷ isort ys) → P.Upper z
+    go z (here refl) = Uy
+    go z (there m) = All.lookup (isort-upper ys Uys) m
+
+isort-∈⁺ : ∀ {z} xs → z ∈ xs → z ∈ isort xs
+isort-∈⁺ (x ∷ xs) (here e) = ins-∈⁺ x (isort xs) (here e)
+isort-∈⁺ (x ∷ xs) (there m) = ins-∈⁺ x (isort xs) (there (isort-∈⁺ xs m))
+
+isort-∈⁻ : ∀ {z} xs → z ∈ isort xs → z ∈ xs
+isort-∈⁻ (x ∷ xs) m with ins-∈⁻ x (isort xs) m
+... | here e = here e
+... | there m′ = there (isort-∈⁻ xs m′)
