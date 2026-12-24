@@ -98,3 +98,7 @@ chordsD-cal (h ∷ rest) gall sorted {b} b∈ 0≤N s₁ s₂ =
     (trans (cong (λ t → (ι ½ * _) * t) (trans (cong C.absSum (sym (incs-chords b h cyc))) (chain-variation h rest b b∈ (All.lookup gall b∈) gall sorted)))
       (half-N _))
   where cyc = rest ++ negV h ∷ []
+
+nonneg-chords : ∀ as → NonNegD (chordsD as)
+nonneg-chords [] = []
+nonneg-chords (h ∷ rest) = nonneg-map _
