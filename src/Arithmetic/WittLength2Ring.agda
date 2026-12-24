@@ -10,12 +10,14 @@ open import Data.Nat.Base as ℕ using (ℕ; suc)
 open import Data.Nat.Primality using (Prime)
 module Arithmetic.WittLength2Ring (n : ℕ) (prime : Prime (suc n)) where
 
-open import Data.Integer.Base using (ℤ; +_; _+_; _*_; -_)
+open import Data.Integer.Base using (ℤ; +_; _+_; _*_; -_; _-_)
 import Data.Integer.Properties as ZP
 open import Data.Product.Base using (_×_; _,_; proj₁)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans; sym; cong; cong₂)
 open import Arithmetic.WittCarry using (_^_)
 open import Arithmetic.WittLength2 n prime
+import Polynomial.IntegerSolver ZP.+-*-commutativeRing as S
+open S using (_:=_; _:+_; _:*_; _:-_)
 
 W₂ : Set
 W₂ = ℤ × ℤ
@@ -102,3 +104,35 @@ gh𝟙 = trans (cong₂ _+_ (trans (ZP.*-identityˡ ((+ 1) ^ n)) (one^ n)) (ZP.*
 
 ⊗-zeroˡ : ∀ a → 𝟘 ⊗ a ≡ 𝟘
 ⊗-zeroˡ a = ext (ZP.*-zeroˡ (proj₁ a)) (trans (gh-⊗ 𝟘 a) (trans (cong (λ t → t * gh a) gh𝟘) (trans (ZP.*-zeroˡ (gh a)) (sym gh𝟘))))
+
+-- Additive inverse. Put N₁(x₀, x₁) = −x₁ − c(x₀, −x₀), where p·c(a, b) = a^p + b^p − (a+b)^p. Then
+-- p·c(x₀, −x₀) = x₀^p + (−x₀)^p, so ghost₁(−x₀, N₁) = −ghost₁(x₀, x₁) for every prime p:
+--   odd p:  (−x₀)^p = −x₀^p, so c(x₀, −x₀) = 0 and N₁ = −x₁;
+--   p = 2:  (−x₀)² = x₀², so c(x₀, −x₀) = x₀² and N₁ = −x₁ − x₀² (the correction term).
+-- The proof below is uniform in p and needs no parity case split.
+N₁ : ℤ → ℤ → ℤ
+N₁ x₀ x₁ = (- x₁) - WC.carry x₀ (- x₀)
+
+neg : W₂ → W₂
+neg (x₀ , x₁) = - x₀ , N₁ x₀ x₁
+
+private
+  zero^ : ∀ k → (+ 0) ^ suc k ≡ + 0
+  zero^ k = refl
+
+  ghost-neg-key : ∀ P a c A B → P * c ≡ (A + B) - (+ 0) → B + P * ((- a) - c) ≡ - (A + P * a)
+  ghost-neg-key P a c A B h =
+    trans (S.solve 4 (λ B P a c → B :+ P :* ((S.:- a) :- c) := (B :- P :* c) :+ S.:- (P :* a)) refl B P a c)
+      (trans (cong (λ t → (B - t) + - (P * a)) h)
+        (S.solve 3 (λ A B Pa → ((B :- ((A :+ B) :- S.con (+ 0))) :+ S.:- Pa) := S.:- (A :+ Pa)) refl A B (P * a)))
+
+gh-neg : ∀ a → gh (neg a) ≡ - gh a
+gh-neg (x₀ , x₁) = ghost-neg-key (+ p) x₁ (WC.carry x₀ (- x₀)) (x₀ ^ p) ((- x₀) ^ p)
+  (trans (WC.carry-eq x₀ (- x₀)) (cong (λ t → (x₀ ^ p + (- x₀) ^ p) - t ^ p) (ZP.+-inverseʳ x₀)))
+
+⊕-inverseʳ : ∀ a → a ⊕ neg a ≡ 𝟘
+⊕-inverseʳ a = ext (ZP.+-inverseʳ (proj₁ a))
+  (trans (gh-⊕ a (neg a)) (trans (cong (λ t → gh a + t) (gh-neg a)) (trans (ZP.+-inverseʳ (gh a)) (sym gh𝟘))))
+
+⊕-inverseˡ : ∀ a → neg a ⊕ a ≡ 𝟘
+⊕-inverseˡ a = trans (⊕-comm (neg a) a) (⊕-inverseʳ a)
