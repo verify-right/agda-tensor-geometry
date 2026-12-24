@@ -8,16 +8,12 @@
 module Algebra.UltrametricPartition where
 
 open import Data.Nat.Base using (ℕ; _<_; _≤_; _⊔_; suc; zero; s≤s; z≤n)
-open import Data.Nat.Properties using (≤-trans; <-≤-trans; ⊔-lub; ≤-reflexive)
-open import Relation.Binary.PropositionalEquality using (_≡_; sym; subst)
+open import Data.Nat.Properties using (≤-trans; ≤-<-trans; ⊔-lub; ≤-reflexive)
+open import Relation.Binary.PropositionalEquality using (_≡_; sym)
 open import Relation.Binary.Structures using (IsEquivalence)
 
-record Ultrametric {a} (A : Set a) : Set a where
-  field
-    d : A → A → ℕ
-    d-self : ∀ x → d x x ≡ 0
-    d-sym : ∀ x y → d x y ≡ d y x
-    strong : ∀ x y z → d x z ≤ d x y ⊔ d y z
+import Algebra.Ultrametric
+open module General = Algebra.Ultrametric _≤_ _⊔_ 0 public using (Ultrametric; module Ultrametric; relabel)
 
 module _ {a} {A : Set a} (U : Ultrametric A) where
   open Ultrametric U
@@ -26,27 +22,16 @@ module _ {a} {A : Set a} (U : Ultrametric A) where
   x ~[ t ] y = d x y < t
 
   equivalence : ∀ t → 0 < t → IsEquivalence (λ x y → x ~[ t ] y)
-  equivalence t t>0 = record
-    { refl = λ {x} → subst (_< t) (sym (d-self x)) t>0
-    ; sym = λ {x} {y} h → subst (_< t) (d-sym x y) h
-    ; trans = λ {x} {y} {z} h k → <-≤-trans′ (strong x y z) (⊔-lub h k) }
-    where
-    <-≤-trans′ : ∀ {m n} → m ≤ n → suc n ≤ t → m < t
-    <-≤-trans′ m≤n n<t = ≤-trans (s≤s m≤n) n<t
+  equivalence t t>0 = General.balls U record { zero = t>0 ; down = ≤-<-trans ; join = ⊔-lub }
 
   nested : ∀ {s t x y} → s ≤ t → x ~[ s ] y → x ~[ t ] y
   nested s≤t h = ≤-trans h s≤t
 
--- Operations: relabelling along any map, scaling by k, and products with the maximum.
+-- Operations: scaling by k and products with the maximum.
 open import Data.Nat.Base using (_*_)
 open import Data.Nat.Properties using (*-monoʳ-≤; *-distribˡ-⊔; *-zeroʳ; ⊔-mono-≤; ⊔-assoc; ⊔-comm; m≤m⊔n; m≤n⊔m)
 open import Data.Product.Base using (_×_; _,_)
 open import Relation.Binary.PropositionalEquality using (cong₂; trans; cong)
-
-relabel : ∀ {a b} {A : Set a} {B : Set b} → (B → A) → Ultrametric A → Ultrametric B
-relabel g U = record { d = λ x y → d (g x) (g y) ; d-self = λ x → d-self (g x)
-  ; d-sym = λ x y → d-sym (g x) (g y) ; strong = λ x y z → strong (g x) (g y) (g z) }
-  where open Ultrametric U
 
 scale : ∀ {a} {A : Set a} → ℕ → Ultrametric A → Ultrametric A
 scale k U = record { d = λ x y → k * d x y ; d-self = λ x → trans (cong (k *_) (d-self x)) (*-zeroʳ k)
