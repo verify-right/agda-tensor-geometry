@@ -19,6 +19,7 @@
 #  - slot 0 also takes the legacy /tmp/agda-research.lock ($LEGACY=0 to skip)
 #  - $LIMIT seconds stop the whole check, dependencies included (default 900, --bulk 1500); LIMIT=0 means no limit
 #  - after a "Not in scope" error, `aegle import` suggests imports ($AEGLE= to skip)
+#  - the modules checked are queued for the search index ($AEGLE= to skip)
 #  - each check is logged to $AGDA_CHECK_LOG; `checked` counts the modules Agda had to check
 # Exit status is that of Agda (251 = heap exhausted, 124 = time limit), or 75 if --refresh gave up waiting.
 AGDA=${AGDA:-$HOME/.local/opt/agda/281cb2a545/bin/agda}
@@ -53,7 +54,7 @@ claim_kb=$(( ${MEM%G} * 1048576 + 524288 ))           # heap limit and 0.5 GB ou
 past=$(grep -F "	$file	" $LOG 2>/dev/null | tail -3 | grep -o 'rss_kb=[0-9]*' | cut -d= -f2 | sort -n | tail -1)
 [ "${past:-0}" -gt 0 ] && [ $((past * 6 / 5 + 524288)) -lt $claim_kb ] && claim_kb=$((past * 6 / 5 + 524288))
 t0=$(date +%s.%N); me=$DIR/short/$(date +%s%N).$$.$key; got=
-trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$ $DIR/scope.$$ $DIR/now.$$ $DIR/at.$$ $DIR/pid.$$ $DIR/slow.$$ $DIR/start.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
+trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$ $DIR/scope.$$ $DIR/now.$$ $DIR/at.$$ $DIR/pid.$$ $DIR/slow.$$ $DIR/start.$$ $DIR/files.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
 live_short() {                                   # waiting short checks whose tree is free; drops dead markers
   local f b t p k n=0
   for f in $(ls $DIR/short 2>/dev/null); do b=$DIR/short/$f; IFS=. read -r t p k <<< "$f"
@@ -108,7 +109,8 @@ if [ $mode != short ] || [ $LIMIT = 0 ]; then MODULE_LIMIT=0; elif [ -z "$MODULE
     [ $SECONDS -ge $next ] && { echo "agda-check: ${SECONDS} s, checking $(position)" >&2; next=$((next + 120)); }; done ) &
 export AGDA_PROGRESS=$DIR/at.$$
 /usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT sh -c 'echo $$ > "$0"; exec "$@"' $DIR/pid.$$ $AGDA --safe --without-K +RTS -M$MEM -A256M -RTS "$@" |
-  awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ -v now=$DIR/now.$$ '{print; fflush()} /^ *Checking /{n++; print $2 > now; close(now)}
+  awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ -v now=$DIR/now.$$ -v files=$DIR/files.$$ -v root="$root/" '{print; fflush()} /^ *Checking /{n++;
+    f=$0; sub(/^[^(]*\(/, "", f); sub(/\)[^)]*$/, "", f); if (index(f, root)==1) {print f > files; fflush(files)} print $2 > now; close(now)}
     /Not in scope:/{s=1} s{print > scope} END{print n+0 > out}'
 rc=${PIPESTATUS[0]}; t2=$(date +%s.%N); at=
 [ -e $DIR/slow.$$ ] && [ $rc != 0 ] && rc=77
@@ -135,6 +137,8 @@ if [ -s $DIR/scope.$$ ] && [ -x "$AEGLE" ]; then
   rm -f $DIR/claim.$got; got=; exec 9>&- 8>&- 7>&- 6>&-      # the next check need not wait for this
   timeout 15 "$AEGLE" import < $DIR/scope.$$ 2>/dev/null
 fi
-# Queue a checked file for the search index; one background process adds the waiting files.
-if [ $rc = 0 ] && [ $mode = short ] && [ -x "${AEGLE%-local}-add-later" ]; then "${AEGLE%-local}-add-later" "$file"; fi
+# Queue FILE and every module of the library that Agda checked on the way for the search index; one background process
+# adds them and leaves out modules whose check did not finish.
+if [ -x "${AEGLE%-local}-add-later" ]; then
+  { [ $rc = 0 ] && echo "$file"; cat $DIR/files.$$ 2>/dev/null; } | sort -u | "${AEGLE%-local}-add-later" -; fi
 exit $rc
