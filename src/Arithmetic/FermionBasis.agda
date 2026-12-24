@@ -14,10 +14,8 @@ open import Probability.FixedWeight public using (choose; choose≡C)
 State : ℕ → Set
 State = Vec Bool
 
-degree : ∀ {n} → State n → ℕ
-degree [] = 0
-degree (false ∷ x) = degree x
-degree (true ∷ x) = suc (degree x)
+-- `degree` is ∣_∣ of the standard library: the number of entries `true`.
+open import Data.Fin.Subset public using () renaming (∣_∣ to degree)
 
 Basis : ℕ → ℕ → Set
 Basis n k = Fin (choose n k)

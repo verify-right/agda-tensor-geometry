@@ -18,6 +18,7 @@ open import Data.Bool.Base using (Bool; true; false)
 open import Data.Nat.Base using (ℕ; zero; suc; _≤_; s≤s; z≤n)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; zero; suc)
+open import Data.Fin.Subset public using () renaming (∣_∣ to size)
 open import Data.Vec.Base using (Vec; []; _∷_; lookup)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Nullary using (¬_; yes; no)
@@ -25,10 +26,7 @@ import Data.Vec.Properties as VP
 import Data.Bool.Properties as B
 import Relation.Binary.PropositionalEquality as P
 
-size : ∀ {n} → Vec Bool n → ℕ
-size [] = 0
-size (false ∷ V) = size V
-size (true ∷ V) = suc (size V)
+-- `size` is ∣_∣ of `Data.Fin.Subset`: the number of entries `true`.
 
 full : ∀ n → Vec Bool n
 full zero = []

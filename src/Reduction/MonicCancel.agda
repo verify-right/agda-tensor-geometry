@@ -14,6 +14,7 @@ import Data.Nat.Properties as NP
 open import Data.Sum.Base using (inj₁; inj₂)
 import Relation.Binary.PropositionalEquality as P
 open import Data.List.Base using (List; []; _∷_; length)
+open import Reduction.LengthBound R using (Lt-length)
 open import Polynomial.ListRing R
 open import Polynomial.UnitNodeVanishing R using (Lt)
 open import Polynomial.UnitNodeInterpolation R using (Lt-+; Lt-cong; Lt-mono)
@@ -30,10 +31,6 @@ private
 
   Lt-neg : ∀ {n p} → Lt n p → Lt n (-ₚ p)
   Lt-neg {p = p} lt i le = trans (coeff-neg p i) (trans (CommutativeRing.-‿cong R (lt i le)) -0≈0)
-
-  Lt-length : ∀ p → Lt (length p) p
-  Lt-length [] i _ = refl
-  Lt-length (a ∷ p) (suc i) (s≤s le) = Lt-length p i le
 
   Lt0 : ∀ {p} → Lt 0 p → p ≈ₚ []
   Lt0 lt = coeffs λ i → lt i z≤n
