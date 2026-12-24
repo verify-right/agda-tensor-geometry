@@ -132,7 +132,11 @@ module _ {n : ℕ} {pts : Fin n → Point} (M : PlanarModel pts)
     (∀ {x} → Conv (∈L (vertices q⁻ (edges Q⁻))) x → Conv (sites pts Z⁻) x) →
     (∀ {l} → LengthLaws.IsLen L (sumV (run X)) l → w K ≡ l) →
     w Z⁺ + w Z⁻ ≡ w Zc + w K
-  widths-clip X Z⁺ Z⁻ Zc K Q⁺ Q⁻ q⁺ q⁻ pP p⁺ p⁻ f⁺ g⁺ f⁻ g⁻ flat with
-    clip-width-polygons G L S D H ℓ isℓ total X (poly Zc) Q⁺ Q⁻ pP p⁺ p⁻
-  ... | l , C , eq = trans (cong₂ _+_ (w-poly Q⁺ q⁺ f⁺ g⁺) (w-poly Q⁻ q⁻ f⁻ g⁻))
-    (trans eq (cong₂ _+_ refl (sym (flat C))))
+  widths-clip X Z⁺ Z⁻ Zc K Q⁺ Q⁻ q⁺ q⁻ pP p⁺ p⁻ f⁺ g⁺ f⁻ g⁻ flat =
+    combine (w-poly Q⁺ q⁺ f⁺ g⁺) (w-poly Q⁻ q⁻ f⁻ g⁻) flat
+      (clip-width-polygons G L S D H ℓ isℓ total X (poly Zc) Q⁺ Q⁻ pP p⁺ p⁻)
+    where
+    -- Generic in the widths and the chord; instantiated at the cut through `X`.
+    combine : ∀ {v a b a′ b′ z k} → a ≡ a′ → b ≡ b′ → (∀ {l} → LengthLaws.IsLen L v l → k ≡ l) →
+      (∃ λ l → LengthLaws.IsLen L v l × (a′ + b′ ≡ z + l)) → a + b ≡ z + k
+    combine ea eb flat (l , C , eq) = trans (cong₂ _+_ ea eb) (trans eq (cong₂ _+_ refl (sym (flat C))))
