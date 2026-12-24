@@ -6,12 +6,13 @@
 #  - a check starts only if free memory, less what running checks may still claim, covers MEM + 2.5 GB
 #  - short checks go first come, first served; --bulk (whole-library sweeps) starts only when none
 #    could start instead
-#  - checks share the dependency lock; --refresh (rebuild stale shared dependencies) holds it alone
+#  - checks share the dependency lock; --refresh (rebuild stale shared dependencies) holds it alone. A check
+#    that cannot get this lock gives its slot back. --refresh gives up after $REFRESH_WAIT seconds (default 900)
 #  - slot 0 also takes the legacy /tmp/agda-research.lock ($LEGACY=0 to skip)
 #  - $LIMIT seconds stop a runaway check (default 300, --bulk 1500); LIMIT=0 means no limit
 #  - after a "Not in scope" error, `aegle import` suggests imports ($AEGLE= to skip)
 #  - each check is logged to $AGDA_CHECK_LOG; `checked` counts the modules Agda had to check
-# Exit status is that of Agda (251 = heap exhausted, 124 = time limit).
+# Exit status is that of Agda (251 = heap exhausted, 124 = time limit), or 75 if --refresh gave up waiting.
 AGDA=${AGDA:-$HOME/.local/opt/agda/281cb2a545/bin/agda}
 NSLOTS=${NSLOTS:-4}; LEGACY=${LEGACY:-1}
 DIR=${AGDA_SLOT_DIR:-/tmp/agda-slots}; LOG=${AGDA_CHECK_LOG:-$HOME/agda_research/agda-check-times.tsv}
@@ -49,14 +50,19 @@ unclaimed_kb() {                                 # memory that running checks ma
     {pid=$1; if (!(pid in par)) next; used=0
      for (q in par) {a=q; d=0; while (a in par && a!=pid && d++<8) a=par[a]; if (a==pid) used+=rss[q]}
      if ($2>used) s+=$2-used} END {print s+0}' <(ps -eo pid=,ppid=,rss=) -; }
-[ $mode != bulk ] && : > $me
+[ $mode = short ] && : > $me                      # a waiting --refresh must not hold up the queue
+lock=-s; [ $mode = refresh ] && lock=-x
 while [ -z "$got" ]; do
   if [ $mode = bulk ]; then while [ "$(live_short)" != 0 ]; do sleep 5; done   # before any lock: no deadlock
+  elif [ $mode = refresh ]; then
+    if [ $(( $(date +%s) - ${t0%.*} )) -ge ${REFRESH_WAIT:-900} ]; then
+      echo "agda-check: --refresh gave up, other checks still use the dependencies; try again later" >&2; exit 75; fi
   elif must_wait; then sleep 1; continue; fi
   exec 8>$DIR/tree.$key.lock; flock 8
   exec 4>$DIR/admit.lock; flock 4                # one admission decision at a time
   free=$(( $(awk '/MemAvailable/{print $2}' ${MEMINFO:-/proc/meminfo}) - $(unclaimed_kb) ))
-  if [ $free -ge $((claim_kb + 2097152)) ] && { [ $mode != bulk ] || [ "$(live_short)" = 0 ]; }; then
+  exec 6>$DIR/deps.lock
+  if flock -n $lock 6 && [ $free -ge $((claim_kb + 2097152)) ] && { [ $mode != bulk ] || [ "$(live_short)" = 0 ]; }; then
     for i in $(seq 0 $((NSLOTS-1))); do
       exec 9>$DIR/slot$i.lock; flock -n 9 || continue
       if [ $i = 0 ] && [ $LEGACY = 1 ]; then exec 7>/tmp/agda-research.lock; flock -n 7 || { exec 7>&- 9>&-; continue; }; fi
@@ -64,9 +70,8 @@ while [ -z "$got" ]; do
     done
   fi
   exec 4>&-
-  if [ -z "$got" ]; then exec 9>&- 8>&-; sleep 1; fi
+  if [ -z "$got" ]; then exec 9>&- 8>&- 6>&-; sleep 1; fi
 done
-exec 6>$DIR/deps.lock; if [ $mode = refresh ]; then flock 6; else flock -s 6; fi
 rm -f $me; t1=$(date +%s.%N)
 /usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT $AGDA --safe --without-K +RTS -M$MEM -A256M -RTS "$@" |
   awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ '{print; fflush()} /^ *Checking /{n++}
