@@ -51,6 +51,11 @@ nothing.
 | `Arithmetic.ClipChain` | 582 s, 6.1 GB | 5 s, 1.3 GB | `7a8dec0` |
 | `Arithmetic.ClipPolygonCut` | 124 s, 5.6 GB | 4 s, 1.0 GB | `7a8dec0` |
 | `Arithmetic.ClipSideHulls` | 47 s, 3.6 GB | 5 s, 1.2 GB | `7a8dec0` |
+| `Arithmetic.EdgeCutCut` | 340 s to 545 s | 15 s, 1.5 GB | `25325cb` |
+| `Arithmetic.ClipPolygonClipped` | 237 s, 6.3 GB | 12 s, 1.2 GB | `3e1b216` |
+| `Arithmetic.OpenFactsRad` | 221 s, 3.1 GB | 10 s, 1.8 GB | `cbed1d5` |
+| `Arithmetic.A10Final` | 220 s, 2.9 GB | 8 s, 1.4 GB | `8ac1d09` |
+| `Arithmetic.EdgeCutNodeHyp` | 85 s, 4.9 GB | 11 s, 1.6 GB | `e56def9` |
 | `Arithmetic.ClipPerimeterFinite` | 239 s and 311 s | 4 s | `b77dc34` |
 | `Arithmetic.A10EdgeTotal` | not finished after 300 s | 5 s | `658e733` |
 | `Arithmetic.A10Limit` | 170 s | 8 s, 1.2 GB | `f33974c` |
@@ -106,4 +111,6 @@ been checked since the last merges.
    which follows from its other laws on paper but not yet in Agda.
 3. Functors, adjunctions, traversals and optics as shared structures.
 4. Shared theories of Smith forms, valuations and quadratic orders, not yet investigated.
-5. `Arithmetic.A10Final` still takes 122 to 157 s. The change to `Arithmetic.ClipChain` did not cause this.
+5. Slow definitions, in one build of `Arithmetic.OpenFactsRad` with its imports: `RadicalLift.tower-hom` 98 s, `CutCrossingsOrdered.sitesZc`
+   62 s, `SegmentEndpoints.comp` 48 s, `ClipWidthPolygons.clip-width-polygons` 47 s, `ClipWidthCut.widths-clip` 46 s,
+   `ClipPolygon.polygon-clip-perimeter` 42 s, `ClipPerimeter.assemble` 32 s.
