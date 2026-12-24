@@ -25,6 +25,8 @@ open import Finite.SumZ using (sumZ; sumZ-cong; sumZ-add; sumZ-scale)
 
 -- The unweighted total of a degree vector over the first `n` channels, by the same recursion as
 -- `sumZ`.
+open import Finite.SumZOrder public using (sumZ-mono)
+
 totalN : ℕ → (ℕ → ℕ) → ℕ
 totalN zero    k = 0
 totalN (suc n) k = totalN n k ℕ.+ k n
@@ -41,13 +43,6 @@ score-+ n t k l =
     (sumZ-cong n (λ i _ →
       trans (cong (t i *_) (pos-+ (k i) (l i))) (*-distribˡ-+ (t i) (+ k i) (+ l i))))
     (sumZ-add n (λ i → t i * + k i) (λ i → t i * + l i))
-
--- `sumZ` is monotone in a pointwise bound on its first `n` terms. A general companion to
--- `Finite.SumZ.sumZ-add`/`sumZ-cong`, proved by the same induction on `n`.
-sumZ-mono : ∀ n {f g : ℕ → ℤ} → (∀ i → i <ₙ n → f i ≤ g i) → sumZ n f ≤ sumZ n g
-sumZ-mono zero    _ = ≤-refl
-sumZ-mono (suc n) h =
-  +-mono-≤ (sumZ-mono n (λ i i<n → h i (m<n⇒m<1+n i<n))) (h n (n<1+n n))
 
 -- A uniform upper bound `M` on the first `n` channel scores bounds the weighted sum by `M` times
 -- the unweighted total degree.

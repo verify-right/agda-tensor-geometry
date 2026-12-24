@@ -22,6 +22,7 @@ open import Relation.Nullary using (yes; no)
 open import Relation.Binary using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Finite.SumZ
+open import Finite.SumZOrder public using (sumZ-pos)
 open import Lattice.JointGrade using (sumN; rect)
 
 -- ℕ-valued indicator of s ≤ x
@@ -91,10 +92,6 @@ cnt-prefix {n} d s (suc p) i i<sp = dispatch (s ≤? n p)
 
 ------------------------------------------------------------------------
 -- Level counting: Σ_{s<W} [s+1 ≤ x] = min(x, W)
-
-sumZ-pos : ∀ n (f : ℕ → ℕ) → sumZ n (λ j → + f j) ≡ + sumN n f
-sumZ-pos zero f = PE.refl
-sumZ-pos (suc n) f = PE.trans (PE.cong (_+ + f n) (sumZ-pos n f)) (PE.sym (pos-+ (sumN n f) (f n)))
 
 levels : ∀ W x → sumN W (λ s → b (suc s) x) ≡ x ⊓ W
 levels zero x = PE.sym (ℕP.⊓-zeroʳ x)
@@ -204,12 +201,7 @@ sum2-cong : ∀ p q {f g} → (∀ i j → i <ₙ p → j <ₙ q → f i j ≡ g
 sum2-cong p q e = sumZ-cong p λ i i<p → sumZ-cong q λ j j<q → e i j i<p j<q
 
 sum-swap : ∀ n k (f : ℕ → ℕ → ℤ) → sumZ n (λ s → sumZ k (f s)) ≡ sumZ k (λ j → sumZ n (λ s → f s j))
-sum-swap zero k f = PE.sym (sumZ-zeros k)
-  where sumZ-zeros : ∀ k → sumZ k (λ _ → 0ℤ) ≡ 0ℤ
-        sumZ-zeros zero = PE.refl
-        sumZ-zeros (suc k) = PE.trans (PE.cong (_+ 0ℤ) (sumZ-zeros k)) PE.refl
-sum-swap (suc n) k f = PE.trans (PE.cong₂ _+_ (sum-swap n k f) PE.refl)
-  (PE.trans (PE.sym (sumZ-add k (λ j → sumZ n (λ s → f s j)) (λ j → f n j))) (sumZ-cong k λ j _ → PE.refl))
+sum-swap = sumZ-swap
 
 distance-sum : ∀ p q W (m : ℕ → ℕ → ℕ) (n n′ : ℕ → ℕ) →
   (∀ i → i <ₙ p → n i ≤ₙ W) → (∀ j → j <ₙ q → n′ j ≤ₙ W) →

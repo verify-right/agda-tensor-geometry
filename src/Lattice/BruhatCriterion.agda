@@ -19,6 +19,7 @@ open import Relation.Nullary using (Dec; yes; no; ¬_; ¬?)
 open import Relation.Nullary.Decidable using (_×-dec_)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst; subst₂)
+open import Finite.SumN using (sumN-mono)
 open import Lattice.PermutationTable using (sumTo; bit; bit-yes; bit-no; sumTo-cong-<)
 
 record Perm (n : ℕ) : Set where
@@ -380,8 +381,7 @@ module _ {n} (u v : Perm n) (u≤v : u ≤R v) where
 Σ< = sumTo
 
 Σ<-mono : ∀ k {f g} → (∀ i → i < k → f i ≤ g i) → Σ< k f ≤ Σ< k g
-Σ<-mono zero h = z≤n
-Σ<-mono (suc k) h = +-mono-≤ (Σ<-mono k (λ i i<k → h i (m<n⇒m<1+n i<k))) (h k (n<1+n k))
+Σ<-mono = sumN-mono
 
 Σ<-strict : ∀ k {f g} → (∀ i → i < k → f i ≤ g i) → ∀ m → m < k → f m < g m → Σ< k f < Σ< k g
 Σ<-strict (suc k) h m m<sk lt with m ≟ k

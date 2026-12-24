@@ -38,6 +38,8 @@ infixl 6 _⊖_
 _⊖_ : Vec → Vec → Vec
 (x ⊖ y) i = x i - y i
 
+open import Finite.SumZOrder using (sumZ-nonneg) renaming (sumZ-zero⇒ to sumZ-zero)
+
 private
   nonneg-sq : ∀ x → 0ℤ ≤ x → 0ℤ ≤ x * x
   nonneg-sq x h = ZP.≤-trans (ℤ.+≤+ ℕ.z≤n)
@@ -57,29 +59,6 @@ private
   square-zero (+ zero) e = PE.refl
   square-zero (+ suc m) ()
   square-zero -[1+ m ] ()
-
-  sumZ-nonneg : ∀ n f → (∀ i → i <ₙ n → 0ℤ ≤ f i) → 0ℤ ≤ sumZ n f
-  sumZ-nonneg zero f h = ZP.≤-refl
-  sumZ-nonneg (suc n) f h = ZP.≤-trans (ZP.≤-reflexive (PE.sym (ZP.+-identityʳ 0ℤ)))
-    (ZP.+-mono-≤ (sumZ-nonneg n f (λ i lt → h i (NP.m<n⇒m<1+n lt))) (h n (NP.n<1+n n)))
-
-  -- A sum of nonnegative terms vanishes only if every term does.
-  sumZ-zero : ∀ n f → (∀ i → i <ₙ n → 0ℤ ≤ f i) → sumZ n f ≡ 0ℤ → ∀ i → i <ₙ n → f i ≡ 0ℤ
-  sumZ-zero (suc n) f h e i lt = pick (NP.m<1+n⇒m<n∨m≡n lt)
-    where
-    sub : ∀ j → j <ₙ n → 0ℤ ≤ f j
-    sub j lt′ = h j (NP.m<n⇒m<1+n lt′)
-    last : f n ≡ 0ℤ
-    last = ZP.≤-antisym (ZP.≤-trans (ZP.≤-reflexive (PE.sym (ZP.+-identityˡ (f n))))
-      (ZP.≤-trans (ZP.+-monoˡ-≤ (f n) (sumZ-nonneg n f sub)) (ZP.≤-reflexive e)))
-      (h n (NP.n<1+n n))
-    init : sumZ n f ≡ 0ℤ
-    init = ZP.≤-antisym (ZP.≤-trans (ZP.≤-reflexive (PE.sym (ZP.+-identityʳ (sumZ n f))))
-      (ZP.≤-trans (ZP.+-monoʳ-≤ (sumZ n f) (ZP.≤-reflexive (PE.sym last))) (ZP.≤-reflexive e)))
-      (sumZ-nonneg n f sub)
-    pick : (i <ₙ n) ⊎ (i ≡ n) → f i ≡ 0ℤ
-    pick (inj₁ lt′) = sumZ-zero n f sub init i lt′
-    pick (inj₂ PE.refl) = last
 
 module _ (n : ℕ) where
 

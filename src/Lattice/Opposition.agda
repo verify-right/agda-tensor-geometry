@@ -24,24 +24,15 @@ open import Data.Product.Base using (_×_; _,_; ∃)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_; refl; sym; trans; cong; cong₂)
 open import Finite.SumZ
+open import Finite.SumN using (sumN-zero⇒; sumN-zeros)
+open import Finite.SumZOrder using (sumZ-pos; sumZ-zeros)
 open import Lattice.JointGrade using (sumN)
 import Lattice.Polarization
 
 private
-  sumZ-pos : ∀ n (f : ℕ → ℕ) → sumZ n (λ j → + f j) ≡ + sumN n f
-  sumZ-pos zero f = refl
-  sumZ-pos (suc n) f = trans (cong (_+ + f n) (sumZ-pos n f)) (sym (ZP.pos-+ (sumN n f) (f n)))
-
-  -- A ℕ-sum vanishes iff every term in range does.
-  sumN-zero⇒ : ∀ n (f : ℕ → ℕ) → sumN n f ≡ 0 → ∀ i → i <ₙ n → f i ≡ 0
-  sumN-zero⇒ zero f _ i ()
-  sumN-zero⇒ (suc n) f z i i<sn with NP.m<1+n⇒m<n∨m≡n i<sn
-  ... | inj₂ refl = NP.m+n≡0⇒n≡0 (sumN n f) z
-  ... | inj₁ i<n = sumN-zero⇒ n f (NP.m+n≡0⇒m≡0 (sumN n f) z) i i<n
 
   ⇒-sumN-zero : ∀ n (f : ℕ → ℕ) → (∀ i → i <ₙ n → f i ≡ 0) → sumN n f ≡ 0
-  ⇒-sumN-zero zero f _ = refl
-  ⇒-sumN-zero (suc n) f h = trans (cong (ℕ._+ f n) (⇒-sumN-zero n f (λ i i<n → h i (NP.m<n⇒m<1+n i<n)))) (h n (NP.n<1+n n))
+  ⇒-sumN-zero n f = sumN-zeros n
 
   sq-abs : ∀ x → x * x ≡ + (∣ x ∣ ℕ.* ∣ x ∣)
   sq-abs (+ n) = sym (ZP.pos-* n n)
@@ -133,8 +124,7 @@ private
   cell₃ μ x y (inj₂ e) = cell₃′ μ x y (neg-from x y e)
 
   sumZ-zero : ∀ n → sumZ n (λ _ → 0ℤ) ≡ 0ℤ
-  sumZ-zero zero = refl
-  sumZ-zero (suc n) = trans (cong (_+ 0ℤ) (sumZ-zero n)) refl
+  sumZ-zero n = sumZ-zeros n (λ _ _ → refl)
 
   -- "m i j = 0 or aᵢ + bⱼ = 0" from opposition.
   cases : ∀ {p q} {m : ℕ → ℕ → ℕ} {a b : ℕ → ℤ} → Opposed p q m a b → ∀ i j → i <ₙ p → j <ₙ q → + m i j ≡ + 0 ⊎ a i + b j ≡ 0ℤ

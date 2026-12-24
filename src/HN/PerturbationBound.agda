@@ -32,6 +32,7 @@ open import Lattice.Valued L using (Valuation; module Valuation; Strict)
 import Lattice.JointGrade as JG
 open JG using (rect)
 open import Finite.SumZ
+open import Finite.SumZOrder public using (sumZ-mono)
 open import Finite.WeightedCS using (weighted-cs)
 open import HN.LayerCake
 open import HN.ThresholdBound
@@ -71,10 +72,6 @@ module Pairs (V : Valuation) (Δ : A → ℤ) (B : ℤ) where
 
 ------------------------------------------------------------------------
 -- Integer lemmas
-
-sumZ-mono : ∀ n {f g : ℕ → ℤ} → (∀ i → i <ₙ n → f i ≤ᶻ g i) → sumZ n f ≤ᶻ sumZ n g
-sumZ-mono zero _ = ℤP.≤-refl
-sumZ-mono (suc n) h = +-mono-≤ (sumZ-mono n λ i i<n → h i (ℕP.m<n⇒m<1+n i<n)) (h n (ℕP.n<1+n n))
 
 prod-nonneg : ∀ x y → 0ℤ ≤ᶻ x → 0ℤ ≤ᶻ y → 0ℤ ≤ᶻ x * y
 prod-nonneg (+ a) (+ b) _ _ = PE.subst (0ℤ ≤ᶻ_) (ℤP.pos-* a b) (Data.Integer.Base.+≤+ ℕ.z≤n)

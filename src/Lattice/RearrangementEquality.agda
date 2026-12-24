@@ -20,23 +20,12 @@ open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Product.Base using (_×_; _,_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Lattice.PairingMonotone
+open import Finite.SumZOrder using (sumZ-zero⇒)
 
 private
-  sum0 : ∀ {x y : ℤ} → 0ℤ ≤ x → 0ℤ ≤ y → x + y ≡ 0ℤ → x ≡ 0ℤ × y ≡ 0ℤ
-  sum0 {x} {y} hx hy e = ZP.≤-antisym x≤0 hx , ZP.≤-antisym y≤0 hy
-    where
-    x≤0 : x ≤ 0ℤ
-    x≤0 = ZP.≤-trans (ZP.≤-trans (ZP.≤-reflexive (sym (ZP.+-identityʳ x))) (ZP.+-monoʳ-≤ x hy)) (ZP.≤-reflexive e)
-    y≤0 : y ≤ 0ℤ
-    y≤0 = ZP.≤-trans (ZP.≤-trans (ZP.≤-reflexive (sym (ZP.+-identityˡ y))) (ZP.+-monoˡ-≤ y hx)) (ZP.≤-reflexive e)
 
 Σ<-zero⇒ : ∀ n {f : ℕ → ℤ} → (∀ i → 0ℤ ≤ f i) → Σ< n f ≡ 0ℤ → ∀ i → i <ₙ n → f i ≡ 0ℤ
-Σ<-zero⇒ zero hf e i ()
-Σ<-zero⇒ (suc n) {f} hf e i lt with sum0 (Σ<-nonneg n hf) (hf n) e
-... | (s0 , fn0) with NP.<-cmp i n
-...   | tri< lt′ _ _ = Σ<-zero⇒ n hf s0 i lt′
-...   | tri≈ _ eq _ = trans (cong f eq) fn0
-...   | tri> _ _ gt = ⊥-elim (NP.<⇒≱ gt (NP.≤-pred lt))
+Σ<-zero⇒ n hf = sumZ-zero⇒ n _ (λ i _ → hf i)
 
 private
   cancelL : ∀ x y → x + y ≡ x + 0ℤ → y ≡ 0ℤ

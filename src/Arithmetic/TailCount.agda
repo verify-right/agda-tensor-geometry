@@ -19,10 +19,8 @@ open import Data.Product.Base using (_×_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Arithmetic.Profile using (ind)
 open import Arithmetic.Hall using (ind-yes; ind-no)
-
-sumRange : ℕ → (ℕ → ℕ) → ℕ
-sumRange zero f = 0
-sumRange (suc N) f = sumRange N f + f N
+open import Finite.SumN public using ()
+  renaming (sumN to sumRange; sumN-add to sumRange-+; sumN-mono to sumRange-mono)
 
 sumL : (ℕ → ℕ) → List ℕ → ℕ
 sumL f [] = 0
@@ -44,16 +42,6 @@ ind-range (suc N) a le with ≤-<-connex a N
 ... | inj₁ le′ = trans (cong₂ _+_ (ind-range N a le′) (ind-no N a (λ lt → <⇒≱ lt le′))) (+-identityʳ a)
 ... | inj₂ lt = trans (cong₂ _+_ (ind-range-gt N a (<⇒≤ lt)) (ind-yes N a lt)) (trans (+-comm N 1) (sym (≤-antisym le lt)))
 
--- Exchange the sum over a list with the sum over a range.
-sumRange-+ : ∀ N (f g : ℕ → ℕ) → sumRange N (λ j → f j + g j) ≡ sumRange N f + sumRange N g
-sumRange-+ zero f g = refl
-sumRange-+ (suc N) f g = trans (cong (_+ (f N + g N)) (sumRange-+ N f g)) (rearr (sumRange N f) (f N) (sumRange N g) (g N))
-  where
-  open import Data.Nat.Solver using (module +-*-Solver)
-  open +-*-Solver
-  rearr : ∀ p q r s → (p + r) + (q + s) ≡ (p + q) + (r + s)
-  rearr = solve 4 (λ p q r s → (p :+ r) :+ (q :+ s) := (p :+ q) :+ (r :+ s)) refl
-
 swap : ∀ N (g : ℕ → ℕ → ℕ) a → sumRange N (λ j → sumL (λ x → g j x) a) ≡ sumL (λ x → sumRange N (λ j → g j x)) a
 swap N g [] = zeros N
   where zeros : ∀ N → sumRange N (λ j → 0) ≡ 0
@@ -73,10 +61,6 @@ sum-tails {N} {a} b = sym (trans (swap N (λ j x → ind j x) a) (sumL-cong b))
   sumL-cong : ∀ {as} → Bounded N as → sumL (λ x → sumRange N (λ j → ind j x)) as ≡ sumL (λ x → x) as
   sumL-cong [] = refl
   sumL-cong (le ∷ r) = cong₂ _+_ (ind-range N _ le) (sumL-cong r)
-
-sumRange-mono : ∀ N {f g : ℕ → ℕ} → (∀ j → j < N → f j ≤ g j) → sumRange N f ≤ sumRange N g
-sumRange-mono zero h = z≤n
-sumRange-mono (suc N) h = +-mono-≤ (sumRange-mono N (λ j lt → h j (≤-trans lt (n≤1+n N)))) (h N ≤-refl)
 
 -- Determinant budget: tails bounded by residue-space dimensions d_j bound the exponent sum.
 budget : ∀ {N a} (d : ℕ → ℕ) → Bounded N a → (∀ j → j < N → tail a j ≤ d j) → sumL (λ x → x) a ≤ sumRange N d
