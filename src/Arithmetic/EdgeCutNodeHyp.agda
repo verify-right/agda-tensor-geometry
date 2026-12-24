@@ -210,21 +210,30 @@ module Node (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
         hull⁻-at {z} ⊕ eq mz ()
 
       hull⁺ : ∀ {z} → z ∈ˢ closedSide⁺ ss Zm C → A.Gm.T.O.St.Hull (Y⁺ᵐ ss Zm C) z
-      hull⁺ {z} m with I.closed side⁺ {W} {E′} m
-      ... | inj₂ e = PH.given (Y⁺∈ (∈-++⁺ʳ (open⁺ (PCut.sg c) W) e))
-      ... | inj₁ (mz , h) = hull⁺-at (edgeSign p q (Pp z)) refl mz h
+      hull⁺ {z} m = go (I.closed side⁺ {W} {E′} m)
+        where
+        go : (Pp z ∈ W × side⁺ (edgeSign p q (Pp z)) ≡ inside) ⊎ Pp z ∈ E′ → A.Gm.T.O.St.Hull (Y⁺ᵐ ss Zm C) z
+        go (inj₂ e) = PH.given (Y⁺∈ (∈-++⁺ʳ (open⁺ (PCut.sg c) W) e))
+        go (inj₁ (mz , h)) = hull⁺-at (edgeSign p q (Pp z)) refl mz h
 
       hull⁻ : ∀ {z} → z ∈ˢ closedSide⁻ ss Zm C → A.Gm.T.O.St.Hull (Y⁻ᵐ ss Zm C) z
-      hull⁻ {z} m with I.closed side⁻ {W} {E′} m
-      ... | inj₂ e = PH.given (Y⁻∈ (∈-++⁺ʳ (open⁻ (PCut.sg c) W) e))
-      ... | inj₁ (mz , h) = hull⁻-at (edgeSign p q (Pp z)) refl mz h
+      hull⁻ {z} m = go (I.closed side⁻ {W} {E′} m)
+        where
+        go : (Pp z ∈ W × side⁻ (edgeSign p q (Pp z)) ≡ inside) ⊎ Pp z ∈ E′ → A.Gm.T.O.St.Hull (Y⁻ᵐ ss Zm C) z
+        go (inj₂ e) = PH.given (Y⁻∈ (∈-++⁺ʳ (open⁻ (PCut.sg c) W) e))
+        go (inj₁ (mz , h)) = hull⁻-at (edgeSign p q (Pp z)) refl mz h
 
       line : ∀ {z} → z ∈ˢ meet ss Zm C → A.Gm.T.O.St.Between i₁ z i₂
-      line {z} m with x∈p∩q⁻ (closedSide⁺ ss Zm C) (closedSide⁻ ss Zm C) m
-      ... | m⁺ , m⁻ with I.closed side⁺ {W} {E′} m⁺ | I.closed side⁻ {W} {E′} m⁻
-      ... | inj₂ e | _ = seam-betw e
-      ... | inj₁ _ | inj₂ e = seam-betw e
-      ... | inj₁ (mz , h⁺) | inj₁ (_ , h⁻) = online-betw mz (sg0 {Pp z} (zero-sign (edgeSign p q (Pp z)) h⁺ h⁻))
+      line {z} m = go (I.closed side⁺ {W} {E′} (proj₁ sides)) (I.closed side⁻ {W} {E′} (proj₂ sides))
+        where
+        sides : z ∈ˢ closedSide⁺ ss Zm C × z ∈ˢ closedSide⁻ ss Zm C
+        sides = x∈p∩q⁻ (closedSide⁺ ss Zm C) (closedSide⁻ ss Zm C) m
+        go : (Pp z ∈ W × side⁺ (edgeSign p q (Pp z)) ≡ inside) ⊎ Pp z ∈ E′ →
+          (Pp z ∈ W × side⁻ (edgeSign p q (Pp z)) ≡ inside) ⊎ Pp z ∈ E′ → A.Gm.T.O.St.Between i₁ z i₂
+        go (inj₂ e) _ = seam-betw e
+        go (inj₁ _) (inj₂ e) = seam-betw e
+        go (inj₁ (mz , h⁺)) (inj₁ (_ , h⁻)) =
+          online-betw mz (sg0 {Pp z} (zero-sign (edgeSign p q (Pp z)) h⁺ h⁻))
 
       cert : ∀ {z} → z ∈ˢ C → A.Gm.T.O.St.Hull Zm z
       cert {z} m = go (ce (I.in⁻ {E′} m))
