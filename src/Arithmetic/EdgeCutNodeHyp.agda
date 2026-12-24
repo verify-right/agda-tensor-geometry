@@ -115,6 +115,12 @@ module Node (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
         Gm.T.O.St.Between i z j
 
 
+  -- The Euclidean price laws (Arithmetic.EuclideanPriceLaws) on the universe of W.
+  module PL (W : List Point) where
+    private module A = At W
+    open EPL.Over {A.N} G L S D H ℓ isℓ total A.R.δ A.R.sub-δ A.R.point-δ A.R.grows-δ A.R.cancel-δ A.pts public
+      using (EuclideanPriceLaws)
+
   module Build (p q : Point) (Z : List Point) {a b : Point} (a∈ : a ∈ Z) (a⁺ : 0ℚ < orient p q a)
     (b∈ : b ∈ Z) (b⁻ : orient p q b < 0ℚ)
     (ip : InHull Z p) (iq : InHull Z q) (p≢q : p ≡ q → ⊥) where
@@ -128,7 +134,6 @@ module Node (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
       c = mk-cut cr a∈ a⁺ b∈ b⁻
       module A = At W
       module I = Idx A.pts (edgeSign p q)
-      module EPLO = EPL.Over {A.N} G L S D H ℓ isℓ total A.R.δ A.R.sub-δ A.R.point-δ A.R.grows-δ A.R.cancel-δ A.pts
       Pp = lookup A.pts
       x₁∈W : x₁ ∈ W
       x₁∈W = ∈-++⁺ʳ Z (here refl)
@@ -155,7 +160,7 @@ module Node (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
       sg0 {x} h = sym (sign-0 (orient p q x) h)
 
     module Fields (pcl : PriceConverseLaws W) (ce : CrossingEdge Z E′)
-      (laws : EPLO.EuclideanPriceLaws) where
+      (laws : PL.EuclideanPriceLaws W) where
       open PriceConverseLaws pcl
 
       betw : ∀ {z} → Conv (∈L (x₁ ∷ x₂ ∷ [])) (Pp z) → A.Gm.T.O.St.Between i₁ z i₂
@@ -247,4 +252,4 @@ module Node (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
         ; hull⁻ = hull⁻
         ; cut = cut-field p q Z a∈ a⁺ b∈ b⁻ ip iq p≢q e₂ e₁
         }
-        where module laws = EPLO.EuclideanPriceLaws laws
+        where module laws = PL.EuclideanPriceLaws W laws
