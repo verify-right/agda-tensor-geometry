@@ -14,12 +14,13 @@ module Arithmetic.EdgeCutCut where
 
 open import Arithmetic.ClipPerimeter using (run)
 open import Arithmetic.ConvexSplit using (Point; add; diff)
+import Arithmetic.CutCrossingsOrdered as CCO
 import Arithmetic.CutDataCrossings as CDC
 open import Arithmetic.CutData using (CutData)
 open import Arithmetic.CutDataCrossings using (chord-diff)
 open import Arithmetic.CutDataOnList using (cutData-on-list)
-open import Arithmetic.CutMasks using (closedSide⁺; closedSide⁻; meet)
-open import Arithmetic.CutSeamSites using (signOf)
+open import Arithmetic.CutMasks using (Sign; closedSide⁺; closedSide⁻; meet)
+open import Arithmetic.CutSeamSites using (signOf; seam-mask)
 open import Arithmetic.EdgeCutCrossingsOrdered using (module Setup; crossings-ordered; ordered-x₁; ordered-x₂)
 open import Arithmetic.EdgeCutGeometry using (Crossings; edgeSign; mk-cut)
 open import Arithmetic.EdgeCutLine using (index; member; hull-sites; module Chord)
@@ -29,20 +30,21 @@ open import Arithmetic.PlanarHull using (InHull)
 open import Arithmetic.PointCutFlatten using (Covers)
 open import Arithmetic.PointUniverse using (maskOf)
 open import Arithmetic.PolygonPerimeter using (sumV)
+open import Arithmetic.ProjectionChain using (dot)
 open import Arithmetic.SeamCrossings using (form)
 open import Arithmetic.SegmentEndpoints using (Seg)
 open import Data.Empty using (⊥)
 open import Data.Fin.Base using (Fin)
-open import Data.Fin.Subset using (Subset; ⊤; _∪_)
+open import Data.Fin.Subset using (Subset; ⊤; Nonempty; _∪_; outside)
 import Data.Fin.Subset
 open import Data.Fin.Subset.Properties using (∈⊤)
-open import Data.List.Base using (List; []; _∷_; _++_)
+open import Data.List.Base using (List; []; _∷_; _++_; length)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-++⁻)
 open import Data.List.Relation.Unary.Any using (here; there)
-open import Data.Nat.Base using (ℕ)
+open import Data.Nat.Base using (ℕ; _+_)
 open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
-open import Data.Rational.Base using (0ℚ; _<_)
+open import Data.Rational.Base using (ℚ; 0ℚ; _<_)
 import Data.Rational.Base
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_]′)
@@ -57,6 +59,79 @@ private
     where l : ∀ x v → v ≡ (x Data.Rational.Base.+ v) Data.Rational.Base.- x
           l = solve-∀
 
+-- The transfer for arbitrary points c₁, c₂ and x₁, x₂ that agree up to order, and arbitrary sign functions.
+-- Stated apart from the crossings, whose definitions are large, so that these are not unfolded.
+module Reorder {n : ℕ} (pts : Vec Point n) (M : Subset n) (Z : List Point)
+  (M⊆Z : ∀ {x} → (∃ λ i → i Data.Fin.Subset.∈ M × lookup pts i ≡ x) → x ∈ Z)
+  (Z⊆M : ∀ {x} → x ∈ Z → ∃ λ i → i Data.Fin.Subset.∈ M × lookup pts i ≡ x) (c₁ c₂ x₁ x₂ : Point)
+  (id : (x₁ ≡ c₁ × x₂ ≡ c₂) ⊎ (x₁ ≡ c₂ × x₂ ≡ c₁)) (s s′ : Point → Sign) (s≗s′ : ∀ x → s x ≡ s′ x) where
+
+  private
+    qs = c₁ V.∷ c₂ V.∷ V.[]
+    Z′ : Subset (n + 2)
+    Z′ = M V.++ V.replicate 2 outside
+
+    Z⊆L : ∀ {x} → (∃ λ i → i Data.Fin.Subset.∈ M × lookup pts i ≡ x) → x ∈ (Z ++ x₁ ∷ x₂ ∷ [])
+    Z⊆L s = ∈-++⁺ˡ (M⊆Z s)
+
+    E⁻ : ∀ {x} → x ∈ (x₁ ∷ x₂ ∷ []) → x ≡ c₁ ⊎ x ≡ c₂
+    E⁻ {x} (here e) = [ (λ { (h , _) → inj₁ (trans e h) }) , (λ { (h , _) → inj₂ (trans e h) }) ]′ id
+    E⁻ {x} (there (here e)) = [ (λ { (_ , h) → inj₂ (trans e h) }) , (λ { (_ , h) → inj₁ (trans e h) }) ]′ id
+
+    E⁺ : ∀ {x} → (x ≡ c₁ ⊎ x ≡ c₂) → x ∈ (x₁ ∷ x₂ ∷ [])
+    E⁺ {x} (inj₁ e) = [ (λ { (h , _) → here (trans e (sym h)) }) , (λ { (_ , h) → there (here (trans e (sym h))) }) ]′ id
+    E⁺ {x} (inj₂ e) = [ (λ { (_ , h) → there (here (trans e (sym h))) }) , (λ { (h , _) → here (trans e (sym h)) }) ]′ id
+
+    L⊆Z : ∀ {x} → x ∈ (Z ++ x₁ ∷ x₂ ∷ []) → (∃ λ i → i Data.Fin.Subset.∈ M × lookup pts i ≡ x) ⊎ (x ≡ c₁ ⊎ x ≡ c₂)
+    L⊆Z {x} m = go (∈-++⁻ Z m)
+      where go : x ∈ Z ⊎ x ∈ (x₁ ∷ x₂ ∷ []) → _
+            go (inj₁ z) = inj₁ (Z⊆M z)
+            go (inj₂ e) = inj₂ (E⁻ e)
+
+  reorder : ∀ {K′ : Subset (n + 2)} {ch : Point} →
+    CutData (lookup (pts V.++ qs)) (closedSide⁺ (V.map s (pts V.++ qs)) Z′ (seam-mask pts qs))
+      (closedSide⁻ (V.map s (pts V.++ qs)) Z′ (seam-mask pts qs)) (Z′ ∪ seam-mask pts qs) K′ ch →
+    ch ≡ diff x₂ x₁ →
+    ∀ {N} (U : Vec Point N) (e₁ e₂ : Point) → e₁ ≡ x₁ → e₂ ≡ x₂ → Covers U (Z ++ e₁ ∷ e₂ ∷ []) →
+    ∀ {K : Subset N} {i j : Fin N} → lookup U i ≡ e₂ → lookup U j ≡ e₁ →
+    CutData (lookup U)
+      (closedSide⁺ (V.map s′ U) (maskOf U (Z ++ e₁ ∷ e₂ ∷ [])) (maskOf U (e₁ ∷ e₂ ∷ [])))
+      (closedSide⁻ (V.map s′ U) (maskOf U (Z ++ e₁ ∷ e₂ ∷ [])) (maskOf U (e₁ ∷ e₂ ∷ [])))
+      (maskOf U (Z ++ e₁ ∷ e₂ ∷ []) ∪ maskOf U (e₁ ∷ e₂ ∷ [])) K (diff (lookup U i) (lookup U j))
+  reorder cd chord-eq U e₁ e₂ refl refl cov {K} {i} {j} ei ej =
+    subst (λ v → CutData (lookup U)
+        (closedSide⁺ v (maskOf U (Z ++ x₁ ∷ x₂ ∷ [])) (maskOf U (x₁ ∷ x₂ ∷ [])))
+        (closedSide⁻ v (maskOf U (Z ++ x₁ ∷ x₂ ∷ [])) (maskOf U (x₁ ∷ x₂ ∷ [])))
+        (maskOf U (Z ++ x₁ ∷ x₂ ∷ []) ∪ maskOf U (x₁ ∷ x₂ ∷ [])) K (diff (lookup U i) (lookup U j)))
+      (VP.map-cong s≗s′ U)
+      (cutData-on-list pts c₁ c₂ M s U (Z ++ x₁ ∷ x₂ ∷ []) cov (x₁ ∷ x₂ ∷ [])
+        (λ m → cov (∈-++⁺ʳ Z m)) Z⊆L L⊆Z E⁻ E⁺ cd (trans chord-eq (cong₂ diff (sym ei) (sym ej))))
+
+-- The transfer for the cut of the polygon of Z along an arbitrary line ⟨u,·⟩ = c. The sites pts, their mask M,
+-- the direction u, the level c and the two strict inequalities are variables, so that they are not unfolded when the types below are compared.
+module AtCut {n : ℕ} (pts : Vec Point n) (M : Subset n) (Z : List Point)
+  (M⊆Z : ∀ {x} → (∃ λ i → i Data.Fin.Subset.∈ M × lookup pts i ≡ x) → x ∈ Z)
+  (Z⊆M : ∀ {x} → x ∈ Z → ∃ λ i → i Data.Fin.Subset.∈ M × lookup pts i ≡ x)
+  (u : Point) (c : ℚ) (ne : Nonempty M) {i j : Fin n} (mi : i Data.Fin.Subset.∈ M) (mj : j Data.Fin.Subset.∈ M)
+  (below : dot u (lookup pts i) < c) (above : c < dot u (lookup pts j)) where
+
+  private
+    module CO = CCO pts u c M ne {i} {j} mi mj below above
+    open CO using (x₁X; x₂X; c₁; c₂; identification; X)
+
+    chord-eq : sumV (run X) ≡ diff x₂X x₁X
+    chord-eq = add-diff x₁X (sumV (run X)) x₂X (chord-diff pts u c M ne {i} {j} mi mj below above)
+
+  at-cut : (c₁ ≡ c₂ → ⊥) → (s′ : Point → Sign) → (∀ x → signOf (form u c) x ≡ s′ x) →
+    ∀ {N} (U : Vec Point N) (e₁ e₂ : Point) → e₁ ≡ x₁X → e₂ ≡ x₂X → Covers U (Z ++ e₁ ∷ e₂ ∷ []) →
+    ∀ {K : Subset N} {i j : Fin N} → lookup U i ≡ e₂ → lookup U j ≡ e₁ →
+    CutData (lookup U)
+      (closedSide⁺ (V.map s′ U) (maskOf U (Z ++ e₁ ∷ e₂ ∷ [])) (maskOf U (e₁ ∷ e₂ ∷ [])))
+      (closedSide⁻ (V.map s′ U) (maskOf U (Z ++ e₁ ∷ e₂ ∷ [])) (maskOf U (e₁ ∷ e₂ ∷ [])))
+      (maskOf U (Z ++ e₁ ∷ e₂ ∷ []) ∪ maskOf U (e₁ ∷ e₂ ∷ [])) K (diff (lookup U i) (lookup U j))
+  at-cut nc s′ s≗s′ = Reorder.reorder pts M Z M⊆Z Z⊆M c₁ c₂ x₁X x₂X (identification nc) (signOf (form u c)) s′ s≗s′
+    (CDC.cutData-of-crossings pts u c M ne {i} {j} mi mj below above) chord-eq
+
 module _ (p q : Point) (Z : List Point) {a b : Point} (a∈ : a ∈ Z) (a⁺ : 0ℚ < orient p q a)
   (b∈ : b ∈ Z) (b⁻ : orient p q b < 0ℚ)
   (ip : InHull Z p) (iq : InHull Z q) (p≢q : p ≡ q → ⊥) where
@@ -64,7 +139,9 @@ module _ (p q : Point) (Z : List Point) {a b : Point} (a∈ : a ∈ Z) (a⁺ : 0
   private
     module S = Setup p q Z a∈ a⁺ b∈ b⁻
     open S using (pts; u; c; ne; ia; ib; below; above; off)
-    open S.CO using (x₁X; x₂X; c₁; c₂; identification; X)
+    open S.CO using (x₁X; x₂X; c₁; c₂)
+    module A = AtCut pts ⊤ Z (λ { (i , _ , refl) → member Z i }) (λ z → proj₁ (index Z z) , ∈⊤ , proj₂ (index Z z))
+      u c ne {proj₁ ib} {proj₁ ia} ∈⊤ ∈⊤ below above
 
     chordC : ∀ {x} → InHull Z x → orient p q x ≡ 0ℚ → Seg c₁ c₂ x
     chordC h l = CDC.line-chord pts u c ⊤ ne {proj₁ ib} {proj₁ ia} ∈⊤ ∈⊤ below above (hull-sites Z h) (off l)
@@ -72,42 +149,10 @@ module _ (p q : Point) (Z : List Point) {a b : Point} (a∈ : a ∈ Z) (a⁺ : 0
     nc : c₁ ≡ c₂ → ⊥
     nc = Chord.distinct p q Z c₁ c₂ chordC ip iq p≢q
 
-    cd = CDC.cutData-of-crossings pts u c ⊤ ne {proj₁ ib} {proj₁ ia} ∈⊤ ∈⊤ below above
-
-    id : (x₁X ≡ c₁ × x₂X ≡ c₂) ⊎ (x₁X ≡ c₂ × x₂X ≡ c₁)
-    id = identification nc
-
-    chord-eq : sumV (run X) ≡ diff x₂X x₁X
-    chord-eq = add-diff x₁X (sumV (run X)) x₂X (chord-diff pts u c ⊤ ne {proj₁ ib} {proj₁ ia} ∈⊤ ∈⊤ below above)
-
-    Z⊆L : ∀ {x} → (∃ λ i → i Data.Fin.Subset.∈ ⊤ × lookup pts i ≡ x) → x ∈ (Z ++ x₁X ∷ x₂X ∷ [])
-    Z⊆L (i , _ , refl) = ∈-++⁺ˡ (member Z i)
-
-    E⁻ : ∀ {x} → x ∈ (x₁X ∷ x₂X ∷ []) → x ≡ c₁ ⊎ x ≡ c₂
-    E⁻ {x} (here e) = [ (λ { (h , _) → inj₁ (trans e h) }) , (λ { (h , _) → inj₂ (trans e h) }) ]′ id
-    E⁻ {x} (there (here e)) = [ (λ { (_ , h) → inj₂ (trans e h) }) , (λ { (_ , h) → inj₁ (trans e h) }) ]′ id
-
-    E⁺ : ∀ {x} → (x ≡ c₁ ⊎ x ≡ c₂) → x ∈ (x₁X ∷ x₂X ∷ [])
-    E⁺ {x} (inj₁ e) = [ (λ { (h , _) → here (trans e (sym h)) }) , (λ { (_ , h) → there (here (trans e (sym h))) }) ]′ id
-    E⁺ {x} (inj₂ e) = [ (λ { (_ , h) → there (here (trans e (sym h))) }) , (λ { (h , _) → here (trans e (sym h)) }) ]′ id
-
-    L⊆Z : ∀ {x} → x ∈ (Z ++ x₁X ∷ x₂X ∷ []) → (∃ λ i → i Data.Fin.Subset.∈ ⊤ × lookup pts i ≡ x) ⊎ (x ≡ c₁ ⊎ x ≡ c₂)
-    L⊆Z {x} m = go (∈-++⁻ Z m)
-      where go : x ∈ Z ⊎ x ∈ (x₁X ∷ x₂X ∷ []) → _
-            go (inj₁ z) = let i , e = index Z z in inj₁ (i , ∈⊤ , e)
-            go (inj₂ e) = inj₂ (E⁻ e)
-
   core : ∀ {N} (U : Vec Point N) (e₁ e₂ : Point) → e₁ ≡ x₁X → e₂ ≡ x₂X → Covers U (Z ++ e₁ ∷ e₂ ∷ []) →
     ∀ {K : Subset N} {i j : Fin N} → lookup U i ≡ e₂ → lookup U j ≡ e₁ →
     CutData (lookup U)
       (closedSide⁺ (V.map (edgeSign p q) U) (maskOf U (Z ++ e₁ ∷ e₂ ∷ [])) (maskOf U (e₁ ∷ e₂ ∷ [])))
       (closedSide⁻ (V.map (edgeSign p q) U) (maskOf U (Z ++ e₁ ∷ e₂ ∷ [])) (maskOf U (e₁ ∷ e₂ ∷ [])))
       (maskOf U (Z ++ e₁ ∷ e₂ ∷ []) ∪ maskOf U (e₁ ∷ e₂ ∷ [])) K (diff (lookup U i) (lookup U j))
-  core U e₁ e₂ refl refl cov {K} {i} {j} ei ej =
-    subst (λ v → CutData (lookup U)
-        (closedSide⁺ v (maskOf U (Z ++ x₁X ∷ x₂X ∷ [])) (maskOf U (x₁X ∷ x₂X ∷ [])))
-        (closedSide⁻ v (maskOf U (Z ++ x₁X ∷ x₂X ∷ [])) (maskOf U (x₁X ∷ x₂X ∷ [])))
-        (maskOf U (Z ++ x₁X ∷ x₂X ∷ []) ∪ maskOf U (x₁X ∷ x₂X ∷ [])) K (diff (lookup U i) (lookup U j)))
-      (VP.map-cong (signOf-orient p q) U)
-      (cutData-on-list pts c₁ c₂ ⊤ (signOf (form u c)) U (Z ++ x₁X ∷ x₂X ∷ []) cov (x₁X ∷ x₂X ∷ [])
-        (λ m → cov (∈-++⁺ʳ Z m)) Z⊆L L⊆Z E⁻ E⁺ cd (trans chord-eq (cong₂ diff (sym ei) (sym ej))))
+  core = A.at-cut nc (edgeSign p q) (signOf-orient p q)
