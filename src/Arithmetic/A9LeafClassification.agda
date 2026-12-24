@@ -192,14 +192,24 @@ collinear-dec Z with dec∀∈ {λ x → ∀∈ (λ y → ∀∈ (λ z → orien
   ...   | inj₁ f = ⊥-elim (m f)
   ...   | inj₂ (z , z∈ , k) = x , y , z , x∈ , y∈ , z∈ , k
 
--- A nonempty list without an A.9 node is collinear or has at most three points.
-leaf-classification : ∀ {Z x} → x ∈ Z → NoNode Z → Leaf Z
-leaf-classification {Z} _ nn with collinear-dec Z
+-- The three points of a leaf with three points are members of Z.
+Triangle : List Point → Set
+Triangle Z = ∃ λ x → ∃ λ y → ∃ λ z → x ∈ Z × y ∈ Z × z ∈ Z × (∀ {w} → w ∈ Z → w ≡ x ⊎ w ≡ y ⊎ w ≡ z)
+
+-- A list without an A.9 node is collinear or its points are among three of its members.
+leaf-classification⁺ : ∀ Z → NoNode Z → Collinear Z ⊎ Triangle Z
+leaf-classification⁺ Z nn with collinear-dec Z
 ... | inj₁ col = inj₁ col
 ... | inj₂ (x , y , z , x∈ , y∈ , z∈ , ne) with orientation x y z
 ...   | collinear h = ⊥-elim (ne h)
-...   | ccw h = inj₂ (x , y , z , λ m → Three.three nn x∈ y∈ z∈ h m)
-...   | cw h = inj₂ (x , z , y , λ m → Three.three nn x∈ z∈ y∈ (flip h) m)
+...   | ccw h = inj₂ (x , y , z , x∈ , y∈ , z∈ , λ m → Three.three nn x∈ y∈ z∈ h m)
+...   | cw h = inj₂ (x , z , y , x∈ , z∈ , y∈ , λ m → Three.three nn x∈ z∈ y∈ (flip h) m)
   where
   flip : orient x y z <ℚ 0ℚ → 0ℚ <ℚ orient x z y
   flip h = subst (0ℚ <ℚ_) (sym (orient-swap′ x y z)) (Q.neg-antimono-< h)
+
+-- A nonempty list without an A.9 node is collinear or has at most three points.
+leaf-classification : ∀ {Z x} → x ∈ Z → NoNode Z → Leaf Z
+leaf-classification {Z} _ nn with leaf-classification⁺ Z nn
+... | inj₁ col = inj₁ col
+... | inj₂ (x , y , z , _ , _ , _ , cover) = inj₂ (x , y , z , cover)
