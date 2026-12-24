@@ -1731,3 +1731,17 @@ Rechecked by the coordinator with exit 0: `MaskListBridge`, `EdgeCutChain`, `Edg
 
 | [`Arithmetic.WittLength2Ring`](../src/Arithmetic/WittLength2Ring.agda) | W₂ = ℤ×ℤ with S₁, P₁: `ghost-inj` (ℤ has no p-torsion), commutativity, associativity, identities, distributivity, `⊗-zeroˡ`, additive inverse `neg` with `⊕-inverseˡ/ʳ` (uniform in p via the carry). W₂ over rings with torsion (F₂ → ℤ/4) not covered. |
 | [`Arithmetic.LInfIdentity`](../src/Arithmetic/LInfIdentity.agda) | `cab-D∞`: cab of the ℓ∞ direction set equals max(\|x\|,\|y\|) over ℚ, via ½\|x+y\|+½\|x−y\| = max(\|x\|,\|y\|). |
+
+| Module | Result |
+|---|---|
+| [`Arithmetic.UnitChord`](../src/Arithmetic/UnitChord.agda) | `chord-identity`, `chord-sign⁺/⁻`: (1+⟨p,q⟩)⟨q−p,a⟩ = (p×q)((p+q)×a) for unit vectors. |
+| [`Arithmetic.UnitChain`](../src/Arithmetic/UnitChain.agda) | `chain-variation`, `closing`, `colinear-dot`: telescoping total variation of a closed unit-vector chain. |
+| [`Arithmetic.UnitSort`](../src/Arithmetic/UnitSort.agda) | `Before-trans`, `isort`: angular ordering of unit vectors. |
+| [`Arithmetic.EuclidUnit`](../src/Arithmetic/EuclidUnit.agda) | `uvec`, `scale-uvec`, `unit-uvec`, `uvec-upper`, `recip`: unit vectors over a field with Euclidean length. |
+| [`Arithmetic.EuclidChords`](../src/Arithmetic/EuclidChords.agda) | `chordsD`, `chordsD-cal`: the chord list calibrates to the Euclidean length. |
+| [`Arithmetic.DirectionalWidthDir`](../src/Arithmetic/DirectionalWidthDir.agda) | `wid`, `wid-hull`, `wid-point`, `wid-mono`, `wid-sub`: directional width with directions in K². |
+| [`Arithmetic.ZonogonWidthDir`](../src/Arithmetic/ZonogonWidthDir.agda) | `wid-vertices`, `wDirD-vertices`. |
+| [`Arithmetic.EuclidPairDir`](../src/Arithmetic/EuclidPairDir.agda) | `EuclidCalibrationD`, `euclid-pairD`: Euclidean `Pair` modulo a K²-direction calibration. |
+| [`Arithmetic.EuclidSupplier`](../src/Arithmetic/EuclidSupplier.agda) | `supplier-up`, `supplier-polys`. |
+| [`Arithmetic.EuclidSupplierPair`](../src/Arithmetic/EuclidSupplierPair.agda) | `euclid-supplier : ∀ C x y → ∃ D. EuclidCalibrationD C x y D`. |
+| [`Arithmetic.EuclidSupplierRad`](../src/Arithmetic/EuclidSupplierRad.agda) | Rad instance: Euclidean `Pair` with no calibration hypothesis. |
