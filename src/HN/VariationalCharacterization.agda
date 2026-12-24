@@ -27,6 +27,7 @@ open import Lattice.JointGrade using (rect)
 import Lattice.JointGrade as JG
 import Finite.SumN
 open import Finite.SumN using (sumN)
+import Data.Nat.Solver
 import HN.Series L as Ser
 import HN.Flag L as FL
 import HN.Objective L as Obj
@@ -61,3 +62,58 @@ module _ (m : ℕ → ℕ → ℕ) (len nq p q : ℕ) (p≤len : p ≤ₙ len) (
     rows : rect m len q ≡ rect m p q
     rows = sumN-tail len p (λ i → sumN q (m i)) p≤len
              (λ i pi il → sumN-zero q (m i) (λ j jq → vanish₂ i j pi il jq))
+
+------------------------------------------------------------------------
+-- Lattice part: equal cut sums force C p ≈ F q.
+
+module Cut (V : Valuation) (strict : Strict V) (C F : ℕ → A)
+           (C↑ : ∀ i → C i ≤ C (suc i)) (F↑ : ∀ j → F j ≤ F (suc j))
+           (B : A) (len nq : ℕ)
+           (F0≤C0 : F 0 ≤ C 0) (C0≤F : ∀ j → C 0 ≤ F j) (C0≤C : ∀ i → C 0 ≤ C i)
+           (C≤B : ∀ i → C i ≤ B) (F≤B : ∀ j → F j ≤ B)
+           (B≤Fn : B ≤ F nq) (B≤Cl : B ≤ C len) where
+  open Valuation V
+  m : ℕ → ℕ → ℕ
+  m = JG.Chains.m L V C F C↑ F↑
+  r : ℕ → ℕ → ℕ
+  r = JG.Chains.r L V C F C↑ F↑
+  reconstruct : ∀ p q → rect m p q +ₙ r p 0 +ₙ r 0 q ≡ r p q +ₙ r 0 0
+  reconstruct = JG.Chains.reconstruct L V C F C↑ F↑
+
+  meet-≥ : ∀ {x y} → y ≤ x → val (x ∧ y) ≡ val y
+  meet-≥ y≤x = NP.≤-antisym (val-mono (x∧y≤y _ _)) (val-mono (∧-greatest y≤x refl))
+
+  meet-≤ : ∀ {x y} → x ≤ y → val (x ∧ y) ≡ val x
+  meet-≤ x≤y = NP.≤-antisym (val-mono (x∧y≤x _ _)) (val-mono (∧-greatest refl x≤y))
+
+  -- rect m p q + val (C 0) = val (C p ∧ F q)
+  rect-val : ∀ p q → rect m p q +ₙ val (C 0) ≡ val (C p ∧ F q)
+  rect-val p q = +-cancelʳ-≡ (val (F 0)) _ _ (PE.trans swap (PE.trans lhs′ (PE.cong (_+ₙ val (F 0)) PE.refl)))
+    where
+    e₁ : r p 0 ≡ val (F 0)
+    e₁ = meet-≥ (trans F0≤C0 (C0≤C p))
+    e₂ : r 0 q ≡ val (C 0)
+    e₂ = meet-≤ (C0≤F q)
+    e₃ : r 0 0 ≡ val (F 0)
+    e₃ = meet-≥ F0≤C0
+    swap : (rect m p q +ₙ val (C 0)) +ₙ val (F 0) ≡ (rect m p q +ₙ val (F 0)) +ₙ val (C 0)
+    swap = Data.Nat.Solver.+-*-Solver.solve 3 (λ x y z → (x :+ y) :+ z := (x :+ z) :+ y) PE.refl (rect m p q) (val (C 0)) (val (F 0))
+      where open Data.Nat.Solver.+-*-Solver
+    lhs′ : (rect m p q +ₙ val (F 0)) +ₙ val (C 0) ≡ r p q +ₙ val (F 0)
+    lhs′ = PE.trans (PE.cong₂ _+ₙ_ (PE.cong (rect m p q +ₙ_) (PE.sym e₁)) (PE.sym e₂))
+             (PE.trans (reconstruct p q) (PE.cong (r p q +ₙ_) e₃))
+
+  -- Equal cut sums give C p ≈ F q.
+  cut-≈ : ∀ p q → p ≤ₙ len → q ≤ₙ nq → rect m p nq ≡ rect m p q → rect m len q ≡ rect m p q → C p ≈ F q
+  cut-≈ p q _ _ z₁ z₂ = Eq.trans (Eq.sym A≈) B≈
+    where
+    v₁ : val (C p ∧ F q) ≡ val (C p)
+    v₁ = PE.trans (PE.sym (rect-val p q)) (PE.trans (PE.sym (PE.cong (_+ₙ val (C 0)) z₁))
+           (PE.trans (rect-val p nq) (meet-≤ (trans (C≤B p) B≤Fn))))
+    v₂ : val (C p ∧ F q) ≡ val (F q)
+    v₂ = PE.trans (PE.sym (rect-val p q)) (PE.trans (PE.sym (PE.cong (_+ₙ val (C 0)) z₂))
+           (PE.trans (rect-val len q) (meet-≥ (trans (F≤B q) B≤Cl))))
+    A≈ : (C p ∧ F q) ≈ C p
+    A≈ = strict (x∧y≤x _ _) v₁
+    B≈ : (C p ∧ F q) ≈ F q
+    B≈ = strict (x∧y≤y _ _) v₂
