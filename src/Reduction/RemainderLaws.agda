@@ -8,9 +8,10 @@ open import Algebra.Bundles using (CommutativeRing)
 module Reduction.RemainderLaws {c ℓ} (R : CommutativeRing c ℓ) where
 
 open CommutativeRing R using (Carrier; refl)
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc; s≤s)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.List.Base using (List; []; _∷_; length)
 import Relation.Binary.PropositionalEquality as P
+open import Reduction.LengthBound R using (Lt-length)
 open import Polynomial.ListRing R
 open import Polynomial.ListTaylor R using (pow)
 open import Polynomial.UnitNodeVanishing R using (Lt)
@@ -23,10 +24,6 @@ import Polynomial.IntegerSolver polyRing as S
 open S using (_:=_; _:+_; _:*_)
 
 private
-  Lt-length : ∀ p → Lt (length p) p
-  Lt-length [] i _ = refl
-  Lt-length (a ∷ p) (suc i) (s≤s le) = Lt-length p i le
-
   const-· : ∀ a p → (const a *ₚ p) ≈ₚ (a · p)
   const-· a p = ≈-trans (*-comm (const a) p) (*-const p a)
 

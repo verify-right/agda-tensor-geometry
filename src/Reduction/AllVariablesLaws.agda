@@ -8,13 +8,14 @@
 open import Algebra.Bundles using (CommutativeRing)
 module Reduction.AllVariablesLaws {c ℓ} (R : CommutativeRing c ℓ) where
 
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc; s≤s)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin) renaming (zero to fz; suc to fs)
 open import Data.Vec.Base using (Vec; []; _∷_; lookup)
 open import Data.List.Base using (List; []; _∷_; map; length)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 open import Data.Product.Base using (_,_)
 import Relation.Binary.PropositionalEquality as P
+import Reduction.LengthBound as LB
 open import Polynomial.Multivariate R using (Multi; Poly; embed)
 import Polynomial.ListRing as LR
 import Polynomial.UnitNodeVanishing as UV
@@ -58,10 +59,6 @@ private
       ∀ {xs} → All P xs → map f xs M.≈ₚ xs
     fixed f fx [] = M.≈-refl
     fixed f fx (p ∷ ps) = M.cons-cong (fx p) (fixed f fx ps)
-
-    Lt-length : ∀ p → UV.Lt (Multi n) (length p) p
-    Lt-length [] i _ = K.refl
-    Lt-length (a ∷ p) (suc i) (s≤s le) = Lt-length p i le
 
   module RLn {n : ℕ} (D : Divisor) where
     private
@@ -128,7 +125,7 @@ reduceAll-idem : ∀ {n} (Ds : Vec Divisor n) {F} → BoundAll Ds F → N._≈_ 
 reduceAll-idem [] _ = N.refl 0
 reduceAll-idem {suc n} (D ∷ Ds) {F} (len , bs) =
   M.≈-trans (Lists.map-resp {n} (reduceAll Ds) (reduceAll-0 Ds) (reduceAll-cong Ds)
-              (RLn.remainder-idem {n} D (P.subst (λ k → UV.Lt (Multi n) k F) len (Lists.Lt-length {n} F))))
+              (RLn.remainder-idem {n} D (P.subst (λ k → UV.Lt (Multi n) k F) len (LB.Lt-length (Multi n) F))))
             (Lists.fixed {n} (reduceAll Ds) (reduceAll-idem Ds) bs)
   where module M = LR (Multi n)
 

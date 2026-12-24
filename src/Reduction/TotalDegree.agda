@@ -18,6 +18,7 @@ import Data.List.Properties as LP
 open import Relation.Nullary using (yes; no)
 import Relation.Binary.PropositionalEquality as P
 open import Algebra.Morphism.Structures using (IsRingHomomorphism)
+import Reduction.LengthBound as LB
 open import Polynomial.Multivariate R using (Multi; Poly; embed; embed-hom)
 import Polynomial.ListRing as LR
 import Polynomial.ListTaylor as LT
@@ -92,10 +93,6 @@ module Outer {d : ℕ} (G : List Rg.Carrier) (monicG : MRB.Monic R d G) (r : ℕ
     module LM = RL (Multi n)
     module LRg = RL R
 
-    Lt-length : ∀ {S : CommutativeRing c ℓ} (p : CommutativeRing.Carrier (LR.polyRing S)) → UV.Lt S (length p) p
-    Lt-length {S} [] i _ = CommutativeRing.refl S
-    Lt-length {S} (a ∷ p) (suc i) (s≤s le) = Lt-length {S} p i le
-
     map-e-cong : ∀ {p q} → p U.≈ₚ q → map e p M.≈ₚ map e q
     map-e-cong {p} {q} eq = M.coeffs λ k → K.trans (coeff-map {n} p k) (K.trans (⟦⟧-cong (U.at eq k)) (K.sym (coeff-map {n} q k)))
 
@@ -116,7 +113,7 @@ module Outer {d : ℕ} (G : List Rg.Carrier) (monicG : MRB.Monic R d G) (r : ℕ
     where
     ltP : UV.Lt (Multi n) (r ℕ.* d) (map e (remR P))
     ltP = P.subst (λ k → UV.Lt (Multi n) k (map e (remR P)))
-            (P.trans (LP.length-map e (remR P)) (PR.power-bounded R G monicG r P)) (Lt-length {Multi n} (map e (remR P)))
+            (P.trans (LP.length-map e (remR P)) (PR.power-bounded R G monicG r P)) (LB.Lt-length (Multi n) (map e (remR P)))
 
   -- X^s over R and its remainder, of degree ≤ s.
   mono : ℕ → List Rg.Carrier
@@ -131,7 +128,7 @@ module Outer {d : ℕ} (G : List Rg.Carrier) (monicG : MRB.Monic R d G) (r : ℕ
     ρ-deg s with suc s NP.≤? r ℕ.* d
     ... | yes le = UI.Lt-cong R {p = mono s} {q = remR (mono s)} (U.≈-sym (LRg.remainder-idem G monicG r (UI.Lt-mono R {p = mono s} le (Lt-mono s)))) (Lt-mono s)
     ... | no gt = UI.Lt-mono R {p = remR (mono s)} (NP.<⇒≤ (NP.≰⇒> gt))
-                    (P.subst (λ k → UV.Lt R k (remR (mono s))) (PR.power-bounded R G monicG r (mono s)) (Lt-length {R} (remR (mono s))))
+                    (P.subst (λ k → UV.Lt R k (remR (mono s))) (PR.power-bounded R G monicG r (mono s)) (LB.Lt-length R (remR (mono s))))
 
     zeros : ℕ → Poly (suc n)
     zeros s = replicate s K.0#

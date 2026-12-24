@@ -9,13 +9,14 @@
 open import Algebra.Bundles using (CommutativeRing)
 module Reduction.Commute {c ℓ} (R : CommutativeRing c ℓ) where
 
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc; s≤s)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin) renaming (zero to fz; suc to fs)
 open import Data.List.Base using (List; []; _∷_; map; length)
 import Data.List.Properties as LP
 open import Relation.Nullary using (¬_)
 import Relation.Binary.PropositionalEquality as P
 import Level
+import Reduction.LengthBound as LB
 open import Polynomial.Multivariate R using (Multi; Poly; embed)
 import Polynomial.ListRing as LR
 import Polynomial.ListTaylor as LT
@@ -106,12 +107,9 @@ module _ {d : ℕ} (G : List Rg.Carrier) (monicG : MRB.Monic R d G) (r : ℕ) wh
     killed = M.≈-trans (cong (M.≈-trans (OL.map-resp (M.*-congʳ (quo F) (pow-embed G r)))
                                (M.≈-trans (OL.map-* (quo F) h) (M.*-congʳ (map φ (quo F)) (M.≈-sym (pow-embed G r))))))
                        (kill (map φ (quo F)))
-    Lt-length : ∀ p → UV.Lt (Multi n) (length p) p
-    Lt-length [] i _ = K.refl
-    Lt-length (a ∷ p) (suc i) (s≤s le) = Lt-length p i le
     ltφ : UV.Lt (Multi n) (r ℕ.* d) (map φ (rem F))
     ltφ = P.subst (λ k → UV.Lt (Multi n) k (map φ (rem F)))
-            (P.trans (LP.length-map φ (rem F)) (PR.power-bounded (Multi n) G′ m′ r F)) (Lt-length (map φ (rem F)))
+            (P.trans (LP.length-map φ (rem F)) (PR.power-bounded (Multi n) G′ m′ r F)) (LB.Lt-length (Multi n) (map φ (rem F)))
 
   -- Reduction in one variable is constant-linear.
   linear : ∀ {n} (i : Fin n) → Linear n (reduceAt G monicG r i)
