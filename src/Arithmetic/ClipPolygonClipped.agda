@@ -122,12 +122,16 @@ sorted-scale-l : ∀ {k} e y → 0ℚ ≤ k → Sorted e y → Sorted (scale k e
 sorted-scale-l {k} e y 0≤k s = subst (0ℚ ≤_) (sym (cross-scale-l k e y)) (nn* 0≤k s)
 
 dord-scale : ∀ {u x e k} → 0ℚ ≤ k → DOrd u x e → DOrd u x (scale k e)
-dord-scale {u} {x} {e} {k} 0≤k d dx dy vx vy with factors⁻ 0≤k (subst (_< 0ℚ) (vd-scale u k e) vy)
-... | 0<k , ve<0 = d dx (pos-zero 0<k (trans (sym (dot-scale u k e)) dy)) vx ve<0
+dord-scale {u} {x} {e} {k} 0≤k d dx dy vx vy = go (factors⁻ 0≤k (subst (_< 0ℚ) (vd-scale u k e) vy))
+  where
+  go : 0ℚ < k × vd u e < 0ℚ → ⊥
+  go (0<k , ve<0) = d dx (pos-zero 0<k (trans (sym (dot-scale u k e)) dy)) vx ve<0
 
 uord-scale : ∀ {u e y k} → 0ℚ ≤ k → UOrd u e y → UOrd u (scale k e) y
-uord-scale {u} {e} {y} {k} 0≤k d dx dy vx vy with factors⁻ 0≤k (subst (_< 0ℚ) (vd-scale u k e) vx)
-... | 0<k , ve<0 = d (pos-zero 0<k (trans (sym (dot-scale u k e)) dx)) dy ve<0 vy
+uord-scale {u} {e} {y} {k} 0≤k d dx dy vx vy = go (factors⁻ 0≤k (subst (_< 0ℚ) (vd-scale u k e) vx))
+  where
+  go : 0ℚ < k × vd u e < 0ℚ → ⊥
+  go (0<k , ve<0) = d (pos-zero 0<k (trans (sym (dot-scale u k e)) dx)) dy ve<0 vy
 
 fall-scale : ∀ {u e k} → 0ℚ ≤ k → dot u e ≤ 0ℚ → dot u (scale k e) ≤ 0ℚ
 fall-scale {u} {e} {k} 0≤k h = subst (_≤ 0ℚ) (sym (dot-scale u k e)) (np* 0≤k h)
