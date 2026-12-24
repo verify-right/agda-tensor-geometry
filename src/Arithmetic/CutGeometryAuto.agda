@@ -246,16 +246,27 @@ Lower⇔Upper f H {x} = to , from
   from (Hx , 0≤n) = Hx , Q.≤-trans (Q.≤-reflexive (sym (neg-neg (ef x))))
     (Q.≤-trans (Q.neg-antimono-≤ (Q.≤-trans 0≤n (Q.≤-reflexive (eval-neg f x)))) (Q.≤-reflexive refl))
 
-upper-piece : ∀ π f V′ → Piece π (Upper f (Hull (_∈ V′)))
-upper-piece π f V′ = piece {π} {Upper f (Hull (_∈ V′))} (min-upper π f V′) (min-upper (neg π) f V′)
+-- A method that finds the minimum of any form on the upper piece of any finite hull.
+UpperMin : Set
+UpperMin = ∀ π f V′ → MinOrEmpty π (Upper f (Hull (_∈ V′)))
 
-lower-piece : ∀ π f V′ → Piece π (Lower f (Hull (_∈ V′)))
-lower-piece π f V′ = piece {π} {Lower f H} (lift π) (lift (neg π))
+-- Such a method gives both extremes on both pieces.
+upper-piece-from : UpperMin → ∀ π f V′ → Piece π (Upper f (Hull (_∈ V′)))
+upper-piece-from min π f V′ = piece {π} {Upper f (Hull (_∈ V′))} (min π f V′) (min (neg π) f V′)
+
+lower-piece-from : UpperMin → ∀ π f V′ → Piece π (Lower f (Hull (_∈ V′)))
+lower-piece-from min π f V′ = piece {π} {Lower f H} (lift π) (lift (neg π))
   where
   H = Hull (_∈ V′)
   lift : ∀ g → MinOrEmpty g (Lower f H)
   lift g = min-or-empty-map {g} {Upper (neg f) H} {Lower f H}
-    (proj₂ (Lower⇔Upper f H)) (proj₁ (Lower⇔Upper f H)) (min-upper g (neg f) V′)
+    (proj₂ (Lower⇔Upper f H)) (proj₁ (Lower⇔Upper f H)) (min g (neg f) V′)
+
+upper-piece : ∀ π f V′ → Piece π (Upper f (Hull (_∈ V′)))
+upper-piece = upper-piece-from min-upper
+
+lower-piece : ∀ π f V′ → Piece π (Lower f (Hull (_∈ V′)))
+lower-piece = lower-piece-from min-upper
 
 ------------------------------------------------------------------------
 -- Intervals of values

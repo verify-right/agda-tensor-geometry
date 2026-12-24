@@ -78,13 +78,7 @@ module _ (π f : AffineForm) (V′ : List Point) where
 
 -- Pieces without duality.
 upper-piece-clip : ∀ π f V′ → Piece π (Upper f (Hull (_∈ V′)))
-upper-piece-clip π f V′ = piece {π} {Upper f (Hull (_∈ V′))}
-  (min-upper-clip π f V′) (min-upper-clip (neg π) f V′)
+upper-piece-clip = upper-piece-from min-upper-clip
 
 lower-piece-clip : ∀ π f V′ → Piece π (Lower f (Hull (_∈ V′)))
-lower-piece-clip π f V′ = piece {π} {Lower f H} (lift π) (lift (neg π))
-  where
-  H = Hull (_∈ V′)
-  lift : ∀ g → MinOrEmpty g (Lower f H)
-  lift g = min-or-empty-map {g} {Upper (neg f) H} {Lower f H}
-    (proj₂ (Lower⇔Upper f H)) (proj₁ (Lower⇔Upper f H)) (min-upper-clip g (neg f) V′)
+lower-piece-clip = lower-piece-from min-upper-clip
