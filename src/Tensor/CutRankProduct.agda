@@ -61,6 +61,13 @@ kronCut {fs = fs} zl zr S S′ x =
       b , b′ = unpair zr j
   in S (cat a b) * S′ (cat a′ b′)
 
+-- The product entry at a split index, in terms of the split.
+kronCut-at : ∀ {ds es ds′ es′ fs gs} (zl : Zip _×ₙ_ ds ds′ fs) (zr : Zip _×ₙ_ es es′ gs)
+  (S : Tensor (ds ++ es)) (S′ : Tensor (ds′ ++ es′)) (x : Index (fs ++ gs)) →
+  kronCut zl zr S S′ x P.≡ S (cat (proj₁ (unpair zl (proj₁ (uncat {fs} x)))) (proj₁ (unpair zr (proj₂ (uncat {fs} x)))))
+                        * S′ (cat (proj₂ (unpair zl (proj₁ (uncat {fs} x)))) (proj₂ (unpair zr (proj₂ (uncat {fs} x)))))
+kronCut-at zl zr S S′ x = P.refl
+
 private
   -- the entry of a factorization at a concatenated index
   entry : ∀ {ds es r} {S : Tensor (ds ++ es)} → (F : Factor {ds} {es} r S) → ∀ a b →
