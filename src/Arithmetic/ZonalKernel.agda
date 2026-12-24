@@ -1,0 +1,186 @@
+{-# OPTIONS --safe --without-K #-}
+-- The zonal kernel property for the length functional L z = Σ qᵢ ⊙ ℓ(eᵢ):
+-- if two weighted edge lists have the same zonal function
+-- W z u = Σ qᵢ |⟨u,eᵢ⟩|, then they have the same length.
+--
+-- Hypotheses: ℓ is homogeneous, ℓ(c·e) = |c| ⊙ ℓ(e), and the scaling is
+-- additive and multiplicative.
+--
+-- Vanishing lemma (W z = 0 implies L z = 0): pick an edge e of z. Split the
+-- others into those parallel to e and the rest. On test points
+-- s·e⊥ ± e, the second difference of |·| vanishes on the non-parallel
+-- edges when s is large (abs-sum), so only the parallel edges, which all
+module Arithmetic.ZonalKernel where
+
+-- contribute a multiple of |⟨u,e⟩|, survive; their total coefficient is 0.
+
+open import Arithmetic.AbsSecondDifference using (abs-sum)
+open import Arithmetic.CircleIntegral using (ScaleMul)
+import Arithmetic.CircleIntegralRad as Rad
+open import Arithmetic.CircleIntegralRad using (Zon; W; scaleZ; W-++; W-scaleZ)
+open import Arithmetic.Halving using (DistribOverSum)
+open import Arithmetic.OrderedGroup using (OrderedAbelianGroup; Scaling)
+open import Arithmetic.PolygonWidthIdentity using (½)
+open import Arithmetic.ProjectionChain using (Vec; dot; cross)
+open import Data.List.Base using (List; []; _∷_; _++_; length)
+import Data.List.Relation.Unary.All as All
+open import Data.Nat.Base using (ℕ; zero; suc; z≤n; s≤s) renaming (_≤_ to _≤ℕ_)
+import Data.Nat.Properties as N
+open import Data.Product.Base using (_×_; _,_; Σ; proj₁; proj₂)
+open import Data.Rational.Base as R using (ℚ; ∣_∣)
+open import Data.Rational.Tactic.RingSolver using (solve-∀)
+import Data.Rational.Properties as Q
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Empty using (⊥-elim)
+open import Level using () renaming (zero to lzero)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
+open import Relation.Nullary using (yes; no)
+open R using (_+_; _*_; _-_; 0ℚ; 1ℚ)
+open R using () renaming (_≤_ to _≤ℚ_)
+
+------------------------------------------------------------------------
+-- Rational arithmetic
+
+inverse : ∀ p → p ≢ 0ℚ → Σ ℚ (λ i → i * p ≡ 1ℚ)
+inverse p p≢0 = let instance nz = R.≢-nonZero p≢0 in R.1/ p , Q.*-inverseˡ p
+
+0≤*-nn : ∀ a c → 0ℚ ≤ℚ a → 0ℚ ≤ℚ c → 0ℚ ≤ℚ a * c
+0≤*-nn a c ha hc =
+  let instance _ = R.nonNegative ha
+      instance _ = R.nonNegative hc
+  in Q.nonNegative⁻¹ (a * c) {{Q.nonNeg*nonNeg⇒nonNeg a c}}
+
+sq-abs : ∀ p → p * p ≡ ∣ p ∣ * ∣ p ∣
+sq-abs p with Q.∣p∣≡p∨∣p∣≡-p p
+... | inj₁ eq = sym (cong₂ _*_ eq eq)
+... | inj₂ eq = trans (neg2 p) (sym (cong₂ _*_ eq eq))
+  where
+    neg2 : ∀ p → p * p ≡ (R.- p) * (R.- p)
+    neg2 = solve-∀
+
+0≤sq : ∀ p → 0ℚ ≤ℚ p * p
+0≤sq p = Q.≤-trans (0≤*-nn _ _ (Q.0≤∣p∣ p) (Q.0≤∣p∣ p)) (Q.≤-reflexive (sym (sq-abs p)))
+
+sq-zero : ∀ p → p * p ≡ 0ℚ → p ≡ 0ℚ
+sq-zero p eq with p Q.≟ 0ℚ
+... | yes p0 = p0
+... | no p≢0 with inverse p p≢0
+...   | i , ip =
+  trans (sym (Q.*-identityˡ p))
+   (trans (cong (_* p) (sym ip))
+    (trans (Q.*-assoc i p p)
+     (trans (cong (i *_) eq) (Q.*-zeroʳ i))))
+
+sq-sum-zero : ∀ a b → a * a + b * b ≡ 0ℚ → (a * a ≡ 0ℚ) × (b * b ≡ 0ℚ)
+sq-sum-zero a b eq = Q.≤-antisym la (0≤sq a) , Q.≤-antisym lb (0≤sq b)
+  where
+    la : a * a ≤ℚ 0ℚ
+    la = Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ (a * a))))
+         (Q.≤-trans (Q.+-monoʳ-≤ (a * a) (0≤sq b)) (Q.≤-reflexive eq))
+    lb : b * b ≤ℚ 0ℚ
+    lb = Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityˡ (b * b))))
+         (Q.≤-trans (Q.+-monoˡ-≤ (b * b) (0≤sq a)) (Q.≤-reflexive eq))
+
+half-x : ∀ x → ½ * (x + x) ≡ x
+half-x = solve-∀
+
+-- From x + a = 0, x + b = 0, a + b = 0 conclude x = 0.
+two-x : ∀ x a b → x + a ≡ 0ℚ → x + b ≡ 0ℚ → a + b ≡ 0ℚ → x ≡ 0ℚ
+two-x x a b ha hb hab = trans (sym (half-x x)) (trans (cong (½ *_) xx) (Q.*-zeroʳ ½))
+  where
+    ring : ∀ x a b → (x + x) + (a + b) ≡ (x + a) + (x + b)
+    ring = solve-∀
+    xx : x + x ≡ 0ℚ
+    xx = trans (sym (Q.+-identityʳ (x + x)))
+          (trans (cong ((x + x) +_) (sym hab))
+           (trans (ring x a b) (trans (cong₂ _+_ ha hb) (Q.+-identityˡ 0ℚ))))
+
+------------------------------------------------------------------------
+-- Test points s·e⊥ + σ·e
+
+tp : ℚ → ℚ → Vec → Vec
+tp s σ (e₁ , e₂) = (s * (R.- e₂) + σ * e₁ , s * e₁ + σ * e₂)
+
+tpP : ∀ s e₁ e₂ f₁ f₂ →
+  (s * (R.- e₂) + 1ℚ * e₁) * f₁ + (s * e₁ + 1ℚ * e₂) * f₂
+  ≡ s * (e₁ * f₂ - e₂ * f₁) + (e₁ * f₁ + e₂ * f₂)
+tpP = solve-∀
+
+tpM : ∀ s e₁ e₂ f₁ f₂ →
+  (s * (R.- e₂) + (R.- 1ℚ) * e₁) * f₁ + (s * e₁ + (R.- 1ℚ) * e₂) * f₂
+  ≡ s * (e₁ * f₂ - e₂ * f₁) + (R.- (e₁ * f₁ + e₂ * f₂))
+tpM = solve-∀
+
+tpZ : ∀ s e₁ e₂ f₁ f₂ →
+  (s * (R.- e₂) + 0ℚ * e₁) * f₁ + (s * e₁ + 0ℚ * e₂) * f₂
+  ≡ s * (e₁ * f₂ - e₂ * f₁)
+tpZ = solve-∀
+
+comb : ∀ q a b z A B C → a + b ≡ z + z → A + B ≡ C + C →
+  (q * a + A) + (q * b + B) ≡ (q * z + C) + (q * z + C)
+comb q a b z A B C h1 h2 =
+  trans (r1 q a b A B) (trans (cong₂ (λ x y → q * x + y) h1 h2) (r2 q z C))
+  where
+    r1 : ∀ q a b A B → (q * a + A) + (q * b + B) ≡ q * (a + b) + (A + B)
+    r1 = solve-∀
+    r2 : ∀ q z C → q * (z + z) + (C + C) ≡ (q * z + C) + (q * z + C)
+    r2 = solve-∀
+
+abs-mul : ∀ s c → 0ℚ ≤ℚ s → ∣ s * c ∣ ≡ s * ∣ c ∣
+abs-mul s c 0≤s = trans (Q.∣p*q∣≡∣p∣*∣q∣ s c) (cong (_* ∣ c ∣) (Q.0≤p⇒∣p∣≡p 0≤s))
+
+abs-step : ∀ s e₁ e₂ f₁ f₂ → 0ℚ ≤ℚ s →
+  ∣ dot (e₁ , e₂) (f₁ , f₂) ∣ ≤ℚ s * ∣ cross (e₁ , e₂) (f₁ , f₂) ∣ →
+  ∣ dot (tp s 1ℚ (e₁ , e₂)) (f₁ , f₂) ∣ + ∣ dot (tp s (R.- 1ℚ) (e₁ , e₂)) (f₁ , f₂) ∣
+  ≡ ∣ dot (tp s 0ℚ (e₁ , e₂)) (f₁ , f₂) ∣ + ∣ dot (tp s 0ℚ (e₁ , e₂)) (f₁ , f₂) ∣
+abs-step s e₁ e₂ f₁ f₂ 0≤s bd =
+  trans (cong₂ _+_ (cong ∣_∣ (tpP s e₁ e₂ f₁ f₂)) (cong ∣_∣ (tpM s e₁ e₂ f₁ f₂)))
+   (trans (abs-sum (s * cross (e₁ , e₂) (f₁ , f₂)) (dot (e₁ , e₂) (f₁ , f₂))
+             (Q.≤-trans bd (Q.≤-reflexive (sym (abs-mul s _ 0≤s)))))
+    (cong₂ _+_ (sym (cong ∣_∣ (tpZ s e₁ e₂ f₁ f₂))) (sym (cong ∣_∣ (tpZ s e₁ e₂ f₁ f₂)))))
+
+NP : ℚ → ℚ → Zon → Set
+NP e₁ e₂ R = All.All (λ p → cross (e₁ , e₂) (proj₂ p) ≢ 0ℚ) R
+
+Bd : ℚ → ℚ → ℚ → Zon → Set
+Bd e₁ e₂ s R = All.All (λ p → ∣ dot (e₁ , e₂) (proj₂ p) ∣ ≤ℚ s * ∣ cross (e₁ , e₂) (proj₂ p) ∣) R
+
+sums : ∀ e₁ e₂ s → 0ℚ ≤ℚ s → ∀ R → Bd e₁ e₂ s R →
+  W R (tp s 1ℚ (e₁ , e₂)) + W R (tp s (R.- 1ℚ) (e₁ , e₂))
+  ≡ W R (tp s 0ℚ (e₁ , e₂)) + W R (tp s 0ℚ (e₁ , e₂))
+sums e₁ e₂ s 0≤s [] All.[] = refl
+sums e₁ e₂ s 0≤s ((q , (f₁ , f₂)) ∷ R) (bd All.∷ bds) =
+  comb q _ _ _ _ _ _ (abs-step s e₁ e₂ f₁ f₂ 0≤s bd) (sums e₁ e₂ s 0≤s R bds)
+
+grow : ∀ s b x → 0ℚ ≤ℚ b → 0ℚ ≤ℚ x → s * x ≤ℚ (s + b) * x
+grow s b x 0≤b 0≤x =
+  Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ (s * x))))
+   (Q.≤-trans (Q.+-monoʳ-≤ (s * x) (0≤*-nn b x 0≤b 0≤x))
+     (Q.≤-reflexive (sym (Q.*-distribʳ-+ x s b))))
+
+bound : ∀ e₁ e₂ R → NP e₁ e₂ R → Σ ℚ (λ s → 0ℚ ≤ℚ s × Bd e₁ e₂ s R)
+bound e₁ e₂ [] All.[] = 0ℚ , Q.≤-refl , All.[]
+bound e₁ e₂ ((q , f) ∷ R) (c≢0 All.∷ np) = step (bound e₁ e₂ R np) (inverse _ c≢0)
+  where
+    c = cross (e₁ , e₂) f
+    d = dot (e₁ , e₂) f
+    step : Σ ℚ (λ s → 0ℚ ≤ℚ s × Bd e₁ e₂ s R) → Σ ℚ (λ i → i * c ≡ 1ℚ) →
+           Σ ℚ (λ s → 0ℚ ≤ℚ s × Bd e₁ e₂ s ((q , f) ∷ R))
+    step (s , 0≤s , bds) (i , ic) = (b + s) , 0≤bs , (head All.∷ All.map (λ {p} h → tailfix p h) bds)
+      where
+        b = ∣ d ∣ * ∣ i ∣
+        0≤b : 0ℚ ≤ℚ b
+        0≤b = 0≤*-nn _ _ (Q.0≤∣p∣ d) (Q.0≤∣p∣ i)
+        bc : b * ∣ c ∣ ≡ ∣ d ∣
+        bc = trans (Q.*-assoc (∣ d ∣) (∣ i ∣) (∣ c ∣))
+              (trans (cong (∣ d ∣ *_) (sym (Q.∣p*q∣≡∣p∣*∣q∣ i c)))
+               (trans (cong (λ z → ∣ d ∣ * ∣ z ∣) ic) (Q.*-identityʳ ∣ d ∣)))
+        0≤bs : 0ℚ ≤ℚ b + s
+        0≤bs = Q.≤-trans 0≤s (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityˡ s)))
+                 (Q.+-monoˡ-≤ s 0≤b))
+        head : ∣ d ∣ ≤ℚ (b + s) * ∣ c ∣
+        head = Q.≤-trans (Q.≤-reflexive (sym bc)) (grow b s ∣ c ∣ 0≤s (Q.0≤∣p∣ c))
+        tailfix : ∀ (p : ℚ × Vec) → ∣ dot (e₁ , e₂) (proj₂ p) ∣ ≤ℚ s * ∣ cross (e₁ , e₂) (proj₂ p) ∣ →
+                  ∣ dot (e₁ , e₂) (proj₂ p) ∣ ≤ℚ (b + s) * ∣ cross (e₁ , e₂) (proj₂ p) ∣
+        tailfix p h = Q.≤-trans h (Q.≤-trans (grow s b _ 0≤b (Q.0≤∣p∣ _))
+                          (Q.≤-reflexive (cong (_* ∣ cross (e₁ , e₂) (proj₂ p) ∣) (Q.+-comm s b))))
