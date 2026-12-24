@@ -56,6 +56,12 @@ module Setup (p q : Point) (Z : List Point) {a b : Point} (a∈ : a ∈ Z) (a⁺
   above : c < dot u (V.lookup pts (proj₁ ia))
   above = lt-sub (subst (0ℚ <_) (trans (cong (orient p q) (sym (proj₂ ia))) (side _)) a⁺)
 
+  on : ∀ {x} → dot u x ≡ c → orient p q x ≡ 0ℚ
+  on l = trans (side _) (trans (cong (_- c) l) (Q.+-inverseʳ c))
+
+  off : ∀ {x} → orient p q x ≡ 0ℚ → dot u x ≡ c
+  off l = sym (dot-on-line (trans (sym (side _)) l))
+
   module CO = CCO pts u c ⊤ ne {proj₁ ib} {proj₁ ia} ∈⊤ ∈⊤ below above
 
 module _ (p q : Point) (Z : List Point) {a b : Point} (a∈ : a ∈ Z) (a⁺ : 0ℚ < orient p q a)
@@ -64,14 +70,8 @@ module _ (p q : Point) (Z : List Point) {a b : Point} (a∈ : a ∈ Z) (a⁺ : 0
 
   private
     module S = Setup p q Z a∈ a⁺ b∈ b⁻
-    open S using (pts; u; c; side)
+    open S using (pts; u; c; side; on; off)
     open S.CO using (x₁X; x₂X; x₁X-line; x₂X-line; x₁X-conv; x₂X-conv; LH-X)
-
-    on : ∀ {x} → dot u x ≡ c → orient p q x ≡ 0ℚ
-    on l = trans (side _) (trans (cong (_- c) l) (Q.+-inverseʳ c))
-
-    off : ∀ {x} → orient p q x ≡ 0ℚ → dot u x ≡ c
-    off l = sym (dot-on-line (trans (sym (side _)) l))
 
     chord : ∀ {x} → InHull Z x → orient p q x ≡ 0ℚ → Seg x₁X x₂X x
     chord h l = LH-X (hull-sites Z h) (off l)
