@@ -10,6 +10,7 @@
 -- β′ = 0 and b = c₁ (`core`). Exchanging c₁ and c₂ gives a = c₂ or b = c₂.
 module Arithmetic.SegmentEndpoints where
 
+open import Arithmetic.PointGroup using (add-comm)
 open import Arithmetic.ConvexSplit using (Point; add; scale)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.Integer.Base using (+_)
@@ -141,9 +142,6 @@ private
     ... | inj₁ l0 with nn-zero hm hβ′ mβ0
     ...   | inj₂ e = inj₂ (isB e)
     ...   | inj₁ m0 = ⊥-elim (1≢0 (trans (sym sl) (trans (cong₂ _+_ l0 m0) (Q.+-identityˡ 0ℚ))))
-
-  add-comm : ∀ p q → add p q ≡ add q p
-  add-comm (p₁ , p₂) (q₁ , q₂) = cong₂ _,_ (Q.+-comm p₁ q₁) (Q.+-comm p₂ q₂)
 
   swap : ∀ {x y z} → Seg x y z → Seg y x z
   swap {x₁ , x₂} {y₁ , y₂} (α , β , hα , hβ , s , e) = β , α , hβ , hα , trans (Q.+-comm β α) s , trans e (add-comm (scale α (x₁ , x₂)) (scale β (y₁ , y₂)))

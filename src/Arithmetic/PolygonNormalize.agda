@@ -19,6 +19,7 @@
 -- angular order, merge collinear runs, split into `up` and `lo`).
 module Arithmetic.PolygonNormalize where
 
+open import Arithmetic.PointGroup using (add-identityˡ)
 open import Arithmetic.ConvexSplit using (Point; add)
 open import Arithmetic.LengthLaws
 open import Arithmetic.OrderedGroup using (OrderedAbelianGroup)
@@ -37,7 +38,7 @@ open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _≤_; _<_; -_) renaming 
 import Data.Rational.Properties as Q
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Level using () renaming (zero to lzero)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 open import Relation.Nullary.Decidable using (Dec; yes; no; toWitness)
 open import Relation.Nullary.Negation.Core using (¬_)
 open import Data.Unit.Base using (tt)
@@ -54,14 +55,10 @@ dropZero (e ∷ es) with isZero e
 ... | yes _ = dropZero es
 ... | no  _ = e ∷ dropZero es
 
-private
-  add-zeroˡ : ∀ v → add (0ℚ , 0ℚ) v ≡ v
-  add-zeroˡ (a , b) = cong₂ _,_ (Q.+-identityˡ a) (Q.+-identityˡ b)
-
 dropZero-sumV : ∀ es → sumV (dropZero es) ≡ sumV es
 dropZero-sumV [] = refl
 dropZero-sumV (e ∷ es) with isZero e
-... | yes refl = trans (dropZero-sumV es) (sym (add-zeroˡ (sumV es)))
+... | yes refl = trans (dropZero-sumV es) (sym (add-identityˡ (sumV es)))
 ... | no _     = cong (add e) (dropZero-sumV es)
 
 private

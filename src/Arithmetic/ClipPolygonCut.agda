@@ -22,6 +22,7 @@
 -- and `rotate-front` moves neg ch to the end.
 module Arithmetic.ClipPolygonCut where
 
+open import Arithmetic.PointGroup using (add-comm; add-identityʳ)
 open import Arithmetic.ClipChordPosition using (along; chord-perp; cut-norm-pos)
 open import Arithmetic.ClipChordRotated using (rotated-chord-side; rotated-chord-position)
 open import Arithmetic.ClipArcsArith using (vd-neg; dot-neg)
@@ -85,17 +86,10 @@ private
     let 0<k , 0<ve = factors⁺ 0≤k (subst (0ℚ <_) (vd-scale u k e) vy)
     in d dx (pos-zero 0<k (trans (sym (dot-scale u k e)) dy)) vx 0<ve
 
-  add-zeroʳ : ∀ v → add v (0ℚ , 0ℚ) ≡ v
-  add-zeroʳ (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
-
   -- The cut-off walk closed by its chord has edge sum zero.
   closed-cut : ∀ es → sumV (es ++ neg (sumV es) ∷ []) ≡ (0ℚ , 0ℚ)
   closed-cut es = trans (sumV-++ es (neg (sumV es) ∷ []))
-    (trans (cong (add (sumV es)) (add-zeroʳ (neg (sumV es)))) (trans (add-comm′ (sumV es) (neg (sumV es))) (add-neg (sumV es))))
-    where
-    add-comm′ : ∀ v w → add v w ≡ add w v
-    add-comm′ (a , b) (c , d) = cong₂ _,_ (Q.+-comm a c) (Q.+-comm b d)
-
+    (trans (cong (add (sumV es)) (add-identityʳ (neg (sumV es)))) (trans (add-comm (sumV es) (neg (sumV es))) (add-neg (sumV es))))
 module _ {P : Polygon} {u : Vec} (T : TOrderedRotation P u) where
   private
     S = TOrderedRotation.sorted T

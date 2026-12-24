@@ -16,6 +16,7 @@
 --                 the final value).
 module Arithmetic.ClipWalk where
 
+open import Arithmetic.PointGroup using (add-assoc; add-identityʳ)
 open import Arithmetic.ClipExit using (Walk; nil; cons; dot-add)
 open import Arithmetic.ConvexSplit using (Point; add)
 open import Arithmetic.PolygonPerimeter using (sumV)
@@ -28,17 +29,10 @@ open import Data.Product.Base using (_×_; _,_; ∃)
 open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _≤_; _<_)
 import Data.Rational.Properties as Q
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
-
-private
-  add-assoc : ∀ u v w → add (add u v) w ≡ add u (add v w)
-  add-assoc (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
-
-  add-zero : ∀ p → add p (0ℚ , 0ℚ) ≡ p
-  add-zero (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 
 walk-total : ∀ p E → Walk p E (add p (sumV E))
-walk-total p [] = subst (Walk p []) (sym (add-zero p)) nil
+walk-total p [] = subst (Walk p []) (sym (add-identityʳ p)) nil
 walk-total p (e ∷ es) =
   subst (Walk p (e ∷ es)) (add-assoc p e (sumV es)) (cons (walk-total (add p e) es))
 

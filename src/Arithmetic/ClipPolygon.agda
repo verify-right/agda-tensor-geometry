@@ -16,6 +16,7 @@
 -- the half-plane together with the two crossing points.
 module Arithmetic.ClipPolygon where
 
+open import Arithmetic.PointGroup using (add-comm; add-identityʳ)
 open import Arithmetic.ClipDecomp
 open import Arithmetic.ClipExit using (Walk)
 open import Arithmetic.ClipPerimeter
@@ -32,20 +33,13 @@ open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ)
-import Data.Rational.Properties as Q
 open import Level using () renaming (zero to lzero)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 
 private
   vecSum≡sumV : ∀ E → vecSum E ≡ sumV E
   vecSum≡sumV [] = refl
   vecSum≡sumV (e ∷ es) = cong (λ v → add e v) (vecSum≡sumV es)
-
-  add-comm : ∀ v w → add v w ≡ add w v
-  add-comm (a , b) (c , d) = cong₂ _,_ (Q.+-comm a c) (Q.+-comm b d)
-
-  add-zero : ∀ p → add p (0ℚ , 0ℚ) ≡ p
-  add-zero (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
 
 -- The rotated walk is closed.
 rotated-closed : ∀ P u → let R = rotation P u in sumV (Rotation.D R ++ Rotation.U R) ≡ (0ℚ , 0ℚ)
@@ -62,7 +56,7 @@ start : Polygon → Vec → Point → Point
 start P u p = add p (sumV (Rotation.c (rotation P u)))
 
 rotated-walk : ∀ P u p → Walk (start P u p) (Rotation.D (rotation P u) ++ Rotation.U (rotation P u)) (start P u p)
-rotated-walk P u p = subst (Walk q _) (trans (cong (add q) (rotated-closed P u)) (add-zero q)) (walk-total q _)
+rotated-walk P u p = subst (Walk q _) (trans (cong (add q) (rotated-closed P u)) (add-identityʳ q)) (walk-total q _)
   where q = start P u p
 
 -- The vertices of P are vertices of the rotated walk.

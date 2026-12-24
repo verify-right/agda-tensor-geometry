@@ -11,6 +11,7 @@
 --                      is transitive (Arithmetic.AngularOrder.sorted-trans).
 module Arithmetic.HullEdges where
 
+open import Arithmetic.PointGroup using (add-identityʳ)
 open import Arithmetic.AngularOrder using (sorted-trans)
 open import Arithmetic.ConvexSplit using (Point; add; diff)
 open import Arithmetic.LexOrder
@@ -60,9 +61,6 @@ private
     where
     lem : ∀ a b c → (b - a) + (c - b) ≡ c - a
     lem = solve-∀
-
-  add-zero : ∀ v → add v (0ℚ , 0ℚ) ≡ v
-  add-zero (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
 
 vertices-edges : ∀ a C → vertices a (edges (a ∷ C)) ≡ a ∷ C
 vertices-edges a [] = refl

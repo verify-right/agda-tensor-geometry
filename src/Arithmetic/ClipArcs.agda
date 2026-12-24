@@ -24,6 +24,7 @@
 -- same module. Pattern B is pattern A for −u and the negated edges.
 module Arithmetic.ClipArcs where
 
+open import Arithmetic.PointGroup using (add-comm)
 open import Arithmetic.ClipArcsArith
 open import Arithmetic.ClipZeroOrder using (vd; Lower; UOrd; DOrd)
 open import Arithmetic.PolygonPerimeter using (sumV; sumV-++)
@@ -288,15 +289,12 @@ chord-upper {u} pb 0<n {c} (inj₂ lc) d h = ⊥-elim
 -- From arcs to polygons
 
 private
-  add-comm′ : ∀ v w → add v w ≡ add w v
-  add-comm′ (a , b) (c , d) = cong₂ _,_ (Q.+-comm a c) (Q.+-comm b d)
-
   vecSum≡sumV : ∀ E → vecSum E ≡ sumV E
   vecSum≡sumV [] = refl
   vecSum≡sumV (e ∷ es) = cong (add e) (vecSum≡sumV es)
 
   rot-sum : ∀ c d → sumV (c ++ d) ≡ sumV (d ++ c)
-  rot-sum c d = trans (sumV-++ c d) (trans (add-comm′ (sumV c) (sumV d)) (sym (sumV-++ d c)))
+  rot-sum c d = trans (sumV-++ c d) (trans (add-comm (sumV c) (sumV d)) (sym (sumV-++ d c)))
 
 polygon-U : ∀ {W} → WrapU W → sumV W ≡ (0ℚ , 0ℚ) →
   ∃ λ Q → ∃ λ c → ∃ λ d → edges Q ≡ c ++ d × W ≡ d ++ c

@@ -11,6 +11,7 @@
 -- cross a-sum ≥ 0 (Arithmetic.ClipChordSide.prefix).
 module Arithmetic.ClipVertexLeft where
 
+open import Arithmetic.PointGroup using (add-assoc)
 open import Arithmetic.ClipChordSide using (NBP; gs; gs-sumV; prefix)
 open import Arithmetic.ConvexSplit using (Point; add; diff)
 open import Arithmetic.PolygonPerimeter using (sumV; sumV-++)
@@ -34,11 +35,8 @@ private
   vertex-prefix p [] (here eq) = [] , [] , refl , trans eq (cong₂ _,_ (sym (Q.+-identityʳ _)) (sym (Q.+-identityʳ _)))
   vertex-prefix p (e ∷ E) (here eq) = [] , e ∷ E , refl , trans eq (cong₂ _,_ (sym (Q.+-identityʳ _)) (sym (Q.+-identityʳ _)))
   vertex-prefix p (e ∷ E) (there m) with vertex-prefix _ E m
-  ... | P , R , eq , ve = e ∷ P , R , cong (e ∷_) eq , trans ve (step p e (sumV P))
+  ... | P , R , eq , ve = e ∷ P , R , cong (e ∷_) eq , trans ve (add-assoc p e (sumV P))
     where
-    step : ∀ p e s → add (add p e) s ≡ add p (add e s)
-    step (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
-
   diff-add : ∀ q p → diff (add q p) q ≡ p
   diff-add (a , b) (c , d) = cong₂ _,_ (l a c) (l b d)
     where

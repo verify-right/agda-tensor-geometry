@@ -20,6 +20,7 @@
 -- the same convex hull (Arithmetic.PolygonRotate.normalise-hull and its converse).
 module Arithmetic.ClipPolygonClipped where
 
+open import Arithmetic.PointGroup using (add-comm)
 open import Arithmetic.ClipArcsArith using (PA)
 open import Arithmetic.ClipChordPosition using (along; chord-perp; cut-norm-pos)
 open import Arithmetic.ClipChordRotated using (rotated-chord-side; rotated-chord-position)
@@ -58,7 +59,7 @@ import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 
 open Calc QPlane using (Conv; conv-mono)
 
@@ -173,14 +174,11 @@ private
   vecSum≡sumV [] = refl
   vecSum≡sumV (e ∷ es) = cong (add e) (vecSum≡sumV es)
 
-  add-comm′ : ∀ v w → add v w ≡ add w v
-  add-comm′ (a , b) (c , d) = cong₂ _,_ (Q.+-comm a c) (Q.+-comm b d)
-
   -- The walk of a rotation is closed.
   closed-rot : ∀ {P u} (R : Rotation P u) → sumV (Rotation.D R ++ Rotation.U R) ≡ (0ℚ , 0ℚ)
   closed-rot {P} R = trans (cong sumV (sym (Rotation.rot R)))
     (trans (sumV-++ (Rotation.d R) (Rotation.c R))
-      (trans (add-comm′ (sumV (Rotation.d R)) (sumV (Rotation.c R)))
+      (trans (add-comm (sumV (Rotation.d R)) (sumV (Rotation.c R)))
         (trans (sym (sumV-++ (Rotation.c R) (Rotation.d R)))
           (trans (cong sumV (sym (Rotation.split R)))
             (trans (sym (vecSum≡sumV (edges P))) (closed P))))))
