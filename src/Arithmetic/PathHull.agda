@@ -13,6 +13,7 @@ open import Data.Fin.Subset.Properties
 open import Data.List.Base using (List; []; _∷_)
 open import Data.Product.Base using (_,_; _×_)
 open import Data.Sum.Base using (inj₁; inj₂)
+open import Relation.ClosureOperator using (ClosureOperator)
 open import Relation.Binary.PropositionalEquality using (subst) renaming (sym to ≡-sym)
 
 private
@@ -86,6 +87,13 @@ module Geometry {c e o} (M : CommutativeMonoid c e)
   data Hull (A : Mask) : Site → Set o where
     given : ∀ {p} → p ∈ A → Hull A p
     segment : ∀ {p z q} → Hull A p → Hull A q → Between p z q → Hull A z
+
+  hull-closure : ClosureOperator (λ A p → p ∈ A) Hull
+  hull-closure = record { return = given ; bind = bind }
+    where
+    bind : ∀ {A B z} → (∀ {p} → p ∈ A → Hull B p) → Hull A z → Hull B z
+    bind f (given p)         = f p
+    bind f (segment x y btw) = segment (bind f x) (bind f y) btw
 
   module Closure (cancel : Prices.Cancel M _≤_ ref chain mono δ) where
     insert : ∀ {p q A} z → p ∈ A → q ∈ A → Between p z q → δ (A ∪ ⁅ z ⁆) ≤ δ A
