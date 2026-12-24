@@ -189,13 +189,11 @@ module Over (d : ℚ) (0<d : 0ℚ < d)
       go (inj₁ z) = z
       go (inj₂ z) = z
 
-  -- Strict Minkowski law. ‖v + w‖ = ‖v‖ + ‖w‖ forces the cross product
-  -- v₁w₂ − w₁v₂ to vanish, so ‖v + w‖ < ‖v‖ + ‖w‖ (that is, ≤ and ≢) for
-  -- non-parallel v, w.
-  strict-minkowski : ∀ {x₁ y₁ x₂ y₂ a b c} →
+  -- ‖v + w‖ = ‖v‖ + ‖w‖ forces v·w = ‖v‖‖w‖ (equality in Cauchy-Schwarz).
+  parallel-dot : ∀ {x₁ y₁ x₂ y₂ a b c} →
     IsLenR (x₁ , y₁) a → IsLenR (x₂ , y₂) b → IsLenR (add (x₁ , y₁) (x₂ , y₂)) c →
-    c ≡ a ⊕ b → x₁ * y₂ + - (x₂ * y₁) ≡ 0ℚ
-  strict-minkowski {x₁} {y₁} {x₂} {y₂} {a} {b} {c} A B C c≡ = cross0
+    c ≡ a ⊕ b → emb (dot (x₁ , y₁) (x₂ , y₂)) ≡ a ⊗ b
+  parallel-dot {x₁} {y₁} {x₂} {y₂} {a} {b} {c} A B C c≡ = ab≡
     where
     v = x₁ , y₁
     w = x₂ , y₂
@@ -210,6 +208,18 @@ module Over (d : ℚ) (0<d : 0ℚ < d)
     E0 = antisym-NN {E} NE (subst NN (sum-zero E E gap0) NE)
     ab≡ : emb (dot v w) ≡ a ⊗ b
     ab≡ = diff-zero {emb (dot v w)} {a ⊗ b} E0
+
+  -- Strict Minkowski law. ‖v + w‖ = ‖v‖ + ‖w‖ forces the cross product
+  -- v₁w₂ − w₁v₂ to vanish.
+  strict-minkowski : ∀ {x₁ y₁ x₂ y₂ a b c} →
+    IsLenR (x₁ , y₁) a → IsLenR (x₂ , y₂) b → IsLenR (add (x₁ , y₁) (x₂ , y₂)) c →
+    c ≡ a ⊕ b → x₁ * y₂ + - (x₂ * y₁) ≡ 0ℚ
+  strict-minkowski {x₁} {y₁} {x₂} {y₂} {a} {b} A B C c≡ = cross0
+    where
+    v = x₁ , y₁
+    w = x₂ , y₂
+    ab≡ : emb (dot v w) ≡ a ⊗ b
+    ab≡ = parallel-dot A B C c≡
     sqe : emb (dot v w * dot v w) ≡ emb (norm² v * norm² w)
     sqe = trans (sym (emb-⊗ (dot v w) (dot v w)))
       (trans (cong₂ _⊗_ ab≡ ab≡)
@@ -224,3 +234,15 @@ module Over (d : ℚ) (0<d : 0ℚ < d)
       eq2' = eq2
     cross0 : x₁ * y₂ + - (x₂ * y₁) ≡ 0ℚ
     cross0 = sq-zero (x₁ * y₂ + - (x₂ * y₁)) sq0
+
+  -- Under equality in Minkowski, v·w = ‖v‖‖w‖ ≥ 0.
+  strict-minkowski-dot : ∀ {x₁ y₁ x₂ y₂ a b c} →
+    IsLenR (x₁ , y₁) a → IsLenR (x₂ , y₂) b → IsLenR (add (x₁ , y₁) (x₂ , y₂)) c →
+    c ≡ a ⊕ b → 0ℚ ≤ dot (x₁ , y₁) (x₂ , y₂)
+  strict-minkowski-dot {x₁} {y₁} {x₂} {y₂} {a} {b} A B C c≡ =
+    emb-reflect (subst NN (sym (parallel-dot A B C c≡)) (mul-NN {a} {b} (nonneg A) (nonneg B)))
+    where
+    emb-reflect : ∀ {r} → NN (emb r) → 0ℚ ≤ r
+    emb-reflect (inj₁ (h , _)) = h
+    emb-reflect {r} (inj₂ (_ , h)) = Q.≤-reflexive (sym (sq-zero r (Q.≤-antisym
+      (Q.≤-trans h (Q.≤-reflexive (trans (cong (d *_) (Q.*-zeroˡ 0ℚ)) (Q.*-zeroʳ d)))) (square≥0 r))))
