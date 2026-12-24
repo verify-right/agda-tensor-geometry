@@ -12,6 +12,7 @@ module Arithmetic.WittLength2FpCarry where
 
 open import Data.Nat.Base as ℕ using (ℕ; suc)
 import Data.Nat.Properties as NP
+import Data.Nat.DivMod as DM
 import Data.Nat.Divisibility as ND
 open import Data.Nat.Primality using (Prime)
 open import Data.Fin.Base using (Fin; toℕ)
@@ -60,3 +61,39 @@ module _ (k : ℕ) (prime : Prime (modulus k)) where
     e′ = trans (sym (R.+-identityʳ (reduce (suc m))))
            (trans (cong (reduce (suc m) ⊕_) (sym e))
              (R.-‿inverseʳ (reduce (suc m))))
+
+  -- modp is constant on classes mod p.
+  modp-cong : ∀ {x y} → N ∣ (x - y) → modp x ≡ modp y
+  modp-cong {x} {y} d = trans (sym (R.+-identityʳ (modp x)))
+    (trans (cong (modp x ⊕_) (sym (R.-‿inverseˡ (modp y))))
+      (trans (sym (R.+-assoc (modp x) (⊖ modp y) (modp y)))
+        (trans (cong (_⊕ modp y) (trans (sym (trans (modp-+ x (- y)) (cong (modp x ⊕_) (modp-neg y)))) (∣⇒modp d)))
+          (R.+-identityˡ (modp y)))))
+
+  modp-cong⁻¹ : ∀ {x y} → modp x ≡ modp y → N ∣ (x - y)
+  modp-cong⁻¹ {x} {y} e = modp⇒∣ (x - y)
+    (trans (modp-+ x (- y)) (trans (cong (_⊕ modp (- y)) e)
+      (trans (cong (modp y ⊕_) (modp-neg y)) (R.-‿inverseʳ (modp y)))))
+
+  ι : F → ℤ
+  ι a = + toℕ a
+
+  modp-ι : ∀ a → modp (ι a) ≡ a
+  modp-ι a = FP.toℕ-injective (trans (toℕ-reduce (toℕ a)) (DM.m<n⇒m%n≡m (FP.toℕ<n a)))
+
+  open import Arithmetic.WittCarry using (_^_)
+  private
+    W = WM.carry-congˡ (suc k) prime
+    Wʳ = WM.carry-congʳ (suc k) prime
+    c = WM.carry (suc k) prime
+
+  carryF : F → F → F
+  carryF a b = modp (c (ι a) (ι b))
+
+  -- The 𝔽_p carry is the reduction of the integer carry on any lifts.
+  carryF-lift : ∀ a b x y → a ≡ modp x → b ≡ modp y → carryF a b ≡ modp (c x y)
+  carryF-lift .(modp x) .(modp y) x y refl refl =
+    trans (modp-cong {c (ι (modp x)) (ι (modp y))} {c x (ι (modp y))}
+            (W (ι (modp x)) x (ι (modp y)) (modp-cong⁻¹ {ι (modp x)} {x} (modp-ι (modp x)))))
+          (modp-cong {c x (ι (modp y))} {c x y}
+            (Wʳ x (ι (modp y)) y (modp-cong⁻¹ {ι (modp y)} {y} (modp-ι (modp y)))))
