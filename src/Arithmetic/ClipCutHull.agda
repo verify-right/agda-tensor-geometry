@@ -18,6 +18,7 @@
 -- Corollary `cut-hull`: the hull of these vertices is the hull of GenCut X.
 module Arithmetic.ClipCutHull where
 
+open import Arithmetic.PointGroup using (add-assoc)
 open import Arithmetic.ClipDecomp using (Cut)
 open import Arithmetic.ClipHull using (x₁; x₂; chord)
 open import Arithmetic.ClipPerimeter using (run)
@@ -36,7 +37,6 @@ open import Data.List.Properties using (++-assoc)
 open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.Product.Base using (_,_; _×_)
 open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _+_; _-_; -_)
-import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
@@ -50,9 +50,6 @@ private
     where
     l : ∀ a v → (a + v) + (- v) ≡ a
     l = solve-∀
-
-  add-assoc : ∀ u v w → add (add u v) w ≡ add u (add v w)
-  add-assoc (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
 
   join : ∀ {p A q B x} → Walk p A q → x ∈ vertices q B → x ∈ vertices p (A ++ B)
   join nil m = m

@@ -14,6 +14,7 @@
 -- `TOrderedRotation` (Arithmetic.ClipRotateSorted).
 module Arithmetic.ClipRotationWalk where
 
+open import Arithmetic.PointGroup using (add-assoc; add-comm; add-identityʳ)
 open import Arithmetic.ClipExit using (Walk)
 open import Arithmetic.ClipPolygon using (per-rotate)
 open import Arithmetic.ClipRotate using (Rotation)
@@ -28,23 +29,13 @@ open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.Product.Base using (_,_)
 open import Data.Rational.Base using (0ℚ)
-import Data.Rational.Properties as Q
 open import Level using () renaming (zero to lzero)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 
 private
   vecSum≡sumV : ∀ E → vecSum E ≡ sumV E
   vecSum≡sumV [] = refl
   vecSum≡sumV (e ∷ es) = cong (add e) (vecSum≡sumV es)
-
-  add-comm : ∀ v w → add v w ≡ add w v
-  add-comm (a , b) (c , d) = cong₂ _,_ (Q.+-comm a c) (Q.+-comm b d)
-
-  add-zero : ∀ p → add p (0ℚ , 0ℚ) ≡ p
-  add-zero (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
-
-  add-assoc : ∀ u v w → add (add u v) w ≡ add u (add v w)
-  add-assoc (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
 
 module _ {P : Polygon} {u : Vec} (R : Rotation P u) where
   private
@@ -65,7 +56,7 @@ module _ {P : Polygon} {u : Vec} (R : Rotation P u) where
   start p = add p (sumV R.c)
 
   rotated-walk : ∀ p → Walk (start p) (R.D ++ R.U) (start p)
-  rotated-walk p = subst (Walk (start p) _) (trans (cong (add (start p)) rotated-closed) (add-zero (start p)))
+  rotated-walk p = subst (Walk (start p) _) (trans (cong (add (start p)) rotated-closed) (add-identityʳ (start p)))
     (walk-total (start p) _)
 
   vertices-rotated : ∀ p {x} → x ∈ vertices p (edges P) → x ∈ vertices (start p) (R.D ++ R.U)
@@ -75,7 +66,7 @@ module _ {P : Polygon} {u : Vec} (R : Rotation P u) where
   -- Rotating back leads to the base point.
   back : ∀ p → add (start p) (sumV R.d) ≡ p
   back p = trans (add-assoc p (sumV R.c) (sumV R.d))
-    (trans (cong (add p) (trans (sym (sumV-++ R.c R.d)) closed-cd)) (add-zero p))
+    (trans (cong (add p) (trans (sym (sumV-++ R.c R.d)) closed-cd)) (add-identityʳ p))
 
   vertices-rotated⁻ : ∀ p {x} → x ∈ vertices (start p) (R.D ++ R.U) → x ∈ vertices p (edges P)
   vertices-rotated⁻ p {x} m = subst (λ l → x ∈ vertices p l) (sym R.split)

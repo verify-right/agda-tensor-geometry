@@ -22,6 +22,7 @@
 --   W-replace          the same monotonicity for W (needs ⊙ monotone).
 module Arithmetic.PolygonPerimeter where
 
+open import Arithmetic.PointGroup using (add-assoc; add-identityˡ)
 open import Arithmetic.ConvexSplit using (Point; add)
 open import Arithmetic.Halving using (DistribOverSum; halve)
 open import Arithmetic.LengthLaws
@@ -30,7 +31,6 @@ open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.Product.Base using (_×_; _,_)
 open import Data.Rational.Base using (ℚ; 0ℚ)
 import Data.Rational.Base as R
-import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Level using () renaming (zero to lzero)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
@@ -38,13 +38,6 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans
 sumV : List Point → Point
 sumV []       = 0ℚ , 0ℚ
 sumV (e ∷ es) = add e (sumV es)
-
-private
-  add-assoc : ∀ u v w → add (add u v) w ≡ add u (add v w)
-  add-assoc (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
-
-  add-identityˡ : ∀ v → add (0ℚ , 0ℚ) v ≡ v
-  add-identityˡ (a , b) = cong₂ _,_ (Q.+-identityˡ a) (Q.+-identityˡ b)
 
 sumV-++ : ∀ xs ys → sumV (xs ++ ys) ≡ add (sumV xs) (sumV ys)
 sumV-++ []       ys = sym (add-identityˡ (sumV ys))

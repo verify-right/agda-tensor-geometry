@@ -16,6 +16,7 @@
 -- walk is conv ({v ∈ V | ⟨u,v⟩ ≥ c} ∪ {x₁, x₂}).
 module Arithmetic.ClipHull where
 
+open import Arithmetic.PointGroup using (add-assoc)
 open import Arithmetic.ClipDecomp using (Cut)
 open import Arithmetic.ClipExit using (Walk; nil; cons)
 open import Arithmetic.ClipPerimeter using (run; clipped)
@@ -44,9 +45,6 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans
 open Calc QPlane using (Conv; gen; conv-mono)
 
 private
-  add-assoc : ∀ u v w → add (add u v) w ≡ add u (add v w)
-  add-assoc (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
-
   -- q + a + (b + (m + (e + 0))) = ((q + (a + b)) + m) + e
   lem : ∀ q a b m e → add (add q a) (add b (add m (add e (0ℚ , 0ℚ)))) ≡ add (add (add q (add a b)) m) e
   lem (q₁ , q₂) (a₁ , a₂) (b₁ , b₂) (m₁ , m₂) (e₁ , e₂) = cong₂ _,_ (l q₁ a₁ b₁ m₁ e₁) (l q₂ a₂ b₂ m₂ e₂)

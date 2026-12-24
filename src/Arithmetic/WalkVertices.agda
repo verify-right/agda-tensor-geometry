@@ -4,6 +4,7 @@
 -- Arithmetic.PolygonRotate, without its zero-edge normalisation.)
 module Arithmetic.WalkVertices where
 
+open import Arithmetic.PointGroup using (add-comm)
 open import Arithmetic.ConvexSplit using (add)
 open import Arithmetic.PolygonPerimeter using (sumV; sumV-++)
 open import Arithmetic.ProjectionChain using (Vec; vertices; Polygon; edges)
@@ -23,9 +24,6 @@ private
 
   ⊞-assoc′ : ∀ p u v → (p ⊞ u) ⊞ v ≡ p ⊞ add u v
   ⊞-assoc′ (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
-
-  add-comm : ∀ v w → add v w ≡ add w v
-  add-comm (a , b) (c , d) = cong₂ _,_ (Q.+-comm a c) (Q.+-comm b d)
 
   ⊞-zero : ∀ p → p ⊞ (0ℚ , 0ℚ) ≡ p
   ⊞-zero (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)

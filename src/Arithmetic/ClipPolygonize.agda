@@ -15,6 +15,7 @@
 -- Arithmetic.ClipArcs splits the window into cyclic arcs and builds Q.
 module Arithmetic.ClipPolygonize where
 
+open import Arithmetic.PointGroup using (add-identityˡ)
 open import Arithmetic.ClipArcs
 open import Arithmetic.ClipArcsArith using (PA; chord-not-upper)
 open import Arithmetic.ClipChordPosition using (along)
@@ -153,9 +154,6 @@ private
   zero-cross-l : ∀ y → cross (0ℚ , 0ℚ) y ≡ 0ℚ
   zero-cross-l (y₁ , y₂) = trans (cong₂ _-_ (Q.*-zeroˡ y₂) (Q.*-zeroˡ y₁)) refl
 
-  add-zero : ∀ v → add (0ℚ , 0ℚ) v ≡ v
-  add-zero (a , b) = cong₂ _,_ (Q.+-identityˡ a) (Q.+-identityˡ b)
-
   dz-zero : ∀ xs ys → dropZero (xs ++ (0ℚ , 0ℚ) ∷ ys) ≡ dropZero (xs ++ ys)
   dz-zero xs ys = trans (dz-++ xs ((0ℚ , 0ℚ) ∷ ys)) (trans (cong (dropZero xs ++_) e) (sym (dz-++ xs ys)))
     where
@@ -166,7 +164,7 @@ private
 
   sum-zero : ∀ xs ys → sumV (xs ++ (0ℚ , 0ℚ) ∷ ys) ≡ sumV (xs ++ ys)
   sum-zero xs ys = trans (sumV-++ xs ((0ℚ , 0ℚ) ∷ ys))
-    (trans (cong (add (sumV xs)) (add-zero (sumV ys))) (sym (sumV-++ xs ys)))
+    (trans (cong (add (sumV xs)) (add-identityˡ (sumV ys))) (sym (sumV-++ xs ys)))
 
 -- Theorem. As `polygonize`, for a closed window D′ ++ U′ without chord.
 polygonize₀ : ∀ u D′ U′ → 0ℚ < dot u u →

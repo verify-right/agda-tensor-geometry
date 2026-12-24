@@ -15,6 +15,7 @@
 -- when the start p₀ of the cut is `rot-start`.
 module Arithmetic.ClipWholeHull where
 
+open import Arithmetic.PointGroup using (add-assoc; add-comm; add-identityʳ)
 open import Arithmetic.ClipRotate using (Rotation)
 open import Arithmetic.ClipWidthCut using (PlanarModel; sites)
 open import Arithmetic.ConvexCalculus using (module Calc)
@@ -31,8 +32,7 @@ open import Data.List.Membership.Propositional using () renaming (_∈_ to _∈�
 open import Data.Nat.Base using (ℕ)
 open import Data.Product.Base using (_,_)
 open import Data.Rational.Base using (0ℚ)
-import Data.Rational.Properties as Q
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 
 open Calc QPlane using (Conv; gen; conv-mono)
 
@@ -40,15 +40,6 @@ private
   vecSum≡sumV : ∀ E → vecSum E ≡ sumV E
   vecSum≡sumV [] = refl
   vecSum≡sumV (e ∷ es) = cong (λ v → add e v) (vecSum≡sumV es)
-
-  add-comm : ∀ v w → add v w ≡ add w v
-  add-comm (a , b) (c , d) = cong₂ _,_ (Q.+-comm a c) (Q.+-comm b d)
-
-  add-assoc : ∀ u v w → add (add u v) w ≡ add u (add v w)
-  add-assoc (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
-
-  add-zero : ∀ p → add p (0ℚ , 0ℚ) ≡ p
-  add-zero (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
 
 -- The start of the rotated walk.
 rot-start : ∀ {P u} → Rotation P u → Vec → Vec
@@ -67,7 +58,7 @@ module _ {P : Polygon} {u : Vec} (R : Rotation P u) where
 
     back : ∀ p → add (add p (sumV (Rotation.c R))) (sumV (Rotation.d R)) ≡ p
     back p = trans (add-assoc p (sumV (Rotation.c R)) (sumV (Rotation.d R)))
-      (trans (cong (add p) (trans (sym (sumV-++ (Rotation.c R) (Rotation.d R))) cl)) (add-zero p))
+      (trans (cong (add p) (trans (sym (sumV-++ (Rotation.c R) (Rotation.d R))) cl)) (add-identityʳ p))
 
   -- The vertices of the polygon are vertices of the rotated walk.
   rot-in : ∀ p {x} → x ∈ₗ vertices p (edges P) → x ∈ₗ vertices (rot-start R p) (Rotation.D R ++ Rotation.U R)
