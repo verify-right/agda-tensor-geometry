@@ -106,3 +106,80 @@ colinear-dot {h@(h₁ , h₂)} {a@(a₁ , a₂)} (uh , Uh) (ua , Ua) c0 with ≤
 ... | inj₂ p1 = ⊥-elim (k≢0 {h} {a} uh ua (λ e → upper-not-neg Uh Ua e) (trans (cong (λ t → 1# + t) (sum0⇒neg′ p1)) (+-inverseʳ 1#)))
   where sum0⇒neg′ : dotV h a + 1# ≡ 0# → dotV h a ≡ - 1#
         sum0⇒neg′ e = trans (solve 2 (λ d o → d := ((d :+ o) :+ :- o)) refl (dotV h a) 1#) (trans (cong (_+ - 1#) e) (+-identityˡ (- 1#)))
+
+------------------------------------------------------------------------
+-- Increments ⟨q − p, a⟩ along a path
+
+incs : V → V → List V → List Carrier
+incs a p [] = []
+incs a p (q ∷ qs) = dotV (subV q p) a ∷ incs a q qs
+
+lastV : V → List V → V
+lastV p [] = p
+lastV p (q ∷ qs) = lastV q qs
+
+sum-incs : ∀ a p qs → C.sumK (incs a p qs) ≡ dotV (lastV p qs) a + - dotV p a
+sum-incs a p [] = sym (+-inverseʳ (dotV p a))
+sum-incs a p (q ∷ qs) = trans (cong₂ _+_ (dot-sub q p a) (sum-incs a q qs))
+  (solve 3 (λ x y z → ((x :+ :- y) :+ (z :+ :- x)) := (z :+ :- y)) refl (dotV q a) (dotV p a) (dotV (lastV q qs) a))
+
+incs-++ : ∀ a p qs rs → incs a p (qs ++ rs) ≡ incs a p qs ++ incs a (lastV p qs) rs
+incs-++ a p [] rs = refl
+incs-++ a p (q ∷ qs) rs = cong (dotV (subV q p) a ∷_) (incs-++ a q qs rs)
+
+lastV-snoc : ∀ p qs r → lastV p (qs ++ r ∷ []) ≡ r
+lastV-snoc p [] r = refl
+lastV-snoc p (q ∷ qs) r = lastV-snoc q qs r
+
+------------------------------------------------------------------------
+-- Rising and falling stretches
+
+-- Before a: every step rises.
+rise : ∀ a p qs → All Good (p ∷ qs) → AllPairs Before (p ∷ qs) → All (λ z → 0# ≤ crossV z a) (p ∷ qs) →
+  All (0# ≤_) (incs a p qs)
+rise a p [] _ _ _ = []
+rise a p (q ∷ qs) (gp ∷ gq ∷ gqs) ((Rpq ∷ _) ∷ sorted) (cp ∷ cq ∷ cqs) =
+  chord-sign⁺ (proj₁ gp) (proj₁ gq) (λ e → upper-not-neg (proj₂ gp) (proj₂ gq) e) Rpq
+    (subst (0# ≤_) (sym (cross-add p q a)) (add⁺ cp cq))
+  ∷ rise a q qs (gq ∷ gqs) sorted (cq ∷ cqs)
+
+-- After a: every step falls.
+fall : ∀ a p qs → All Good (p ∷ qs) → AllPairs Before (p ∷ qs) → All (λ z → crossV z a ≤ 0#) (p ∷ qs) →
+  All (_≤ 0#) (incs a p qs)
+fall a p [] _ _ _ = []
+fall a p (q ∷ qs) (gp ∷ gq ∷ gqs) ((Rpq ∷ _) ∷ sorted) (cp ∷ cq ∷ cqs) =
+  chord-sign⁻ (proj₁ gp) (proj₁ gq) (λ e → upper-not-neg (proj₂ gp) (proj₂ gq) e) Rpq
+    (subst (_≤ 0#) (sym (cross-add p q a)) (≤-trans (+-mono-≤ cp cq) (≤-reflexive (+-identityˡ 0#))))
+  ∷ fall a q qs (gq ∷ gqs) sorted (cq ∷ cqs)
+
+dot-neg : ∀ p a → dotV (negV p) a ≡ - dotV p a
+dot-neg (p₁ , p₂) (a₁ , a₂) = solve 4 (λ p₁ p₂ a₁ a₂ → ((:- p₁) :* a₁ :+ (:- p₂) :* a₂) := (:- (p₁ :* a₁ :+ p₂ :* a₂))) refl p₁ p₂ a₁ a₂
+
+cross-neg₂ : ∀ p q → crossV p (negV q) ≡ - crossV p q
+cross-neg₂ (p₁ , p₂) (q₁ , q₂) = solve 4 (λ p₁ p₂ q₁ q₂ → (p₁ :* (:- q₂) :+ :- (p₂ :* (:- q₁))) := (:- (p₁ :* q₂ :+ :- (p₂ :* q₁)))) refl p₁ p₂ q₁ q₂
+
+neg-inj : ∀ {p q : V} → negV p ≡ negV q → p ≡ q
+neg-inj {p₁ , p₂} {q₁ , q₂} e = cong₂ _,_ (trans (sym (Q.neg-involutive p₁)) (trans (cong -_ (cong proj₁ e)) (Q.neg-involutive q₁)))
+                                         (trans (sym (Q.neg-involutive p₂)) (trans (cong -_ (cong proj₂ e)) (Q.neg-involutive q₂)))
+
+veq? : ∀ (x y : V) → (x ≡ y) ⊎ (x ≢ y)
+veq? (x₁ , x₂) (y₁ , y₂) with x₁ ≟ y₁ | x₂ ≟ y₂
+... | yes a | yes b = inj₁ (cong₂ _,_ a b)
+... | no a | _ = inj₂ (λ e → a (cong proj₁ e))
+... | _ | no b = inj₂ (λ e → b (cong proj₂ e))
+
+-- Closing step from the last vector l to −h, with h first and a between h and l.
+closing : ∀ {h l a : V} → Good h → Good l → Good a → Before h l → 0# ≤ crossV h a → crossV l a ≤ 0# →
+  dotV (subV (negV h) l) a ≤ 0#
+closing {h} {l} {a} gh gl ga Rhl ha la with veq? h l
+... | inj₁ hl = subst (λ z → dotV (subV (negV h) z) a ≤ 0#) hl
+      (≤-trans (≤-reflexive (trans (dot-sub (negV h) h a) (cong (_+ - dotV h a) (dot-neg h a)))) (≤-trans (+-mono-≤ (Q.nonneg-neg d) (Q.nonneg-neg d)) (≤-reflexive (+-identityˡ 0#))))
+  where
+  c0 : crossV h a ≡ 0#
+  c0 = ≤-antisym (subst (λ z → crossV z a ≤ 0#) (sym hl) la) ha
+  d : 0# ≤ dotV h a
+  d = colinear-dot gh ga c0
+... | inj₂ hl = chord-sign⁻ (proj₁ gl) (unit-neg (proj₁ gh)) (λ e → hl (neg-inj e)) {a}
+      (subst (0# ≤_) (sym (trans (cross-neg₂ l h) (trans (cong -_ (cross-flip h l)) (Q.neg-involutive _)))) Rhl)
+      (subst (_≤ 0#) (sym (trans (cross-add l (negV h) a) (cong (λ t → crossV l a + t) (cross-neg h a))))
+        (≤-trans (+-mono-≤ la (Q.nonneg-neg ha)) (≤-reflexive (+-identityˡ 0#))))
