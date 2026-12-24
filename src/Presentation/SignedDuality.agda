@@ -30,6 +30,7 @@ open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong; Kernel; _≐_; module Solve)
 open import LinearAlgebra.EncodeLinear isField _≟_ inverse using (dot-dot)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (dot-sym; Id; dot-row; _ᵀ)
+open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-neg) public
 open import LinearAlgebra.Factorization isField _≟_ inverse using (alternative; comb)
 open import Presentation.Join isField inverse nontrivial using (catC; dot-cat; dot-add-vec)
 open import Presentation.Compose isField inverse nontrivial using (vcat)
@@ -46,10 +47,6 @@ eq-neg u w e = trans (sym (+-identityʳ u)) (trans (cong (u ⊞_) (sym (-‿inve
 
 neg-neg : ∀ w → - (- w) ≡ w
 neg-neg w = sym (eq-neg w (- w) (-‿inverseʳ w))
-
-dot-neg : ∀ {n} (r w : Row n) → dot r (λ j → - w j) ≡ - dot r w
-dot-neg r w = eq-neg _ _ (trans (sym (dot-add-vec r _ w)) (trans (dot-cong r (λ j → -‿inverseˡ (w j)))
-    (Image.dot-zeroVec r)))
 
 module _ {m a b : ℕ} (A : Matrix m a) (B : Matrix m b) where
 

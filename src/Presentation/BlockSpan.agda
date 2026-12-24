@@ -25,6 +25,7 @@ open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong;
 open import Data.Empty using (⊥-elim)
 open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong)
+open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-neg)
 open import Presentation.Image isField inverse nontrivial using (dot-zeroVec)
 open import Presentation.Join isField inverse nontrivial using (dot-add-vec)
 import Presentation.RowComplement isField inverse nontrivial as RC
@@ -234,14 +235,10 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
   -- Differences of combinations.
   private
     open CommutativeRing Field using (-_; -‿inverseʳ; -‿cong)
-    open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-‿distribʳ-*; -0#≈0#)
+    open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-0#≈0#)
     open import Algebra.Properties.AbelianGroup (CommutativeRing.+-abelianGroup Field) using () renaming (⁻¹-∙-comm to neg-+)
     open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field) using (sum; sum-cong-≋)
     import Data.Fin.Base as FinB
-
-    sum-neg : ∀ {k} (f : Fin k → Fin q) → sum (λ j → - f j) ≡ - sum f
-    sum-neg {zero} f = sym -0#≈0#
-    sum-neg {suc k} f = trans (cong (- f FinB.zero ⊞_) (sum-neg (λ j → f (FinB.suc j)))) (neg-+ _ _)
 
     vsum-neg : ∀ {p} M {P : Fin M → Set p} (P? : ∀ k → Dec (P k)) (v : Fin M → Row n) j →
       vsum′ M P? (λ k i → - v k i) j ≡ - vsum′ M P? v j
@@ -257,8 +254,7 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
     where
     term : ∀ k i → image (λ k i → y k i ⊞ - y′ k i) k i ≡ image y k i ⊞ - image y′ k i
     term k i = trans (dot-add-vec (C k i) (y k) (λ l → - y′ k l))
-      (cong (image y k i ⊞_) (trans (sum-cong-≋ {r k} (λ l → sym (-‿distribʳ-* (C k i l) (y′ k l))))
-                                     (sum-neg (λ l → CommutativeRing._*_ Field (C k i l) (y′ k l)))))
+      (cong (image y k i ⊞_) (dot-neg (C k i) (y′ k)))
 
   -- Slicing a concatenated coefficient vector into blocks (zero outside the index set), and the block of a coordinate.
   open import Data.Fin.Base using (_↑ˡ_; _↑ʳ_; splitAt)

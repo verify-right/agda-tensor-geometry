@@ -29,6 +29,7 @@ open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong;
 open import Level using (0ℓ)
 import Algebra.Construct.Pointwise as PW
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Field; Matrix; Row; dot; dot-cong; dot-add; dot-scale; Kernel; module Solve)
+open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-neg)
 import LinearAlgebra.KernelBasis isField inverse nontrivial as KB
 open import LinearAlgebra.RankMono isField inverse nontrivial using (nullity-mono)
 open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack-top; stack-bottom; stack-kernel)
@@ -43,7 +44,7 @@ Fn : AbelianGroup _ _
 Fn = PW.abelianGroup (Fin n) F.+-abelianGroup
 
 private
-  open import Algebra.Properties.Ring F.ring using (-1*x≈-x; -0#≈0#)
+  open import Algebra.Properties.Ring F.ring using (-0#≈0#)
   import Data.Fin.Base as Fin
   import Algebra.Properties.CommutativeMonoid.Sum as Sum
 
@@ -56,10 +57,6 @@ private
 
   dot-+ : ∀ {k} (r x y : Row k) → dot r (λ i → x i F.+ y i) ≡ dot r x F.+ dot r y
   dot-+ r x y = trans (dot-comm r _) (trans (dot-add x y r) (cong₂ F._+_ (dot-comm x r) (dot-comm y r)))
-
-  dot-neg : ∀ {k} (r x : Row k) → dot r (λ i → F.- x i) ≡ F.- dot r x
-  dot-neg r x = trans (dot-cong r (λ i → sym (-1*x≈-x (x i))))
-    (trans (dot-comm r _) (trans (dot-scale (F.- F.1#) x r) (trans (cong (F.- F.1# F.*_) (dot-comm x r)) (-1*x≈-x _))))
 
   zero-dot : ∀ {k} → k ≡ 0 → (r y : Row k) → dot r y ≡ F.0#
   zero-dot refl r y = refl

@@ -27,15 +27,9 @@ open import Presentation.Image isField inverse nontrivial using (dot-zeroVec)
 open import LinearAlgebra.RowBasis isField inverse nontrivial using (module Factorization; kernel-trivial)
 open import Presentation.Join isField inverse nontrivial using (dot-add-vec)
 open import LinearAlgebra.Factorization isField _≟_ inverse using (factor-kernel)
+open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-neg)
 open CommutativeRing Field using (0#; -_; +-identityʳ; -‿inverseʳ; +-comm; +-assoc; -‿cong)
   renaming (_+_ to _⊞_)
-open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-‿distribʳ-*)
-open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field) using (sum-cong-≋)
-open import Algebra.Properties.AbelianGroup (CommutativeRing.+-abelianGroup Field) using () renaming (⁻¹-∙-comm to neg-+)
-open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field) using (sum)
-open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-0#≈0#)
-import Data.Nat.Base as ℕ
-import Data.Fin.Base as Fin
 
 -- Matrix–vector product.
 apply : ∀ {a b} → Matrix a b → Row b → Row a
@@ -47,13 +41,6 @@ module _ {m n} (A : Matrix m n) where
   private
     dot-congˡ : ∀ {k} {u v : Row k} (x : Row k) → (∀ j → u j ≡ v j) → dot u x ≡ dot v x
     dot-congˡ {u = u} {v} x e = trans (dot-sym u x) (trans (dot-cong x e) (dot-sym x v))
-
-    sum-neg : ∀ {k} (f : Fin k → Fin q) → sum (λ j → - f j) ≡ - sum f
-    sum-neg {ℕ.zero} f = sym -0#≈0#
-    sum-neg {ℕ.suc k} f = trans (cong (- f Fin.zero ⊞_) (sum-neg (λ j → f (Fin.suc j)))) (neg-+ _ _)
-
-    dot-neg : ∀ {k} (u x : Row k) → dot u (λ j → - x j) ≡ - dot u x
-    dot-neg {k} u x = trans (sum-cong-≋ {k} (λ j → sym (-‿distribʳ-* (u j) (x j)))) (sum-neg {k} _)
 
   RS : ∀ y c → apply R (apply S y) c ≡ y c
   RS y c = trans (dot-dot (R c) S y) (trans (dot-congˡ y (λ c′ → right-inverse c c′)) (dot-row c y))

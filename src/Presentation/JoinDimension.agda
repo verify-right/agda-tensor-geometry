@@ -29,7 +29,8 @@ open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong;
 open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong; module Solve; Kernel)
 open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_; module Product)
-open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; dot-row)
+open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; dot-row; dot-sym)
+open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-neg)
 open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord; kernel-generators; coordinates-of-generators; generators-span)
 open import LinearAlgebra.KernelDimension isField inverse nontrivial using (kernel-nullity)
 open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack; stack-kernel; stack-top; stack-bottom)
@@ -37,17 +38,8 @@ open import Presentation.Join isField inverse nontrivial using (catC; dot-cat; d
 import Presentation.Image isField inverse nontrivial as Image
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field)
   using (sum; sum-cong-≋)
-open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-‿distribʳ-*; -‿distribˡ-*; -‿+-comm; -‿involutive; -0#≈0#)
+open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-‿involutive; -0#≈0#)
 open CommutativeRing Field using (_*_; -_; 0#; +-identityˡ; +-identityʳ; -‿inverseʳ) renaming (_+_ to _⊞_)
-
-private
-  -- sums commute with negation
-  sum-neg : ∀ {n} (f : Fin n → Fin q) → sum (λ j → - f j) ≡ - sum f
-  sum-neg {zero} f = sym -0#≈0#
-  sum-neg {suc n} f = trans (cong (- f Fin.zero ⊞_) (sum-neg (λ j → f (Fin.suc j)))) (-‿+-comm _ _)
-
-  dot-neg : ∀ {n} (r x : Row n) → dot r (λ j → - x j) ≡ - dot r x
-  dot-neg {n} r x = trans (sum-cong-≋ {n} (λ j → sym (-‿distribʳ-* (r j) (x j)))) (sum-neg {n} (λ j → r j * x j))
 
 module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
   private
@@ -75,7 +67,7 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
   dot-congˡ {n} x e = sum-cong-≋ {n} (λ j → cong (_* x j) (e j))
 
   dot-negˡ : ∀ {n} (r x : Row n) → dot (λ j → - r j) x ≡ - dot r x
-  dot-negˡ {n} r x = trans (sum-cong-≋ {n} (λ j → sym (-‿distribˡ-* (r j) (x j)))) (sum-neg {n} (λ j → r j * x j))
+  dot-negˡ r x = trans (dot-sym (λ j → - r j) x) (trans (dot-neg x r) (cong -_ (dot-sym x r)))
 
   EA : Matrix νR ν
   EA = Coord R ∙ KT

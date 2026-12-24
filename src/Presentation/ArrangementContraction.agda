@@ -38,6 +38,7 @@ open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; 
 open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_)
 open import LinearAlgebra.EncodeLinear isField _≟_ inverse using (dot-dot)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; dot-row; dot-sym)
+open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-neg)
 open import LinearAlgebra.RowBasis isField inverse nontrivial using (left-inverse)
 open import Presentation.Image isField inverse nontrivial using (dot-zeroVec)
 import Presentation.RowComplement isField inverse nontrivial as RC
@@ -221,18 +222,10 @@ private
   open CommutativeRing Field using (-_; -‿cong; +-identityˡ)
   open import Presentation.BlockSpan isField inverse nontrivial {n} {N} r
     using (vsum-cong′; vsum-+′; vsum-neg′; vsum-0′; slice-+; slice-cong; slice-neg; slice-0)
-  open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-‿distribʳ-*; -0#≈0#)
-  open import Algebra.Properties.AbelianGroup Fadd using () renaming (⁻¹-∙-comm to neg-+)
+  open import Algebra.Properties.Ring (CommutativeRing.ring Field) using (-0#≈0#)
   open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field) using (sum; sum-cong-≋)
   import Data.Nat.Base as ℕ
   import Data.Fin.Base as FinB
-
-  sum-neg : ∀ {k} (f : Fin k → Fin q) → sum (λ j → - f j) ≡ - sum f
-  sum-neg {ℕ.zero} f = sym -0#≈0#
-  sum-neg {ℕ.suc k} f = trans (cong (- f FinB.zero ⊞_) (sum-neg (λ j → f (FinB.suc j)))) (neg-+ _ _)
-
-  dot-neg : ∀ {k} (u x : Row k) → dot u (λ j → - x j) ≡ - dot u x
-  dot-neg {k} u x = trans (sum-cong-≋ {k} (λ j → sym (-‿distribʳ-* (u j) (x j)))) (sum-neg {k} (λ j → CommutativeRing._*_ Field (u j) (x j)))
 
   -- Coefficients commute with the group operations.
   coeffs-op : ∀ (w w′ : I → Fin q) (op : Fin q → Fin q → Fin q) (z : op 0# 0# ≡ 0#) k i′ →
