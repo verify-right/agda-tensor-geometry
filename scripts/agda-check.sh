@@ -108,8 +108,9 @@ if [ $mode != short ] || [ $LIMIT = 0 ]; then MODULE_LIMIT=0; elif [ -z "$MODULE
       : > $DIR/slow.$$ && kill $(cat $DIR/pid.$$) 2>/dev/null && break
     [ $SECONDS -ge $next ] && { echo "agda-check: ${SECONDS} s, checking $(position)" >&2; next=$((next + 120)); }; done ) &
 export AGDA_PROGRESS=$DIR/at.$$
-/usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT sh -c 'echo $$ > "$0"; exec "$@"' $DIR/pid.$$ $AGDA --safe --without-K +RTS -M$MEM -A256M -RTS "$@" |
-  awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ -v now=$DIR/now.$$ -v files=$DIR/files.$$ -v root="$root/" '{print; fflush()} /^ *Checking /{n++;
+/usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT sh -c 'echo $$ > "$0"; exec "$@"' $DIR/pid.$$ $AGDA --safe --without-K --trace-imports=2 +RTS -M$MEM -A256M -RTS "$@" |
+  awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ -v now=$DIR/now.$$ -v files=$DIR/files.$$ -v root="$root/" '/^ *Finished [^ ]*\.$/{if (d>0) d--; if (d>0) {print m[d] > now; close(now)} next}    # back to the importer
+    {print; fflush()} /^ *Checking /{n++; m[++d]=$2;
     f=$0; sub(/^[^(]*\(/, "", f); sub(/\)[^)]*$/, "", f); if (index(f, root)==1) {print f > files; fflush(files)} print $2 > now; close(now)}
     /Not in scope:/{s=1} s{print > scope} END{print n+0 > out}'
 rc=${PIPESTATUS[0]}; t2=$(date +%s.%N); at=
