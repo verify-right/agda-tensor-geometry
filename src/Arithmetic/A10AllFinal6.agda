@@ -160,10 +160,12 @@ module _ (H : Hyps⁺⁺) where
   col-off-of ¬nc off = CO.colData-off inbox off δL listPrice P price-eq (flat-cmp-of ¬nc) (CO.hex-off-wrap inbox off δL listPrice)
 
   -- collinear S: on the line y = cy by `colData-of`, off it through `a10-flat` and `col-off`
+  col-case-of : ¬ NonCollinear S → Dec (Ln.OnLine S) → A.Col.ColData P S
+  col-case-of ¬nc (yes onl) = Lp.For⁺.colData-of⁺ x xs inbox onl P laws1D
+  col-case-of ¬nc (no off) = col-off-of ¬nc off
+
   col-case : ¬ NonCollinear S → A.Col.ColData P S
-  col-case ¬nc with online? S
-  ... | yes onl = Lp.For⁺.colData-of⁺ x xs inbox onl P laws1D
-  ... | no off = col-off-of ¬nc off
+  col-case ¬nc = col-case-of ¬nc (online? S)
 
   -- Lemma A.10 in Rad: W_S ≤ price S.
   a10-all⁺⁺ : RD._≤_ (Final.width Rad Rad-embedding cx cy ρ 0<ρ x xs inbox RS RB (H-rad cx cy ρ 0<ρ x xs inbox RS RB P cmp col-case)) (A.Price.price P S)
