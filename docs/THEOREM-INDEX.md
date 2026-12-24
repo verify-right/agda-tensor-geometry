@@ -1745,3 +1745,5 @@ Rechecked by the coordinator with exit 0: `MaskListBridge`, `EdgeCutChain`, `Edg
 | [`Arithmetic.EuclidSupplier`](../src/Arithmetic/EuclidSupplier.agda) | `supplier-up`, `supplier-polys`. |
 | [`Arithmetic.EuclidSupplierPair`](../src/Arithmetic/EuclidSupplierPair.agda) | `euclid-supplier : ∀ C x y → ∃ D. EuclidCalibrationD C x y D`. |
 | [`Arithmetic.EuclidSupplierRad`](../src/Arithmetic/EuclidSupplierRad.agda) | Rad instance: Euclidean `Pair` with no calibration hypothesis. |
+
+| `Algebra.SpecializationProfile.TorsionLength.δ-presentation` | For two Smith presentations of the same module (each factoring through the other), δ at the rank agrees: δ is the t-primary torsion length of the cokernel. Uses `δ-vsum` and `SmithLocalLength.local-length-presentation`; ref. Lang, *Algebra*, Ch. III §7, Ch. XIII §4. Does not yet relate δ to a `Sys` quotient count. |
