@@ -1,0 +1,104 @@
+# Refactoring improvements
+
+What the refactoring of December 2026 changed, how it was measured, and the commit of every result. Commit ids refer to
+`agda-tensor-geometry` unless another repository is named.
+
+To list the commits: `git log --oneline --grep '^Refactor'` finds the refactoring merges from 24 December 2026 onwards; the tables
+give the earlier ones. `git show ID` shows a change, and `git show ID^:PATH` the file before it.
+
+No theorem was weakened, and no axiom was added. The mathematics is established; the improvement is that each law is proved once.
+
+## Repeated proofs replaced by shared ones
+
+| Shared result | What it replaced | Commit | Lines |
+|---|---|---|---|
+| `Algebra.Polynomial.Base` and `Taylor` as instances of the setoid versions | a second copy of the theory | polynomial-algebra `6c871ca` | +12 −644 |
+| Laws of `Polynomial.ListRing` from one elimination rule | separate inductions | polynomial-algebra `a77bfbc` | +184 −278 |
+| Evaluation and composition as instances of substitution | separate proofs | polynomial-algebra `6f502da` | +33 −73 |
+| `X-shift` from `Polynomial.ListRing` | a second proof | linear-algebra `0b9f262` | +1 −16 |
+| `Algebra.BoundedSum`: laws of finite sums from their computation rules | inductions in about 20 modules | polynomial-algebra `2a51180`, linear-algebra `a5875e3`, `9a5f6e7` | +288 −295 |
+| `Arithmetic.IntegerDwork` as an instance of `Polynomial.Dwork` | a direct proof over ℤ (244 lines, now 97) | `d611438` | +49 −196 |
+| `Arithmetic.PointGroup`: points of the plane as an abelian group | 25 private proofs in 17 modules | `a5ccf0b`, `e229605` | +82 −101 |
+| `Algebra.FormalSums`: formal sums over a monoid | products of lists in five modules | `13b91f2` | +219 −100 |
+| `Algebra.FoldMap`, `FoldMapVec`, `LeftIdentityMonoid`: laws of functions with the rules of `foldMap` | 11 laws in 7 modules | `bd9f591`, `2f40657`, `19135c4` | +277 −29 |
+| `Arithmetic.WalkChange`, `Relation.FirstAlongFold`: first change along a walk or fold | special-case proofs | `45ce368`, `fe1f74f` | +190 −92 |
+| `Algebra.Ultrametric`: balls for values in any ordered type | the special case | `1e6626c` | +56 −37 |
+| `Algebra.AffineMonoid`: Horner's rule as a fold | new connection | `167f845` | +71 −0 |
+| `Lattice.Generated`: meets and joins of lists as folds | separate proofs | `83ef8ab` | +31 −9 |
+| `Reduction.LengthBound`: coefficients beyond the length vanish | five copies | `ce184a5` | +24 −26 |
+| Subset size and `scanl` of the standard library | four counts of `true`, one partial sum | `6a44918`, `4fd7778` | +14 −22 |
+| `Relation.ClosureOperator`: closures as monads relative to membership | new connection, four instances | `99156f5` | +68 −0 |
+| **Total** | | 23 commits | **+1599 −1918** |
+
+The three libraries are 319 lines smaller in these commits. Most of this comes from the two polynomial modules; without
+`6c871ca` they would be 313 lines larger. The gain elsewhere is reuse, not length.
+
+Reuse differs. `PointGroup` has 17 clients and the `foldMap` laws 12, while `FoldMapVec`, `AffineMonoid` and `FirstAlongFold`
+have one each.
+
+## Checking time
+
+One module with its imports already checked, Agda 2.10.0 (`281cb2a545`). Single runs, so differences of a second or two mean
+nothing.
+
+| Module | Before | After | Commit |
+|---|---|---|---|
+| `Arithmetic.ClipChain` | 582 s, 6.1 GB | 5 s, 1.3 GB | `7a8dec0` |
+| `Arithmetic.ClipPolygonCut` | 124 s, 5.6 GB | 4 s, 1.0 GB | `7a8dec0` |
+| `Arithmetic.ClipSideHulls` | 47 s, 3.6 GB | 5 s, 1.2 GB | `7a8dec0` |
+| `Arithmetic.ClipPerimeterFinite` | 239 s and 311 s | 4 s | `b77dc34` |
+| `Arithmetic.A10EdgeTotal` | not finished after 300 s | 5 s | `658e733` |
+| `Arithmetic.A10Limit` | 170 s | 8 s, 1.2 GB | `f33974c` |
+| `Algebra.SpecializationProfile.ObservationExample` | 145 s, 2.4 GB | 5 s, 1.2 GB | `142638b` |
+| `Algebra.JetRankSmithExample` | 82 s, 2.0 GB | 5 s, 1.2 GB | `142638b` |
+| `Algebra.SpecializationProfile.PresentedExample` | 58 s, 2.1 GB | 5 s, 1.3 GB | `142638b` |
+| `HN.Variational` | 61 s, 8.1 GB | 5 s, 0.8 GB | `76fb133` |
+| `Arithmetic.FinPrimeField` | 34 s | 5 s, 0.6 GB | `0d5d415` |
+| `Arithmetic.SmithValuation` | 20 s, 4.0 GB | 4 s, 1.0 GB | `a097879` |
+| `Arithmetic.DegreePrice` | 12 s, 2.8 GB | 4 s, 0.7 GB | `9e452b5` |
+| `Finite.AbelZero` | 10 s, 2.5 GB | 3 s, 0.7 GB | `48dc7e2` |
+
+These modules did not check within 6 GB or 600 s before:
+
+| Module | After | Commit |
+|---|---|---|
+| `Arithmetic.HullBetween` | 6 s, 0.9 GB | `ddea2de` |
+| `Arithmetic.HullPolygon` | 4 s, 1.0 GB | `84d6824` |
+| `Arithmetic.WidthMask` | 5 s, 1.2 GB | `84d6824` |
+| `Arithmetic.ClipPolygonExample` | 11 s, 0.9 GB | `7c47bad` |
+| `Arithmetic.ClipPerimeterExample` | 7 s, 0.9 GB | `1e79449` |
+| `Arithmetic.A10FiniteExample` | 5 s, 1.3 GB | `65028ed` |
+
+The speedups come from how a proof is written, not from the shared laws above:
+
+1. Prove a result for a general structure, then apply it to the concrete field in one short step.
+2. Take proofs apart with `let`, or with a helper that has an explicit type, instead of `with`.
+3. Give implicit arguments whose inference would evaluate a concrete computation.
+4. Name an instantiated module once instead of repeating its parameters in types.
+
+## Tools for checking and proving
+
+| Tool | Result | Commit |
+|---|---|---|
+| `scripts/agda-check.sh`: larger allocation area | less garbage collection while interfaces load | `dbdc7a0` |
+| `scripts/agda-check.sh`: memory claims from past use, `--warm` | effect being measured | `dd13363` |
+| `scripts/agda-check.sh`: stop a module after 60 s | effect being measured | `271ce5c`, `25c8a18` |
+| `tools/agda-server`: many checks with one loaded Agda (experiment) | six modules at once: 28 s, 2.4 GB; separately 29 s, 7.7 GB; 10 of 10 answers as the normal Agda | aegle `50b41e7` |
+| `tools/agda-session`: search for short proofs at a hole | 32 of 60 unseen lemmas; Agda's own search 24 | aegle `348f6d1`, `d8bd8eb`, `7756370` |
+
+The server needs another 7 s to load, once. The aegle commits are on its local branch `import-and-outline`.
+
+## Verification
+
+For each change, the changed modules and their direct clients passed Agda with `--safe` and `--without-K`. For
+`Algebra.FormalSums` and `Relation.ClosureOperator` this was repeated on the merged code (23 modules). The whole library has not
+been checked since the last merges.
+
+## Remaining work
+
+1. `ChainSpread`, `SignSplit` and `ProjectionChain` over ℚ as instances of the versions over an ordered domain (`c684142`).
+2. Subset sums in three modules, two searches for a least number, and the assumption `ℓ 𝟎 ≡ 0ℚ` in `ConvexClipTransport.Linear`,
+   which follows from its other laws on paper but not yet in Agda.
+3. Functors, adjunctions, traversals and optics as shared structures.
+4. Shared theories of Smith forms, valuations and quadratic orders, not yet investigated.
+5. `Arithmetic.A10Final` still takes 122 to 157 s. The change to `Arithmetic.ClipChain` did not cause this.
