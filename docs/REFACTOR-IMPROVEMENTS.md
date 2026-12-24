@@ -31,6 +31,9 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | `CutGeometryAuto.upper-piece-from`, `lower-piece-from`: both pieces of a cut hull from one minimum method | the same construction in `CutGeometryAuto` and `CutGeometryClipHull` | `3f89dc5` | +18 −13 |
 | **Total** | | 23 commits | **+1599 −1918** |
 | `Algebra.InterleavedSums.∈-scanl⁻`: partial sums of interleaved lists, for any commutative semigroup | a proof over ℚ × ℚ with its own interleavings in `Arithmetic.PolygonHull` (33.7 s to check, now 12.0 s) | `4969751` | +71 −52 |
+| `LinearAlgebra.Factorization.factor-kernel`: a factored matrix kills the kernel of its factor | a second proof of `ker-R⇒A` in `Presentation.RowComplement` | `468946e` | +3 −1 |
+| `LinearAlgebra.DotAlgebra.dot-neg`: the dot product commutes with negation | five copies in `Presentation` and `Algebra.SubspaceVanishing` | `bb53387` | +13 −51 |
+| `Arithmetic.EdgeCutCrossingsOrdered.crossings-ordered` | a second construction of the same statement in `Arithmetic.EdgeCutCrossings` | `3cb35b6` | +9 −72 |
 
 The three libraries are 319 lines smaller in these commits. Most of this comes from the two polynomial modules; without
 `6c871ca` they would be 313 lines larger. The gain elsewhere is reuse, not length.
