@@ -49,7 +49,16 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scaling G
     edges P ↭ D′ ++ U′ → edges Q⁺ ↭ dropZero (clipped X) → edges Q⁻ ↭ dropZero (run X ++ neg (sumV (run X)) ∷ []) →
     ∃ λ l → LengthLaws.IsLen L (sumV (run X)) l ×
       (width G L S D ℓ isℓ Q⁺ + width G L S D ℓ isℓ Q⁻ ≡ width G L S D ℓ isℓ P + l)
-  clip-width-polygons X P Q⁺ Q⁻ pP p⁺ p⁻ with clip-width-identity G L S D H total X
-  ... | a⁺ , a⁻ , az , l , A⁺ , A⁻ , AZ , C , eq =
-    l , C , trans (cong₂ _+_ (width-perm Q⁺ p⁺ (dropZero-Per G L A⁺)) (width-perm Q⁻ p⁻ (dropZero-Per G L A⁻)))
-      (trans eq (cong (_+ l) (sym (width-perm P pP AZ))))
+  clip-width-polygons X P Q⁺ Q⁻ pP p⁺ p⁻ =
+    finish P Q⁺ Q⁻ pP p⁺ p⁻ (clip-width-identity G L S D H total X)
+    where
+    -- Generic in the walks; instantiated at the cut only through `X`.
+    finish : ∀ {zs ks cs v} (P Q⁺ Q⁻ : Polygon) →
+      edges P ↭ zs → edges Q⁺ ↭ dropZero cs → edges Q⁻ ↭ dropZero ks →
+      (∃ λ a⁺ → ∃ λ a⁻ → ∃ λ az → ∃ λ l →
+        Per G L cs a⁺ × Per G L ks a⁻ × Per G L zs az × LengthLaws.IsLen L v l × (W a⁺ + W a⁻) ≡ (W az + l)) →
+      ∃ λ l → LengthLaws.IsLen L v l ×
+        (width G L S D ℓ isℓ Q⁺ + width G L S D ℓ isℓ Q⁻ ≡ width G L S D ℓ isℓ P + l)
+    finish P Q⁺ Q⁻ pP p⁺ p⁻ (a⁺ , a⁻ , az , l , A⁺ , A⁻ , AZ , C , eq) =
+      l , C , trans (cong₂ _+_ (width-perm Q⁺ p⁺ (dropZero-Per G L A⁺)) (width-perm Q⁻ p⁻ (dropZero-Per G L A⁻)))
+        (trans eq (cong (_+ l) (sym (width-perm P pP AZ))))
