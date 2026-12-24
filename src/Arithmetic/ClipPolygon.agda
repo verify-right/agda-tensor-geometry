@@ -90,6 +90,17 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) where
 
   module _ (S : Scaling G) (H : Homogeneous G L S) (total : ∀ v → ∃ λ a → IsLen v a) where
 
+    -- The perimeter of the rotated walk is the perimeter of the polygon.
+    -- Stated for arbitrary edge lists so that no rotation is normalised.
+    private
+      finish : ∀ {C DU es ds cs} → ds ++ cs ≡ DU → es ≡ cs ++ ds →
+        (∃ λ pc → ∃ λ po → Per G L C pc × Per G L DU po × pc ≤ po) →
+        ∃ λ pc → ∃ λ po → Per G L C pc × Per G L es po × pc ≤ po
+      finish {ds = ds} {cs = cs} rot split (pc , po , Pc , Po , le) =
+        pc , po , Pc ,
+        subst (λ l → Per G L l po) (sym split)
+          (per-rotate {xs = ds} {ys = cs} (subst (λ l → Per G L l po) (sym rot) Po)) , le
+
     -- Theorem (R24 chain inequality for polygons). If the polygon P is cut by
     -- ⟨u,·⟩ ≥ c, the clipped walk is closed and has perimeter at most the
     -- perimeter of P.
@@ -97,10 +108,8 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) where
       (X : Cut u c (start P u p) (Rotation.D (rotation P u)) (Rotation.U (rotation P u))) →
       sumV (clipped X) ≡ (0ℚ , 0ℚ) ×
       ∃ λ pc → ∃ λ po → Per G L (clipped X) pc × Per G L (edges P) po × pc ≤ po
-    polygon-clip-perimeter P u c p X with clip-perimeter G L S H total X
-    ... | pc , po , Pc , Po , le =
+    polygon-clip-perimeter P u c p X =
       trans (clipped-sum X) (rotated-closed P u) ,
-      pc , po , Pc ,
-      subst (λ l → Per G L l po) (sym (Rotation.split R))
-        (per-rotate {xs = Rotation.d R} {ys = Rotation.c R} (subst (λ l → Per G L l po) (sym (Rotation.rot R)) Po)) , le
+      finish {ds = Rotation.d R} {cs = Rotation.c R} (Rotation.rot R) (Rotation.split R) (clip-perimeter G L S H total X)
       where R = rotation P u
+
