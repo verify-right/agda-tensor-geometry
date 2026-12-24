@@ -8,11 +8,12 @@
 --   * `word`, `word-increasing`, `word-injective`: i ↦ occupied modes of `decode i`;
 --   * `pairingB i j = pairing (word i) (word j)`: the pairing on basis indices;
 --   * `δB`: `Matrix.Compound.δ` on words of basis indices is the Kronecker delta of Fin;
---   * `bounded-word`: `Bounded H (decode {n} {d} i)` is exactly `Label H (word i)`
---     (`Arithmetic.FermionLabel.bounded↔label`);
---   * `inverseB H`: a kernel B on basis indices with
---       Σ_{M : word of energy ≤ H} B i (M) · pairing (M, word j) = [i = j]
---     for all i, j with `Bounded H (decode {n} {d} i)` and `Bounded H (decode {n} {d} j)`.
+--   * `label-word H i`: `Bounded H (decode {n} {d} i)` gives `Pascal.Label H (word i)`
+--     (via `Arithmetic.FermionLabel.bounded↔label`'s energy identity `energy-word`);
+--   * `inverseB n d H`: a kernel B on words with
+--       Σ_{M : word of energy ≤ H} B (word i) M · pairing M (word j) = δB i j
+--     for all basis indices i, j with `Bounded H (decode {n} {d} i)` and
+--     `Bounded H (decode {n} {d} j)`.
 --
 -- Source: Arithmetic.FermionPascal.inverse (counterpart of `pairing_left_inverse`,
 --   openai/math 25d68c071b4859f800ddbe07a3d51f37830104d2,
@@ -25,15 +26,15 @@ open import Data.Integer.Base as ℤ using (ℤ; 0ℤ; 1ℤ)
 open import Data.Integer.Properties using (+-*-commutativeRing)
 open import Data.Fin.Base using (Fin)
 open import Data.Fin.Properties using (_≟_)
-open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
+open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
 open import Data.Product.Properties using (Σ-≡,≡→≡)
 open import Function.Bundles using (Inverse)
 open import Relation.Nullary using (Dec; yes; no)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; subst)
 
-open import Arithmetic.FermionBasis using (State; degree; Basis; decode; weight)
+open import Arithmetic.FermionBasis using (Basis; decode; weight)
 open import Arithmetic.FermionEnergy using (Bounded; energy)
-open import Arithmetic.FermionLabel using (basis↔increasing; bounded↔label; occupied; energy-occupied; increasing-irrelevant)
+open import Arithmetic.FermionLabel using (basis↔increasing; energy-occupied; increasing-irrelevant)
 import Arithmetic.FermionPascal as Pascal
 open import Matrix.Compound +-*-commutativeRing using (Word; Kernel; δ)
 open import Matrix.CauchyBinet +-*-commutativeRing using (term-units-same; term-units-diff)
