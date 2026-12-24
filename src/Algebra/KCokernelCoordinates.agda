@@ -27,6 +27,7 @@ open import Data.Bool.Base using (Bool; true; false; not)
 open import Data.Empty using (⊥; ⊥-elim)
 import Algebra.FinComplement as FC
 import Matrix.Base (CommutativeRing.semiring K) as KB
+import Matrix.Equivalence K as EK
 open import Algebra.KCoordinateDimension K zero? inv nz1
 open CommutativeRing K using (Carrier; 0#; 1#; _+_; _*_; _≈_; refl; trans; sym; +-cong; *-cong; +-identityˡ; +-identityʳ; *-identityˡ; *-identityʳ; zeroˡ; zeroʳ; distribˡ; reflexive; -_; *-comm; *-assoc)
 open import Matrix.PartialPermutation K using (PP)
@@ -191,3 +192,59 @@ module _ {m n r} (N : KB.Matrix m n) (pp : PP N r) where
         (λ l → trans (sumᴷ-cong coker-len (λ k → *-cong refl (reflexive (δ-inj (FC.enum out) (FC.enum-inj out) k l))))
                      (sumᴷ-δ y l))
     }
+
+------------------------------------------------------------------------
+-- Transport along an equivalence N = (U · A) · V
+
+act≋ : ∀ {m n} {M M′ : KB.Matrix m n} → M KB.≋ M′ → ∀ x → act M x ≋ act M′ x
+act≋ e x i = sumᴷ-cong _ (λ j → *-cong (e i j) refl)
+
+I≡δ : ∀ {n} (i j : Fin n) → KB.I i j ≡ δ j i
+I≡δ Fin.zero Fin.zero = P.refl
+I≡δ Fin.zero (Fin.suc j) = P.refl
+I≡δ (Fin.suc i) Fin.zero = P.refl
+I≡δ (Fin.suc i) (Fin.suc j) = I≡δ i j
+
+act-I : ∀ {n} (x : Col n) → act KB.I x ≋ x
+act-I {n} x i =
+  trans (sumᴷ-cong n (λ j → trans (*-cong (reflexive (I≡δ i j)) refl) (*-comm _ _)))
+        (sumᴷ-δ x i)
+
+-- An inverse pair of matrices acts as inverse maps.
+act-inv : ∀ {m} {P Q : KB.Matrix m m} → P KB.· Q KB.≋ KB.I → ∀ x → act P (act Q x) ≋ x
+act-inv {P = P} {Q} e x i = trans (sym (act-assoc P Q x i)) (trans (act≋ e x i) (act-I x i))
+
+module _ {m n} {A N : KB.Matrix m n} (E : EK.Equivalent A N) where
+  open EK.Equivalent E renaming (left-factor to U; right-factor to V)
+  private
+    U′ = EK.Invertible.inverse left-invertible
+    V′ = EK.Invertible.inverse right-invertible
+    UU′ : U KB.· U′ KB.≋ KB.I
+    UU′ = EK.Invertible.right left-invertible
+    U′U : U′ KB.· U KB.≋ KB.I
+    U′U = EK.Invertible.left left-invertible
+    VV′ : V KB.· V′ KB.≋ KB.I
+    VV′ = EK.Invertible.right right-invertible
+
+    -- N x = U (A (V x))
+    N-act : ∀ x → act N x ≋ act U (act A (act V x))
+    N-act x i = trans (sym (act≋ certificate x i))
+      (trans (act-assoc (U KB.· A) V x i)
+        (trans (act-assoc U A (act V x) i) refl))
+
+  coker-forward : ∀ {v w} → Coker A v w → Coker N (act U v) (act U w)
+  coker-forward {v} {w} (x , h) = act V′ x , λ i →
+    trans (sumᴷ-cong _ (λ j → *-cong refl (h j)) )
+    (trans (act-⊞ U w (act A x) i)
+      (+-cong refl
+        (trans (act-cong U (λ k → act-cong A (λ l → sym (act-inv VV′ x l)) k) i)
+               (sym (N-act (act V′ x) i)))))
+    where _ = refl
+
+  coker-backward : ∀ {v w} → Coker N (act U v) (act U w) → Coker A v w
+  coker-backward {v} {w} (x , h) = act V x , λ i →
+    trans (sym (act-inv U′U v i))
+    (trans (act-cong U′ h i)
+    (trans (act-⊞ U′ (act U w) (act N x) i)
+      (+-cong (act-inv U′U w i)
+        (trans (act-cong U′ (N-act x) i) (act-inv U′U (act A (act V x)) i)))))
