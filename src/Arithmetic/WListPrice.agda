@@ -26,6 +26,7 @@ open import Arithmetic.ConvexSplit using (diff)
 open import Arithmetic.EdgeCutGeometry using (hull-sub)
 open import Arithmetic.ListPrice G using (ListPrice)
 import Arithmetic.ListPriceFromStep G as FS
+import Arithmetic.SubFromDiminishing G as SD
 open import Arithmetic.PlanarHull using (InHull; hull-point; hull-empty)
 open import Arithmetic.PlanarSeparationInstance using (hull→conv; conv→hull)
 open import Arithmetic.ConvexCalculus using (module Calc)
@@ -85,3 +86,11 @@ Sub = FS.Sub wL wL-hull wL-point
 
 wList-ListPrice : AddPoint → Sub → ListPrice wL
 wList-ListPrice = FS.step-ListPrice wL wL-hull wL-point
+
+-- Diminishing returns of wL (the increment by one point is anti-monotone in the base list)
+-- replaces Sub.
+Diminishing : Set
+Diminishing = SD.Diminishing wL wL-members
+
+wList-ListPrice-dim : AddPoint → Diminishing → ListPrice wL
+wList-ListPrice-dim ap dim = wList-ListPrice ap (SD.sub-from-diminishing wL wL-members dim)
