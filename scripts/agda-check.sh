@@ -1,9 +1,14 @@
 #!/bin/bash
 # Bounded concurrent Agda check.   usage: agda-check.sh [--bulk|--refresh] FILE.agda [more agda args]
+#                                         agda-check.sh --warm WORKTREE   copy checked interfaces from develop
 #  - at most $NSLOTS (default 4) checks at once, one per working tree (nearest parent with a .agda-lib)
 #  - heap limit $MEM: by default 3G, or 6G if the last check of FILE used more than 2.2 GB; a check that
 #    exhausts the automatic 3G is repeated once with 6G
-#  - a check starts only if free memory, less what running checks may still claim, covers MEM + 2.5 GB
+#  - a check starts only if free memory, less what running checks may still claim, covers its claim + 2 GB. The claim
+#    is MEM + 0.5 GB, or 1.2 times the largest use in the last 3 checks of FILE + 0.5 GB if that is less
+#  - after 60 s, and then every 2 minutes, a line on stderr says what Agda is checking
+#  - exit 76, nothing checked: FILE ran out of the same memory before and no source of the library changed since.
+#    FORCE=1 checks it anyway; a larger MEM is always allowed
 #  - short checks go first come, first served; --bulk (whole-library sweeps) starts only when none
 #    could start instead
 #  - checks share the dependency lock; --refresh (rebuild stale shared dependencies) holds it alone. A check
@@ -18,6 +23,7 @@ NSLOTS=${NSLOTS:-4}; LEGACY=${LEGACY:-1}
 DIR=${AGDA_SLOT_DIR:-/tmp/agda-slots}; LOG=${AGDA_CHECK_LOG:-$HOME/agda_research/agda-check-times.tsv}
 AEGLE=${AEGLE-$HOME/agda_research/aegle/tools/aegle-local}
 SELF=$(readlink -f "$0"); mkdir -p $DIR/short; mode=short
+case "$1" in --warm) exec python3 "$(dirname "$SELF")/agda-warm.py" "${2:?worktree}" "${WARM_FROM:-$HOME/agda_research/atg-sq-integrate}";; esac
 case "$1" in --bulk) mode=bulk; shift;; --refresh) mode=refresh; shift;; esac
 [ $mode = bulk ] && LIMIT=${LIMIT:-1500}; LIMIT=${LIMIT:-300}
 file=; for a in "$@"; do case "$a" in *.agda) file=$a;; esac; done; file=${file:-${@: -1}}
@@ -29,9 +35,17 @@ fi
 root=$(pwd -P); while [ "$root" != / ] && ! ls "$root"/*.agda-lib >/dev/null 2>&1; do root=$(dirname "$root"); done
 [ "$root" = / ] && root=$(pwd -P)
 key=$(echo "$root" | md5sum | cut -c1-12)
+oom=$DIR/oom.$(echo "$root/${file#"$root"/}" | md5sum | cut -c1-16)      # heap limit of the last check that exhausted it
+if [ -s "$oom" ] && [ -z "$FORCE" ] && [ "$(cat $oom)" -ge "${MEM%G}" ] &&
+   [ -z "$(find "$root" -name '*.agda' -newer $oom -not -path '*/_build/*' -print -quit)" ]; then
+  echo "agda-check: NOT CHECKED (exit 76). $file ran out of $(cat $oom) GB before, and no source changed since. Change it, set a larger MEM, or use FORCE=1." >&2
+  exit 76
+fi
 claim_kb=$(( ${MEM%G} * 1048576 + 524288 ))           # heap limit and 0.5 GB outside the heap
+past=$(grep -F "	$file	" $LOG 2>/dev/null | tail -3 | grep -o 'rss_kb=[0-9]*' | cut -d= -f2 | sort -n | tail -1)
+[ "${past:-0}" -gt 0 ] && [ $((past * 6 / 5 + 524288)) -lt $claim_kb ] && claim_kb=$((past * 6 / 5 + 524288))
 t0=$(date +%s.%N); me=$DIR/short/$(date +%s%N).$$.$key; got=
-trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$ $DIR/scope.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
+trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$ $DIR/scope.$$ $DIR/now.$$ $DIR/at.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
 live_short() {                                   # waiting short checks whose tree is free; drops dead markers
   local f b t p k n=0
   for f in $(ls $DIR/short 2>/dev/null); do b=$DIR/short/$f; IFS=. read -r t p k <<< "$f"
@@ -73,12 +87,22 @@ while [ -z "$got" ]; do
   if [ -z "$got" ]; then exec 9>&- 8>&- 6>&-; sleep 1; fi
 done
 rm -f $me; t1=$(date +%s.%N)
+position() { echo "$(cat $DIR/now.$$ 2>/dev/null)$(sed 's/^/, /' $DIR/at.$$ 2>/dev/null)"; }
+: > $DIR/now.$$; stamp=$DIR/start.$$; : > $stamp
+( exec 4>&- 6>&- 7>&- 8>&- 9>&-; SECONDS=0; next=${NOTE_AFTER:-60}          # must not hold the locks
+  while sleep 2 && [ -e $DIR/now.$$ ]; do
+    [ $SECONDS -ge $next ] && { echo "agda-check: ${SECONDS} s, checking $(position)" >&2; next=$((next + 120)); }; done ) &
+export AGDA_PROGRESS=$DIR/at.$$
 /usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT $AGDA --safe --without-K +RTS -M$MEM -A256M -RTS "$@" |
-  awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ '{print; fflush()} /^ *Checking /{n++}
+  awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ -v now=$DIR/now.$$ '{print; fflush()} /^ *Checking /{n++; print $2 > now; close(now)}
     /Not in scope:/{s=1} s{print > scope} END{print n+0 > out}'
-rc=${PIPESTATUS[0]}; t2=$(date +%s.%N)
-printf "%s\t%s\t%s\twait=%.1f\trun=%.1f\trss_kb=%s\tslot=%s\tmode=%s\texit=%s\tmem=%s\tchecked=%s\n" "$(date +%FT%T)" "$root" "$file" \
-  "$(echo "$t1 - $t0" | bc)" "$(echo "$t2 - $t1" | bc)" "$(tail -1 $DIR/rss.$$ 2>/dev/null)" "$got" "$mode" "$rc" "$MEM" "$(cat $DIR/checked.$$)" >> $LOG
+rc=${PIPESTATUS[0]}; t2=$(date +%s.%N); at=
+case $rc in 251|124|143) at="	at=$(position)"; echo "agda-check: stopped (exit $rc) while checking $(position)" >&2
+  [ -x "$(dirname "$AEGLE")/agda-session" ] && echo "agda-check: for the definition: $(dirname "$AEGLE")/agda-session where $file" >&2;; esac
+printf "%s\t%s\t%s\twait=%.1f\trun=%.1f\trss_kb=%s\tslot=%s\tmode=%s\texit=%s\tmem=%s\tchecked=%s%s\n" "$(date +%FT%T)" "$root" "$file" \
+  "$(echo "$t1 - $t0" | bc)" "$(echo "$t2 - $t1" | bc)" "$(tail -1 $DIR/rss.$$ 2>/dev/null)" "$got" "$mode" "$rc" "$MEM" "$(cat $DIR/checked.$$)" "$at" >> $LOG
+if [ $rc = 251 ] && [ "$(cat $DIR/checked.$$)" -le 1 ]; then echo "${MEM%G}" > $stamp; mv $stamp $oom; touch -d "@$t1" $oom
+elif [ $rc = 0 ]; then rm -f $oom; fi; rm -f $stamp $DIR/now.$$ $DIR/at.$$
 if [ $rc = 251 ] && [ -n "$auto" ] && [ $MEM = 3G ]; then
   rm -f $DIR/claim.$got $DIR/rss.$$ $DIR/checked.$$; echo "agda-check: 3 GB exhausted, repeating with 6 GB" >&2
   exec 9>&- 8>&- 7>&- 6>&-; m=; [ $mode != short ] && m=--$mode
