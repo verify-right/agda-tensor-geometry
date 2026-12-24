@@ -12,7 +12,7 @@ open import Data.Nat.Primality using (Prime)
 open import Data.Integer.Base as Z using (ℤ; +_; _+_; _-_; _*_)
 open import Data.Integer.Divisibility.Signed using (_∣_)
 open import Algebra.Bundles using (CommutativeRing)
-open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
+open import Data.Product.Base using (_×_; _,_; proj₁; proj₂; Σ)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Modular.Base using (modulus)
 open import Arithmetic.WittCarry using (_^_)
@@ -21,6 +21,7 @@ import Arithmetic.WittLength2FpCarry as B
 import Arithmetic.WittLength2FpCarryRing as CR
 import Arithmetic.WittLength2FpGhost as G
 import Arithmetic.WittLength2Carry as WC
+import Arithmetic.IntegerFermat as IFm
 
 module _ (k : ℕ) (prime : Prime (modulus k)) where
   open import Arithmetic.FinPrimeField k prime using (F; _⊕_; _⊗_; 𝟘; 𝟙)
@@ -107,3 +108,58 @@ module _ (k : ℕ) (prime : Prime (modulus k)) where
   ⊗-hom-proof a b c d =
     G.comb⊗ N (ι (a ⊗ c) ^ modulus k) (ι a ^ modulus k) (ι c ^ modulus k)
       (ι (proj₂ ((a , b) ⊗′ (c , d)))) (ι b) (ι d) (⊗-h2 a c) (⊗-h3 a b c d)
+
+  private module IF = IFm k prime
+
+  fermat^ : ∀ x → N ∣ (x ^ modulus k - x)
+  fermat^ x = subst (λ t → N ∣ (t - x)) (G.zpow≡^ x (modulus k)) (IF.fermat x)
+
+  -- Φ is injective on W₂(𝔽_p).
+  injective : ∀ a b c d → Φz a b ≡[p²] Φz c d → a ≡ c × b ≡ d
+  injective a b c d h = a≡c , b≡d
+    where
+    X Y : ℤ
+    X = ι a ^ modulus k
+    Y = ι c ^ modulus k
+    hN : N ∣ (X - Y)
+    hN = G.inj-a (suc k) X Y (ι b) (ι d) h
+    hx : N ∣ (ι a - ι c)
+    hx = G.cancel-pow N (ι a) (ι c) X Y (fermat^ (ι a)) (fermat^ (ι c)) hN
+    a≡c : a ≡ c
+    a≡c = trans (sym (modp-ι a)) (trans (B.modp-cong k prime {ι a} {ι c} hx) (modp-ι c))
+    hM : (N * N) ∣ (X - Y)
+    hM = G.lift-p (suc k) (ι a) (ι c) hx
+    hy : N ∣ (ι b - ι d)
+    hy = G.inj-b (suc k) X Y (ι b) (ι d) h hM
+    b≡d : b ≡ d
+    b≡d = trans (sym (modp-ι b)) (trans (B.modp-cong k prime {ι b} {ι d} hy) (modp-ι d))
+
+  -- Every integer is congruent modulo p² to Φ(a,b) for some (a,b).
+  surjective : ∀ n → Σ F (λ a → Σ F (λ b → Φz a b ≡[p²] n))
+  surjective n = a , modp w , G.sur-lem N n X w (ι (modp w)) hn eq hy
+    where
+    a : F
+    a = modp n
+    X : ℤ
+    X = ι a ^ modulus k
+    hx : N ∣ (ι a - n)
+    hx = modp-cong⁻¹ {ι a} {n} (modp-ι a)
+    hn : N ∣ (n - X)
+    hn = G.sub3 N n (ι a) X (fermat^ (ι a)) hx
+    w : ℤ
+    w = _∣_.quotient hn
+    eq : n - X ≡ w * N
+    eq = _∣_.equality hn
+    hy : N ∣ (ι (modp w) - w)
+    hy = modp-cong⁻¹ {ι (modp w)} {w} (modp-ι (modp w))
+
+  -- Φ preserves the units.
+  unit₁ : Φz 𝟙 𝟘 ≡[p²] (+ 1)
+  unit₁ = G.unit-lem N (ι 𝟙 ^ modulus k) (ι 𝟘) (+ 1)
+    (subst (λ t → (N * N) ∣ (ι 𝟙 ^ modulus k - t)) (G.one-pow (modulus k)) (G.lift-p (suc k) (ι 𝟙) (+ 1) (modp-cong⁻¹ {ι 𝟙} {+ 1} (modp-ι 𝟙))))
+    (modp-cong⁻¹ {ι 𝟘} {+ 0} (modp-ι 𝟘))
+
+  unit₀ : Φz 𝟘 𝟘 ≡[p²] (+ 0)
+  unit₀ = G.unit-lem N (ι 𝟘 ^ modulus k) (ι 𝟘) (+ 0)
+    (subst (λ t → (N * N) ∣ (ι 𝟘 ^ modulus k - t)) (G.zero-pow (suc k)) (G.lift-p (suc k) (ι 𝟘) (+ 0) (modp-cong⁻¹ {ι 𝟘} {+ 0} (modp-ι 𝟘))))
+    (modp-cong⁻¹ {ι 𝟘} {+ 0} (modp-ι 𝟘))
