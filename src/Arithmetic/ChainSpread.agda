@@ -27,6 +27,7 @@
 module Arithmetic.ChainSpread where
 
 open import Algebra.FoldMap as FoldMap using (rules)
+open import Data.List.Scans.Base using (scanl)
 open import Data.List.Base using (List; []; _∷_; _++_; foldr)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 import Data.List.Relation.Unary.All as All
@@ -323,10 +324,9 @@ spread-twice (npn {X} {Y} {Z} hX hY hZ) tot s =
 ------------------------------------------------------------------------
 -- vmax and vmin are the extreme vertices
 
--- The vertices of the chain from s.
+-- The vertices of the chain from s: the partial sums.
 chain : ℚ → List ℚ → List ℚ
-chain s []       = s ∷ []
-chain s (a ∷ as) = s ∷ chain (s + a) as
+chain = scanl _+_
 
 vmax-ub : ∀ s as → All (_≤ vmax s as) (chain s as)
 vmax-ub s []       = Q.≤-refl ∷ []
