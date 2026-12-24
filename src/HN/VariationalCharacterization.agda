@@ -117,3 +117,30 @@ module Cut (V : Valuation) (strict : Strict V) (C F : ℕ → A)
     A≈ = strict (x∧y≤x _ _) v₁
     B≈ : (C p ∧ F q) ≈ F q
     B≈ = strict (x∧y≤y _ _) v₂
+
+-- Non-increasing grades: the steps of grade ≥ t form a prefix.
+module _ where
+  open import Data.Nat.Base using (z≤n; s≤s)
+  open import Data.Integer.Properties using (≤-total; ≤-refl; <⇒≤; ≰⇒>)
+  open import Relation.Nullary using (¬_)
+
+  below-first : ∀ (gg : ℕ → ℤ) n → (∀ i → suc i <ₙ n → gg (suc i) ≤ᶻ gg i) →
+                ∀ i → i <ₙ n → gg i ≤ᶻ gg 0
+  below-first gg n desc zero _ = ZP.≤-refl
+  below-first gg (suc n) desc (suc i) (s≤s i<n) =
+    ZP.≤-trans (desc i (s≤s i<n)) (below-first gg (suc n) desc i (NP.≤-trans (NP.n≤1+n _) (s≤s i<n)))
+
+  prefix-cut : ∀ (gg : ℕ → ℤ) n → (∀ i → suc i <ₙ n → gg (suc i) ≤ᶻ gg i) → ∀ t →
+               Σ ℕ (λ p → p ≤ₙ n × (∀ i → i <ₙ p → t ≤ᶻ gg i) × (∀ i → p ≤ₙ i → i <ₙ n → gg i <ᶻ t))
+  prefix-cut gg zero desc t = 0 , z≤n , (λ i ()) , (λ i _ ())
+  prefix-cut gg (suc n) desc t with t ZP.≤? gg 0
+  ... | no ¬t≤ = 0 , z≤n , (λ i ()) , (λ i _ i<n → ≤-<-trans (below-first gg (suc n) desc i i<n) (ZP.≰⇒> ¬t≤))
+  ... | yes t≤ with prefix-cut (λ i → gg (suc i)) n (λ i → desc (suc i) ∘ s≤s) t
+    where open import Function.Base using (_∘_)
+  ... | p , p≤n , lo , hi = suc p , s≤s p≤n , lo′ , hi′
+    where
+    lo′ : ∀ i → i <ₙ suc p → t ≤ᶻ gg i
+    lo′ zero _ = t≤
+    lo′ (suc i) (s≤s i<p) = lo i i<p
+    hi′ : ∀ i → suc p ≤ₙ i → i <ₙ suc n → gg i <ᶻ t
+    hi′ (suc i) (s≤s p≤i) (s≤s i<n) = hi i p≤i i<n
