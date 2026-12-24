@@ -15,11 +15,11 @@ module HN.VariationalCharacterization {c ℓ₁ ℓ₂} (L : Lattice c ℓ₁ �
 open Lattice L renaming (Carrier to A)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_<_ to _<ₙ_; _≤_ to _≤ₙ_; _+_ to _+ₙ_)
 open import Data.Nat.Properties as NP using (+-cancelʳ-≡; ≤-refl; ≤-trans; <⇒≤; _≤?_; m≤n⇒m<n∨m≡n)
-open import Data.Integer.Base using (ℤ; +_; 0ℤ) renaming (_≤_ to _≤ᶻ_; _<_ to _<ᶻ_)
+open import Data.Integer.Base using (ℤ; +_; _+_; 0ℤ) renaming (_≤_ to _≤ᶻ_; _<_ to _<ᶻ_)
 open import Data.Integer.Properties as ZP using (≤-trans; <-≤-trans; ≤-<-trans) 
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
-open import Data.Empty using (⊥-elim)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_]′)
+open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Nullary using (yes; no)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Lattice.Valued L using (Valuation; Strict; module Valuation)
@@ -144,3 +144,54 @@ module _ where
     lo′ (suc i) (s≤s i<p) = lo i i<p
     hi′ : ∀ i → suc p ≤ₙ i → i <ₙ suc n → gg i <ᶻ t
     hi′ (suc i) (s≤s p≤i) (s≤s i<n) = hi i p≤i i<n
+
+module Core (V : Valuation) (strict : Strict V)
+            (D : A → ℤ) (D-cong : ∀ {x y} → x ≈ y → D x ≡ D y) (D-super : ∀ x y → D x + D y ≤ᶻ D (x ∧ y) + D (x ∨ y))
+            {a b : A} where
+  open Valuation V
+  module S = Ser.Core V strict D D-cong D-super
+  module F = FL.Core V strict D D-cong D-super
+  module G = GO.Core V strict D D-cong D-super
+  module Vr = Var.Core V strict D D-cong D-super {a} {b}
+
+  module Against (h : S.HN a b) (Fc : ℕ → A) (Fup : ∀ j → Fc j ≤ Fc (suc j)) (nq : ℕ) (g : ℕ → ℤ)
+                 (Flo : ∀ j → a ≤ Fc j) (Fhi : ∀ j → Fc j ≤ b) (F0 : Fc 0 ≤ a) (Fn : b ≤ Fc nq)
+                 (desc : ∀ k → g (suc k) ≤ᶻ g k) where
+    module VA = Vr.Against h Fc Fup nq g Flo Fhi F0 Fn desc
+    open VA using (J; JH)
+
+    -- For every threshold t there are p ≤ len and q ≤ nq such that the HN prefix C_p and the
+    -- flag prefix F_q (the steps of grade ≥ t) are equal.
+    private
+      module K = Cut V strict (F.chainH h) Fc (F.chain-up h) Fup b (F.lenH h) nq F0 Flo (F.chain-lo h)
+                     (F.chain-hi h) Fhi Fn (F.chain-end h)
+
+      clash : ∀ (t x y : ℤ) → t ≤ᶻ x → y <ᶻ t → x ≡ y → ⊥
+      clash t x .x t≤x y<t PE.refl = ZP.<-irrefl PE.refl (≤-<-trans t≤x y<t)
+
+      cut-at : J ≤ᶻ JH → ∀ t p q → p ≤ₙ F.lenH h → q ≤ₙ nq →
+               (∀ i → i <ₙ p → t ≤ᶻ F.gradeH h i) → (∀ i → p ≤ₙ i → i <ₙ F.lenH h → F.gradeH h i <ᶻ t) →
+               (∀ j → j <ₙ q → t ≤ᶻ g j) → (∀ j → q ≤ₙ j → j <ₙ nq → g j <ᶻ t) →
+               F.chainH h p ≈ Fc q
+      cut-at le t p q p≤len q≤nq loH hiH loF hiF = K.cut-≈ p q p≤len q≤nq (proj₁ zr) (proj₂ zr)
+        where
+        v₁ : ∀ i j → i <ₙ p → q ≤ₙ j → j <ₙ nq → VA.P.mt i j ≡ 0
+        v₁ i j i<p q≤j j<nq = [ (λ z → z) , (λ e → ⊥-elim (clash t _ _ (loH i i<p) (hiF j q≤j j<nq) e)) ]′
+                                (VA.grades-match le i j (NP.<-≤-trans i<p p≤len) j<nq)
+        v₂ : ∀ i j → p ≤ₙ i → i <ₙ F.lenH h → j <ₙ q → VA.P.mt i j ≡ 0
+        v₂ i j p≤i i<len j<q = [ (λ z → z) , (λ e → ⊥-elim (clash t _ _ (loF j j<q) (hiH i p≤i i<len) (PE.sym e))) ]′
+                                (VA.grades-match le i j i<len (NP.<-≤-trans j<q q≤nq))
+        zr : (rect VA.P.mt p nq ≡ rect VA.P.mt p q) × (rect VA.P.mt (F.lenH h) q ≡ rect VA.P.mt p q)
+        zr = zero-rect VA.P.mt (F.lenH h) nq p q p≤len q≤nq v₁ v₂
+
+      cut-from : J ≤ᶻ JH → ∀ t →
+                 Σ ℕ (λ p → p ≤ₙ F.lenH h × (∀ i → i <ₙ p → t ≤ᶻ F.gradeH h i) × (∀ i → p ≤ₙ i → i <ₙ F.lenH h → F.gradeH h i <ᶻ t)) →
+                 Σ ℕ (λ q → q ≤ₙ nq × (∀ j → j <ₙ q → t ≤ᶻ g j) × (∀ j → q ≤ₙ j → j <ₙ nq → g j <ᶻ t)) →
+                 Σ ℕ (λ p → Σ ℕ (λ q → p ≤ₙ F.lenH h × q ≤ₙ nq × F.chainH h p ≈ Fc q))
+      cut-from le t (p , p≤len , loH , hiH) (q , q≤nq , loF , hiF) =
+        p , q , p≤len , q≤nq , cut-at le t p q p≤len q≤nq loH hiH loF hiF
+
+    cut-equal : J ≤ᶻ JH → ∀ t → Σ ℕ (λ p → Σ ℕ (λ q →
+                  p ≤ₙ F.lenH h × q ≤ₙ nq × F.chainH h p ≈ Fc q))
+    cut-equal le t = cut-from le t (prefix-cut (F.gradeH h) (F.lenH h) (G.grade-desc h) t)
+                                   (prefix-cut g nq (λ k _ → desc k) t)
