@@ -14,7 +14,9 @@
 open import Algebra.Bundles using (CommutativeSemiring)
 module Arithmetic.SpiderNetwork {c ℓ} (R : CommutativeSemiring c ℓ) where
 
-open CommutativeSemiring R using (Carrier; _≈_; _*_; 1#; refl; sym; trans; *-cong; *-assoc; *-identityˡ; *-identityʳ; semiring)
+open CommutativeSemiring R using (Carrier; _≈_; _*_; 1#; refl; sym; trans; *-cong; *-assoc; *-identityˡ; *-identityʳ; *-monoid; semiring)
+import Data.List.Relation.Unary.All as All
+open import Algebra.FoldMap as FoldMap using (rules)
 open import Data.Fin.Base using (Fin)
 open import Data.List.Base using (List; []; _∷_; _++_; concatMap)
 open import Data.Nat.Base using (ℕ)
@@ -52,13 +54,15 @@ Prod : ∀ {A : Set} → (A → Carrier) → List A → Carrier
 Prod f []       = 1#
 Prod f (x ∷ xs) = f x * Prod f xs
 
+private
+  Prod-rules : ∀ {A : Set} {f : A → Carrier} → FoldMap.IsFoldMap *-monoid f (Prod f)
+  Prod-rules = rules refl λ _ _ → refl
+
 Prod-cong : ∀ {A : Set} {f g : A → Carrier} → (∀ x → f x ≈ g x) → ∀ xs → Prod f xs ≈ Prod g xs
-Prod-cong e []       = refl
-Prod-cong e (x ∷ xs) = *-cong (e x) (Prod-cong e xs)
+Prod-cong e xs = FoldMap.Laws.cong *-monoid Prod-rules Prod-rules (All.universal e xs)
 
 Prod-++ : ∀ {A : Set} (f : A → Carrier) xs ys → Prod f (xs ++ ys) ≈ Prod f xs * Prod f ys
-Prod-++ f []       ys = sym (*-identityˡ _)
-Prod-++ f (x ∷ xs) ys = trans (*-cong refl (Prod-++ f xs ys)) (sym (*-assoc _ _ _))
+Prod-++ f = FoldMap.Laws.++-homo *-monoid {h = Prod f} Prod-rules
 
 Prod-concatMap : ∀ {A B : Set} (f : B → Carrier) (g : A → List B) xs →
   Prod f (concatMap g xs) ≈ Prod (λ x → Prod f (g x)) xs
