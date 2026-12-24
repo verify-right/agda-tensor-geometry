@@ -86,19 +86,20 @@ module _ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scaling G
     ℓ-zero a = LengthLaws.len-unique L (isℓ (diff a a))
       (subst (λ v → LengthLaws.IsLen L v 0#) (sym (diff-self a)) (LengthLaws.len-zero L))
 
-    -- w {p, q} = |pq|.
-    pair-wL : ∀ p q → wL (p ∷ q ∷ []) ≡ ℓ (diff q p)
-    pair-wL p q = trans (sym (wList-indep pos (p ∷ q ∷ [])))
-      (WM2.wMask-flat G L S D H ℓ isℓ {inside V.∷ inside V.∷ V.[]} (zero , V.here) p q
-        (conv-mono (λ { (zero , _ , refl) → here refl ; (suc zero , _ , refl) → there (here refl) ; (suc (suc ()) , _ , _) }))
-        (conv-mono (λ { (here refl) → zero , V.here , refl ; (there (here refl)) → suc zero , V.there V.here , refl }))
-        (isℓ (diff q p)))
-      where
-      pos : Fin 2 → Point
-      pos zero = p
-      pos (suc _) = q
-      module WM2 = WM {2} pos
+  -- w {p, q} = |pq|.
+  pair-wL : ∀ p q → wL (p ∷ q ∷ []) ≡ ℓ (diff q p)
+  pair-wL p q = trans (sym (wList-indep pos (p ∷ q ∷ [])))
+    (WM2.wMask-flat G L S D H ℓ isℓ {inside V.∷ inside V.∷ V.[]} (zero , V.here) p q
+      (conv-mono (λ { (zero , _ , refl) → here refl ; (suc zero , _ , refl) → there (here refl) ; (suc (suc ()) , _ , _) }))
+      (conv-mono (λ { (here refl) → zero , V.here , refl ; (there (here refl)) → suc zero , V.there V.here , refl }))
+      (isℓ (diff q p)))
+    where
+    pos : Fin 2 → Point
+    pos zero = p
+    pos (suc _) = q
+    module WM2 = WM {2} pos
 
+  private
     tri-eq₁ : ∀ p q → δL (p ∷ q ∷ q ∷ []) ≡ δL (p ∷ q ∷ [])
     tri-eq₁ p q = members-inv f g
       where
