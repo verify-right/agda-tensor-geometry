@@ -27,6 +27,7 @@ open import Data.Integer.Base using (+_)
 open import Data.List.Base using (List; []; _∷_; _++_; map)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Membership.Propositional.Properties using (∈-∃++)
+open import Data.List.Properties using (++-assoc)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 import Data.List.Relation.Unary.All as All
 open import Data.List.Relation.Unary.All.Properties using (++⁺)
@@ -183,3 +184,83 @@ closing {h} {l} {a} gh gl ga Rhl ha la with veq? h l
       (subst (0# ≤_) (sym (trans (cross-neg₂ l h) (trans (cong -_ (cross-flip h l)) (Q.neg-involutive _)))) Rhl)
       (subst (_≤ 0#) (sym (trans (cross-add l (negV h) a) (cong (λ t → crossV l a + t) (cross-neg h a))))
         (≤-trans (+-mono-≤ la (Q.nonneg-neg ha)) (≤-reflexive (+-identityˡ 0#))))
+
+------------------------------------------------------------------------
+-- Lists
+
+private
+  all-pre : ∀ {P : V → Set} xs y zs → All P (xs ++ y ∷ zs) → All P (xs ++ y ∷ [])
+  all-pre [] y zs (py ∷ _) = py ∷ []
+  all-pre (x ∷ xs) y zs (px ∷ pxs) = px ∷ all-pre xs y zs pxs
+
+  all-post : ∀ {P : V → Set} xs y zs → All P (xs ++ y ∷ zs) → All P (y ∷ zs)
+  all-post [] y zs p = p
+  all-post (x ∷ xs) y zs (_ ∷ pxs) = all-post xs y zs pxs
+
+  all-before : ∀ {R : V → V → Set} xs y zs → AllPairs R (xs ++ y ∷ zs) → All (λ x → R x y) xs
+  all-before [] y zs _ = []
+  all-before (x ∷ xs) y zs (px ∷ pxs) =
+    All.lookup px (∈-++⁺ʳ xs (here refl)) ∷ all-before xs y zs pxs
+    where open import Data.List.Membership.Propositional.Properties using (∈-++⁺ʳ)
+
+  pairs-pre : ∀ {R : V → V → Set} xs y zs → AllPairs R (xs ++ y ∷ zs) → AllPairs R (xs ++ y ∷ [])
+  pairs-pre [] y zs _ = [] ∷ []
+  pairs-pre (x ∷ xs) y zs (px ∷ pxs) = all-pre xs y zs px ∷ pairs-pre xs y zs pxs
+
+  pairs-post : ∀ {R : V → V → Set} xs y zs → AllPairs R (xs ++ y ∷ zs) → AllPairs R (y ∷ zs)
+  pairs-post [] y zs p = p
+  pairs-post (x ∷ xs) y zs (_ ∷ pxs) = pairs-post xs y zs pxs
+
+  lastV-∈ : ∀ p qs → lastV p qs ∈ (p ∷ qs)
+  lastV-∈ p [] = here refl
+  lastV-∈ p (q ∷ qs) = there (lastV-∈ q qs)
+
+  after-all : ∀ {a zs} → AllPairs Before (a ∷ zs) → All (λ z → crossV z a ≤ 0#) (a ∷ zs)
+  after-all {a} (pa ∷ _) = ≤-reflexive (cross-self a) ∷ All.map (λ {z} r → ≤-trans (≤-reflexive (cross-flip a z)) (Q.nonneg-neg r)) pa
+
+-- Steps after a, including the closing step to −h, fall.
+post : ∀ a h zs → Good h → Good a → All Good zs → AllPairs Before (a ∷ zs) → All (λ z → 0# ≤ crossV h z) (a ∷ zs) →
+  All (_≤ 0#) (incs a a (zs ++ negV h ∷ []))
+post a h zs gh ga gzs sorted bh =
+  subst (All (_≤ 0#)) (sym (incs-++ a a zs (negV h ∷ [])))
+    (++⁺ (fall a a zs (ga ∷ gzs) sorted aft)
+         (closing gh (All.lookup (ga ∷ gzs) lm) ga (All.lookup bh lm) (All.head bh) (All.lookup aft lm) ∷ []))
+  where
+  aft = after-all sorted
+  lm = lastV-∈ a zs
+
+------------------------------------------------------------------------
+-- Total variation
+
+chain-variation : ∀ h rest a → a ∈ (h ∷ rest) → Good a → All Good (h ∷ rest) → AllPairs Before (h ∷ rest) →
+  C.absSum (incs a h (rest ++ negV h ∷ [])) ≡ 1# + 1#
+chain-variation h rest .h (here refl) ga (gh ∷ grest) (bh ∷ sorted) =
+  trans (C.absSum-nonPos (post h h rest gh ga grest (bh ∷ sorted) (≤-reflexive (sym (cross-self h)) ∷ bh)))
+    (trans (cong -_ (sum-incs h h (rest ++ negV h ∷ [])))
+      (trans (cong (λ t → - (t + - dotV h h)) (trans (cong (λ z → dotV z h) (lastV-snoc h rest (negV h))) (trans (dot-neg h h) (cong -_ (proj₁ ga)))))
+        (trans (cong (λ t → - (- 1# + - t)) (proj₁ ga)) (solve 0 (:- ((:- con (+ 1)) :+ :- con (+ 1)) := (con (+ 1) :+ con (+ 1))) refl))))
+chain-variation h rest a (there a∈) ga gall@(gh ∷ grest) sorted@(bh ∷ srest) with ∈-∃++ a∈
+... | ys , zs , refl =
+  trans (cong (λ l → C.absSum (incs a h l)) eqpath)
+  (trans (cong C.absSum (incs-++ a h A B))
+  (trans (C.absSum-++ (incs a h A) (incs a (lastV h A) B))
+  (trans (cong₂ _+_ (trans (C.absSum-nonNeg pre) (sum-incs a h A)) (trans (C.absSum-nonPos (subst (λ l → All (_≤ 0#) (incs a l B)) (sym lA) pst)) (cong -_ (sum-incs a (lastV h A) B))))
+         arith)))
+  where
+  A = ys ++ a ∷ []
+  B = zs ++ negV h ∷ []
+  eqpath : (ys ++ a ∷ zs) ++ negV h ∷ [] ≡ A ++ B
+  eqpath = trans (++-assoc ys (a ∷ zs) (negV h ∷ [])) (sym (++-assoc ys (a ∷ []) B))
+  lA : lastV h A ≡ a
+  lA = lastV-snoc h ys a
+  pre : All (0# ≤_) (incs a h A)
+  pre = rise a h A (all-pre (h ∷ ys) a zs gall) (pairs-pre (h ∷ ys) a zs sorted)
+        (++⁺ (all-before (h ∷ ys) a zs sorted) (≤-reflexive (sym (cross-self a)) ∷ []))
+  pst : All (_≤ 0#) (incs a a B)
+  pst = post a h zs gh ga (All.tail (all-post ys a zs grest)) (pairs-post (h ∷ ys) a zs sorted) (all-post ys a zs bh)
+  lB : lastV a B ≡ negV h
+  lB = lastV-snoc a zs (negV h)
+  arith : (dotV (lastV h A) a + - dotV h a) + - (dotV (lastV (lastV h A) B) a + - dotV (lastV h A) a) ≡ 1# + 1#
+  arith rewrite lA | lB =
+    trans (cong₂ (λ x y → (x + - dotV h a) + - (y + - x)) (proj₁ ga) (dot-neg h a))
+      (solve 1 (λ s → ((con (+ 1) :+ :- s) :+ :- ((:- s) :+ :- con (+ 1))) := (con (+ 1) :+ con (+ 1))) refl (dotV h a))
