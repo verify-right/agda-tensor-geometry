@@ -17,6 +17,8 @@
 -- and Section 3.5.
 module Arithmetic.PolygonHull where
 
+open import Algebra.InterleavedSums using (∈-scanl⁻)
+open import Algebra.Structures using (IsCommutativeSemigroup)
 open import Arithmetic.ChainSpread using (sumℚ)
 open import Arithmetic.ConvexCalculus
 open import Arithmetic.ConvexMinkowski
@@ -33,19 +35,23 @@ open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; �
 open import Data.List.Properties using (map-++)
 open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_; refl; prep; swap; trans)
 open import Data.List.Relation.Binary.Permutation.Propositional.Properties using (map⁺)
+open import Data.List.Relation.Ternary.Interleaving.Propositional using (Interleaving; []; _∷ˡ_; _∷ʳ_; consˡ; consʳ)
+open import Data.List.Relation.Ternary.Interleaving.Properties using (++⁺)
 open import Data.List.Relation.Unary.All using (All; []; _∷_; lookup)
 open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.List.Relation.Unary.AllPairs using (AllPairs; []; _∷_)
+open import Data.List.Scans.Base using (scanl)
 open import Data.Product.Base using (_×_; _,_; ∃; Σ; proj₁; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _-_; _*_; _≤_; _⊔_)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; cong; cong₂; subst) renaming (trans to ≡-trans)
+open import Relation.Binary.PropositionalEquality.Algebra using (isMagma)
 open import Relation.Nullary.Decidable using (yes; no)
 open import Relation.Nullary.Negation.Core using (contradiction)
 
-open QModule QPlane using (_⊕_)
+open QModule QPlane using (_⊕_; ⊕-assoc; ⊕-comm)
 open Mink QPlane using (Sum; conv-sum⁺; conv-sum⁻)
 open Calc QPlane using (Conv; conv-mono)
 open import Arithmetic.Zonogon using (∈L)
@@ -53,71 +59,47 @@ open import Arithmetic.Zonogon using (∈L)
 ------------------------------------------------------------------------
 -- Interleavings
 
-data Shuf : List Vec → List Vec → List Vec → Set where
-  nil   : Shuf [] [] []
-  left  : ∀ {xs ys zs} x → Shuf xs ys zs → Shuf (x ∷ xs) ys (x ∷ zs)
-  right : ∀ {xs ys zs} y → Shuf xs ys zs → Shuf xs (y ∷ ys) (y ∷ zs)
+private
+  only-right : (ys : List Vec) → Interleaving [] ys ys
+  only-right []       = []
+  only-right (_ ∷ ys) = consʳ (only-right ys)
 
-shuf-++ : ∀ {a b c a′ b′ c′} → Shuf a b c → Shuf a′ b′ c′ → Shuf (a ++ a′) (b ++ b′) (c ++ c′)
-shuf-++ nil t = t
-shuf-++ (left x s) t = left x (shuf-++ s t)
-shuf-++ (right y s) t = right y (shuf-++ s t)
-
-only-right : ∀ ys → Shuf [] ys ys
-only-right [] = nil
-only-right (y ∷ ys) = right y (only-right ys)
-
-insert-shuf : ∀ {x xs ys zs} → All (Sorted x) xs → Shuf xs ys zs → Shuf (x ∷ xs) ys (insert x zs)
-insert-shuf a nil = left _ nil
-insert-shuf {x} (sz ∷ a) (left z s) with cmp x z
-... | yes _ = left x (left z s)
+insert-shuf : ∀ {x xs ys zs} → All (Sorted x) xs → Interleaving xs ys zs → Interleaving (x ∷ xs) ys (insert x zs)
+insert-shuf a [] = consˡ []
+insert-shuf {x} (sz ∷ a) (_∷ˡ_ {c = z} refl s) with cmp x z
+... | yes _ = consˡ (consˡ s)
 ... | no n  = contradiction sz n
-insert-shuf {x} a (right z s) with cmp x z
-... | yes _ = left x (right z s)
-... | no _  = right z (insert-shuf a s)
+insert-shuf {x} a (_∷ʳ_ {c = z} refl s) with cmp x z
+... | yes _ = consˡ (consʳ s)
+... | no _  = consʳ (insert-shuf a s)
 
-merge-shuf : ∀ {xs} ys → AllPairs Sorted xs → Shuf xs ys (merge xs ys)
+merge-shuf : ∀ {xs} ys → AllPairs Sorted xs → Interleaving xs ys (merge xs ys)
 merge-shuf {[]} ys [] = only-right ys
 merge-shuf {x ∷ xs} ys (a ∷ as) = insert-shuf a (merge-shuf ys as)
 
-shuf-⊞ : ∀ A B → Shuf (edges A) (edges B) (edges (A ⊞ B))
-shuf-⊞ A B = shuf-++ (merge-shuf (up B) (up-sorted A)) (merge-shuf (lo B) (lo-sorted A))
+shuf-⊞ : ∀ A B → Interleaving (edges A) (edges B) (edges (A ⊞ B))
+shuf-⊞ A B = ++⁺ (merge-shuf (up B) (up-sorted A)) (merge-shuf (lo B) (lo-sorted A))
 
 ------------------------------------------------------------------------
 -- Vertices of an interleaved walk
 
 private
-  shift : ∀ r s e → (proj₁ (r ⊕ s) + proj₁ e , proj₂ (r ⊕ s) + proj₂ e)
-                  ≡ (proj₁ (r ⊕ e) + proj₁ s , proj₂ (r ⊕ e) + proj₂ s)
-  shift (r₁ , r₂) (s₁ , s₂) (e₁ , e₂) = cong₂ _,_ (l r₁ s₁ e₁) (l r₂ s₂ e₂)
-    where
-    l : ∀ a b c → (a + b) + c ≡ (a + c) + b
-    l = solve-∀
+  ⊕-isCommutativeSemigroup : IsCommutativeSemigroup _≡_ _⊕_
+  ⊕-isCommutativeSemigroup = record
+    { isSemigroup = record { isMagma = isMagma _⊕_ ; assoc = ⊕-assoc }
+    ; comm        = ⊕-comm
+    }
 
-  shift′ : ∀ r s e → (proj₁ (r ⊕ s) + proj₁ e , proj₂ (r ⊕ s) + proj₂ e)
-                   ≡ (proj₁ r + proj₁ (s ⊕ e) , proj₂ r + proj₂ (s ⊕ e))
-  shift′ (r₁ , r₂) (s₁ , s₂) (e₁ , e₂) = cong₂ _,_ (l r₁ s₁ e₁) (l r₂ s₂ e₂)
-    where
-    l : ∀ a b c → (a + b) + c ≡ a + (b + c)
-    l = solve-∀
-
-vhead : ∀ p l → p ∈ vertices p l
-vhead p [] = here refl
-vhead p (e ∷ l) = here refl
-
-shuf-vertices : ∀ {xs ys zs} → Shuf xs ys zs → ∀ r s {v} → v ∈ vertices (r ⊕ s) zs →
-  ∃ λ a → ∃ λ b → a ∈ vertices r xs × b ∈ vertices s ys × v ≡ a ⊕ b
-shuf-vertices nil r s (here refl) = r , s , here refl , here refl , refl
-shuf-vertices (left e sh) r s (here refl) = r , s , here refl , vhead s _ , refl
-shuf-vertices (left e sh) r s (there m) with shuf-vertices sh (r ⊕ e) s (subst (λ w → _ ∈ vertices w _) (shift r s e) m)
-... | a , b , ma , mb , eq = a , b , there ma , mb , eq
-shuf-vertices (right e sh) r s (here refl) = r , s , vhead r _ , here refl , refl
-shuf-vertices (right e sh) r s (there m) with shuf-vertices sh r (s ⊕ e) (subst (λ w → _ ∈ vertices w _) (shift′ r s e) m)
-... | a , b , ma , mb , eq = a , b , ma , there mb , eq
+  -- The vertices of a walk are the partial sums of its edges.
+  vertices≡scanl : ∀ p es → vertices p es ≡ scanl _⊕_ p es
+  vertices≡scanl p             []             = refl
+  vertices≡scanl p@(p₁ , p₂) ((e₁ , e₂) ∷ es) = cong (p ∷_) (vertices≡scanl (p₁ + e₁ , p₂ + e₂) es)
 
 vertices-⊞ : ∀ A B p q {v} → v ∈ vertices (p ⊕ q) (edges (A ⊞ B)) →
   ∃ λ a → ∃ λ b → a ∈ vertices p (edges A) × b ∈ vertices q (edges B) × v ≡ a ⊕ b
-vertices-⊞ A B p q = shuf-vertices (shuf-⊞ A B) p q
+vertices-⊞ A B p q
+  rewrite vertices≡scanl (p ⊕ q) (edges (A ⊞ B)) | vertices≡scanl p (edges A) | vertices≡scanl q (edges B)
+  = ∈-scanl⁻ ⊕-isCommutativeSemigroup (shuf-⊞ A B) p q
 
 ------------------------------------------------------------------------
 -- Support values
