@@ -38,7 +38,8 @@ import Arithmetic.ProjectionChainEmbed K E as Em
 import Arithmetic.ProjectionChainOver K (standard K) as P
 open import Arithmetic.EuclidLength using (norm²)
 open import Data.Empty using (⊥-elim)
-open import Data.List.Base using (List; []; _∷_; _++_; map)
+open import Data.List.Base using (List; []; _∷_; _++_; map; concat)
+import Data.List.Relation.Unary.All.Properties as AllP
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 import Data.List.Relation.Unary.All as All
@@ -77,3 +78,46 @@ module _ (ℓ : Point → Carrier) (isℓ : ∀ e → IsLenK e (ℓ e)) where
     sorted = isort-sorted bs (All.map proj₂ gbs)
     cal : ∀ {e} → Unitized e bs → cabD (chordsD as) e ≡ ℓ e
     cal {e} (b , b∈ , s₁ , s₂) = chordsD-cal as gas sorted (isort-∈⁺ bs b∈) (IsLenK.nonneg (isℓ e)) s₁ s₂
+
+  ------------------------------------------------------------------
+  -- Polygons: edges of the lower half are negations of upper edges
+
+  ℓ-neg : ∀ e → ℓ (R.neg e) ≡ ℓ e
+  ℓ-neg e = sym (LengthLawsUnique (isℓ e) (isℓ (R.neg e)))
+    where
+    open import Arithmetic.LengthLaws using (LengthLaws)
+    LengthLawsUnique : ∀ {a b} → IsLenK e a → IsLenK (R.neg e) b → a ≡ b
+    LengthLawsUnique {a} {b} ia ib = LengthLaws.len-unique lengths (LengthLaws.len-neg lengths ia) ib
+
+  private
+    dot-neg₂ : ∀ u v → P.dot u (P.neg v) ≡ - P.dot u v
+    dot-neg₂ (u₁ , u₂) (v₁ , v₂) = solve 4 (λ u₁ u₂ v₁ v₂ → (u₁ :* (:- v₁) :+ u₂ :* (:- v₂)) := (:- (u₁ :* v₁ :+ u₂ :* v₂))) refl u₁ u₂ v₁ v₂
+      where open S using (solve; _:+_; _:*_; :-_; _:=_)
+
+  cab-neg : ∀ D e → cabD D (R.neg e) ≡ cabD D e
+  cab-neg [] e = refl
+  cab-neg ((u , c) ∷ D) e = cong₂ _+_ (cong (c *_) (trans (cong ∣_∣ (trans (cong (P.dot u) (Em.embedVec-neg e)) (dot-neg₂ u (Em.embedVec e)))) (L.∣-p∣≡∣p∣ _))) (cab-neg D e)
+
+  -- Upper directions of a polygon: its upper edges and the negated lower edges.
+  Us : R.Polygon → List Point
+  Us Pg = R.up Pg ++ map R.neg (R.lo Pg)
+
+  Us-upper : ∀ Pg → All R.Upper (Us Pg)
+  Us-upper Pg = AllP.++⁺ (R.up-upper Pg) (AllP.map⁺ (R.lo-upper Pg))
+
+  cal-edges : ∀ D Pg → All (λ e → cabD D e ≡ ℓ e) (Us Pg) → All (λ e → cabD D e ≡ ℓ e) (R.edges Pg)
+  cal-edges D Pg cal with AllP.++⁻ (R.up Pg) cal
+  ... | cu , cl = AllP.++⁺ cu (All.map (λ {e} c → trans (sym (cab-neg D e)) (trans c (ℓ-neg e))) (AllP.map⁻ cl))
+
+  conc-upper : ∀ Ps → All R.Upper (concat (map Us Ps))
+  conc-upper [] = []
+  conc-upper (Pg ∷ Ps) = AllP.++⁺ (Us-upper Pg) (conc-upper Ps)
+
+  dist : ∀ {D} Ps → All (λ e → cabD D e ≡ ℓ e) (concat (map Us Ps)) → All (λ Pg → All (λ e → cabD D e ≡ ℓ e) (R.edges Pg)) Ps
+  dist [] _ = []
+  dist {D} (Pg ∷ Ps) c with AllP.++⁻ (Us Pg) c
+  ... | c₁ , c₂ = cal-edges D Pg c₁ ∷ dist {D} Ps c₂
+
+  supplier-polys : ∀ Ps → ∃ λ D → NonNegD D × All (λ Pg → All (λ e → cabD D e ≡ ℓ e) (R.edges Pg)) Ps
+  supplier-polys Ps with supplier-up (concat (map Us Ps)) (conc-upper Ps)
+  ... | D , nd , cal = D , nd , dist {D} Ps cal
