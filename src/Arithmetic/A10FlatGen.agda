@@ -48,10 +48,19 @@ module _ (δL : List Vec → RD.Carrier) (P : LP.ListPrice G δL) where
     module O = Over G Lg Sc D Len.homogeneous ℓ isℓ total δL P
     module F = Flat G Lg Sc D Len.homogeneous ℓ isℓ total δL P
 
+  Hyp : Set
+  Hyp = Over‴.Hyp‴ G Lg Sc D Len.homogeneous ℓ isℓ total δL P
+
+  Wire : Set
+  Wire = F.PairWire
+
+  FlatCmp : (cx cy ρ : ℚ) (0<ρ : 0ℚ <ℚ ρ) (S : List Vec) → Set
+  FlatCmp cx cy ρ 0<ρ S = ∀ ε (0<ε : 0ℚ <ℚ ε) → RD._≤_ (O.eL S) (O.eL (far-set cx cy ρ 0<ρ S ε 0<ε))
+
   -- e S ≤ e S′ for collinear S ∪ far points S′.
-  flat-gen : Over‴.Hyp‴ G Lg Sc D Len.homogeneous ℓ isℓ total δL P → F.PairWire →
+  flat-gen : Hyp → Wire →
     ∀ (cx cy ρ : ℚ) (0<ρ : 0ℚ <ℚ ρ) (x : Vec) (xs : List Vec) → ¬ NonCollinear (x ∷ xs) →
-    ∀ ε (0<ε : 0ℚ <ℚ ε) → RD._≤_ (O.eL (x ∷ xs)) (O.eL (far-set cx cy ρ 0<ρ (x ∷ xs) ε 0<ε))
+    FlatCmp cx cy ρ 0<ρ (x ∷ xs)
   flat-gen Hy pw cx cy ρ 0<ρ x xs ¬nc ε 0<ε =
     ≤-trans (F.eL-collinear pw {x ∷ xs} {x} (¬nc⇒collinear ¬nc) (here refl))
       (Over‴.A9-all G Lg Sc D Len.homogeneous ℓ isℓ total δL P Hy
