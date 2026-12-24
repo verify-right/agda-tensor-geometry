@@ -47,7 +47,7 @@ claim_kb=$(( ${MEM%G} * 1048576 + 524288 ))           # heap limit and 0.5 GB ou
 past=$(grep -F "	$file	" $LOG 2>/dev/null | tail -3 | grep -o 'rss_kb=[0-9]*' | cut -d= -f2 | sort -n | tail -1)
 [ "${past:-0}" -gt 0 ] && [ $((past * 6 / 5 + 524288)) -lt $claim_kb ] && claim_kb=$((past * 6 / 5 + 524288))
 t0=$(date +%s.%N); me=$DIR/short/$(date +%s%N).$$.$key; got=
-trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$ $DIR/scope.$$ $DIR/now.$$ $DIR/at.$$ $DIR/pid.$$ $DIR/slow.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
+trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$ $DIR/scope.$$ $DIR/now.$$ $DIR/at.$$ $DIR/pid.$$ $DIR/slow.$$ $DIR/start.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
 live_short() {                                   # waiting short checks whose tree is free; drops dead markers
   local f b t p k n=0
   for f in $(ls $DIR/short 2>/dev/null); do b=$DIR/short/$f; IFS=. read -r t p k <<< "$f"
