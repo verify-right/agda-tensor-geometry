@@ -21,9 +21,10 @@ open import Data.Bool.Base using (Bool; true; false)
 open import Data.Bool.Properties using () renaming (_≟_ to _≟ᵇ_)
 open import Data.Fin.Base using (Fin; toℕ) renaming (zero to fz; suc to fs)
 open import Data.Fin.Properties using (toℕ<n)
-open import Data.List.Base using (List; []; _∷_; _++_; map; length; allFin)
+open import Data.List.Base using (List; []; _∷_; _++_; map; length; allFin; cartesianProduct)
+open import Algebra.FormalSums using (module Product)
 open import Data.List.Membership.Propositional using (_∈_)
-open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-map⁺; ∈-allFin)
+open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-map⁺; ∈-allFin; ∈-cartesianProduct⁺)
 open import Data.List.Properties using (length-++; length-map; length-tabulate)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Data.List.Relation.Unary.Any using (here; there)
@@ -103,16 +104,13 @@ colour-ap-free p₁ p₂ p c₁ c₂ e = class-ap-free p₁ p₂ p
 -- Enumerations
 
 times : ∀ {A B : Set} → List A → List B → List (A × B)
-times []       ys = []
-times (x ∷ xs) ys = map (x ,_) ys ++ times xs ys
+times = cartesianProduct
 
 length-times : ∀ {A B : Set} (xs : List A) (ys : List B) → length (times xs ys) ≡ length xs * length ys
-length-times []       ys = refl
-length-times (x ∷ xs) ys = trans (length-++ (map (x ,_) ys) {times xs ys}) (cong₂ _+_ (length-map (x ,_) ys) (length-times xs ys))
+length-times = Product.length-prod _,_
 
 ∈-times : ∀ {A B : Set} {x : A} {y : B} {xs ys} → x ∈ xs → y ∈ ys → (x , y) ∈ times xs ys
-∈-times {xs = x ∷ xs} (here refl) my = ∈-++⁺ˡ (∈-map⁺ (x ,_) my)
-∈-times {xs = x ∷ xs} (there mx) my = ∈-++⁺ʳ _ (∈-times mx my)
+∈-times = ∈-cartesianProduct⁺
 
 allBits : ∀ m → List (Bits m)
 allBits zero    = tt ∷ []

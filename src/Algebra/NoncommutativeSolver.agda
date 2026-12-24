@@ -13,6 +13,7 @@ open Ring R
 open import Algebra.Properties.Ring R using (-‿distribˡ-*; -‿distribʳ-*; -‿involutive; -0#≈0#)
 open import Algebra.Properties.AbelianGroup +-abelianGroup using (⁻¹-∙-comm)
 open import Algebra.FoldMap as FoldMap using (rules)
+open import Algebra.FormalSums using (module Evaluate)
 import Data.Nat.Base as ℕ
 open ℕ using (ℕ)
 import Data.List.Base
@@ -20,7 +21,7 @@ open import Data.Fin.Base using (Fin)
 import Data.Fin.Properties as FinP
 open import Data.Bool.Base using (Bool; true; false; not; _xor_; T)
 import Data.Bool.Properties as BoolP
-open import Data.List.Base using (List; []; _∷_; _++_; map; concatMap)
+open import Data.List.Base using (List; []; _∷_; _++_; map; cartesianProductWith)
 import Data.List.Properties as ListP
 open import Data.Maybe.Base using (Maybe; just; nothing)
 open import Data.Product.Base using (_×_; _,_)
@@ -72,7 +73,7 @@ module _ {n : ℕ} (ρ : Fin n → Carrier) where
   mulM (s , w) (t , v) = not (s xor t) , w ++ v
 
   mul : List Mono → List Mono → List Mono
-  mul ms ns = concatMap (λ m → map (mulM m) ns) ms
+  mul = cartesianProductWith mulM
 
   norm : Expr n → List Mono
   norm (var i) = (true , i ∷ []) ∷ []
@@ -110,14 +111,9 @@ module _ {n : ℕ} (ρ : Fin n → Carrier) where
     sgn-cong true e = e
     sgn-cong false e = -‿cong e
 
-  map-mulM : ∀ m ns → ⟦ map (mulM m) ns ⟧l ≈ ⟦ m ⟧m * ⟦ ns ⟧l
-  map-mulM m [] = sym (zeroʳ _)
-  map-mulM m (k ∷ ns) = trans (+-cong (mulM-sound m k) (map-mulM m ns)) (sym (distribˡ _ _ _))
-
   mul-sound : ∀ ms ns → ⟦ mul ms ns ⟧l ≈ ⟦ ms ⟧l * ⟦ ns ⟧l
-  mul-sound [] ns = sym (zeroˡ _)
-  mul-sound (m ∷ ms) ns = trans (++-sound (map (mulM m) ns) (mul ms ns))
-    (trans (+-cong (map-mulM m ns) (mul-sound ms ns)) (sym (distribʳ _ _ _)))
+  mul-sound = Evaluate.evaluate semiring sums sums sums mulM-sound
+    where sums = rules refl λ _ _ → refl
 
   norm-sound : ∀ e → ⟦ norm e ⟧l ≈ ⟦ e ⟧
   norm-sound (var i) = trans (+-identityʳ _) (*-identityʳ (ρ i))

@@ -39,7 +39,7 @@ open import Arithmetic.ProjectionChain using (Vec; Polygon; edges; dot; vertices
 open import Arithmetic.RadicalTowerOrder using (Level)
 open import Arithmetic.WalkTelescope using (QPlane)
 open import Arithmetic.Zonogon using (∈L)
-open import Data.List.Base using (List; []; _∷_; _++_; map)
+open import Data.List.Base using (List; []; _∷_; _++_; map; cartesianProduct)
 open import Data.List.Membership.Propositional using (_∈_)
 import Data.List.Membership.Propositional.Properties as Mem
 open import Data.List.Relation.Unary.All using (All)
@@ -166,20 +166,13 @@ module _ (Z : List Point) where
       module R = Chain (chain z₀∈ ps O.Q₁ O.q₁ (λ {z} m → O.⊇ (W m) (λ s → s m)))
 
 pairs : List Point → List Point → List (Point × Point)
-pairs [] ys = []
-pairs (a ∷ as) ys = map (a ,_) ys ++ pairs as ys
+pairs = cartesianProduct
 
 pairs⁺ : ∀ {as ys a b} → a ∈ as → b ∈ ys → (a , b) ∈ pairs as ys
-pairs⁺ {a ∷ as} {ys} (here refl) m = Mem.∈-++⁺ˡ (Mem.∈-map⁺ (a ,_) m)
-pairs⁺ {a ∷ as} {ys} (there m₁) m₂ = Mem.∈-++⁺ʳ (map (a ,_) ys) (pairs⁺ m₁ m₂)
+pairs⁺ = Mem.∈-cartesianProduct⁺
 
 pairs⁻ : ∀ {as ys a b} → (a , b) ∈ pairs as ys → a ∈ as × b ∈ ys
-pairs⁻ {a₀ ∷ as} {ys} m with Mem.∈-++⁻ (map (a₀ ,_) ys) m
-... | inj₁ m₁ = split (Mem.∈-map⁻ (a₀ ,_) m₁)
-  where
-  split : ∃ (λ y → y ∈ ys × _ ≡ (a₀ , y)) → _
-  split (y , my , refl) = here refl , my
-... | inj₂ m₂ = let r = pairs⁻ {as} m₂ in there (proj₁ r) , proj₂ r
+pairs⁻ {as} {ys} = Mem.∈-cartesianProduct⁻ as ys
 
 ------------------------------------------------------------------------
 -- Perimeter monotonicity
