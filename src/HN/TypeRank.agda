@@ -12,14 +12,15 @@
 module HN.TypeRank where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_+_ to _+ₙ_)
-open import Data.Nat.Properties as NP using (+-assoc; +-identityʳ; +-cancelˡ-≡)
+open import Data.Nat.Properties as NP using (+-assoc; +-identityʳ; +-cancelˡ-≡; suc-injective)
 open import Data.Integer.Base using (ℤ) renaming (_≤_ to _≤ᶻ_; _<_ to _<ᶻ_)
 open import Data.Integer.Properties as ZP using (_≤?_; _≟_)
-open import Data.Empty using (⊥-elim)
+open import Data.Empty using (⊥; ⊥-elim)
 open import Data.List.Base using (List; []; _∷_)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
-open import Relation.Nullary using (yes; no; ¬_)
+open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import HN.TypeNormalForm
 
@@ -111,6 +112,10 @@ normalize-nonInc (_∷_ {r} {g} bs ni) = cons-nonInc r g (normalize-all (λ _ _ 
 -- (b) reduced and non-increasing implies strictly decreasing
 
 private
+  all-<-trans′ : ∀ {g t ps} → g <ᶻ t → All (λ (p : ℕ × ℤ) → proj₂ p <ᶻ g) ps → All (λ (p : ℕ × ℤ) → proj₂ p <ᶻ t) ps
+  all-<-trans′ g<t [] = []
+  all-<-trans′ g<t (b ∷ bs) = ZP.<-trans b g<t ∷ all-<-trans′ g<t bs
+
   all-<-trans : ∀ {g g′ ps} → g′ <ᶻ g → All (λ (p : ℕ × ℤ) → proj₂ p ≤ᶻ g′) ps → All (λ (p : ℕ × ℤ) → proj₂ p <ᶻ g) ps
   all-<-trans g′<g [] = []
   all-<-trans g′<g (b ∷ bs) = ZP.≤-<-trans b g′<g ∷ all-<-trans g′<g bs
@@ -126,3 +131,93 @@ strict-desc : ∀ {ps} → Reduced ps → NonInc ps → StrictDesc ps
 strict-desc [] [] = []
 strict-desc [_] (_ ∷ _) = [] ∷ []
 strict-desc (ne ∷ rd) ((b ∷ _) ∷ ni@(b′ ∷ _)) = step ne b b′ ∷ strict-desc rd ni
+
+------------------------------------------------------------------------
+-- (c) rankGE determines a reduced non-increasing profile
+
+private
+  rankGE-big : ∀ {t ps} → All (λ (p : ℕ × ℤ) → proj₂ p <ᶻ t) ps → rankGE t ps ≡ 0
+  rankGE-big [] = PE.refl
+  rankGE-big {t} {(r , g) ∷ _} (b ∷ bs) =
+    PE.trans (PE.cong (_+ₙ _) (gate-no r b)) (rankGE-big bs)
+
+  rankGE-low : ∀ {t g ps} r → All (λ (p : ℕ × ℤ) → proj₂ p ≤ᶻ g) ps → g <ᶻ t → rankGE t ((r , g) ∷ ps) ≡ 0
+  rankGE-low r bs g<t = rankGE-big (g<t ∷ all-<-trans g<t bs)
+
+  rankGE-head : ∀ {t g ps} r → t ≤ᶻ g → All (λ (p : ℕ × ℤ) → proj₂ p <ᶻ t) ps → rankGE t ((r , g) ∷ ps) ≡ r
+  rankGE-head r t≤g bs = PE.trans (PE.cong₂ _+ₙ_ (gate-yes r t≤g) (rankGE-big bs)) (+-identityʳ r)
+
+  rankGE-cons : ∀ {t g ps} r → t ≤ᶻ g → rankGE t ((r , g) ∷ ps) ≡ r +ₙ rankGE t ps
+  rankGE-cons r t≤g = PE.cong (_+ₙ _) (gate-yes r t≤g)
+
+  suc-nz : ∀ a b → suc a +ₙ b ≡ 0 → ⊥
+  suc-nz a b ()
+
+  -- the head grade of q is at most the head grade of p
+  grade-≥ : ∀ {r g ps s h qs} → All (λ (p : ℕ × ℤ) → proj₂ p ≤ᶻ g) ps
+          → rankGE h ((r , g) ∷ ps) ≡ rankGE h ((suc s , h) ∷ qs) → h ≤ᶻ g
+  grade-≥ {r} {g} {ps} {s} {h} {qs} bs eq = dec (h ≤? g)
+    where
+    dec : Dec (h ≤ᶻ g) → h ≤ᶻ g
+    dec (yes h≤g) = h≤g
+    dec (no ¬h≤g) = ⊥-elim (suc-nz s (rankGE h qs)
+      (PE.trans (PE.sym (rankGE-cons {ps = qs} (suc s) ZP.≤-refl))
+                (PE.trans (PE.sym eq) (rankGE-low {ps = ps} r bs (ZP.≰⇒> ¬h≤g)))))
+
+  data View : Profile → Set where
+    vnil : View []
+    vcons : ∀ r g ps → View ((suc r , g) ∷ ps)
+
+  view : ∀ {p} → Reduced p → View p
+  view [] = vnil
+  view ([_] {r} {g}) = vcons r g []
+  view (_∷_ {r} {g} {r′} {g′} {ps} _ _) = vcons r g ((suc r′ , g′) ∷ ps)
+
+red-tail : ∀ {r g ps} → Reduced ((suc r , g) ∷ ps) → Reduced ps
+red-tail [_] = []
+red-tail (_ ∷ rd) = rd
+
+nonInc-tail : ∀ {r g ps} → NonInc ((r , g) ∷ ps) → NonInc ps
+nonInc-tail (_ ∷ ni) = ni
+
+nonInc-bound : ∀ {r g ps} → NonInc ((r , g) ∷ ps) → All (λ (p : ℕ × ℤ) → proj₂ p ≤ᶻ g) ps
+nonInc-bound (b ∷ _) = b
+
+strict-bound : ∀ {r g ps} → StrictDesc ((r , g) ∷ ps) → All (λ (p : ℕ × ℤ) → proj₂ p <ᶻ g) ps
+strict-bound (b ∷ _) = b
+
+rankGE-injective : ∀ {p q} → Reduced p → NonInc p → Reduced q → NonInc q
+  → (∀ t → rankGE t p ≡ rankGE t q) → p ≡ q
+
+private
+  -- both profiles nonempty
+  both : ∀ {r g ps s h qs} → Reduced ((suc r , g) ∷ ps) → NonInc ((suc r , g) ∷ ps)
+       → Reduced ((suc s , h) ∷ qs) → NonInc ((suc s , h) ∷ qs)
+       → (∀ t → rankGE t ((suc r , g) ∷ ps) ≡ rankGE t ((suc s , h) ∷ qs))
+       → (suc r , g) ∷ ps ≡ (suc s , h) ∷ qs
+  both {r} {g} {ps} {s} {h} {qs} rp np rq nq eq = go (ZP.≤-antisym (grade-≥ {r = suc r} {g} {ps} {s} {h} {qs} (nonInc-bound np) (eq h))
+                                                                    (grade-≥ {r = suc s} {h} {qs} {r} {g} {ps} (nonInc-bound nq) (PE.sym (eq g))))
+    where
+    go : h ≡ g → (suc r , g) ∷ ps ≡ (suc s , h) ∷ qs
+    go PE.refl = PE.cong₂ _∷_ (PE.cong (λ n → (n , g)) rs) (rankGE-injective (red-tail rp) (nonInc-tail np) (red-tail rq) (nonInc-tail nq) tails)
+      where
+      sp = strict-bound (strict-desc rp np)
+      sq = strict-bound (strict-desc rq nq)
+      rs : suc r ≡ suc s
+      rs = PE.trans (PE.sym (rankGE-head {ps = ps} (suc r) ZP.≤-refl sp)) (PE.trans (eq g) (rankGE-head {ps = qs} (suc s) ZP.≤-refl sq))
+      tails : ∀ t → rankGE t ps ≡ rankGE t qs
+      tails t = dec′ t (t ≤? g)
+        where
+        dec′ : ∀ t → Dec (t ≤ᶻ g) → rankGE t ps ≡ rankGE t qs
+        dec′ t (yes t≤g) = +-cancelˡ-≡ (suc r) (rankGE t ps) (rankGE t qs)
+          (PE.trans (PE.sym (rankGE-cons {ps = ps} (suc r) t≤g))
+            (PE.trans (eq t)
+              (PE.trans (rankGE-cons {ps = qs} (suc s) t≤g)
+                        (PE.cong (_+ₙ rankGE t qs) (PE.sym rs)))))
+        dec′ t (no ¬t≤g) = PE.trans (rankGE-big (all-<-trans′ (ZP.≰⇒> ¬t≤g) sp)) (PE.sym (rankGE-big (all-<-trans′ (ZP.≰⇒> ¬t≤g) sq)))
+
+rankGE-injective {p} {q} rp np rq nq eq with view rp | view rq
+... | vnil | vnil = PE.refl
+... | vnil | vcons s h qs = ⊥-elim (suc-nz s (rankGE h qs) (PE.trans (PE.sym (rankGE-cons {ps = qs} (suc s) ZP.≤-refl)) (PE.sym (eq h))))
+... | vcons r g ps | vnil = ⊥-elim (suc-nz r (rankGE g ps) (PE.trans (PE.sym (rankGE-cons {ps = ps} (suc r) ZP.≤-refl)) (eq g)))
+... | vcons r g ps | vcons s h qs = both rp np rq nq eq
