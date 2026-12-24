@@ -87,10 +87,16 @@ x₂X-line : dot u x₂X ≡ c
 x₂X-line = Cut.entry-line X
 
 private
+  -- Generic in the generating set S and the two crossings q₁ q₂.
+  extend-conv : ∀ (S : Point → Set) (q₁ q₂ : Point) → Conv S q₁ → Conv S q₂ →
+    ∀ {p} → S p ⊎ (p ≡ q₁ ⊎ p ≡ q₂) → Conv S p
+  extend-conv S q₁ q₂ h₁ h₂ = [ gen , [ (λ { refl → h₁ }) , (λ { refl → h₂ }) ]′ ]′
+
   sitesZc : ∀ {p} → sites P′ Zc′ p → Conv (sites P₀ Z) p
-  sitesZc {p} s = [ gen , [ (λ { refl → CDC.crossing₁-conv pts u c Z ne {a} {b} ma mb a<c c<b })
-                          , (λ { refl → CDC.crossing₂-conv pts u c Z ne {a} {b} ma mb a<c c<b }) ]′ ]′
-                    (CSE.sites-Zc⁻ pts c₁ c₂ Z (signOf (form u c)) s)
+  sitesZc s = extend-conv (sites P₀ Z) c₁ c₂
+    (CDC.crossing₁-conv pts u c Z ne {a} {b} ma mb a<c c<b)
+    (CDC.crossing₂-conv pts u c Z ne {a} {b} ma mb a<c c<b)
+    (CSE.sites-Zc⁻ pts c₁ c₂ Z (signOf (form u c)) s)
 
 x₁X-conv : Conv (sites P₀ Z) x₁X
 x₁X-conv = conv-idem (conv-mono sitesZc (conv-idem (conv-mono W.whole⁻ (cross₁-hull X))))
