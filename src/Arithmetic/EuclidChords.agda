@@ -31,10 +31,12 @@ open import Data.Integer.Base using (+_)
 open import Data.List.Base using (List; []; _∷_; _++_; map)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
+import Data.List.Relation.Unary.All as All
 open import Data.List.Relation.Unary.AllPairs using (AllPairs)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂; ∃)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 import Data.Rational.Base as ℚ
+open import Data.Rational.Base using (1ℚ)
 import Data.Rational.Properties as Q
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 
@@ -80,3 +82,19 @@ cab-chords (d ∷ ds) e b N 0≤N s₁ s₂ =
   dot-eq : dotP (ι ½ * proj₁ d , ι ½ * proj₂ d) e ≡ (ι ½ * N) * dotV d b
   dot-eq = trans (cong₂ (λ x y → (ι ½ * proj₁ d) * x + (ι ½ * proj₂ d) * y) (sym s₁) (sym s₂))
              (solve 6 (λ h d₁ d₂ N b₁ b₂ → ((h :* d₁) :* (N :* b₁) :+ (h :* d₂) :* (N :* b₂)) := ((h :* N) :* (d₁ :* b₁ :+ d₂ :* b₂))) refl (ι ½) (proj₁ d) (proj₂ d) N (proj₁ b) (proj₂ b))
+
+private
+  half-N : ∀ N → (ι ½ * N) * (1# + 1#) ≡ N
+  half-N N = trans (solve 2 (λ h N → ((h :* N) :* (con (+ 1) :+ con (+ 1))) := ((h :+ h) :* N)) refl (ι ½) N)
+    (trans (cong (_* N) (trans (sym (ι-+ ½ ½)) (trans (cong ι (refl {x = 1ℚ})) ι-1)))
+      (solve 1 (λ N → (con (+ 1) :* N) := N) refl N))
+
+-- The chord weights of a sorted list of unit vectors are calibrated on every edge e = N·b, b in the list.
+chordsD-cal : ∀ as → All Good as → AllPairs Before as → ∀ {b e N} → b ∈ as → 0# ≤ N →
+  N * proj₁ b ≡ ι (proj₁ e) → N * proj₂ b ≡ ι (proj₂ e) → cabD (chordsD as) e ≡ N
+chordsD-cal [] _ _ ()
+chordsD-cal (h ∷ rest) gall sorted {b} b∈ 0≤N s₁ s₂ =
+  trans (cab-chords (chords h cyc) _ b _ 0≤N s₁ s₂)
+    (trans (cong (λ t → (ι ½ * _) * t) (trans (cong C.absSum (sym (incs-chords b h cyc))) (chain-variation h rest b b∈ (All.lookup gall b∈) gall sorted)))
+      (half-N _))
+  where cyc = rest ++ negV h ∷ []
