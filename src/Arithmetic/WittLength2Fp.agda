@@ -1,12 +1,13 @@
 {-# OPTIONS --safe --without-K #-}
--- W₂(𝔽_p) ≅ ℤ/p² for p = 2 and p = 3.
+-- W₂(𝔽_p) ≅ ℤ/p² for p = 2 and p = 3, by enumeration.
 --
 -- Reference: Hazewinkel, "Witt vectors. Part 1", arXiv:0804.3888, §5 (W₂(𝔽_p) ≅ ℤ/p²).
 -- Φ(x₀,x₁) = (toℕ x₀)^p + p · toℕ x₁ (the ghost component w₁, equal to the Teichmüller lift of x₀ plus p·x₁ mod p²) maps `Fin p × Fin p` to ℕ. For p = 2, 3 the following are decided by
 -- exhaustive enumeration of the finite domain (`all?`), with W₂ taken from `Arithmetic.WittLength2CarryInstances`:
 --   Φ (a ⊕ b) ≡ Φ a + Φ b   (mod p²),   Φ (a ⊗ b) ≡ Φ a · Φ b   (mod p²),   Φ 𝟙 = 1,   Φ 𝟘 = 0,
 --   Φ is injective, and every residue below p² is some Φ a (surjective).
--- Only p = 2, 3 are covered; the carry for general p is not constructed (`Arithmetic.WittLength2Carry`).
+-- Every prime p is covered by `Arithmetic.WittLength2FpIso`, which uses the binomial divisibility
+-- `Algebra.Frobenius.prime-divides` (Mathlib `Nat.Prime.dvd_choose_self`) and integer Fermat.
 module Arithmetic.WittLength2Fp where
 
 open import Data.Nat.Base using (ℕ; _+_; _*_; _<_)
