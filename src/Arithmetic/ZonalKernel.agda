@@ -267,3 +267,90 @@ r-inv : ∀ ι n s → ι * n ≡ 1ℚ → n * s ≡ 0ℚ → s ≡ 0ℚ
 r-inv ι n s ιn ns =
   trans (sym (Q.*-identityˡ s))
    (trans (cong (_* s) (sym ιn)) (trans (Q.*-assoc ι n s) (trans (cong (ι *_) ns) (Q.*-zeroʳ ι))))
+
+module _ (G : OrderedAbelianGroup lzero lzero) (S : Scaling G)
+         (ℓ : Vec → OrderedAbelianGroup.Carrier G)
+         (ℓ-scale : ∀ c e₁ e₂ → ℓ (c * e₁ , c * e₂) ≡ Scaling._⊙_ S ∣ c ∣ (ℓ (e₁ , e₂)))
+         (D : DistribOverSum G S) (M : ScaleMul G S) where
+
+  open OrderedAbelianGroup G using (Carrier; 0#; +-assoc; +-identityˡ; +-identityʳ; +-inverseʳ)
+    renaming (_+_ to _⊹_; -_ to -G_)
+  open Scaling S using (_⊙_; ⊙-+; ⊙-one)
+
+  L : Zon → Carrier
+  L = Rad.L G S ℓ
+
+  idem⇒0 : ∀ {x} → x ⊹ x ≡ x → x ≡ 0#
+  idem⇒0 {x} eq = sym (trans (sym (+-inverseʳ x)) (trans (cong (_⊹ -G x) (sym eq)) (trans (+-assoc x x (-G x)) (trans (cong (x ⊹_) (+-inverseʳ x)) (+-identityʳ x)))))
+
+  ⊙-zero : ∀ a → a ⊙ 0# ≡ 0#
+  ⊙-zero a = idem⇒0 (trans (sym (D a 0# 0#)) (cong (a ⊙_) (+-identityˡ 0#)))
+
+  ⊙-zeroˡ : ∀ x → 0ℚ ⊙ x ≡ 0#
+  ⊙-zeroˡ x = idem⇒0 (trans (sym (⊙-+ 0ℚ 0ℚ x)) (cong (_⊙ x) (Q.+-identityˡ 0ℚ)))
+
+  L-++ : ∀ z w → L (z ++ w) ≡ L z ⊹ L w
+  L-++ []            w = sym (+-identityˡ (L w))
+  L-++ ((q , e) ∷ z) w = trans (cong ((q ⊙ ℓ e) ⊹_) (L-++ z w)) (sym (+-assoc (q ⊙ ℓ e) (L z) (L w)))
+
+  L-scaleZ : ∀ a z → L (scaleZ a z) ≡ a ⊙ L z
+  L-scaleZ a []            = sym (⊙-zero a)
+  L-scaleZ a ((q , e) ∷ z) = trans (cong₂ _⊹_ (sym (M a q (ℓ e))) (L-scaleZ a z)) (sym (D a (q ⊙ ℓ e) (L z)))
+
+  swapG : ∀ a b c → a ⊹ (b ⊹ c) ≡ b ⊹ (a ⊹ c)
+  swapG a b c = trans (sym (+-assoc a b c)) (trans (cong (_⊹ c) (comm a b)) (+-assoc b a c))
+    where comm = OrderedAbelianGroup.+-comm G
+
+  cancelR : ∀ a b m → a ⊹ m ≡ b ⊹ m → a ≡ b
+  cancelR a b m h =
+    trans (sym (+-identityʳ a)) (trans (cong (a ⊹_) (sym (+-inverseʳ m)))
+      (trans (sym (+-assoc a m (-G m))) (trans (cong (_⊹ -G m) h)
+        (trans (+-assoc b m (-G m)) (trans (cong (b ⊹_) (+-inverseʳ m)) (+-identityʳ b))))))
+
+  ℓ-zero : ∀ e₁ e₂ → e₁ ≡ 0ℚ → e₂ ≡ 0ℚ → ℓ (e₁ , e₂) ≡ 0#
+  ℓ-zero e₁ e₂ h₁ h₂ =
+    trans (cong₂ (λ a b → ℓ (a , b)) (sym (trans (Q.*-zeroˡ e₁) (sym h₁))) (sym (trans (Q.*-zeroˡ e₂) (sym h₂))))
+      (trans (ℓ-scale 0ℚ e₁ e₂) (trans (cong (_⊙ ℓ (e₁ , e₂)) ∣0∣) (⊙-zeroˡ _)))
+
+  Dcmp : ℚ → ℚ → Zon → Set
+  Dcmp e₁ e₂ t = Σ ℚ λ c → Σ Zon λ T →
+      (∀ u → W t u ≡ ∣ dot u (e₁ , e₂) ∣ * c + W T u)
+    × (L t ≡ (c ⊙ ℓ (e₁ , e₂)) ⊹ L T)
+    × (length T ≤ℕ length t) × NP e₁ e₂ T
+
+  decomp-step : ∀ e₁ e₂ ι → ι * nrm e₁ e₂ ≡ 1ℚ → ∀ q f₁ f₂ t →
+    Dcmp e₁ e₂ t → Dec (e₁ * f₂ - e₂ * f₁ ≡ 0ℚ) → Dcmp e₁ e₂ ((q , (f₁ , f₂)) ∷ t)
+  decomp-step e₁ e₂ ι ιN q f₁ f₂ t (c , T , hW , hL , hlen , np) (yes par) =
+    q * ∣ k ∣ + c , T , W' , L' , N.m≤n⇒m≤1+n hlen , np
+    where
+      k = (e₁ * f₁ + e₂ * f₂) * ι
+      pf = par-f e₁ e₂ f₁ f₂ ι par ιN
+      pa = proj₁ pf
+      pb = proj₂ pf
+      W' : ∀ u → q * ∣ dot u (f₁ , f₂) ∣ + W t u ≡ ∣ dot u (e₁ , e₂) ∣ * (q * ∣ k ∣ + c) + W T u
+      W' (u₁ , u₂) = trans (cong₂ (λ a b → q * a + b) hf (hW (u₁ , u₂)))
+                           (r-par q ∣ k ∣ ∣ dot (u₁ , u₂) (e₁ , e₂) ∣ c (W T (u₁ , u₂)))
+        where
+          hf : ∣ dot (u₁ , u₂) (f₁ , f₂) ∣ ≡ ∣ k ∣ * ∣ dot (u₁ , u₂) (e₁ , e₂) ∣
+          hf = trans (cong ∣_∣ (trans (cong₂ (λ a b → u₁ * a + u₂ * b) (sym pa) (sym pb)) (dotk u₁ u₂ k e₁ e₂)))
+                     (Q.∣p*q∣≡∣p∣*∣q∣ k _)
+      hl : ℓ (f₁ , f₂) ≡ ∣ k ∣ ⊙ ℓ (e₁ , e₂)
+      hl = trans (cong₂ (λ a b → ℓ (a , b)) (sym pa) (sym pb)) (ℓ-scale k e₁ e₂)
+      L' : L ((q , (f₁ , f₂)) ∷ t) ≡ ((q * ∣ k ∣ + c) ⊙ ℓ (e₁ , e₂)) ⊹ L T
+      L' = trans (cong₂ _⊹_ (cong (q ⊙_) hl) hL)
+             (trans (sym (+-assoc _ _ _))
+               (cong (_⊹ L T) (sym (trans (⊙-+ (q * ∣ k ∣) c (ℓ (e₁ , e₂)))
+                 (cong (_⊹ (c ⊙ ℓ (e₁ , e₂))) (sym (M q ∣ k ∣ (ℓ (e₁ , e₂)))))))))
+  decomp-step e₁ e₂ ι ιN q f₁ f₂ t (c , T , hW , hL , hlen , np) (no cr) =
+    c , (q , (f₁ , f₂)) ∷ T
+      , (λ u → trans (cong (q * ∣ dot u (f₁ , f₂) ∣ +_) (hW u))
+            (r-swap (q * ∣ dot u (f₁ , f₂) ∣) (∣ dot u (e₁ , e₂) ∣ * c) (W T u)))
+      , trans (cong ((q ⊙ ℓ (f₁ , f₂)) ⊹_) hL) (swapG _ _ _)
+      , s≤s hlen , cr All.∷ np
+
+  decomp : ∀ e₁ e₂ ι → ι * nrm e₁ e₂ ≡ 1ℚ → ∀ t → Dcmp e₁ e₂ t
+  decomp e₁ e₂ ι ιN [] =
+    0ℚ , [] , (λ { (u₁ , u₂) → r-nil ∣ dot (u₁ , u₂) (e₁ , e₂) ∣ })
+      , sym (trans (cong (_⊹ 0#) (⊙-zeroˡ _)) (+-identityˡ 0#)) , z≤n , All.[]
+  decomp e₁ e₂ ι ιN ((q , (f₁ , f₂)) ∷ t) =
+    decomp-step e₁ e₂ ι ιN q f₁ f₂ t (decomp e₁ e₂ ι ιN t) ((e₁ * f₂ - e₂ * f₁) Q.≟ 0ℚ)
