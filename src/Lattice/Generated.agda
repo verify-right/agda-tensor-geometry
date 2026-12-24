@@ -5,7 +5,14 @@
 -- A_S = ⋀_{i ∈ S} gᵢ (A_[] = ⊤), and for a family F of such sets ⋁_{S ∈ F} A_S (⋁ [] = ⊥) (`joinMeets`). Every
 -- candidate is generated (`candidate-gen`). The converse (every generated element is a candidate up to ≈) holds when
 -- the generated lattice is distributive; it is the normal-form direction of the distributivity decision.
-open import Relation.Binary.Lattice.Bundles using (Lattice)
+open import Algebra.Bundles using (Monoid)
+open import Algebra.Structures using (IsCommutativeBand)
+open import Algebra.FoldMap using (IsFoldMap; rules; module Laws)
+open import Relation.Binary.Lattice.Bundles using (Lattice; BoundedLattice)
+import Relation.Binary.Lattice.Properties.BoundedMeetSemilattice as BoundedMeetSemilattice
+import Relation.Binary.Lattice.Properties.BoundedJoinSemilattice as BoundedJoinSemilattice
+import Relation.Binary.Lattice.Properties.MeetSemilattice as MeetSemilattice
+import Relation.Binary.Lattice.Properties.JoinSemilattice as JoinSemilattice
 open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin)
 module Lattice.Generated {c ℓ₁ ℓ₂} (L : Lattice c ℓ₁ ℓ₂) (⊥ ⊤ : Lattice.Carrier L) (m : ℕ) (g : Fin m → Lattice.Carrier L) where
@@ -84,17 +91,32 @@ module Bounded (⊥-min : ∀ x → ⊥ ≤ x) (⊤-max : ∀ x → x ≤ ⊤) w
   joinMeets-cover : ∀ F G → (∀ {S} → S ∈ F → Σ[ T ∈ List (Fin m) ] (T ∈ G × meets S ≤ meets T)) → joinMeets F ≤ joinMeets G
   joinMeets-cover F G c = joinMeets-least F (λ m → let (T , t , le) = c m in trans le (joinMeets-upper G t))
 
+  -- ⊤ and ⊥ are units because of the bounds, so the two folds are foldMaps into these monoids.
+  private
+    bounded : BoundedLattice _ _ _
+    bounded = record { isBoundedLattice = record { isLattice = isLattice ; maximum = ⊤-max ; minimum = ⊥-min } }
+
+    module M = BoundedLattice bounded using (meetSemilattice; joinSemilattice; boundedMeetSemilattice; boundedJoinSemilattice)
+    module ∧-Laws = IsCommutativeBand (MeetSemilattice.isAlgSemilattice M.meetSemilattice)
+    module ∨-Laws = IsCommutativeBand (JoinSemilattice.isAlgSemilattice M.joinSemilattice)
+
+  ∧-monoid ∨-monoid : Monoid _ _
+  ∧-monoid = record { isMonoid = record
+    { isSemigroup = ∧-Laws.isSemigroup ; identity = BoundedMeetSemilattice.identity M.boundedMeetSemilattice } }
+  ∨-monoid = record { isMonoid = record
+    { isSemigroup = ∨-Laws.isSemigroup ; identity = BoundedJoinSemilattice.identity M.boundedJoinSemilattice } }
+
+  meets-isFoldMap : IsFoldMap ∧-monoid g meets
+  meets-isFoldMap = rules Eq.refl (λ _ _ → Eq.refl)
+
+  joinMeets-isFoldMap : IsFoldMap ∨-monoid meets joinMeets
+  joinMeets-isFoldMap = rules Eq.refl (λ _ _ → Eq.refl)
+
   meets-++ : ∀ S T → meets (S ++ T) ≈ meets S ∧ meets T
-  meets-++ S T = antisym
-    (∧-greatest (meets-anti (S ++ T) S (∈-++⁺ˡ)) (meets-anti (S ++ T) T (∈-++⁺ʳ S)))
-    (meets-greatest (S ++ T) (λ m → [ (λ s → trans (x∧y≤x _ _) (meets-lower S s)) , (λ t → trans (x∧y≤y _ _) (meets-lower T t)) ]′ (∈-++⁻ S m)))
-    where open import Data.Sum.Base using ([_,_]′)
+  meets-++ = Laws.++-homo ∧-monoid meets-isFoldMap
 
   joinMeets-++ : ∀ F G → joinMeets (F ++ G) ≈ joinMeets F ∨ joinMeets G
-  joinMeets-++ F G = antisym
-    (joinMeets-least (F ++ G) (λ m → [ (λ f → trans (joinMeets-upper F f) (x≤x∨y _ _)) , (λ g′ → trans (joinMeets-upper G g′) (y≤x∨y _ _)) ]′ (∈-++⁻ F m)))
-    (∨-least (joinMeets-least F (λ f → joinMeets-upper (F ++ G) (∈-++⁺ˡ f))) (joinMeets-least G (λ g′ → joinMeets-upper (F ++ G) (∈-++⁺ʳ F g′))))
-    where open import Data.Sum.Base using ([_,_]′)
+  joinMeets-++ = Laws.++-homo ∨-monoid joinMeets-isFoldMap
 
   -- Normal form: if the distributive law holds on generated elements, every generated element is a join of meets.
   pairs : List (List (Fin m)) → List (List (Fin m)) → List (List (Fin m))
