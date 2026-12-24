@@ -6,32 +6,23 @@
 -- represented; use a separate top level instead.
 module Algebra.RationalUltrametric where
 
-open import Data.Rational.Base using (ℚ; 0ℚ; _<_; _≤_; _⊔_; _*_; Positive)
+open import Data.Rational.Base using (0ℚ; _<_; _≤_; _⊔_)
 open import Data.Rational.Properties using (≤-<-trans; <-≤-trans; ⊔-sel)
-open import Data.Sum.Base using (inj₁; inj₂)
-open import Relation.Binary.PropositionalEquality using (_≡_; sym; subst; cong; trans)
+open import Data.Sum.Base using ([_,_]′)
+open import Relation.Binary.PropositionalEquality using (sym; subst)
 open import Relation.Binary.Structures using (IsEquivalence)
 
-record Ultrametric {a} (A : Set a) : Set a where
-  field
-    d : A → A → ℚ
-    d-self : ∀ x → d x x ≡ 0ℚ
-    d-sym : ∀ x y → d x y ≡ d y x
-    strong : ∀ x y z → d x z ≤ d x y ⊔ d y z
+import Algebra.Ultrametric
+open module General = Algebra.Ultrametric _≤_ _⊔_ 0ℚ public using (Ultrametric; module Ultrametric; relabel)
 
 module _ {a} {A : Set a} (U : Ultrametric A) where
   open Ultrametric U
 
   equivalence : ∀ t → 0ℚ < t → IsEquivalence (λ x y → d x y < t)
-  equivalence t t>0 = record
-    { refl = λ {x} → subst (_< t) (sym (d-self x)) t>0
-    ; sym = λ {x} {y} h → subst (_< t) (d-sym x y) h
-    ; trans = λ {x} {y} {z} h k → ≤-<-trans (strong x y z) (lub< h k) }
+  equivalence t t>0 = General.balls U record { zero = t>0 ; down = ≤-<-trans ; join = lub< }
     where
     lub< : ∀ {p q} → p < t → q < t → p ⊔ q < t
-    lub< {p} {q} h k with ⊔-sel p q
-    ... | inj₁ e = subst (_< t) (sym e) h
-    ... | inj₂ e = subst (_< t) (sym e) k
+    lub< {p} {q} h k = [ (λ e → subst (_< t) (sym e) h) , (λ e → subst (_< t) (sym e) k) ]′ (⊔-sel p q)
 
   nested : ∀ {s t x y} → s ≤ t → d x y < s → d x y < t
   nested s≤t h = <-≤-trans h s≤t
