@@ -72,15 +72,25 @@ per-needed P p Q q nc incl K E hs = go (proj₂ (per-mono P p Q q nc incl) K E h
         × OrderedDomain._≤_ K pP pQ) → ∃ λ pP → Per (Lengths.group K E) (Lengths.lengths K E) (edges P) pP
   go (pP , _ , PP , _) = pP , PP
 
+-- A tower with the lengths of N₁ ++ (needed ++ v ∷ []) measures the hull R. Stated for any containing polygon Q and
+-- any list N₁, so that the list of `Nest` is not evaluated.
+measured-in : ∀ {Z} (R : RatHull Z) (Q : Polygon) (q : Vec)
+  (incl : ∀ {z} → z ∈ vertices (RatHull.start R) (edges (poly R)) → Hull Q q z)
+  (N₁ : List Vec) (v : Vec)
+  (T : FiniteTower (N₁ ++ (needed (poly R) (RatHull.start R) Q q (RatHull.noncol R) incl ++ v ∷ []))) →
+  Measured (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)) R
+measured-in R Q q incl N₁ v T =
+  measured-of K E R (proj₂ (per-needed (poly R) (RatHull.start R) Q q (RatHull.noncol R) incl K E
+    (middle N₁ (needed (poly R) (RatHull.start R) Q q (RatHull.noncol R) incl) (FiniteTower.lengths T))))
+  where
+  K = Level.K (FiniteTower.level T)
+  E = Level.embedding (FiniteTower.level T)
+
 -- The finite tower for ε measures the hull of S′.
 measured-tower : ∀ (cx cy ρ : ℚ) (0<ρ : 0ℚ <ℚ ρ) (S : List Vec) (inbox : InSquare cx cy ρ S)
   (ε : ℚ) (0<ε : 0ℚ <ℚ ε) (RS : RatHull S) (RB : RatHull (far-set cx cy ρ 0<ρ S ε 0<ε))
   (T : FiniteTower (Nest.N cx cy ρ 0<ρ S inbox ε 0<ε RS RB)) →
   Measured (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)) RB
 measured-tower cx cy ρ 0<ρ S inbox ε 0<ε RS RB T =
-  measured-of (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)) RB
-    (proj₂ (per-needed (poly RB) (RatHull.start RB) (hexagon ρ (Nest.t cx cy ρ 0<ρ S inbox ε 0<ε RS RB) 0<ρ (Nest.ρ<t cx cy ρ 0<ρ S inbox ε 0<ε RS RB))
-      (SW cx cy ρ (Nest.t cx cy ρ 0<ρ S inbox ε 0<ε RS RB) 0<ρ (Nest.ρ<t cx cy ρ 0<ρ S inbox ε 0<ε RS RB))
-      (RatHull.noncol RB) (Nest.incl₂ cx cy ρ 0<ρ S inbox ε 0<ε RS RB)
-      (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T))
-      (middle (Nest.N₁ cx cy ρ 0<ρ S inbox ε 0<ε RS RB) (Nest.N₂ cx cy ρ 0<ρ S inbox ε 0<ε RS RB) (FiniteTower.lengths T))))
+  measured-in RB (hexagon ρ X.t 0<ρ X.ρ<t) (SW cx cy ρ X.t 0<ρ X.ρ<t) X.incl₂ X.N₁ X.vec T
+  where module X = Nest cx cy ρ 0<ρ S inbox ε 0<ε RS RB
