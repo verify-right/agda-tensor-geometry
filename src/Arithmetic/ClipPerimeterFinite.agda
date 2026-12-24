@@ -78,7 +78,7 @@ module _ (K : OrderedDomain) (E : Embedding K) where
 clip-perimeter-finite : ∀ {u c p₀ D U} (X : Cut u c p₀ D U) →
   Σ (FiniteTower (needed X)) λ T →
     Clips (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)) X
-clip-perimeter-finite X = T , clips-from _ _ X (FiniteTower.lengths T)
+clip-perimeter-finite X = T , clips-from (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)) X (FiniteTower.lengths T)
   where T = finite-tower (needed X)
 
 -- Cuts of one polygon p₀, D ++ U by finitely many half-planes.
@@ -105,5 +105,5 @@ clips-all K E (x ∷ xs) hs with AllP.++⁻ (needed (AnyCut.cut x)) hs
 clip-perimeters-finite : ∀ {p₀ D U} (xs : List (AnyCut p₀ D U)) →
   Σ (FiniteTower (neededAll xs)) λ T →
     All-Clips (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)) xs
-clip-perimeters-finite xs = T , clips-all _ _ xs (FiniteTower.lengths T)
+clip-perimeters-finite xs = T , clips-all (Level.K (FiniteTower.level T)) (Level.embedding (FiniteTower.level T)) xs (FiniteTower.lengths T)
   where T = finite-tower (neededAll xs)
