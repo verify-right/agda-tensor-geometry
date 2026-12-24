@@ -354,3 +354,110 @@ module _ (G : OrderedAbelianGroup lzero lzero) (S : Scaling G)
       , sym (trans (cong (_⊹ 0#) (⊙-zeroˡ _)) (+-identityˡ 0#)) , z≤n , All.[]
   decomp e₁ e₂ ι ιN ((q , (f₁ , f₂)) ∷ t) =
     decomp-step e₁ e₂ ι ιN q f₁ f₂ t (decomp e₁ e₂ ι ιN t) ((e₁ * f₂ - e₂ * f₁) Q.≟ 0ℚ)
+
+  Vanish : ℕ → Set
+  Vanish n = ∀ z → length z ≤ℕ n → (∀ u → W z u ≡ 0ℚ) → L z ≡ 0#
+
+  -- Core of the non-degenerate step: the head edge e with its parallel
+  -- coefficient c and the non-parallel remainder T.
+  vnz-core : ∀ n q e₁ e₂ ι → ι * nrm e₁ e₂ ≡ 1ℚ → ∀ c T →
+    (∀ u → q * ∣ dot u (e₁ , e₂) ∣ + (∣ dot u (e₁ , e₂) ∣ * c + W T u) ≡ 0ℚ) →
+    NP e₁ e₂ T → length T ≤ℕ n → Vanish n →
+    (q ⊙ ℓ (e₁ , e₂)) ⊹ ((c ⊙ ℓ (e₁ , e₂)) ⊹ L T) ≡ 0#
+  vnz-core n q e₁ e₂ ι ιN c T hz np hlen IH = final
+    where
+      X = ℓ (e₁ , e₂)
+      Σc = q + c
+      bd = bound e₁ e₂ T np
+      s = proj₁ bd
+      0≤s = proj₁ (proj₂ bd)
+      bds = proj₂ (proj₂ bd)
+
+      eqAt : ∀ u x → ∣ dot u (e₁ , e₂) ∣ ≡ x → x * Σc + W T u ≡ 0ℚ
+      eqAt u x hx = trans (cong (λ y → y * Σc + W T u) (sym hx))
+                          (trans (sym (r-np q ∣ dot u (e₁ , e₂) ∣ c (W T u))) (hz u))
+
+      eP : nrm e₁ e₂ * Σc + W T (tp s 1ℚ (e₁ , e₂)) ≡ 0ℚ
+      eP = eqAt (tp s 1ℚ (e₁ , e₂)) (nrm e₁ e₂) (trans (cong ∣_∣ (tpeP s e₁ e₂)) (absN e₁ e₂))
+      eM : nrm e₁ e₂ * Σc + W T (tp s (R.- 1ℚ) (e₁ , e₂)) ≡ 0ℚ
+      eM = eqAt (tp s (R.- 1ℚ) (e₁ , e₂)) (nrm e₁ e₂)
+             (trans (cong ∣_∣ (tpeM s e₁ e₂)) (absNeg e₁ e₂))
+      eZ : 0ℚ * Σc + W T (tp s 0ℚ (e₁ , e₂)) ≡ 0ℚ
+      eZ = eqAt (tp s 0ℚ (e₁ , e₂)) 0ℚ (trans (cong ∣_∣ (tpeZ s e₁ e₂)) ∣0∣)
+
+      zZ : W T (tp s 0ℚ (e₁ , e₂)) ≡ 0ℚ
+      zZ = trans (sym (trans (cong (_+ W T (tp s 0ℚ (e₁ , e₂))) (Q.*-zeroˡ Σc)) (Q.+-identityˡ (W T (tp s 0ℚ (e₁ , e₂)))))) eZ
+
+      PM : W T (tp s 1ℚ (e₁ , e₂)) + W T (tp s (R.- 1ℚ) (e₁ , e₂)) ≡ 0ℚ
+      PM = trans (sums e₁ e₂ s 0≤s T bds) (trans (cong₂ _+_ zZ zZ) (Q.+-identityˡ 0ℚ))
+
+      nΣ : nrm e₁ e₂ * Σc ≡ 0ℚ
+      nΣ = two-x (nrm e₁ e₂ * Σc) _ _ eP eM PM
+
+      Σ0 : Σc ≡ 0ℚ
+      Σ0 = r-inv ι (nrm e₁ e₂) Σc ιN nΣ
+
+      WT0 : ∀ u → W T u ≡ 0ℚ
+      WT0 u = trans (sym (r-q0 ∣ dot u (e₁ , e₂) ∣ (W T u)))
+                (trans (sym (cong (λ y → ∣ dot u (e₁ , e₂) ∣ * y + W T u) Σ0))
+                  (eqAt u _ refl))
+
+      LT0 : L T ≡ 0#
+      LT0 = IH T hlen WT0
+
+      final : (q ⊙ X) ⊹ ((c ⊙ X) ⊹ L T) ≡ 0#
+      final = trans (sym (+-assoc (q ⊙ X) (c ⊙ X) (L T)))
+                (trans (cong (_⊹ L T) (sym (⊙-+ q c X)))
+                  (trans (cong (λ y → (y ⊙ X) ⊹ L T) Σ0)
+                    (trans (cong (_⊹ L T) (⊙-zeroˡ X))
+                      (trans (+-identityˡ (L T)) LT0))))
+
+  vnz : ∀ n q e₁ e₂ t → nrm e₁ e₂ ≢ 0ℚ → length t ≤ℕ n →
+    (∀ u → W ((q , (e₁ , e₂)) ∷ t) u ≡ 0ℚ) → Vanish n →
+    L ((q , (e₁ , e₂)) ∷ t) ≡ 0#
+  vnz n q e₁ e₂ t nz hl hz IH = go (inverse (nrm e₁ e₂) nz) (decomp e₁ e₂ (proj₁ (inverse (nrm e₁ e₂) nz)) (proj₂ (inverse (nrm e₁ e₂) nz)) t)
+    where
+      go : Σ ℚ (λ i → i * nrm e₁ e₂ ≡ 1ℚ) → Dcmp e₁ e₂ t → L ((q , (e₁ , e₂)) ∷ t) ≡ 0#
+      go (ι , ιN) (c , T , hW , hL , hl' , np) =
+        trans (cong (λ y → (q ⊙ ℓ (e₁ , e₂)) ⊹ y) hL)
+          (vnz-core n q e₁ e₂ ι ιN c T
+            (λ u → trans (cong (λ y → q * ∣ dot u (e₁ , e₂) ∣ + y) (sym (hW u))) (hz u))
+            np (N.≤-trans hl' hl) IH)
+
+  vstep : ∀ n q e₁ e₂ t → length t ≤ℕ n → (∀ u → W ((q , (e₁ , e₂)) ∷ t) u ≡ 0ℚ) →
+    Vanish n → Dec (nrm e₁ e₂ ≡ 0ℚ) → L ((q , (e₁ , e₂)) ∷ t) ≡ 0#
+  vstep n q e₁ e₂ t hl hz IH (no nz) = vnz n q e₁ e₂ t nz hl hz IH
+  vstep n q e₁ e₂ t hl hz IH (yes n0) =
+    trans (cong₂ _⊹_ (trans (cong (q ⊙_) (ℓ-zero e₁ e₂ z1 z2)) (⊙-zero q)) refl)
+      (trans (+-identityˡ (L t)) (IH t hl Wt))
+    where
+      sq = sq-sum-zero e₁ e₂ n0
+      z1 = sq-zero e₁ (proj₁ sq)
+      z2 = sq-zero e₂ (proj₂ sq)
+      Wt : ∀ u → W t u ≡ 0ℚ
+      Wt (u₁ , u₂) = trans (sym (r-q0 q _))
+        (trans (sym (cong (λ y → q * y + W t (u₁ , u₂)) (dot0 u₁ u₂ e₁ e₂ z1 z2)))
+          (hz (u₁ , u₂)))
+
+  vanish : ∀ n → Vanish n
+  vanish n [] _ _ = refl
+  vanish zero (_ ∷ _) ()
+  vanish (suc n) ((q , (e₁ , e₂)) ∷ t) (s≤s hl) hz =
+    vstep n q e₁ e₂ t hl hz (vanish n) (nrm e₁ e₂ Q.≟ 0ℚ)
+
+  zonal-kernel : Rad.ZonalKernel G S ℓ
+  zonal-kernel z w eq = cancelR (L z) (L w) m (trans A (sym B))
+    where
+      z' = z ++ scaleZ (R.- 1ℚ) w
+      m = (R.- 1ℚ) ⊙ L w
+      hz : ∀ u → W z' u ≡ 0ℚ
+      hz u = trans (W-++ z _ u) (trans (cong (W z u +_) (W-scaleZ (R.- 1ℚ) w u))
+               (trans (cong (λ y → y + (R.- 1ℚ) * W w u) (eq u)) (r-cancel (W w u))))
+      v : L z' ≡ 0#
+      v = vanish (length z') z' N.≤-refl hz
+      A : L z ⊹ m ≡ 0#
+      A = trans (sym (trans (L-++ z _) (cong (L z ⊹_) (L-scaleZ (R.- 1ℚ) w)))) v
+      B : L w ⊹ m ≡ 0#
+      B = trans (cong (_⊹ m) (sym (⊙-one (L w))))
+            (trans (sym (cong (_⊹ m) refl)) (trans (sym (⊙-+ 1ℚ (R.- 1ℚ) (L w)))
+              (trans (cong (_⊙ L w) (Q.+-inverseʳ 1ℚ)) (⊙-zeroˡ _))))
