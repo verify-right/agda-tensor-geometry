@@ -6,7 +6,7 @@
 --   `zero-rect`   if m vanishes on the two off-diagonal blocks of a p×q cut, the p×q rectangle sum
 --                 equals the rectangle sums over all columns and over all rows;
 --   `prefix-cut`  for non-increasing grades, the steps of grade ≥ t form a prefix.
--- Lattice part (`Core.Against.cut-equal`): for each threshold t, the HN prefix C_p and the flag
+-- Lattice part (`Core.Against.cut-equal`, `breakpoint-cut`: every HN breakpoint C_i is ≈ some flag prefix F_q): for each threshold t, the HN prefix C_p and the flag
 -- prefix F_q of grade ≥ t are ≈, because `grades-match` makes both blocks vanish and the
 -- valuation is strict (`Lattice.JointGrade.Chains.reconstruct`).
 open import Relation.Binary.Lattice.Bundles using (Lattice)
@@ -15,7 +15,7 @@ module HN.VariationalCharacterization {c ℓ₁ ℓ₂} (L : Lattice c ℓ₁ �
 open Lattice L renaming (Carrier to A)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_<_ to _<ₙ_; _≤_ to _≤ₙ_; _+_ to _+ₙ_)
 open import Data.Nat.Properties as NP using (+-cancelʳ-≡; ≤-refl; ≤-trans; <⇒≤; _≤?_; m≤n⇒m<n∨m≡n)
-open import Data.Integer.Base using (ℤ; +_; _+_; 0ℤ) renaming (_≤_ to _≤ᶻ_; _<_ to _<ᶻ_)
+open import Data.Integer.Base using (ℤ; +_; _+_; 0ℤ) renaming (suc to ℤsuc; _≤_ to _≤ᶻ_; _<_ to _<ᶻ_)
 open import Data.Integer.Properties as ZP using (≤-trans; <-≤-trans; ≤-<-trans) 
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_]′)
@@ -33,6 +33,7 @@ import HN.Flag L as FL
 import HN.Objective L as Obj
 import HN.Variational L as Var
 import HN.GradeOrder L as GO
+import HN.FlagProfile L as FP
 
 ------------------------------------------------------------------------
 -- Generic part
@@ -145,6 +146,13 @@ module _ where
     hi′ : ∀ i → suc p ≤ₙ i → i <ₙ suc n → gg i <ᶻ t
     hi′ (suc i) (s≤s p≤i) (s≤s i<n) = hi i p≤i i<n
 
+-- Non-increasing grades are antitone.
+anti : ∀ (gg : ℕ → ℤ) n → (∀ i → suc i <ₙ n → gg (suc i) ≤ᶻ gg i) →
+       ∀ i j → i ≤ₙ j → j <ₙ n → gg j ≤ᶻ gg i
+anti gg n desc zero j _ j<n = below-first gg n desc j j<n
+anti gg (suc n) desc (suc i) (suc j) (ℕ.s≤s i≤j) (ℕ.s≤s j<n) =
+  anti (λ k → gg (suc k)) n (λ k k<n → desc (suc k) (ℕ.s≤s k<n)) i j i≤j j<n
+
 module Core (V : Valuation) (strict : Strict V)
             (D : A → ℤ) (D-cong : ∀ {x y} → x ≈ y → D x ≡ D y) (D-super : ∀ x y → D x + D y ≤ᶻ D (x ∧ y) + D (x ∨ y))
             {a b : A} where
@@ -152,6 +160,7 @@ module Core (V : Valuation) (strict : Strict V)
   module S = Ser.Core V strict D D-cong D-super
   module F = FL.Core V strict D D-cong D-super
   module G = GO.Core V strict D D-cong D-super
+  module FPc = FP.Core V strict D D-cong D-super
   module Vr = Var.Core V strict D D-cong D-super {a} {b}
 
   module Against (h : S.HN a b) (Fc : ℕ → A) (Fup : ∀ j → Fc j ≤ Fc (suc j)) (nq : ℕ) (g : ℕ → ℤ)
@@ -195,3 +204,17 @@ module Core (V : Valuation) (strict : Strict V)
                   p ≤ₙ F.lenH h × q ≤ₙ nq × F.chainH h p ≈ Fc q))
     cut-equal le t = cut-from le t (prefix-cut (F.gradeH h) (F.lenH h) (G.grade-desc h) t)
                                    (prefix-cut g nq (λ k _ → desc k) t)
+
+    -- Every HN breakpoint C_i is a flag breakpoint: C_i ≈ F_q for some q.  The HN steps of
+    -- grade ≥ gradeH (i-1) are exactly the first i steps, by strict decrease.
+    breakpoint-cut : J ≤ᶻ JH → ∀ i → i ≤ₙ F.lenH h → Σ ℕ (λ q → q ≤ₙ nq × F.chainH h i ≈ Fc q)
+    breakpoint-cut le zero _ with prefix-cut g nq (λ k _ → desc k) (ℤsuc (F.gradeH h 0))
+    ... | q , q≤nq , loF , hiF = q , q≤nq ,
+          cut-at le (ℤsuc (F.gradeH h 0)) 0 q ℕ.z≤n q≤nq (λ _ ()) (λ i _ i<len → ≤-<-trans (below-first (F.gradeH h) (F.lenH h) (G.grade-desc h) i i<len) (ZP.suc[i]≤j⇒i<j ZP.≤-refl)) loF hiF
+    breakpoint-cut le (suc k) sk≤len with prefix-cut g nq (λ k _ → desc k) (F.gradeH h k)
+    ... | q , q≤nq , loF , hiF = q , q≤nq ,
+          cut-at le (F.gradeH h k) (suc k) q sk≤len q≤nq
+            (λ i i<sk → anti (F.gradeH h) (F.lenH h) (G.grade-desc h) i k (NP.≤-pred i<sk) sk≤len)
+            (λ i sk≤i i<len → ≤-<-trans (anti (F.gradeH h) (F.lenH h) (G.grade-desc h) (suc k) i sk≤i i<len)
+                                         (FPc.grade-desc< h k (NP.≤-trans (ℕ.s≤s sk≤i) i<len)))
+            loF hiF
