@@ -57,6 +57,7 @@ nothing.
 | `Arithmetic.SmithValuation` | 20 s, 4.0 GB | 4 s, 1.0 GB | `a097879` |
 | `Arithmetic.DegreePrice` | 12 s, 2.8 GB | 4 s, 0.7 GB | `9e452b5` |
 | `Finite.AbelZero` | 10 s, 2.5 GB | 3 s, 0.7 GB | `48dc7e2` |
+| `Algebra.InterleavedSums.∈-scanl⁻`: partial sums of interleaved lists, for any commutative semigroup | a proof over ℚ × ℚ with its own interleavings in `Arithmetic.PolygonHull` (33.7 s to check, now 12.0 s) | `4969751` | +71 −52 |
 
 These modules did not check within 6 GB or 600 s before:
 
