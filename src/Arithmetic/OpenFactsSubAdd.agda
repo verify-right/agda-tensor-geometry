@@ -1,39 +1,50 @@
 {-# OPTIONS --safe --without-K #-}
--- The `AddPoint` and `Sub` components of `Arithmetic.WidthColOff.OpenFacts` at the carrier Rad
--- with the Euclidean length. The parameters of `WidthColOff` are restated locally, so the module
--- does not import it. `Arithmetic.EuclidSubRad.SubE` and `Arithmetic.OpenFactsAddPoint.addPoint-wL`
--- are accepted at exactly these types.
+-- The `AddPoint` and `Sub` components of `Arithmetic.WidthColOff.OpenFacts` for any ordered domain
+-- with an embedding and total lengths, applied to `Rad` with the Euclidean length at the end.
+-- Stating them for a variable domain keeps Agda from unfolding `Rad` when it compares types.
+-- `Arithmetic.EuclidSub.SubE` and `Arithmetic.OpenFactsAddPoint.addPoint-wL` are accepted at
+-- exactly these types.
 open import Algebra.Structures using (IsCommutativeRing)
 open import Arithmetic.Halving using (DistribOverSum)
 open import Arithmetic.OrderedDomain using (OrderedDomain)
 open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
 open import Arithmetic.RadicalUnion using (Rad; Rad-embedding)
 open import Arithmetic.RadicalUnionRoots using (rad-total-length)
-open import Data.Product.Base using (proj₁; proj₂)
-import Arithmetic.EuclidSubRad as ESR
+open import Data.Product.Base using (Σ; proj₁; proj₂)
+import Arithmetic.EuclidSub as ES
 import Arithmetic.OpenFactsAddPoint as OAP
 import Arithmetic.WListPrice as WListPrice
 
 module Arithmetic.OpenFactsSubAdd where
 
-private
-  module RD = OrderedDomain Rad
-  module Len = Lengths Rad Rad-embedding
-  open Embedding Rad-embedding using (ι)
+module General (M : OrderedDomain) (EM : Embedding M)
+               (total : ∀ v → Σ (OrderedDomain.Carrier M) (Lengths.IsLenK M EM v)) where
+  private
+    module Len = Lengths M EM
 
-  D : DistribOverSum Len.group Len.scaling
-  D a u v = IsCommutativeRing.distribˡ RD.isCommutativeRing (ι a) u v
+    D : DistribOverSum Len.group Len.scaling
+    D a u v = IsCommutativeRing.distribˡ (OrderedDomain.isCommutativeRing M) (Embedding.ι EM a) u v
 
-  ℓ : _ → RD.Carrier
-  ℓ e = proj₁ (rad-total-length e)
+    ℓ : _ → OrderedDomain.Carrier M
+    ℓ e = proj₁ (total e)
 
-  isℓ : ∀ e → Len.IsLenK e (ℓ e)
-  isℓ e = proj₂ (rad-total-length e)
+    isℓ : ∀ e → Len.IsLenK e (ℓ e)
+    isℓ e = proj₂ (total e)
 
-  module WP = WListPrice Len.group Len.lengths Len.scaling D Len.homogeneous ℓ isℓ
+  AddPoint : Set
+  AddPoint = WListPrice.AddPoint Len.group Len.lengths Len.scaling D Len.homogeneous ℓ isℓ
 
-openFacts-AddPoint : WP.AddPoint
-openFacts-AddPoint = OAP.addPoint-wL Rad Rad-embedding rad-total-length
+  Sub : Set
+  Sub = WListPrice.Sub Len.group Len.lengths Len.scaling D Len.homogeneous ℓ isℓ
 
-openFacts-Sub : WP.Sub
-openFacts-Sub = ESR.SubE
+  addPoint : AddPoint
+  addPoint = OAP.addPoint-wL M EM total
+
+  sub : Sub
+  sub = ES.SubE M EM ℓ isℓ
+
+openFacts-AddPoint : General.AddPoint Rad Rad-embedding rad-total-length
+openFacts-AddPoint = General.addPoint Rad Rad-embedding rad-total-length
+
+openFacts-Sub : General.Sub Rad Rad-embedding rad-total-length
+openFacts-Sub = General.sub Rad Rad-embedding rad-total-length
