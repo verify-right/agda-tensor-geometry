@@ -221,3 +221,52 @@ rankGE-injective {p} {q} rp np rq nq eq with view rp | view rq
 ... | vnil | vcons s h qs = ⊥-elim (suc-nz s (rankGE h qs) (PE.trans (PE.sym (rankGE-cons {ps = qs} (suc s) ZP.≤-refl)) (PE.sym (eq h))))
 ... | vcons r g ps | vnil = ⊥-elim (suc-nz r (rankGE g ps) (PE.trans (PE.sym (rankGE-cons {ps = ps} (suc r) ZP.≤-refl)) (eq g)))
 ... | vcons r g ps | vcons s h qs = both rp np rq nq eq
+
+------------------------------------------------------------------------
+-- (d) rank above a threshold of a telescoping profile
+--
+-- For a monotone `v` the profile with pieces (v (i+1) ∸ v i , gg i), i < n, has
+-- rankGE t + v 0 = v p, where p is the number of leading pieces of grade ≥ t
+-- (the remaining pieces have grade < t).
+
+open import Data.Nat.Base using (_≤_; _<_; z≤n; s≤s; _∸_)
+open import Data.List.Base using (applyUpTo)
+open import Relation.Binary.PropositionalEquality using (cong; trans; sym)
+
+tele-zero : ∀ n (v : ℕ → ℕ) (gg : ℕ → ℤ) t
+          → (∀ i → i < n → gg i <ᶻ t)
+          → rankGE t (applyUpTo (λ i → v (suc i) ∸ v i , gg i) n) ≡ 0
+tele-zero zero v gg t hi = PE.refl
+tele-zero (suc n) v gg t hi =
+  trans (cong (λ x → x +ₙ rankGE t (applyUpTo (λ i → v (suc (suc i)) ∸ v (suc i) , gg (suc i)) n))
+              (gate-no {t} {gg 0} (v 1 ∸ v 0) (hi 0 (s≤s z≤n))))
+        (tele-zero n (λ i → v (suc i)) (λ i → gg (suc i)) t (λ i i<n → hi (suc i) (s≤s i<n)))
+
+tele : ∀ n (v : ℕ → ℕ) (gg : ℕ → ℤ) t p → p ≤ n
+     → (∀ i → v i ≤ v (suc i))
+     → (∀ i → i < p → t ≤ᶻ gg i)
+     → (∀ i → p ≤ i → i < n → gg i <ᶻ t)
+     → rankGE t (applyUpTo (λ i → v (suc i) ∸ v i , gg i) n) +ₙ v 0 ≡ v p
+tele zero v gg t zero z≤n mono lo hi = PE.refl
+tele (suc n) v gg t zero z≤n mono lo hi =
+  trans (cong (λ y → y +ₙ v 0)
+          (trans (cong (λ x → x +ₙ rankGE t (applyUpTo (λ i → v (suc (suc i)) ∸ v (suc i) , gg (suc i)) n))
+                       (gate-no {t} {gg 0} (v 1 ∸ v 0) (hi 0 z≤n (s≤s z≤n))))
+                 (tele-zero n (λ i → v (suc i)) (λ i → gg (suc i)) t (λ i i<n → hi (suc i) z≤n (s≤s i<n)))))
+        PE.refl
+tele (suc n) v gg t (suc p) (s≤s p≤n) mono lo hi =
+  trans (cong (λ y → y +ₙ v 0) (cong (λ x → x +ₙ R) (gate-yes {t} {gg 0} (v 1 ∸ v 0) (lo 0 (s≤s z≤n)))))
+        (arith (v 1 ∸ v 0) R (v 0) (v 1) (NP.m∸n+n≡m (mono 0)) ⟨trans⟩ ih)
+  where
+    R = rankGE t (applyUpTo (λ i → v (suc (suc i)) ∸ v (suc i) , gg (suc i)) n)
+    ih : R +ₙ v 1 ≡ v (suc p)
+    ih = tele n (λ i → v (suc i)) (λ i → gg (suc i)) t p p≤n (λ i → mono (suc i))
+           (λ i i<p → lo (suc i) (s≤s i<p)) (λ i p≤i i<n → hi (suc i) (s≤s p≤i) (s≤s i<n))
+    arith : ∀ a r c d → a +ₙ c ≡ d → (a +ₙ r) +ₙ c ≡ r +ₙ d
+    arith a r c d eq =
+      trans (+-assoc a r c)
+      (trans (cong (λ x → a +ₙ x) (NP.+-comm r c))
+      (trans (sym (+-assoc a c r))
+      (trans (cong (λ x → x +ₙ r) eq) (NP.+-comm d r))))
+    _⟨trans⟩_ : ∀ {x y z : ℕ} → x ≡ y → y ≡ z → x ≡ z
+    _⟨trans⟩_ = trans
