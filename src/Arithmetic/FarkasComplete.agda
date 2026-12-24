@@ -30,13 +30,14 @@ open import Data.List.Relation.Unary.All.Properties as AllP using (++⁺; ++⁻;
 open import Data.Product.Base using (Σ; ∃; _×_; _,_; proj₁; proj₂)
 open import Function.Base using (_∘_)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
-open import Data.Vec.Base using (Vec; []; _∷_; zipWith; map)
+open import Data.Vec.Base using (Vec; []; _∷_; zipWith)
+import Data.Vec.Base as Vec
 open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; -_; _+_; _*_; _-_; _≤_; _<_; 1/_; nonNegative)
 import Data.Rational.Base as Q
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality
-  using (_≡_; refl; cong; cong₂; sym; trans; subst)
+  using (_≡_; refl; cong; cong₂; sym; trans; subst; subst₂)
 open import Relation.Binary.Definitions using (Tri; tri<; tri≈; tri>)
 
 ------------------------------------------------------------------------
@@ -50,7 +51,7 @@ _+ᵛ_ : ∀ {n} → Vec ℚ n → Vec ℚ n → Vec ℚ n
 _+ᵛ_ = zipWith _+_
 
 scaleᵛ : ∀ {n} → ℚ → Vec ℚ n → Vec ℚ n
-scaleᵛ q = Data.Vec.Base.map (q *_)
+scaleᵛ q = Vec.map (q *_)
 
 dot : ∀ {n} → Vec ℚ n → Vec ℚ n → ℚ
 dot [] [] = 0ℚ
@@ -256,3 +257,147 @@ nsys-der S (r ∷ S') h =
   ins-all {Q = Der S} r (nsys S')
     (subst (Der S) (sym (Norm.eq (normRow r))) (scl (Q.<⇒≤ (Norm.q>0 (normRow r))) (h (here refl))))
     (nsys-der S S' (λ m → h (there m)))
+
+------------------------------------------------------------------------
+-- Elimination of the first variable
+
+Ent : ℕ → Set
+Ent n = Vec ℚ n × ℚ
+
+toRow : ∀ {n} → Ent n → Row n
+toRow (a , b) = row a b
+
+merge : ∀ {n} → Ent n → Ent n → Row n
+merge (a , b) (a' , b') = row (a +ᵛ a') (b + b')
+
+cross : ∀ {n} → List (Ent n) → List (Ent n) → List (Row n)
+cross [] N = []
+cross (p ∷ P) N = map (merge p) N ++ cross P N
+
+elim : ∀ {n} → Sys n → List (Row n)
+elim (sys P N Z) = map toRow Z ++ cross P N
+
+cross-all : ∀ {n} {A B : Ent n → Set} {C : Row n → Set} {P N}
+  → (∀ p q → A p → B q → C (merge p q)) → All A P → All B N → All C (cross P N)
+cross-all f [] hN = []
+cross-all f (ap ∷ hP) hN = ++⁺ (map⁺ (All.map (f _ _ ap) hN)) (cross-all f hP hN)
+
+cross-inv : ∀ {n} {C : Row n → Set} (P N : List (Ent n))
+  → All C (cross P N) → All (λ p → All (λ q → C (merge p q)) N) P
+cross-inv [] N h = []
+cross-inv (p ∷ P) N h = map⁻ (proj₁ (++⁻ _ h)) ∷ cross-inv P N (proj₂ (++⁻ _ h))
+
+elim-der : ∀ {n} {T : List (Row (suc n))} (s : Sys n) → AllS (Der T) s → All (λ r → Der T (ι r)) (elim s)
+elim-der (sys P N Z) (hP , hN , hZ) =
+  ++⁺ (map⁺ hZ) (cross-all step hP hN)
+  where
+    step : ∀ p q → Der _ (⟦ 1ℚ ⟧ʳ p) → Der _ (⟦ - 1ℚ ⟧ʳ q) → Der _ (ι (merge p q))
+    step (a , b) (a' , b') d e =
+      subst (Der _) (row≡ (sym (Q.+-inverseʳ 1ℚ)) refl refl) (add d e)
+
+------------------------------------------------------------------------
+-- A solution of the eliminated system extends
+
+above : ∀ {E : Set} (f : E → ℚ) (N : List E) → ∃ λ t → All (λ q → f q ≤ t) N
+above f [] = 0ℚ , []
+above f (q ∷ N) with above f N
+... | t , h with Q.≤-total (f q) t
+...   | inj₁ fq≤t = t , fq≤t ∷ h
+...   | inj₂ t≤fq = f q , Q.≤-refl ∷ All.map (λ l≤t → Q.≤-trans l≤t t≤fq) h
+
+below : ∀ {E : Set} (g : E → ℚ) (P : List E) → ∃ λ t → All (λ p → t ≤ g p) P
+below g [] = 0ℚ , []
+below g (p ∷ P) with below g P
+... | t , h with Q.≤-total t (g p)
+...   | inj₁ t≤gp = t , t≤gp ∷ h
+...   | inj₂ gp≤t = g p , Q.≤-refl ∷ All.map (Q.≤-trans gp≤t) h
+
+between : ∀ {E : Set} (f g : E → ℚ) (N P : List E)
+  → All (λ p → All (λ q → f q ≤ g p) N) P
+  → ∃ λ t → All (λ q → f q ≤ t) N × All (λ p → t ≤ g p) P
+between f g N [] [] with above f N
+... | t , h = t , h , []
+between f g N (p ∷ P) (hp ∷ hP) with between f g N P hP
+... | t , lN , uP with Q.≤-total t (g p)
+...   | inj₁ t≤gp = t , lN , t≤gp ∷ uP
+...   | inj₂ gp≤t = g p , hp , Q.≤-refl ∷ All.map (Q.≤-trans gp≤t) uP
+
+merge-ineq : ∀ A A' b b' → A + A' ≤ b + b' → A' - b' ≤ b - A
+merge-ineq A A' b b' h =
+  subst₂ _≤_ (ring₃ A A' b') (ring₄ A b b') (Q.+-monoˡ-≤ (- b' - A) h)
+  where
+    ring₃ : ∀ A A' b' → (A + A') + (- b' - A) ≡ A' - b'
+    ring₃ = solve-∀
+    ring₄ : ∀ A b b' → (b + b') + (- b' - A) ≡ b - A
+    ring₄ = solve-∀
+
+satP : ∀ t A b → t ≤ b - A → 1ℚ * t + A ≤ b
+satP t A b h =
+  Q.≤-trans (Q.≤-reflexive (r₁ t A)) (Q.≤-trans (Q.+-monoˡ-≤ A h) (Q.≤-reflexive (r₂ b A)))
+  where
+    r₁ : ∀ t A → 1ℚ * t + A ≡ t + A
+    r₁ = solve-∀
+    r₂ : ∀ b A → (b - A) + A ≡ b
+    r₂ = solve-∀
+
+satN : ∀ t A b → A - b ≤ t → - 1ℚ * t + A ≤ b
+satN t A b h =
+  Q.≤-trans (Q.≤-reflexive (r₁ t A b)) (Q.≤-trans (Q.+-monoˡ-≤ (b - t) h) (Q.≤-reflexive (r₂ t b)))
+  where
+    r₁ : ∀ t A b → - 1ℚ * t + A ≡ (A - b) + (b - t)
+    r₁ = solve-∀
+    r₂ : ∀ t b → t + (b - t) ≡ b
+    r₂ = solve-∀
+
+satZ : ∀ t A b → A ≤ b → 0ℚ * t + A ≤ b
+satZ t A b h = Q.≤-trans (Q.≤-reflexive (r t A)) h
+  where
+    r : ∀ t A → 0ℚ * t + A ≡ A
+    r = solve-∀
+
+elim-sat : ∀ {n} (s : Sys n) (x : Vec ℚ n) → All (Sat x) (elim s) → ∃ λ t → AllS (Sat (t ∷ x)) s
+elim-sat (sys P N Z) x h =
+  t , pP , pN , pZ
+  where
+    hZ = map⁻ (proj₁ (++⁻ _ h))
+    hC = cross-inv P N (proj₂ (++⁻ (map toRow Z) h))
+    lo : Ent _ → ℚ
+    lo (a , b) = dot a x - b
+    up : Ent _ → ℚ
+    up (a , b) = b - dot a x
+    pairs : All (λ p → All (λ q → lo q ≤ up p) N) P
+    pairs = All.map (λ {p} hp → All.map (λ {q} hq → ineq p q hq) hp) hC
+      where
+        ineq : ∀ p q → Sat x (merge p q) → lo q ≤ up p
+        ineq (a , b) (a' , b') s = merge-ineq (dot a x) (dot a' x) b b' (subst (_≤ _) (dot-+ a a' x) s)
+    bt = between lo up N P pairs
+    t = proj₁ bt
+    pP : All (λ e → Sat (t ∷ x) (⟦ 1ℚ ⟧ʳ e)) P
+    pP = All.map (λ {e} u → satP t (dot (proj₁ e) x) (proj₂ e) u) (proj₂ (proj₂ bt))
+    pN : All (λ e → Sat (t ∷ x) (⟦ - 1ℚ ⟧ʳ e)) N
+    pN = All.map (λ {e} l → satN t (dot (proj₁ e) x) (proj₂ e) l) (proj₁ (proj₂ bt))
+    pZ : All (λ e → Sat (t ∷ x) (⟦ 0ℚ ⟧ʳ e)) Z
+    pZ = All.map (λ {e} z → satZ t (dot (proj₁ e) x) (proj₂ e) z) hZ
+
+------------------------------------------------------------------------
+-- Farkas' lemma
+
+-- Theorem (Farkas alternative, Fourier–Motzkin proof).
+-- A finite system of rational inequalities has a solution, or the cone
+-- of its rows contains 0 ≤ b with b < 0.
+farkas : ∀ n (S : List (Row n))
+  → (∃ λ x → All (Sat x) S) ⊎ (∃ λ b → b < 0ℚ × Der S (row 0ᵛ b))
+farkas zero S = base S
+  where
+    base : (S : List (Row zero)) → (∃ λ x → All (Sat x) S) ⊎ (∃ λ b → b < 0ℚ × Der S (row 0ᵛ b))
+    base [] = inj₁ ([] , [])
+    base (row [] b ∷ S) with Q.<-cmp b 0ℚ | base S
+    ... | tri< neg _ _ | _ = inj₂ (b , neg , ax (here refl))
+    ... | _ | inj₂ (b' , neg , d) =
+      inj₂ (b' , neg , der-map (λ r → r) refl (λ _ _ → refl) (λ _ _ → refl) (λ m → ax (there m)) d)
+    ... | tri≈ _ e _ | inj₁ ([] , h) = inj₁ ([] , Q.≤-reflexive (sym e) ∷ h)
+    ... | tri> _ _ p | inj₁ ([] , h) = inj₁ ([] , Q.<⇒≤ p ∷ h)
+farkas (suc n) S with farkas n (elim (nsys S))
+... | inj₁ (x , h) = inj₁ (proj₁ (elim-sat (nsys S) x h) ∷ x , nsys-sat S (proj₂ (elim-sat (nsys S) x h)))
+... | inj₂ (b , neg , d) = inj₂ (b , neg , der-map ι refl ι-⊕ ι-⊙ (λ m → All.lookup hyp m) d)
+  where hyp = elim-der (nsys S) (nsys-der S S ax)
