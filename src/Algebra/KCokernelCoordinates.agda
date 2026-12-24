@@ -248,3 +248,21 @@ module _ {m n} {A N : KB.Matrix m n} (E : EK.Equivalent A N) where
     (trans (act-⊞ U′ (act U w) (act N x) i)
       (+-cong (act-inv U′U w i)
         (trans (act-cong U′ (N-act x) i) (act-inv U′U (act A (act V x)) i)))))
+
+  -- Coordinates of coker A, pulled back from coordinates of coker N along v ↦ U v.
+  transport-sys : ∀ {ℓ′} → Sys (Coker N) ℓ′ → Sys (Coker A) ℓ′
+  transport-sys S = record
+    { coord = λ v s → coord (act U v) s
+    ; rel-≋ = λ {v} {w} e → (λ _ → 0#) , λ i →
+        trans (e i) (sym (trans (+-cong refl (act-O A i)) (+-identityʳ _)))
+    ; iff⇒ = λ r s → iff⇒ (coker-forward r) s
+    ; iff⇐ = λ h → coker-backward (iff⇐ h)
+    ; add = λ v w s → trans (cong₀ (act-⊞ U v w)) (add (act U v) (act U w) s)
+    ; hom = λ v a s → trans (cong₀ (act-· U a v)) (hom (act U v) a s)
+    ; onto = λ y → let v′ = proj₁ (onto y) ; h = proj₂ (onto y) in
+        act U′ v′ , λ s → trans (cong₀ (act-inv UU′ v′)) (h s)
+    }
+    where
+    open Sys S
+    cong₀ : ∀ {v w} → v ≋ w → ∀ {s} → coord v s ≈ coord w s
+    cong₀ e {s} = iff⇒ (rel-≋ e) s
