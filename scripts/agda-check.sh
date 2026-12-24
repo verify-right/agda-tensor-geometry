@@ -83,4 +83,6 @@ if [ -s $DIR/scope.$$ ] && [ -x "$AEGLE" ]; then
   rm -f $DIR/claim.$got; got=; exec 9>&- 8>&- 7>&- 6>&-      # the next check need not wait for this
   timeout 15 "$AEGLE" import < $DIR/scope.$$ 2>/dev/null
 fi
+# Queue a checked file for the search index; one background process adds the waiting files.
+if [ $rc = 0 ] && [ $mode = short ] && [ -x "${AEGLE%-local}-add-later" ]; then "${AEGLE%-local}-add-later" "$file"; fi
 exit $rc
