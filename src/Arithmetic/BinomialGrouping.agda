@@ -53,6 +53,7 @@ open import Data.List.Base using ([]; _∷_)
 import Relation.Binary.PropositionalEquality as E
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Algebra.Properties.Semiring.Sum semiring using (∑-distrib-+)
+open import Algebra.WordSum using (IsWordSum; module PairLaws)
 open import Freyd.Cokernel semiring using (sum-split)
 open import Tensor.Finite R
 open import Tensor.Restriction R using (Restricts; restricts-congʳ)
@@ -77,22 +78,24 @@ indicator k x = if degree x ≡ᵇ k then 1# else 0#
 sumDegree : ∀ {n} → ℕ → (State n → Carrier) → Carrier
 sumDegree k f = sumWords (λ x → indicator k x * f x)
 
+-- The laws of `sumWords`, from `Algebra.WordSum` with the letters true and false.
+private
+  sumWords-isWordSum : IsWordSum setoid [] _∷_ (λ _ f → f true + f false) (λ n → sumWords {n})
+  sumWords-isWordSum = record { at-nil = λ _ → refl ; at-cons = λ _ _ → refl }
+
+  module Words = PairLaws +-commutativeMonoid (λ _ → true) (λ _ → false) sumWords-isWordSum
+
 sumWords-cong : ∀ {n} {f g : State n → Carrier} → (∀ x → f x ≈ g x) → sumWords f ≈ sumWords g
-sumWords-cong {zero}  e = e []
-sumWords-cong {suc n} e = +-cong (sumWords-cong (λ x → e (true ∷ x))) (sumWords-cong (λ x → e (false ∷ x)))
+sumWords-cong {n} = Words.cong n
 
 sumWords-zero : ∀ {n} {f : State n → Carrier} → (∀ x → f x ≈ 0#) → sumWords f ≈ 0#
-sumWords-zero {zero}  e = e []
-sumWords-zero {suc n} e =
-  trans (+-cong (sumWords-zero (λ x → e (true ∷ x))) (sumWords-zero (λ x → e (false ∷ x)))) (+-identityʳ 0#)
+sumWords-zero {n} = Words.vanishes n
 
 -- Sums over words commute with sums over Fin m.
 sumWords-sum : ∀ {n m} (g : Fin m → State n → Carrier) →
   sumWords (λ x → sum {m} (λ k → g k x)) ≈ sum {m} (λ k → sumWords (g k))
-sumWords-sum {zero}  g = refl
-sumWords-sum {suc n} {m} g =
-  trans (+-cong (sumWords-sum (λ k x → g k (true ∷ x))) (sumWords-sum (λ k x → g k (false ∷ x))))
-        (sym (∑-distrib-+ {m} (λ k → sumWords (λ x → g k (true ∷ x))) (λ k → sumWords (λ x → g k (false ∷ x)))))
+sumWords-sum {n} {m} g = sym (Words.exchange (sum {m}) (sum-cong-≋ {m})
+  (λ _ F → ∑-distrib-+ {m} (F true) (F false)) n (λ x k → g k x))
 
 ------------------------------------------------------------------------
 -- The words of degree k
