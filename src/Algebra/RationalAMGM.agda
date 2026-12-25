@@ -18,6 +18,10 @@ open import Data.Fin.Base using (Fin; zero; suc)
 open import Function.Base using (_∘_)
 open import Algebra.AMGM as AM using (amgm)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst₂)
+open import Algebra.Bundles using (Ring)
+import Algebra.Properties.CommutativeMonoid.Sum QP.*-1-commutativeMonoid as ∏
+open import Algebra.Properties.CommutativeMonoid.Sum QP.+-0-commutativeMonoid as ∑ using ()
+open import Algebra.Properties.Semiring.Sum (Ring.semiring QP.+-*-ring) using (*-distribˡ-sum)
 open import Arithmetic.IntegerRational using (ι; +-homo; *-homo; injective)
 
 ν : ℕ → ℚ
@@ -56,10 +60,8 @@ den-clear x@record{} 0≤x = ℤ.∣ ↥ x ∣ ,
 -- Finite sums, products, powers in ℚ
 
 qsum qprod : ∀ {s} → (Fin s → ℚ) → ℚ
-qsum {zero} _ = 0ℚ
-qsum {suc s} x = x zero ℚ.+ qsum (x ∘ suc)
-qprod {zero} _ = 1ℚ
-qprod {suc s} x = x zero ℚ.* qprod (x ∘ suc)
+qsum = ∑.sum
+qprod = ∏.sum
 
 qpow : ℚ → ℕ → ℚ
 qpow x zero = 1ℚ
@@ -78,8 +80,7 @@ qpow x (suc n) = x ℚ.* qpow x n
 ν-pow m (suc k) = trans (ν-* m (m ℕ.^ k)) (cong (ν m ℚ.*_) (ν-pow m k))
 
 qsum-scale : ∀ {s} c (x : Fin s → ℚ) → qsum (λ i → c ℚ.* x i) ≡ c ℚ.* qsum x
-qsum-scale {zero} c x = sym (QP.*-zeroʳ c)
-qsum-scale {suc s} c x = trans (cong (c ℚ.* x zero ℚ.+_) (qsum-scale c (x ∘ suc))) (sym (QP.*-distribˡ-+ c (x zero) (qsum (x ∘ suc))))
+qsum-scale c x = sym (*-distribˡ-sum c x)
 
 private
   swap : ∀ a b p q → a ℚ.* b ℚ.* (p ℚ.* q) ≡ a ℚ.* p ℚ.* (b ℚ.* q)
@@ -132,12 +133,10 @@ clear zero x nn = 1 , (λ ()) , ℕ.s≤s ℕ.z≤n , (λ ())
 clear (suc s) x nn = cleared-cong (eta x) (extend (x zero) (x ∘ suc) (nn zero) (clear s (x ∘ suc) (nn ∘ suc)))
 
 qsum-cong : ∀ {s} {x y : Fin s → ℚ} → (∀ i → x i ≡ y i) → qsum x ≡ qsum y
-qsum-cong {zero} h = refl
-qsum-cong {suc s} h = cong₂ ℚ._+_ (h zero) (qsum-cong (h ∘ suc))
+qsum-cong = ∑.sum-cong-≗
 
 qprod-cong : ∀ {s} {x y : Fin s → ℚ} → (∀ i → x i ≡ y i) → qprod x ≡ qprod y
-qprod-cong {zero} h = refl
-qprod-cong {suc s} h = cong₂ ℚ._*_ (h zero) (qprod-cong (h ∘ suc))
+qprod-cong = ∏.sum-cong-≗
 
 qpow-pos : ∀ {c} → 0ℚ < c → ∀ k → 0ℚ < qpow c k
 qpow-pos {c} 0<c zero = QP.positive⁻¹ 1ℚ

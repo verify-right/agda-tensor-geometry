@@ -14,7 +14,6 @@ open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ; _≤_; _<_; nonNeg
 import Data.Rational.Properties as QP
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Product.Base using (Σ; _,_)
-open import Algebra.Bundles using (CommutativeRing)
 open import Relation.Nullary.Decidable.Core using (yes; no)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst₂)
 open import Function.Base using (_∘_)
@@ -33,13 +32,7 @@ private
 private module HQ = Matrix.HadamardField QP.+-*-commutativeRing QO.ordered QO.square-nonneg QP.≤-antisym zero-or-unit
 
 
-open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid QP.+-*-commutativeRing) using (sum)
-
 private
-  sum≡qsum : ∀ {n} (f : Fin n → ℚ) → sum f ≡ qsum f
-  sum≡qsum {zero} f = refl
-  sum≡qsum {suc n} f = cong (f zero ℚ.+_) (sum≡qsum (f ∘ suc))
-
   norms-qprod : ∀ {d k} (A : Fin d → Row k) → HQ.norms (tabulate A) ≡ qprod (λ i → HQ.dot (A i) (A i))
   norms-qprod {zero} A = refl
   norms-qprod {suc d} A = cong (HQ.dot (A zero) (A zero) ℚ.*_) (norms-qprod (A ∘ suc))
@@ -50,7 +43,7 @@ private
 
 -- Squared Frobenius norm and squared row norms.
 frob-rows : ∀ {s} (A : Fin s → Row s) → frob A ≡ qsum (λ i → HQ.dot (A i) (A i))
-frob-rows A = qsum-cong (λ i → sym (sum≡qsum (λ j → A i j ℚ.* A i j)))
+frob-rows A = refl
 
 -- s^s · det(A)² ≤ ‖A‖^{2s}.
 det-bound : ∀ {s} (A : Fin s → Row s) → qpow (ν s) s ℚ.* (det A ℚ.* det A) ≤ qpow (frob A) s

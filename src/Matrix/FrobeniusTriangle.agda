@@ -14,6 +14,7 @@ open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ; _≤_; _<_; nonNeg
 import Data.Rational.Properties as QP
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Function.Base using (_∘_)
+open import Algebra.Properties.CommutativeMonoid.Sum QP.+-0-commutativeMonoid using (∑-distrib-+)
 open import Algebra.RationalAMGM using (qsum; qsum-cong; qsum-scale)
 import Algebra.RationalOrder as QO
 open import Ring.IntegerSolver QP.+-*-commutativeRing using (solve; _:=_; _:+_; _:*_; _:-_)
@@ -33,9 +34,7 @@ frob : Mat m n → ℚ
 frob P = ip P P
 
 qsum-add : ∀ {k} (f g : Fin k → ℚ) → qsum (λ i → f i ℚ.+ g i) ≡ qsum f ℚ.+ qsum g
-qsum-add {zero} f g = refl
-qsum-add {suc k} f g = trans (cong (f zero ℚ.+ g zero ℚ.+_) (qsum-add (f ∘ suc) (g ∘ suc)))
-  (solve 4 (λ a b c d → a :+ b :+ (c :+ d) := a :+ c :+ (b :+ d)) refl (f zero) (g zero) (qsum (f ∘ suc)) (qsum (g ∘ suc)))
+qsum-add = ∑-distrib-+
 
 qsum-nonneg : ∀ {k} (f : Fin k → ℚ) → (∀ i → 0ℚ ≤ f i) → 0ℚ ≤ qsum f
 qsum-nonneg {zero} f h = QP.≤-refl
