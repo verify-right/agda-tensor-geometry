@@ -6,14 +6,20 @@
 --   Q-quadratic   : Q · Q ≋ d ⋆ Q              (Q is d times an idempotent)
 -- No division is used; d is not assumed invertible. Over a field with d ≠ 0,
 -- Q/d is the orthogonal projector onto the column space of B.
--- Remaining for BC-8 (need adj G · G = d I, i.e. adj Gᵀ = (adj G)ᵀ, and an
--- ordered ring for d > 0): Qᵀ ≋ Q, Q · B ≋ d ⋆ B, A·B = 0 → A·Q = 0.
+-- BC-8: under the hypothesis that d is cancellable (`Cancel d`; it holds when
+--   d > 0 in an ordered integral domain, e.g. ℤ or ℚ):
+--   left-adjugate : adj A · A ≋ det A ⋆ I     (from det Aᵀ = det A)
+--   projector-sym : Qᵀ ≋ Q,   projector-B : Q · B ≋ d ⋆ B.
+-- Unconditionally: A · B ≋ O → A · Q ≋ O (`projector-kernel`).
+-- Not proved here: d ≥ 0 (sum of squared minors, Matrix.GramDeterminant.gram)
+--   and rank Q = nullity A.
 -- Reference: R. A. Horn, C. R. Johnson, Matrix Analysis, 2nd ed., CUP 2013,
 --   §0.8.2 (adjugate identity) and §7.3 (orthogonal projector B(BᵀB)⁻¹Bᵀ).
 open import Algebra.Bundles using (CommutativeRing)
 module Matrix.GramProjector {c ℓ} (R : CommutativeRing c ℓ) where
 
 open CommutativeRing R hiding (zero)
+open import Level using (_⊔_)
 open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin)
 open import Data.Fin.Properties using (_≟_)
@@ -23,6 +29,7 @@ import Relation.Binary.PropositionalEquality as P
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Matrix.Base semiring
 open import Matrix.Determinant R using (det)
+open import Matrix.Determinant.Transpose R using (det-transpose)
 open import Matrix.Adjugate R using (adj; adjugate-diagonal; adjugate-off)
 
 private
@@ -95,3 +102,95 @@ projector-quadratic {n} {r} B = ≋-trans (·-assoc P Bᵀ (P · Bᵀ)) (≋-tra
   step : Bᵀ · (P · Bᵀ) ≋ d ⋆ Bᵀ
   step = ≋-trans (≋-sym (·-assoc Bᵀ P Bᵀ)) (≋-trans (·-cong {B = Bᵀ} (≋-sym (·-assoc Bᵀ B (adj (gram B)))) ≋-refl)
          (≋-trans (·-cong {B = Bᵀ} (gram-adj B) ≋-refl) (scalar-left d Bᵀ)))
+
+------------------------------------------------------------------------
+-- BC-8: left adjugate identity, symmetry and range of the projector.
+
+Cancel : Carrier → Set (c ⊔ ℓ)
+Cancel d = ∀ {x y} → d * x ≈ d * y → x ≈ y
+
+⋆-cancel : ∀ {d} → Cancel d → ∀ {A A′ : Matrix m n} → d ⋆ A ≋ d ⋆ A′ → A ≋ A′
+⋆-cancel can e i j = can (e i j)
+
+ᵀ-· : (A : Matrix m k) (B : Matrix k n) → (A · B) ᵀ ≋ (B ᵀ) · (A ᵀ)
+ᵀ-· {k = k} A B i j = sum-cong-≋ {k} (λ l → *-comm (A j l) (B l i))
+
+⋆-ᵀ : (s : Carrier) (A : Matrix m n) → (s ⋆ A) ᵀ ≋ s ⋆ (A ᵀ)
+⋆-ᵀ s A i j = refl
+
+I-sym : ∀ {n} (i j : Fin n) → I i j P.≡ I j i
+I-sym Fin.zero Fin.zero = P.refl
+I-sym Fin.zero (Fin.suc j) = P.refl
+I-sym (Fin.suc i) Fin.zero = P.refl
+I-sym (Fin.suc i) (Fin.suc j) = I-sym i j
+
+⋆I-ᵀ : (s : Carrier) → (s ⋆ I {r}) ᵀ ≋ s ⋆ I
+⋆I-ᵀ s i j = *-congˡ (reflexive (I-sym j i))
+
+·-zeroˡ : (A : Matrix k n) → O {m} {k} · A ≋ O
+·-zeroˡ {k = k} A i j = trans (sum-cong-≋ {k} (λ l → zeroˡ (A l j))) (sum-zero k)
+
+-- adj A · A = det A ⋆ I: apply the right identity to Aᵀ, transpose, and
+-- identify (adj Aᵀ)ᵀ with adj A by cancelling det A.
+left-adjugate : (A : Matrix r r) → Cancel (det A) → adj A · A ≋ det A ⋆ I
+left-adjugate {r} A can = ≋-trans (·-cong {A = adj A} {B = A} (≋-sym W≡X) ≋-refl) WA
+  where
+  d = det A
+  X = adj A
+  W = (adj (A ᵀ)) ᵀ
+  det-ᵀ : det (A ᵀ) ≈ d
+  det-ᵀ = det-transpose A
+  WA : W · A ≋ d ⋆ I
+  WA = ≋-trans (≋-sym (ᵀ-· A′ (adj A′)) ) (≋-trans (ᵀ-cong (adjugate-identity A′))
+       (≋-trans (⋆I-ᵀ (det A′)) (⋆-cong det-ᵀ ≋-refl)))
+    where
+    A′ = A ᵀ
+    ᵀ-cong : ∀ {M N : Matrix r r} → M ≋ N → M ᵀ ≋ N ᵀ
+    ᵀ-cong e i j = e j i
+  W≡X : W ≋ X
+  W≡X = ⋆-cancel can (≋-trans (⋆-cong refl (≋-sym (·-identityʳ W)))
+        (≋-trans (≋-sym (·-⋆ˡ d W I))
+        (≋-trans (·-cong {A = W} ≋-refl (≋-sym (adjugate-identity A)))
+        (≋-trans (≋-sym (·-assoc W A X))
+        (≋-trans (·-cong {B = X} WA ≋-refl) (scalar-left d X))))))
+
+-- Qᵀ = Q, Q·B = d B and A·B = 0 ⇒ A·Q = 0, for B : n × r with d = det BᵀB.
+gram-sym : (B : Matrix n r) → gram B ᵀ ≋ gram B
+gram-sym B = ᵀ-· (B ᵀ) B
+
+adj-gram-sym : (B : Matrix n r) → Cancel (gram-det B) → (adj (gram B)) ᵀ ≋ adj (gram B)
+adj-gram-sym B can = ≋-sym (⋆-cancel can (≋-trans (⋆-cong refl (≋-sym (·-identityʳ X)))
+  (≋-trans (≋-sym (·-⋆ˡ d X I))
+  (≋-trans (·-cong {A = X} ≋-refl (≋-sym GXᵀ))
+  (≋-trans (≋-sym (·-assoc X G Xᵀ))
+  (≋-trans (·-cong {B = Xᵀ} (left-adjugate G can) ≋-refl) (scalar-left d Xᵀ)))))))
+  where
+  G = gram B
+  d = gram-det B
+  X = adj G
+  Xᵀ = X ᵀ
+  -- G · Xᵀ = d I: transpose X · G = d I, using Gᵀ = G.
+  GXᵀ : G · Xᵀ ≋ d ⋆ I
+  GXᵀ = ≋-trans (·-cong {B = Xᵀ} (≋-sym (gram-sym B)) ≋-refl)
+        (≋-trans (≋-sym (ᵀ-· X G)) (≋-trans (λ i j → left-adjugate G can j i) (⋆I-ᵀ d)))
+
+projector-sym : (B : Matrix n r) → Cancel (gram-det B) → projector B ᵀ ≋ projector B
+projector-sym B can = ≋-trans (ᵀ-· (B · X) (B ᵀ))
+  (≋-trans (·-cong {A = B} ≋-refl (ᵀ-· B X))
+  (≋-trans (·-cong {A = B} ≋-refl (·-cong {B = B ᵀ} (adj-gram-sym B can) ≋-refl))
+  (≋-sym (·-assoc B X (B ᵀ)))))
+  where X = adj (gram B)
+
+projector-B : (B : Matrix n r) → Cancel (gram-det B) → projector B · B ≋ gram-det B ⋆ B
+projector-B B can = ≋-trans (·-assoc (B · X) (B ᵀ) B)
+  (≋-trans (·-assoc B X (gram B))
+  (≋-trans (·-cong {A = B} ≋-refl (left-adjugate (gram B) can))
+  (≋-trans (·-⋆ˡ (gram-det B) B I) (⋆-cong refl (·-identityʳ B)))))
+  where X = adj (gram B)
+
+projector-kernel : (A : Matrix m n) (B : Matrix n r) → A · B ≋ O → A · projector B ≋ O
+projector-kernel A B AB = ≋-trans (≋-sym (·-assoc A (B · X) (B ᵀ)))
+  (≋-trans (·-cong {B = B ᵀ} (≋-sym (·-assoc A B X)) ≋-refl)
+  (≋-trans (·-cong {B = B ᵀ} (·-cong {B = X} AB ≋-refl) ≋-refl)
+  (≋-trans (·-cong {B = B ᵀ} (·-zeroˡ X) ≋-refl) (·-zeroˡ (B ᵀ)))))
+  where X = adj (gram B)
