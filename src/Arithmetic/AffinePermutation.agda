@@ -46,22 +46,13 @@ open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
 open import Function.Bundles using (_⇔_; mk⇔)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
+open import Finite.SumN using (sumN; sumN-term≤)
 
 private
   cancelˡ : ∀ a b c → a + b ≡ a + c → b ≡ c
   cancelˡ a b c e = PE.trans (PE.sym (r a b)) (PE.trans (PE.cong (λ t → - a + t) e) (r a c))
     where r : ∀ a x → - a + (a + x) ≡ x
           r = solve-∀
-
-  -- A finite sum of naturals bounds each of its terms.
-  Sℕ : ℕ → (ℕ → ℕ) → ℕ
-  Sℕ zero f = 0
-  Sℕ (suc n) f = Sℕ n f +ₙ f n
-
-  term≤ : ∀ n f s → s < n → f s ≤ Sℕ n f
-  term≤ (suc n) f s lt with NP.m<1+n⇒m<n∨m≡n lt
-  ... | inj₁ lt′ = NP.≤-trans (term≤ n f s lt′) (NP.m≤m+n (Sℕ n f) (f n))
-  ... | inj₂ PE.refl = NP.m≤n+m (f s) (Sℕ n f)
 
   -- (b + 1) · n ≤ b forces n = 0.
   small : ∀ b n → suc b *ₙ n ≤ b → n ≡ 0
@@ -242,11 +233,11 @@ module Affine {ℓ} {I : Set ℓ} (σ : I → I) (u : I → ℤ) where
           (PE.trans (PE.cong (λ v → iter s x i + v) (ZP.*-zeroʳ (+ q))) (ZP.+-identityʳ (iter s x i)))))
 
   bounded-if : ∀ r i → it (suc r) i ≡ i → W (suc r) i ≡ 0ℤ → ∀ x → Bounded x i
-  bounded-if r i e z x = Sℕ (suc r) (λ s → ∣ iter s x i ∣) , bound
+  bounded-if r i e z x = sumN (suc r) (λ s → ∣ iter s x i ∣) , bound
     where
-    bound : ∀ k → ∣ iter k x i ∣ ≤ Sℕ (suc r) (λ s → ∣ iter s x i ∣)
-    bound k = PE.subst (λ v → ∣ v ∣ ≤ Sℕ (suc r) (λ s → ∣ iter s x i ∣)) (PE.sym eq)
-                (term≤ (suc r) (λ s → ∣ iter s x i ∣) (k % suc r) (m%n<n k (suc r)))
+    bound : ∀ k → ∣ iter k x i ∣ ≤ sumN (suc r) (λ s → ∣ iter s x i ∣)
+    bound k = PE.subst (λ v → ∣ v ∣ ≤ sumN (suc r) (λ s → ∣ iter s x i ∣)) (PE.sym eq)
+                (sumN-term≤ (suc r) (λ s → ∣ iter s x i ∣) (k % suc r) (m%n<n k (suc r)))
       where
       split : k ≡ (k / suc r) *ₙ suc r +ₙ k % suc r
       split = PE.trans (m≡m%n+[m/n]*n k (suc r)) (NP.+-comm (k % suc r) _)
