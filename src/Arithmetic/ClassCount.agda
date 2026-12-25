@@ -7,6 +7,7 @@ module Arithmetic.ClassCount where
 -- so the first maximiser k* ≤ r of k ↦ length (class k) satisfies
 --     length xs ≤ (r+1) · length (class k*).
 
+open import Finite.SumN using (sumN; sumN-cong)
 open import Arithmetic.EnergyCounting using (argmax; argmax-≤; argmax-max)
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_; _<_; z≤n; s≤s)
 open import Data.Nat.Properties using (_≟_; +-mono-≤; ≤-refl; ≤-trans; ≤-reflexive; +-suc; +-comm; +-identityʳ; m<1+n⇒m<n∨m≡n; <⇒≢; <⇒≤; n<1+n; ≤-<-trans; <-irrefl)
@@ -19,8 +20,7 @@ open import Data.Empty using (⊥; ⊥-elim)
 
 -- Σ_{k<n} g k
 sumTo : ℕ → (ℕ → ℕ) → ℕ
-sumTo zero    g = 0
-sumTo (suc n) g = sumTo n g + g n
+sumTo = sumN
 
 sumTo-bound : ∀ n (g : ℕ → ℕ) M → (∀ k → k < n → g k ≤ M) → sumTo n g ≤ n * M
 sumTo-bound zero    g M h = z≤n
@@ -55,9 +55,7 @@ module _ {A : Set} (f : A → ℕ) where
   cls-≢ k x xs ne = len-no {P = λ y → f y ≡ k} (λ y → f y ≟ k) xs ne
 
   sum-out : ∀ n x xs → n ≤ f x → sumTo n (λ k → cls k (x ∷ xs)) ≡ sumTo n (λ k → cls k xs)
-  sum-out zero    x xs _ = refl
-  sum-out (suc n) x xs n<fx =
-    cong₂ _+_ (sum-out n x xs (<⇒≤ n<fx)) (cls-≢ n x xs (λ e → <-irrefl (sym e) n<fx))
+  sum-out n x xs n≤fx = sumN-cong n (λ k k<n → cls-≢ k x xs (λ e → <-irrefl (sym e) (≤-trans k<n n≤fx)))
 
   sum-in : ∀ n x xs → f x < n → sumTo n (λ k → cls k (x ∷ xs)) ≡ suc (sumTo n (λ k → cls k xs))
   sum-in zero    x xs ()
