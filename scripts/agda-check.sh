@@ -19,6 +19,8 @@
 #  - slot 0 also takes the legacy /tmp/agda-research.lock ($LEGACY=0 to skip)
 #  - $LIMIT seconds stop the whole check, dependencies included (default 900, --bulk 1500); LIMIT=0 means no limit
 #  - after a "Not in scope" error, `aegle import` suggests imports ($AEGLE= to skip)
+#  - warnings about other libraries are left out; after an error a last line names the line and definition of the
+#    first one, unsolved metas last
 #  - the modules checked are queued for the search index ($AEGLE= to skip)
 #  - each check is logged to $AGDA_CHECK_LOG; `checked` counts the modules Agda had to check
 # Exit status is that of Agda (251 = heap exhausted, 124 = time limit), or 75 if --refresh gave up waiting.
@@ -109,8 +111,9 @@ if [ $mode != short ] || [ $LIMIT = 0 ]; then MODULE_LIMIT=0; elif [ -z "$MODULE
     [ $SECONDS -ge $next ] && { echo "agda-check: ${SECONDS} s, checking $(position)" >&2; next=$((next + 120)); }; done ) &
 export AGDA_PROGRESS=$DIR/at.$$
 /usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT sh -c 'echo $$ > "$0"; exec "$@"' $DIR/pid.$$ $AGDA --safe --without-K --trace-imports=2 +RTS -M$MEM -A256M -RTS "$@" |
-  awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ -v now=$DIR/now.$$ -v files=$DIR/files.$$ -v root="$root/" '/^ *Finished [^ ]*\.$/{if (d>0) d--; if (d>0) {print m[d] > now; close(now)} next}    # back to the importer
-    {print; fflush()} /^ *Checking /{n++; m[++d]=$2;
+  awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ -v now=$DIR/now.$$ -v files=$DIR/files.$$ -v errors=$DIR/errors.$$ -v root="$root/" '/^ *Finished [^ ]*\.$/{if (d>0) d--; if (d>0) {print m[d] > now; close(now)} next}    # back to the importer
+    /^$|^\/[^ ]*:[0-9]+[.,][0-9]|^ *Checking /{skip=(/: warning: -W/ && index($0, root)!=1)}      # warnings about other libraries
+    !skip{print; fflush()} /: error: \[/ && index($0, root)==1{print > errors; fflush(errors)} /^ *Checking /{n++; m[++d]=$2;
     f=$0; sub(/^[^(]*\(/, "", f); sub(/\)[^)]*$/, "", f); if (index(f, root)==1) {print f > files; fflush(files)} print $2 > now; close(now)}
     /Not in scope:/{s=1} s{print > scope} END{print n+0 > out}'
 rc=${PIPESTATUS[0]}; t2=$(date +%s.%N); at=
@@ -118,6 +121,13 @@ rc=${PIPESTATUS[0]}; t2=$(date +%s.%N); at=
 more=0; [ $rc = 251 ] && [ -n "$auto" ] && { more=$(needs "$(path)"); [ $MEM = 3G ] && [ $more = 0 ] && more=6; }
 case $rc in 251|124|143|77) at="	at=$(position)"; echo "agda-check: stopped (exit $rc) while checking $(position)" >&2
   [ -x "$(dirname "$AEGLE")/agda-session" ] && echo "agda-check: for the definition: $(dirname "$AEGLE")/agda-session where $file" >&2;; esac
+# Name the definition of the first error; an unsolved meta is often only a consequence of another error.
+first=$( { grep -v '\[Unsolved' $DIR/errors.$$; cat $DIR/errors.$$; } 2>/dev/null | head -1); rm -f $DIR/errors.$$
+if [ -n "$first" ]; then src=${first%%:*}; line=${first#*:}; line=${line%%[.,]*}
+  awk -v at="$line" -v kind="${first##*error: }" 'function word(s){sub(/^ */, "", s); sub(/[ ({].*/, "", s); return s}
+    NR>at{exit} {text=$0} /^ *[^ ({].* : |^ *[^ ({]+ :$/ && !/^ *(--|→|let |in |where|with |rewrite|field)/{name=word($0); from=NR}
+    END{sub(/^ */, "", text); printf "agda-check: first error %s, line %d%s: %s\n", kind, at, name ? ", after the signature of " name " (line " from ")" : "", substr(text, 1, 160)}' "$src" >&2
+fi
 # Large literals in types are a frequent cause (SLOWNESS.md, 25 December 2026).
 case $rc in 251|124|77) lit=$(sed 's/--.*//' "$(grep -F "/$(path)" $DIR/files.$$ 2>/dev/null | tail -1)" 2>/dev/null | grep -nowE '[0-9]{5,}' | head -3 | tr '\n' ' ')
   [ -n "$lit" ] && echo "agda-check: large literals at line:number $lit- Agda may unfold them in unary. Prove the lemma with the constants as variables and apply it at the literals in one last step; see \"Large literals\" in ~/agda_research/SLOWNESS.md" >&2;;
