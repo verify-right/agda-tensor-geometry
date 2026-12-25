@@ -18,6 +18,8 @@ open import Data.Vec.Relation.Unary.All using (All; []; _∷_)
 open import Data.Integer.Base using (ℤ; 0ℤ; 1ℤ; _+_; _*_; _-_; _≤_; +_)
 import Data.Integer.Properties as ℤ
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
+open import Algebra.Bundles using (CommutativeMonoid)
+open import Algebra.WordSum using (IsWordSum; related; module PairLaws)
 open import Relation.Nullary using (Dec; yes; no)
 open import Relation.Binary.PropositionalEquality
   using (_≡_; refl; sym; trans; cong; cong₂)
@@ -31,35 +33,32 @@ sumSub : (n : ℕ) → (Vec Bool n → ℤ) → ℤ
 sumSub zero    f = f []
 sumSub (suc n) f = sumSub n (λ S → f (true ∷ S)) + sumSub n (λ S → f (false ∷ S))
 
+-- The laws of `sumSub`, from `Algebra.WordSum` with the letters true and false.
+private
+  sumSub-isWordSum : IsWordSum (CommutativeMonoid.setoid ℤ.+-0-commutativeMonoid) [] _∷_
+    (λ _ f → f true + f false) sumSub
+  sumSub-isWordSum = record { at-nil = λ _ → refl ; at-cons = λ _ _ → refl }
+
+  module Sub = PairLaws ℤ.+-0-commutativeMonoid (λ _ → true) (λ _ → false) sumSub-isWordSum
+
 sumSub-ext : ∀ n {f g} → (∀ S → f S ≡ g S) → sumSub n f ≡ sumSub n g
-sumSub-ext zero    h = h []
-sumSub-ext (suc n) h = cong₂ _+_ (sumSub-ext n (λ S → h (true ∷ S)))
-                                 (sumSub-ext n (λ S → h (false ∷ S)))
+sumSub-ext = Sub.cong
 
 sumSub-scale : ∀ n c (f : Vec Bool n → ℤ) → sumSub n (λ S → c * f S) ≡ c * sumSub n f
-sumSub-scale zero    c f = refl
-sumSub-scale (suc n) c f =
-  trans (cong₂ _+_ (sumSub-scale n c (λ S → f (true ∷ S))) (sumSub-scale n c (λ S → f (false ∷ S))))
-        (sym (ℤ.*-distribˡ-+ c _ _))
+sumSub-scale n c f = sym (Sub.linear (c *_) (cong (c *_)) (ℤ.*-distribˡ-+ c) n f)
 
 sumSub-lin3 : ∀ n a b c (f g h : Vec Bool n → ℤ) →
   sumSub n (λ S → a * f S + b * g S + c * h S)
   ≡ a * sumSub n f + b * sumSub n g + c * sumSub n h
-sumSub-lin3 zero    a b c f g h = refl
-sumSub-lin3 (suc n) a b c f g h =
-  trans (cong₂ _+_ (sumSub-lin3 n a b c (λ S → f (true ∷ S)) (λ S → g (true ∷ S)) (λ S → h (true ∷ S)))
-                   (sumSub-lin3 n a b c (λ S → f (false ∷ S)) (λ S → g (false ∷ S)) (λ S → h (false ∷ S))))
-        (e a b c _ _ _ _ _ _)
-  where
-  e : ∀ a b c x₁ y₁ z₁ x₂ y₂ z₂ →
-      (a * x₁ + b * y₁ + c * z₁) + (a * x₂ + b * y₂ + c * z₂)
-      ≡ a * (x₁ + x₂) + b * (y₁ + y₂) + c * (z₁ + z₂)
-  e = solve-∀
+sumSub-lin3 n a b c f g h =
+  trans (Sub.∙-homo n (λ S → a * f S + b * g S) (λ S → c * h S))
+    (cong₂ _+_ (trans (Sub.∙-homo n (λ S → a * f S) (λ S → b * g S)) (cong₂ _+_ (sumSub-scale n a f) (sumSub-scale n b g)))
+      (sumSub-scale n c h))
 
 sumSub-mono : ∀ n {f g} → (∀ S → f S ≤ g S) → sumSub n f ≤ sumSub n g
-sumSub-mono zero    h = h []
-sumSub-mono (suc n) h = ℤ.+-mono-≤ (sumSub-mono n (λ S → h (true ∷ S)))
-                                    (sumSub-mono n (λ S → h (false ∷ S)))
+sumSub-mono = related ℤ+.setoid ℤ+.setoid sumSub-isWordSum sumSub-isWordSum _≤_ (λ { refl refl h → h })
+  (λ _ h → ℤ.+-mono-≤ (h true) (h false))
+  where module ℤ+ = CommutativeMonoid ℤ.+-0-commutativeMonoid
 
 ------------------------------------------------------------------------
 -- Weights, values and the cleared moments
