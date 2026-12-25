@@ -36,6 +36,10 @@ open import Algebra.Properties.Monoid.Mult +-monoid using (_×_; ×-homo-+; ×-c
 open import Tactic.RingSolver.Core.AlmostCommutativeRing using (fromCommutativeRing)
 open import Tactic.RingSolver.NonReflective (fromCommutativeRing R (λ _ → nothing))
 open import Relation.Binary.Reasoning.Setoid setoid
+open import Algebra.BoundedSum using (hom)
+open import Polynomial.BoundedSum R using (sumN; sumN-rules; sumN-cong; sumN-head; sumN-zero; sumN-+)
+open import Polynomial.Elimination +-monoid using (homomorphism)
+open import Algebra.Properties.AbelianGroup +-abelianGroup using (⁻¹-∙-comm; ε⁻¹≈ε)
 
 infix 4 _≐_
 _≐_ : (ℤ → A) → (ℤ → A) → Set ℓ
@@ -63,30 +67,10 @@ up : ℕ → ℤ → ℤ
 up zero    s = s
 up (suc L) s = sucℤ (up L s)
 
--- Σ_{a<n} g a
-sumTo : (ℕ → A) → ℕ → A
-sumTo g zero    = 0#
-sumTo g (suc n) = sumTo g n + g n
-
-sumTo-cong : ∀ {g h} n → (∀ a → g a ≈ h a) → sumTo g n ≈ sumTo h n
-sumTo-cong zero    e = refl
-sumTo-cong (suc n) e = +-cong (sumTo-cong n e) (e n)
-
-sumTo-head : ∀ g n → sumTo g (suc n) ≈ g 0 + sumTo (λ a → g (suc a)) n
-sumTo-head g zero    = trans (+-identityˡ _) (sym (+-identityʳ _))
-sumTo-head g (suc n) =
-  trans (+-cong (sumTo-head g n) refl) (+-assoc _ _ _)
-
-sumTo-sub : ∀ g h n → sumTo (λ a → g a - h a) n ≈ sumTo g n - sumTo h n
-sumTo-sub g h zero    = sym (-‿inverseʳ 0#)
-sumTo-sub g h (suc n) = begin
-  sumTo (λ a → g a - h a) n + (g n - h n)  ≈⟨ +-cong (sumTo-sub g h n) refl ⟩
-  (sumTo g n - sumTo h n) + (g n - h n)    ≈⟨ solve 4 (λ a b x y → ((a ⊕ ⊝ b) ⊕ (x ⊕ ⊝ y)) ⊜ ((a ⊕ x) ⊕ ⊝ (b ⊕ y))) refl _ _ _ _ ⟩
-  (sumTo g n + g n) - (sumTo h n + h n)    ∎
-
-sumTo-zero : ∀ g n → (∀ a → g a ≈ 0#) → sumTo g n ≈ 0#
-sumTo-zero g zero    z = refl
-sumTo-zero g (suc n) z = trans (+-cong (sumTo-zero g n z) (z n)) (+-identityˡ 0#)
+-- Negation is a homomorphism of (A, +), so it commutes with finite sums.
+sumN-sub : ∀ g h n → sumN n (λ a → g a - h a) ≈ sumN n g - sumN n h
+sumN-sub g h n = trans (sumN-+ n g (λ a → - h a)) (+-congˡ
+  (sym (hom +-monoid +-monoid sumN-rules sumN-rules (homomorphism -‿cong (λ x y → sym (⁻¹-∙-comm x y)) ε⁻¹≈ε) n h)))
 
 ------------------------------------------------------------------------
 -- Δ^L as an alternating binomial sum
@@ -117,29 +101,29 @@ term-top L f s =
     (trans (*-cong (zeroʳ _) refl) (zeroˡ _))
 
 -- Δ^L f s = Σ_{a=0}^{L} (−1)^a C(L,a) f(s − a)
-Δ^-formula : ∀ L f s → Δ^ L f s ≈ sumTo (term L f s) (suc L)
+Δ^-formula : ∀ L f s → Δ^ L f s ≈ sumN (suc L) (term L f s)
 Δ^-formula zero f s = sym (trans (+-identityˡ _) (trans (*-cong (*-identityˡ _) refl) (trans (*-cong (+-identityʳ 1#) refl) (*-identityˡ _))))
 Δ^-formula (suc L) f s = begin
   Δ^ L f s - Δ^ L f (pred s)
     ≈⟨ +-cong (Δ^-formula L f s) (-‿cong (Δ^-formula L f (pred s))) ⟩
-  sumTo (term L f s) (suc L) - sumTo (term L f (pred s)) (suc L)
-    ≈⟨ +-cong (sumTo-head (term L f s) L) refl ⟩
+  sumN (suc L) (term L f s) - sumN (suc L) (term L f (pred s))
+    ≈⟨ +-cong (sumN-head L (term L f s)) refl ⟩
   (h + q) - w
     ≈⟨ solve 3 (λ h q w → ((h ⊕ q) ⊕ ⊝ w) ⊜ (h ⊕ (q ⊕ ⊝ w))) refl h q w ⟩
   h + (q - w)
     ≈⟨ +-cong refl (+-cong (sym (trans (+-cong refl (term-top L f s)) (+-identityʳ q))) refl) ⟩
   h + ((q + term L f s (suc L)) - w)
-    ≈⟨ +-cong refl (sym (trans (sumTo-sub (λ a → term L f s (suc a)) (term L f (pred s)) (suc L))
+    ≈⟨ +-cong refl (sym (trans (sumN-sub (λ a → term L f s (suc a)) (term L f (pred s)) (suc L))
                               (+-cong (+-cong refl refl) refl))) ⟩
-  h + sumTo (λ a → term L f s (suc a) - term L f (pred s) a) (suc L)
-    ≈⟨ +-cong refl (sym (sumTo-cong (suc L) (term-pascal L f s))) ⟩
-  h + sumTo (λ a → term (suc L) f s (suc a)) (suc L)
-    ≈⟨ sym (sumTo-head (term (suc L) f s) (suc L)) ⟩
-  sumTo (term (suc L) f s) (suc (suc L)) ∎
+  h + sumN (suc L) (λ a → term L f s (suc a) - term L f (pred s) a)
+    ≈⟨ +-cong refl (sym (sumN-cong (suc L) (λ a _ → term-pascal L f s a))) ⟩
+  h + sumN (suc L) (λ a → term (suc L) f s (suc a))
+    ≈⟨ sym (sumN-head (suc L) (term (suc L) f s)) ⟩
+  sumN (suc (suc L)) (term (suc L) f s) ∎
   where
   h = term L f s 0
-  q = sumTo (λ a → term L f s (suc a)) L
-  w = sumTo (term L f (pred s)) (suc L)
+  q = sumN L (λ a → term L f s (suc a))
+  w = sumN (suc L) (term L f (pred s))
 
 ------------------------------------------------------------------------
 -- Congruence and the forward difference
@@ -171,7 +155,7 @@ forward-backward (suc L) f s =
 
 -- (P ⋆ g) s = Σ_{j<n} P j · g (s − j)
 conv : (ℕ → A) → ℕ → (ℤ → A) → ℤ → A
-conv P n g s = sumTo (λ j → P j * g (s ↓ j)) n
+conv P n g s = sumN n (λ j → P j * g (s ↓ j))
 
 mul-sub : ∀ p x y → p * (x - y) ≈ p * x - p * y
 mul-sub p x y = trans (distribˡ p x (- y)) (+-cong refl (sym (-‿distribʳ-* p y)))
@@ -180,9 +164,9 @@ mul-sub p x y = trans (distribˡ p x (- y)) (+-cong refl (sym (-‿distribʳ-* p
 conv-Δ : ∀ P n g s → Δ (conv P n g) s ≈ conv P n (Δ g) s
 conv-Δ P n g s = begin
   conv P n g s - conv P n g (pred s)
-    ≈⟨ sym (sumTo-sub (λ j → P j * g (s ↓ j)) (λ j → P j * g (pred s ↓ j)) n) ⟩
-  sumTo (λ j → P j * g (s ↓ j) - P j * g (pred s ↓ j)) n
-    ≈⟨ sumTo-cong n (λ j → trans (sym (mul-sub (P j) _ _))
+    ≈⟨ sym (sumN-sub (λ j → P j * g (s ↓ j)) (λ j → P j * g (pred s ↓ j)) n) ⟩
+  sumN n (λ j → P j * g (s ↓ j) - P j * g (pred s ↓ j))
+    ≈⟨ sumN-cong n (λ j _ → trans (sym (mul-sub (P j) _ _))
                                  (*-cong refl (+-cong refl (-‿cong (reflexive (≡.cong g (≡.sym (pred-↓ s j)))))))) ⟩
   conv P n (Δ g) s ∎
 
@@ -192,7 +176,7 @@ conv-Δ^ (suc L) P n g s = trans (Δ-cong (conv-Δ^ L P n g) s) (conv-Δ P n (Δ
 
 -- The zero kernel gives zero.
 conv-zero : ∀ n g s → conv (λ _ → 0#) n g s ≈ 0#
-conv-zero n g s = sumTo-zero _ n (λ j → zeroˡ _)
+conv-zero n g s = sumN-zero n _ (λ j _ → zeroˡ _)
 
 -- The delta at 0 is the identity.
 delta : ℕ → A
@@ -201,8 +185,8 @@ delta (suc _) = 0#
 
 conv-delta : ∀ n g s → conv delta (suc n) g s ≈ g s
 conv-delta n g s =
-  trans (sumTo-head (λ j → delta j * g (s ↓ j)) n)
-    (trans (+-cong (*-identityˡ _) (sumTo-zero _ n (λ j → zeroˡ _))) (+-identityʳ _))
+  trans (sumN-head n (λ j → delta j * g (s ↓ j)))
+    (trans (+-cong (*-identityˡ _) (sumN-zero n _ (λ j _ → zeroˡ _))) (+-identityʳ _))
 
 Δ^-delta : ∀ L n f → Δ^ L (conv delta (suc n) f) ≐ Δ^ L f
 Δ^-delta L n f = Δ^-cong L (conv-delta n f)
