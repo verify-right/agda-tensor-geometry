@@ -26,8 +26,12 @@ module Arithmetic.FermionShiftedFactors {c ℓ} (R : CommutativeRing c ℓ) {n :
 
 private module RR = CommutativeRing R
 open import Arithmetic.FermionStateBridge R {n} H using (size)
-open import Arithmetic.FermionPairedData R {n} H E s using (N)
-open import Arithmetic.FermionShiftedCrossing R {n} H E s using (ShiftedFactorization)
+open import Arithmetic.FermionPairedData R {n} H E s using (N; P; Q; xsP; xsM)
+open import Arithmetic.FermionShiftedCrossing R {n} H E s using (ShiftedFactorization; shifted-crossing; shifted-crossing-count)
+open import Arithmetic.FermionCoefficientIdentity n using (Crossing; enumℤ)
+open import Data.Product.Base using (_×_)
+open import Data.Integer.Base using (+_)
+open import Data.Nat.Base using (_*_; _^_)
 open import Arithmetic.CrossingFlatten RR.commutativeSemiring using (flat; swapped; wires; flat-factor; flat-works)
 open import Tensor.Finite RR.commutativeSemiring using (Tensor; _≈ᵗ_)
 open import Tensor.CutRank RR.commutativeSemiring using (Factor)
@@ -42,6 +46,7 @@ open import Data.List.Relation.Unary.AllPairs using (_∷_)
 open import Data.List.Relation.Unary.All as All using (All)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
 import Data.Empty
+import Level
 open import Data.List.Relation.Unary.Any using (here; there)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; subst)
 import Data.Nat.Properties as ℕP
@@ -87,3 +92,25 @@ size-<-D = length-⊆ {xs = replicate n false ∷ states n} (vac-fresh ∷ uniqu
   incl : ∀ {z} → z ∈ replicate n false ∷ states n → z ∈ enumerate {n} H
   incl (here refl) = complete {n} H _ (ℕP.≤-trans (ℕP.≤-reflexive (weight-vacuum 0 n)) ℕ.z≤n)
   incl (there mem) = complete {n} H _ (proj₂ (proj₂ (All.lookup (states-all n) mem)))
+
+-- The three conclusions for any factorization with channel counts rP, rM.
+ShiftedFlattening : ∀ {rP rM} → ShiftedFactorization rP rM → Set (c Level.⊔ ℓ)
+ShiftedFlattening {rP} {rM} sf =
+  (λ x → RR._+_ (T⁺ sf x) (T⁻ sf x)) ≈ᵗ wires size N
+  × Factor {size ∷ N ∷ []} {size ∷ N ∷ []} rP (T⁺ sf)
+  × Factor {size ∷ N ∷ []} {size ∷ N ∷ []} rM (flat (ShiftedFactorization.minus sf))
+
+shifted-flattening : ∀ {rP rM} (sf : ShiftedFactorization rP rM) → ShiftedFlattening sf
+shifted-flattening sf = shifted-identity sf , plus-factor sf , minus-factor sf
+
+-- Under the Laurent crossing identity: T⁺ + T⁻ = δδ, T⁺ has (H+1)³ P channels and T⁻ (H+1)³ Q.
+finite-shifted-crossing : (cr : Crossing) →
+  ShiftedFlattening {suc H ^ 3 * P} {suc H ^ 3 * Q} (shifted-crossing-count (shifted-crossing cr))
+finite-shifted-crossing cr = shifted-flattening (shifted-crossing-count (shifted-crossing cr))
+
+-- Channel counts are state counts: P = D n B when the bound B = E+H+2s ≥ 0, N = D n E.
+length-enumℤ : ∀ {B b} → B ≡ + b → length (enumℤ B) ≡ D n b
+length-enumℤ refl = refl
+
+N≡D : N ≡ D n E
+N≡D = refl
