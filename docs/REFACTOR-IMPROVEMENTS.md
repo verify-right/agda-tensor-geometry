@@ -42,8 +42,8 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | Existing sums and their laws in five modules | private sums with their own inductions | `8594446` | +27 −51 |
 | Standard library `sum` in `Algebra.Polynomial.TabulateTaylor` | a private sum and five inductions | polynomial-algebra `6a797df` | +13 −18 |
 
-The three libraries are 319 lines smaller in these commits. Most of this comes from the two polynomial modules; without
-`6c871ca` they would be 313 lines larger. The gain elsewhere is reuse, not length.
+The libraries are 657 lines smaller in these commits. Of these, 632 come from `6c871ca`, which removed a second copy of a theory.
+The gain elsewhere is reuse, not length.
 
 Reuse differs. `PointGroup` has 17 clients and the `foldMap` laws 12, while `FoldMapVec`, `AffineMonoid` and `FirstAlongFold`
 have one each.
