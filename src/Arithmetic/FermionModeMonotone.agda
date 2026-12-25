@@ -9,9 +9,10 @@ module Arithmetic.FermionModeMonotone where
 -- and preserves energy (an empty mode costs nothing), so it embeds the
 -- states of energy ≤ H on m modes into those on n modes.
 --
--- `Dstar H = D (suc H) H` counts the states of energy ≤ H on H+1 modes.
--- Mode p costs 2p+1 > H when p ≥ H, so these H+1 modes contain every mode
--- that a state of energy ≤ H can occupy; `Dstar` is monotone in H.
+-- `Dstar H = D (suc H) H` counts the states of energy ≤ H on H+1 modes; it
+-- is monotone in H.  Statements about `Dstar` follow from statements at any
+-- larger mode count and need no mode count themselves
+-- (Arithmetic.FermionDstar).
 
 open import Arithmetic.FermionBasis using (State)
 open import Arithmetic.FermionEnergy using (weightFrom; energy; enumerate; complete; sound)
