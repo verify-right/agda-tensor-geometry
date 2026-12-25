@@ -25,11 +25,6 @@ subexp-one k k≥1 = 0 , λ n _ →
   ≤-trans (≤-reflexive (+-identityʳ _)) (^-monoˡ-≤ n (n≤1+n k)) ,
   ≤-trans (^-monoˡ-≤ n (n≤1+n k)) (≤-reflexive (sym (+-identityʳ _)))
 
-^-distrib-* : ∀ a b n → (a * b) ^ n ≡ a ^ n * b ^ n
-^-distrib-* a b zero = refl
-^-distrib-* a b (suc n) rewrite ^-distrib-* a b n =
-  solve 4 (λ a b x y → (a :* b) :* (x :* y) := (a :* x) :* (b :* y)) refl a b (a ^ n) (b ^ n)
-
 -- Abstract arithmetic: p = k′ⁿ, q = (k′+1)ⁿ, r = kⁿ, s = (k+1)ⁿ.
 module _ (f g p q r s : ℕ) where
   upper : 1 ≤ p → f * p ≤ q → g * p ≤ q → r * q * q ≤ p * p * s → (f * g) * r ≤ s
@@ -69,9 +64,9 @@ key-pow k n = subst₂ _≤_ (lhs) (rhs) (^-monoˡ-≤ n (key k))
   where
   open import Relation.Binary.PropositionalEquality using (subst₂; trans)
   lhs : (k * (suc (suc (2 * k)) * suc (suc (2 * k)))) ^ n ≡ (k ^ n) * (suc (suc (2 * k)) ^ n) * (suc (suc (2 * k)) ^ n)
-  lhs = trans (trans (^-distrib-* k _ n) (cong (k ^ n *_) (^-distrib-* (suc (suc (2 * k))) (suc (suc (2 * k))) n))) (sym (*-assoc (k ^ n) (suc (suc (2 * k)) ^ n) (suc (suc (2 * k)) ^ n)))
+  lhs = trans (trans (^-distribʳ-* n k _) (cong (k ^ n *_) (^-distribʳ-* n (suc (suc (2 * k))) (suc (suc (2 * k)))))) (sym (*-assoc (k ^ n) (suc (suc (2 * k)) ^ n) (suc (suc (2 * k)) ^ n)))
   rhs : (suc (2 * k) * suc (2 * k) * suc k) ^ n ≡ (suc (2 * k) ^ n) * (suc (2 * k) ^ n) * (suc k ^ n)
-  rhs = trans (^-distrib-* _ _ n) (cong (_* suc k ^ n) (^-distrib-* _ _ n))
+  rhs = trans (^-distribʳ-* n _ _) (cong (_* suc k ^ n) (^-distribʳ-* n _ _))
 
 subexp-mul : ∀ {f g} → Subexp f → Subexp g → Subexp (λ n → f n * g n)
 subexp-mul {f} {g} sf sg k k≥1 with sf (suc (2 * k)) (ℕ.s≤s ℕ.z≤n) | sg (suc (2 * k)) (ℕ.s≤s ℕ.z≤n)

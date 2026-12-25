@@ -19,6 +19,8 @@
 #  - slot 0 also takes the legacy /tmp/agda-research.lock ($LEGACY=0 to skip)
 #  - $LIMIT seconds stop the whole check, dependencies included (default 900, --bulk 1500); LIMIT=0 means no limit
 #  - after a "Not in scope" error, `aegle import` suggests imports ($AEGLE= to skip)
+#  - after exit 77 or 251, agda-slow names the slow definition ($SLOW_LIMIT seconds, default 30; 0 to skip)
+#  - the last line on stderr is EXIT=n
 #  - warnings about other libraries are left out; after an error a last line names the line and definition of the
 #    first one, unsolved metas last
 #  - the modules checked are queued for the search index ($AEGLE= to skip)
@@ -119,8 +121,7 @@ export AGDA_PROGRESS=$DIR/at.$$
 rc=${PIPESTATUS[0]}; t2=$(date +%s.%N); at=
 [ -e $DIR/slow.$$ ] && [ $rc != 0 ] && rc=77
 more=0; [ $rc = 251 ] && [ -n "$auto" ] && { more=$(needs "$(path)"); [ $MEM = 3G ] && [ $more = 0 ] && more=6; }
-case $rc in 251|124|143|77) at="	at=$(position)"; echo "agda-check: stopped (exit $rc) while checking $(position)" >&2
-  [ -x "$(dirname "$AEGLE")/agda-session" ] && echo "agda-check: for the definition: $(dirname "$AEGLE")/agda-session where $file" >&2;; esac
+case $rc in 251|124|143|77) at="	at=$(position)"; echo "agda-check: stopped (exit $rc) while checking $(position)" >&2;; esac
 # Name the definition of the first error; an unsolved meta is often only a consequence of another error.
 first=$( { grep -v '\[Unsolved' $DIR/errors.$$; cat $DIR/errors.$$; } 2>/dev/null | head -1); rm -f $DIR/errors.$$
 if [ -n "$first" ]; then src=${first%%:*}; line=${first#*:}; line=${line%%[.,]*}
@@ -139,6 +140,11 @@ if [ $rc = 77 ]; then
 elif [ $rc = 0 ] && [ "$(cat $DIR/checked.$$)" = 1 ] && [ $(echo "$t2 - $t1 > 30" | bc) = 1 ]; then
   echo "agda-check: passed, but slow ($(echo "$t2 - $t1" | bc | cut -d. -f1) s; the aim is 30 s). Please note it in SLOWNESS.md or make it faster." >&2
 fi
+# Name the slow definition: agda-slow asks Agda for its position, which an ordinary run does not print.
+slow="$(dirname "$AEGLE")/agda-slow"; stuck=$(grep -F "/$(path)" $DIR/files.$$ 2>/dev/null | tail -1)
+case $rc in 251|77) if [ "$more" -le "${MEM%G}" ] && [ "${SLOW_LIMIT:=30}" != 0 ] && [ -n "$stuck" ] && [ -x "$slow" ]; then
+  echo "agda-check: looking for the slow definition, at most $SLOW_LIMIT s (SLOW_LIMIT=0 to skip)" >&2
+  (cd "$root" && MEM=$MEM AGDA=$AGDA timeout $((SLOW_LIMIT + 15)) "$slow" --limit $SLOW_LIMIT "$stuck" 4>&- 2>&1) >&2; fi;; esac
 printf "%s\t%s\t%s\twait=%.1f\trun=%.1f\trss_kb=%s\tslot=%s\tmode=%s\texit=%s\tmem=%s\tchecked=%s%s\n" "$(date +%FT%T)" "$root" "$file" \
   "$(echo "$t1 - $t0" | bc)" "$(echo "$t2 - $t1" | bc)" "$(tail -1 $DIR/rss.$$ 2>/dev/null)" "$got" "$mode" "$rc" "$MEM" "$(cat $DIR/checked.$$)" "$at" >> $LOG
 if [ $rc = 251 ] && [ "$(cat $DIR/checked.$$)" -le 1 ]; then echo "${MEM%G}" > $stamp; mv $stamp $oom; touch -d "@$t1" $oom
@@ -156,4 +162,4 @@ fi
 # adds them and leaves out modules whose check did not finish.
 if [ -x "${AEGLE%-local}-add-later" ]; then
   { [ $rc = 0 ] && echo "$file"; cat $DIR/files.$$ 2>/dev/null; } | sort -u | "${AEGLE%-local}-add-later" -; fi
-exit $rc
+echo "EXIT=$rc" >&2; exit $rc
