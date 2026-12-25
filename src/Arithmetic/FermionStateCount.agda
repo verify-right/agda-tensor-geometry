@@ -14,7 +14,7 @@ module Arithmetic.FermionStateCount where
 open import Arithmetic.FermionBasis using (State; degree)
 open import Arithmetic.FermionEnergy using (weightFrom; energy; enumerate; allStates; complete; sound; all-complete)
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_; _<_; z≤n; s≤s)
-open import Data.Nat.Properties using (_≟_; _≤?_; ≤-trans; ≤-reflexive; ≤-refl; m≤m+n; +-monoʳ-≤; *-mono-≤; <⇒≱; ≤-<-trans; ≰⇒>; <⇒≤)
+open import Data.Nat.Properties using (_≟_; _≤?_; ≤-trans; ≤-reflexive; ≤-refl; m≤m+n; +-monoʳ-≤; *-mono-≤; <⇒≱; ≤-<-trans; ≰⇒>; <⇒≤; ≤-antisym; +-comm)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Data.Bool.Base using (Bool; true; false)
 open import Data.Vec.Base using (Vec; []; _∷_; replicate)
@@ -30,7 +30,7 @@ open import Data.List.Relation.Unary.All using ([])
 open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
-open import Data.Empty using (⊥-elim)
+open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; trans; sym; subst)
 open import Arithmetic.ListCardinality using (length-⊆)
@@ -105,3 +105,32 @@ degree-support {n} {r} {H} H< {x} mem with degree x ≤? r
   d>r = ≰⇒> d≰r
   ≤H : energy x ≤ H
   ≤H = proj₂ (∈-filter⁻ (λ y → energy y ≤? H) {xs = allStates n} mem)
+
+------------------------------------------------------------------------
+-- Monotonicity in H, and D n 0 = 1
+
+D-mono : ∀ n {H H'} → H ≤ H' → D n H ≤ D n H'
+D-mono n {H} {H'} h =
+  length-⊆ (Unique-enumerate n H)
+    (λ {z} z∈ → complete {n} H' z (≤-trans (sound {n} H z z∈) h))
+
+private
+  absurd : ∀ a w → suc a + w ≤ 0 → ⊥
+  absurd a w ()
+
+  allFalse : ∀ p {n} (x : State n) → weightFrom p x ≤ 0 → x ≡ replicate n false
+  allFalse p []           _ = refl
+  allFalse p (false ∷ x) h = cong (false ∷_) (allFalse (suc p) x h)
+  allFalse p {suc n} (true ∷ x) h =
+    ⊥-elim (absurd (2 * p) (weightFrom (suc p) x) (subst (λ t → t + weightFrom (suc p) x ≤ 0) (+-comm (2 * p) 1) h))
+
+  weight-replicate : ∀ p n → weightFrom p (replicate n false) ≡ 0
+  weight-replicate p zero    = refl
+  weight-replicate p (suc n) = weight-replicate (suc p) n
+
+D-zero : ∀ n → D n 0 ≡ 1
+D-zero n = ≤-antisym
+  (length-⊆ {ys = replicate n false ∷ []} (Unique-enumerate n 0)
+    (λ {z} z∈ → here (allFalse 0 z (sound {n} 0 z z∈))))
+  (length-⊆ {xs = replicate n false ∷ []} ([] ∷ [])
+    (λ { (here refl) → complete {n} 0 _ (≤-reflexive (weight-replicate 0 n)) }))
