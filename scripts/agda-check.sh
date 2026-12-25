@@ -24,6 +24,8 @@
 #  - warnings about other libraries are left out; after an error a last line names the line and definition of the
 #    first one, unsolved metas last
 #  - the modules checked are queued for the search index ($AEGLE= to skip)
+#  - for a FILE in examples/agda, that directory is on the include path; other files cannot import examples. Examples
+#    are not queued for the index
 #  - each check is logged to $AGDA_CHECK_LOG; `checked` counts the modules Agda had to check
 # Exit status is that of Agda (251 = heap exhausted, 124 = time limit), or 75 if --refresh gave up waiting.
 AGDA=${AGDA:-$HOME/.local/opt/agda/281cb2a545/bin/agda}
@@ -47,6 +49,7 @@ if [ -z "$MEM" ]; then
 fi
 root=$(pwd -P); while [ "$root" != / ] && ! ls "$root"/*.agda-lib >/dev/null 2>&1; do root=$(dirname "$root"); done
 [ "$root" = / ] && root=$(pwd -P)
+examples=(); case "$(realpath -m "$file")" in "$(realpath "$root")"/examples/agda/*) examples=(-i "$root/examples/agda");; esac
 key=$(echo "$root" | md5sum | cut -c1-12)
 oom=$DIR/oom.$(echo "$root/${file#"$root"/}" | md5sum | cut -c1-16)      # heap limit of the last check that exhausted it
 if [ -s "$oom" ] && [ -z "$FORCE" ] && [ "$(cat $oom)" -ge "${MEM%G}" ] &&
@@ -112,7 +115,7 @@ if [ $mode != short ] || [ $LIMIT = 0 ]; then MODULE_LIMIT=0; elif [ -z "$MODULE
       : > $DIR/slow.$$ && kill $(cat $DIR/pid.$$) 2>/dev/null && break
     [ $SECONDS -ge $next ] && { echo "agda-check: ${SECONDS} s, checking $(position)" >&2; next=$((next + 120)); }; done ) &
 export AGDA_PROGRESS=$DIR/at.$$
-/usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT sh -c 'echo $$ > "$0"; exec "$@"' $DIR/pid.$$ $AGDA --safe --without-K --trace-imports=2 +RTS -M$MEM -A256M -RTS "$@" |
+/usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT sh -c 'echo $$ > "$0"; exec "$@"' $DIR/pid.$$ $AGDA --safe --without-K --trace-imports=2 +RTS -M$MEM -A256M -RTS "${examples[@]}" "$@" |
   awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ -v now=$DIR/now.$$ -v files=$DIR/files.$$ -v errors=$DIR/errors.$$ -v root="$root/" '/^ *Finished [^ ]*\.$/{if (d>0) d--; if (d>0) {print m[d] > now; close(now)} next}    # back to the importer
     /^$|^\/[^ ]*:[0-9]+[.,][0-9]|^ *Checking /{skip=(/: warning: -W/ && index($0, root)!=1)}      # warnings about other libraries
     !skip{print; fflush()} /: error: \[/ && index($0, root)==1{print > errors; fflush(errors)} /^ *Checking /{n++; m[++d]=$2;
@@ -161,5 +164,5 @@ fi
 # Queue FILE and every module of the library that Agda checked on the way for the search index; one background process
 # adds them and leaves out modules whose check did not finish.
 if [ -x "${AEGLE%-local}-add-later" ]; then
-  { [ $rc = 0 ] && echo "$file"; cat $DIR/files.$$ 2>/dev/null; } | sort -u | "${AEGLE%-local}-add-later" -; fi
+  { [ $rc = 0 ] && echo "$file"; cat $DIR/files.$$ 2>/dev/null; } | grep -v '^\(.*/\)\?examples/' | sort -u | "${AEGLE%-local}-add-later" -; fi
 echo "EXIT=$rc" >&2; exit $rc
