@@ -15,8 +15,8 @@
 -- A tensor flattening across a cut gives a matrix. Flattening sends tensor restriction to matrix restriction, so the
 -- flattening rank is monotone (`Tensor.CutFlattenMono.rank-flatten-mono`), and Kronecker products of cuts give
 -- rank (flatten S) · rank (flatten S′) ≤ r for every factorization of rank r of the product cut
--- (`Tensor.CutFlattenProduct`). Not proved: that flattening a partywise direct sum is `diag` of the flattenings up
--- to row and column permutations, and the matching equality for ⊗. `Tensor.CutSpectrumExample` shows why one cut
+-- (`Tensor.CutFlattenProduct`). Flattening a partywise direct sum has rank equal to the sum of the flattening ranks
+-- (`Tensor.CutFlattenSum.rank-flatten-direct`). Not proved: the matching equality for ⊗. `Tensor.CutSpectrumExample` shows why one cut
 -- does not decide restriction for three parties.
 -- References: Horn and Johnson, Topics in Matrix Analysis (1991), Theorem 4.2.15 (rank of a Kronecker product);
 -- V. Strassen, The asymptotic spectrum of tensors, J. Reine Angew. Math. 384 (1988), 102–152,
