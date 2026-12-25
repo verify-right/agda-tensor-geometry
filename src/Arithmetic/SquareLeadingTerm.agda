@@ -25,6 +25,7 @@ open import Relation.Nullary.Decidable.Core using (Dec; yes; no; does)
 open import Relation.Nullary.Negation.Core using (¬_; contradiction)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; cong; subst)
 open import Algebra.Bundles using (CommutativeRing)
+open import Algebra.BoundedSum using (IsSum; module Laws)
 
 open import Arithmetic.SquareFilterExponent using (square-exponent; cutoff-bound; cutoff-attained; a′-exponent-natural)
 open import Arithmetic.SquareCutoffReverse using (cutoff-attained⇐)
@@ -32,7 +33,7 @@ open import Arithmetic.SquareFilterPair using (module Pair)
 
 module Leading {c ℓ} (R : CommutativeRing c ℓ) where
 
-  open CommutativeRing R using (Carrier; _≈_; 0#; 1#; zeroˡ; zeroʳ; +-cong; +-identityˡ; +-identityʳ; *-cong; reflexive)
+  open CommutativeRing R using (Carrier; _≈_; 0#; 1#; zeroˡ; zeroʳ; *-cong; reflexive; +-monoid)
     renaming (_+_ to _⊕_; _*_ to _·_; refl to ≈-refl; sym to ≈-sym; trans to ≈-trans)
   open import Polynomial.UnitNodeVanishing R using (Sep)
   open import Arithmetic.SquareWeights R using (Weight; entry; inverse; cancel)
@@ -44,20 +45,17 @@ module Leading {c ℓ} (R : CommutativeRing c ℓ) where
   sum< zero    f = 0#
   sum< (suc m) f = sum< m f ⊕ f m
 
+  sum<-rules : IsSum +-monoid sum<
+  sum<-rules = record { at-zero = λ f → ≈-refl ; at-suc = λ m f → ≈-refl }
+
+  private module Sum< = Laws +-monoid sum<-rules
+
   sum<-zero : ∀ m f → (∀ i → i < m → f i ≈ 0#) → sum< m f ≈ 0#
-  sum<-zero zero    f z = ≈-refl
-  sum<-zero (suc m) f z =
-    ≈-trans (+-cong (sum<-zero m f (λ i i<m → z i (NP.m≤n⇒m≤1+n i<m))) (z m NP.≤-refl)) (+-identityˡ 0#)
+  sum<-zero m f = Sum<.vanishes m
 
   -- A sum whose terms vanish away from j < m equals its j-th term.
   sum<-single : ∀ m f j → j < m → (∀ i → i < m → i ≢ j → f i ≈ 0#) → sum< m f ≈ f j
-  sum<-single (suc m) f j j<1+m z with j ≟ m
-  ... | yes refl = ≈-trans (+-cong (sum<-zero m f (λ i i<m → z i (NP.m≤n⇒m≤1+n i<m) (NP.<⇒≢ i<m))) ≈-refl)
-                           (+-identityˡ (f j))
-  ... | no j≢m   = ≈-trans (+-cong (sum<-single m f j (NP.≤∧≢⇒< (NP.≤-pred j<1+m) j≢m)
-                                                  (λ i i<m → z i (NP.m≤n⇒m≤1+n i<m)))
-                                   (z m NP.≤-refl (λ m≡j → j≢m (sym m≡j))))
-                           (+-identityʳ (f j))
+  sum<-single = Sum<.single
 
   ----------------------------------------------------------------------
   -- Selecting a value on a decided equation: pick d x = x if d says yes, 0# otherwise.

@@ -26,10 +26,11 @@ open import Finite.SumZ using (sumZ; sumZ-cong; sumZ-add; sumZ-scale)
 -- The unweighted total of a degree vector over the first `n` channels, by the same recursion as
 -- `sumZ`.
 open import Finite.SumZOrder public using (sumZ-mono)
+open import Finite.SumZOrder using (sumZ-pos)
+open import Finite.SumN using (sumN)
 
 totalN : ℕ → (ℕ → ℕ) → ℕ
-totalN zero    k = 0
-totalN (suc n) k = totalN n k ℕ.+ k n
+totalN = sumN
 
 -- The weighted score of a degree vector `k` under integer channel scores `t`, over the first `n`
 -- channels.
@@ -47,13 +48,8 @@ score-+ n t k l =
 -- A uniform upper bound `M` on the first `n` channel scores bounds the weighted sum by `M` times
 -- the unweighted total degree.
 score-bound : ∀ n t k M → (∀ i → i <ₙ n → t i ≤ M) → score n t k ≤ M * (+ totalN n k)
-score-bound n t k M bd = subst (score n t k ≤_) (cong (M *_) (pos-totalN n k)) step
+score-bound n t k M bd = subst (score n t k ≤_) (cong (M *_) (sumZ-pos n k)) step
   where
-  pos-totalN : ∀ n k → sumZ n (λ i → + k i) ≡ + totalN n k
-  pos-totalN zero    k = PE.refl
-  pos-totalN (suc n) k =
-    trans (cong (_+ + k n) (pos-totalN n k)) (PE.sym (pos-+ (totalN n k) (k n)))
-
   step : score n t k ≤ M * sumZ n (λ i → + k i)
   step = subst (score n t k ≤_) (sumZ-scale n M (λ i → + k i))
                (sumZ-mono n (λ i i<n → *-monoʳ-≤-nonNeg (+ k i) (bd i i<n)))
