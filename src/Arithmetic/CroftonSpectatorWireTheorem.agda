@@ -37,6 +37,7 @@ open import Arithmetic.CroftonSpectatorSector
 open import Arithmetic.CroftonSpectatorSplit {Point} using (Unique; Split; split-two)
 open import Arithmetic.CroftonSpectatorWire using (pd-mem)
 import Arithmetic.CroftonSpectatorWirePrice as WP
+open WP using (wire-sym)
 import Arithmetic.CroftonStrict as CS′
 import Arithmetic.CroftonSum as CS
 import Arithmetic.CroftonThreeSitePrice as T3
@@ -178,3 +179,22 @@ module _ (K : OrderedDomain) (E : Embedding K) where
                     (TS.quarter-⊞ K E (sumW e secs) (sumW e secs)))
                   (⊞-cong {quarter (sumW e secs)} {fr ℓ} {quarter (sumW e secs)} {fr ℓ} wq wq)))))
           (≈-sym {fr ℓ} {T3.half K E (fr ℓ ⊞ fr ℓ)} (T3.half-of K E (fr ℓ) (fr ℓ ⊞ fr ℓ) (≈-refl {fr ℓ ⊞ fr ℓ})))
+
+    ----------------------------------------------------------------
+    -- The theorem
+
+    spectator-wire-price : ∀ {rk u v d} → Wire rk u v d → d ≢ 1 → u ≢ v →
+      ∀ sites → Unique sites → u ∈ sites → v ∈ sites → ∀ {ℓ} → IsLenK (v ⊟ u) ℓ →
+      ∀ n → n ≢ 1 → coeff n (price rk sites) ≈ coeff n ((d , fr ℓ) ∷ [])
+    spectator-wire-price {rk} {u} {v} {d} wire d≢1 u≢v sites uniq mu mv {ℓ} lE n n≢1 = go (split-two mu mv u≢v uniq)
+      where
+      go : Split u v sites → coeff n (price rk sites) ≈ coeff n ((d , fr ℓ) ∷ [])
+      go (S₁ , x , S₂ , y , S₃ , eq , _ , _ , _ , inj₁ (refl , refl)) =
+        ForWire.wire-coeff wire d≢1 u≢v sites uniq mu mv n n≢1 lE′
+          (subst (λ L → (x ⊟ y) ∈ pairDiffs L) (sym eq) (pd-mem S₁ x S₂ y S₃)) (λ z → u≢v (TS.⊟-zero x y z))
+        where
+        lE′ : IsLenK (x ⊟ y) ℓ
+        lE′ = subst (λ z → IsLenK z ℓ) (sym (TS.⊟-flip y x)) (LengthLaws.len-neg lengths lE)
+      go (S₁ , x , S₂ , y , S₃ , eq , _ , _ , _ , inj₂ (refl , refl)) =
+        ForWire.wire-coeff (wire-sym wire) d≢1 (λ z → u≢v (sym z)) sites uniq mv mu n n≢1 lE
+          (subst (λ L → (x ⊟ y) ∈ pairDiffs L) (sym eq) (pd-mem S₁ x S₂ y S₃)) (λ z → u≢v (sym (TS.⊟-zero x y z)))

@@ -1,27 +1,10 @@
 {-# OPTIONS --safe --without-K #-}
--- The finite Crofton price of any number of sites for an EPR wire.
+-- Lemmas on lists of sites and dot products used in the price of an EPR wire.
+-- The theorem is `Arithmetic.CroftonSpectatorWireTheorem.spectator-wire-price`.
 --
--- Let a tensor network be an EPR pair of dimension d between the legs at the
--- sites u ≠ v, with trivial (dimension 1) spectators at the other sites. A cut S
--- has rank d if it separates u from v and rank 1 otherwise
--- (Arithmetic.CroftonSpectatorSector.Wire). Then the price is that of the wire:
---
--- Theorem `spectator-wire-price`. For a repetition-free list of sites containing
--- u ≠ v, d ≠ 1, ℓ the length of v − u in K, and every rank n ≠ 1,
---
---   coeff n (price rk sites) ≈ coeff n ((d , fr ℓ) ∷ [])        i.e. ‖v−u‖ · log₂ d.
---
--- The terms of rank 1 have the value λ(1) = 0 and are not compared.
--- For n = 2 sites this is `Arithmetic.CroftonTwoSitePrice.two-site-price`.
---
--- Proof. On a sector (A , B) the sites are sorted by ⟨A+B,·⟩ (orderOn). The gaps
--- between consecutive sites, from the first x of u, v to the second y, have the
--- prefixes separating u from v, hence rank d. All other cuts have rank 1
--- (Arithmetic.CroftonSpectatorCuts). By additivity of the weight in the gap
--- (Arithmetic.CroftonWeightAlgebra.wt-add) the gaps telescope to wt (y − x).
--- This is the signed weight of the pair difference e = u − v or v − u of the
--- sector. By `wire-quarter`, a quarter of the sum of signed weights over the
--- sectors is ‖e‖.
+--   tail-from, sorted-xy   In a sorted list, x before y gives R x y.
+--   pd-mem                 x − y is a pair difference when x occurs before y.
+--   dot-⊟′                 ⟨m, p − q⟩ = ⟨m,p⟩ − ⟨m,q⟩.
 module Arithmetic.CroftonSpectatorWire where
 
 open import Arithmetic.ConvexSplit using (Point)
