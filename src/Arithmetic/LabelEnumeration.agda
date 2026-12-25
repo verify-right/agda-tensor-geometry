@@ -16,7 +16,7 @@ module Arithmetic.LabelEnumeration {c ℓ} (R : CommutativeRing c ℓ) where
 
 open CommutativeRing R hiding (zero)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
-open import Data.Fin.Base using (Fin)
+open import Data.Fin.Base as Fin using (Fin)
 import Data.Fin.Properties as FP
 open import Data.Vec.Base as Vec using (Vec; []; _∷_)
 open import Data.List.Base as List using (List; []; _∷_; _++_; map; concatMap; length; lookup; allFin; tabulate; filter)
@@ -73,7 +73,6 @@ sumList-map F g (a ∷ xs) = +-congˡ (sumList-map F g xs)
 sumList-tabulate : ∀ {A : Set} {m} (F : A → Carrier) (f : Fin m → A) → sumList F (tabulate f) ≈ sum (λ i → F (f i))
 sumList-tabulate {m = zero} F f = refl
 sumList-tabulate {m = suc m} F f = +-congˡ (sumList-tabulate F (λ i → f (Fin.suc i)))
-  where import Data.Fin.Base as Fin
 
 -- A sum over `Fin (length xs)` is a sum over the list.
 sum-lookup : ∀ {A : Set} (F : A → Carrier) (xs : List A) → sum (λ i → F (lookup xs i)) ≈ sumList F xs
@@ -99,3 +98,28 @@ box-allWords {n} {d = suc d} F = begin
   sumList (λ a → sumList F (map (a ∷_) (allWords n d))) (allFin n)
     ≈⟨ sym (sumList-concatMap F _ (allFin n)) ⟩
   sumList F (allWords n (suc d)) ∎
+
+------------------------------------------------------------------------
+-- Filtering by a decidable predicate
+
+select : ∀ {A : Set} → Dec A → Carrier
+select (yes _) = 1#
+select (no _) = 0#
+
+consIf : ∀ {A B : Set} → Dec A → B → List B → List B
+consIf (yes _) x xs = x ∷ xs
+consIf (no _) x xs = xs
+
+filterL : ∀ {A : Set} {P : A → Set} → (∀ x → Dec (P x)) → List A → List A
+filterL P? [] = []
+filterL P? (x ∷ xs) = consIf (P? x) x (filterL P? xs)
+
+consIf-sum : ∀ {A B : Set} (q : Dec A) (F : B → Carrier) x xs →
+  sumList F (consIf q x xs) ≈ select q * F x + sumList F xs
+consIf-sum (yes _) F x xs = +-congʳ (sym (*-identityˡ _))
+consIf-sum (no _) F x xs = trans (sym (+-identityˡ _)) (+-congʳ (sym (trans (*-congʳ refl) (zeroˡ _))))
+
+filterL-sum : ∀ {A : Set} {P : A → Set} (P? : ∀ x → Dec (P x)) (F : A → Carrier) xs →
+  sumList F (filterL P? xs) ≈ sumList (λ x → select (P? x) * F x) xs
+filterL-sum P? F [] = refl
+filterL-sum P? F (x ∷ xs) = trans (consIf-sum (P? x) F x (filterL P? xs)) (+-congˡ (filterL-sum P? F xs))
