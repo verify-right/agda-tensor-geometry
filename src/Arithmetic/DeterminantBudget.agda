@@ -25,7 +25,8 @@ open import Data.Empty using (⊥-elim)
 open import Data.Integer.Divisibility.Signed using (_∣?_)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong; cong₂)
 import Data.Integer.Properties as ZP
-open import Algebra.Properties.CommutativeMonoid.Sum NP.+-0-commutativeMonoid using (sum; sum-cong-≋)
+open import Algebra.Properties.CommutativeMonoid.Sum NP.+-0-commutativeMonoid using (sum; sum-cong-≋; ∑-distrib-+; sum-replicate-zero)
+open import Fin.InjectiveSum using (Σ-mono)
 open import Matrix.Base (Algebra.Bundles.CommutativeRing.semiring ZP.+-*-commutativeRing) using (Matrix)
 open import Finite.Enum
 import Finite.Partition as FP
@@ -39,20 +40,11 @@ sumN : ∀ {n} → (Fin n → ℕ) → ℕ
 sumN = sum
 
 sumN-+ : ∀ {n} (f g : Fin n → ℕ) → sumN (λ i → f i + g i) ≡ sumN f + sumN g
-sumN-+ {zero} f g = refl
-sumN-+ {suc n} f g = trans (cong (λ z → f fz + g fz + z) (sumN-+ (λ i → f (fs i)) (λ i → g (fs i)))) (rearr (f fz) (g fz) (sumN (λ i → f (fs i))) (sumN (λ i → g (fs i))))
-  where
-  open import Data.Nat.Solver using (module +-*-Solver)
-  open +-*-Solver
-  rearr : ∀ p q r s → (p + q) + (r + s) ≡ (p + r) + (q + s)
-  rearr = solve 4 (λ p q r s → (p :+ q) :+ (r :+ s) := (p :+ r) :+ (q :+ s)) refl
+sumN-+ {n} f g = ∑-distrib-+ {n} f g
 
 -- Exchange Σ_{j<N} and Σᵢ.
 swapF : ∀ {n} N (g : ℕ → Fin n → ℕ) → sumRange N (λ j → sumN (g j)) ≡ sumN (λ i → sumRange N (λ j → g j i))
-swapF {n} zero g = sym (sum-zeros n)
-  where sum-zeros : ∀ n → sumN {n} (λ _ → 0) ≡ 0
-        sum-zeros zero = refl
-        sum-zeros (suc n) = sum-zeros n
+swapF {n} zero g = sym (sum-replicate-zero n)
 swapF (suc N) g = trans (cong (λ z → z + sumN (g N)) (swapF N g)) (sym (sumN-+ (λ i → sumRange N (λ j → g j i)) (g N)))
 
 -- The size of an enumeration is the number of members.
@@ -84,11 +76,8 @@ module _ {n} (A : Matrix n n) (b : ℕ) (a : Fin n → ℕ) (N : ℕ) (δ : ℕ 
 
   -- The j-th tail is at most the number of Smith entries divisible by b^(j+1).
   tail≤count : ∀ j → sumN (λ i → ind j (a i)) ≤ sumN (λ i → FP.ind (S A (ℤ.+ b) (pw b (suc j)) i))
-  tail≤count j = sum-mono (λ i → pointwise i)
+  tail≤count j = Σ-mono _ (λ i → pointwise i)
     where
-    sum-mono : ∀ {m} {f g : Fin m → ℕ} → (∀ i → f i ≤ g i) → sumN f ≤ sumN g
-    sum-mono {zero} h = z≤n
-    sum-mono {suc m} h = NP.+-mono-≤ (h fz) (sum-mono (λ i → h (fs i)))
     pointwise : ∀ i → ind j (a i) ≤ FP.ind (S A (ℤ.+ b) (pw b (suc j)) i)
     pointwise i with NP.≤-<-connex (a i) j
     ... | inj₁ le = E.subst (_≤ _) (sym (ind-no j (a i) (λ lt → NP.<⇒≱ lt le))) z≤n

@@ -28,6 +28,8 @@ open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Nullary using (yes; no; does)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong; cong₂)
 import Finite.SumN as S
+open import Fin.InjectiveSum using (Σ-const)
+open import Algebra.Properties.Semiring.Sum NP.+-*-semiring using (sum-cong-≋; *-distribʳ-sum)
 open import Arithmetic.TailCount using (sumRange; sumRange-mono)
 open import Arithmetic.DeterminantBudget using (sumN; sumN-+; swapF)
 
@@ -74,16 +76,13 @@ module _ (ω : ℕ → ℕ) where
                    (cong (λ z → ω (suc W) + z) (sym (trans (cong₂ _+_ (sumRange-zero W _ (λ t lt → trans (cong (λ z → z * d t) (at-no {suc W} {t} (NP.m<n⇒m<1+n lt))) refl)) (cong (λ z → z * d W) (at-no {suc W} {W} (NP.n<1+n W)))) refl)))
 
 sumN-cong : ∀ {n} {f g : Fin n → ℕ} → (∀ a → f a ≡ g a) → sumN f ≡ sumN g
-sumN-cong {zero} h = refl
-sumN-cong {suc n} h = cong₂ _+_ (h fz) (sumN-cong (λ a → h (fs a)))
+sumN-cong {n} h = sum-cong-≋ {n} h
 
 sumN-const : ∀ n k → sumN {n} (λ _ → k) ≡ n * k
-sumN-const zero k = refl
-sumN-const (suc n) k = cong (λ z → k + z) (sumN-const n k)
+sumN-const = Σ-const
 
 sumN-scale : ∀ {n} (f : Fin n → ℕ) k → sumN (λ a → f a * k) ≡ sumN f * k
-sumN-scale {zero} f k = refl
-sumN-scale {suc n} f k = trans (cong (λ z → f fz * k + z) (sumN-scale (λ a → f (fs a)) k)) (sym (NP.*-distribʳ-+ k (f fz) (sumN (λ a → f (fs a)))))
+sumN-scale f k = sym (*-distribʳ-sum k f)
 
 -- #{a | σ a ≤ t}.
 count : ∀ {n} → (Fin n → ℕ) → ℕ → ℕ

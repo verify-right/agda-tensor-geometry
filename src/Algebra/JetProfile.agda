@@ -47,15 +47,13 @@ open import Matrix.DirectSum polyRing using (dsum)
 open import Matrix.Kronecker (CommutativeRing.commutativeSemiring polyRing) using () renaming (_⊗_ to _⊗ₘ_)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _+_; _*_; _∸_; _≤_; _<_; z≤n; s≤s)
 import Data.Nat.Properties as ℕP
-open import Data.Nat.Solver using (module +-*-Solver)
-open +-*-Solver using (solve; _:+_; _:=_)
 open import Data.Fin.Base as Fin using (Fin; toℕ; combine)
 import Data.Fin.Properties as FP
 open import Data.Product.Base using (proj₁; proj₂)
 open import Relation.Nullary using (yes; no)
 open import Function.Bundles using (mk↔ₛ′)
 import Relation.Binary.PropositionalEquality as P
-open P using (_≡_; refl; cong; trans; sym)
+open P using (_≡_; refl; cong; cong₂; trans; sym)
 
 private
   NS = ℕP.+-*-commutativeSemiring
@@ -156,10 +154,8 @@ suc-∸ L v with v ℕP.≤? L
         gt = ℕP.≰⇒> ¬le
 
 sumUpTo-+ : ∀ k (f g : ℕ → ℕ) → sumUpTo k (λ j → f j + g j) ≡ sumUpTo k f + sumUpTo k g
-sumUpTo-+ zero f g = refl
-sumUpTo-+ (suc k) f g = trans (cong ((f 0 + g 0) +_) (sumUpTo-+ k (λ j → f (suc j)) (λ j → g (suc j))))
-  (solve 4 (λ a b c d → (a :+ b) :+ (c :+ d) := (a :+ c) :+ (b :+ d)) refl (f 0) (g 0)
-    (sumUpTo k (λ j → f (suc j))) (sumUpTo k (λ j → g (suc j))))
+sumUpTo-+ k f g = trans (sym (sum-upTo k (λ j → f j + g j)))
+  (trans (CMSum.∑-distrib-+ {k} (λ a → f (toℕ a)) (λ a → g (toℕ a))) (cong₂ _+_ (sum-upTo k f) (sum-upTo k g)))
 
 jet-step : ∀ {m n} {M : Matrix m n} (r : Result M) L →
   jetDim (Result.normal r) (suc L) ≡ jetDim (Result.normal r) L + ordSum (below L) r

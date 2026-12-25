@@ -33,7 +33,8 @@ import Data.Nat.Properties as ℕP
 open import Finite.Partition using (sum-product)
 open import Data.Nat.Solver using (module +-*-Solver)
 open import Data.Fin.Permutation using (permutation)
-open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid using (sum; sum-cong-≋; ∑-comm; sum-permute)
+open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid using (sum; sum-cong-≋; ∑-comm; sum-permute; sum-replicate-zero)
+open import Fin.InjectiveSum using () renaming (Σ-const to sum-const)
 open import Relation.Difunctional using (Difunctional; Classes; classes)
 open import Algebra.Bundles using (AbelianGroup)
 import Algebra.Properties.Group as GroupP
@@ -160,10 +161,6 @@ module Fibres (cl : Classes C) where
   ...   | yes refl = true≢false (trans (sym (right⇒ ry)) ck)
   ...   | no _ = refl
 
-  sum-const : ∀ m c → sum {m} (λ _ → c) ≡ m * c
-  sum-const zero c = refl
-  sum-const (suc m) c = cong (c +_) (sum-const m c)
-
   -- |X| = n |K_A|, |Y| = n |K_B|
   X-count : sum {a} (λ x → ind (is-just (π x))) ≡ n * KA
   X-count = trans (partition π) (trans (sum-cong-≋ {n} (λ k → trans (sum-cong-≋ {a} (λ x → left-ind x k)) (left-count k))) (sum-const n KA))
@@ -187,9 +184,7 @@ module Fibres (cl : Classes C) where
 
   class-sum : ∀ x y → ind (C x y) ≡ sum {n} (λ k → isk (π x) k * isk (ρ y) k)
   class-sum x y with C x y in ck
-  ... | false = sym (trans (sum-cong-≋ {n} (λ k → zero-term x y k ck)) (zeros-n n))
-    where zeros-n : ∀ m → sum {m} (λ _ → 0) ≡ 0
-          zeros-n m = trans (sum-const m 0) (ℕP.*-zeroʳ m)
+  ... | false = sym (trans (sum-cong-≋ {n} (λ k → zero-term x y k ck)) (sum-replicate-zero n))
   ... | true with iff⇒ ck
   ...   | k₀ , px , ry = sym (trans (cong₂ (λ p q → sum {n} (λ k → isk p k * isk q k)) px ry)
                               (trans (sum-cong-≋ {n} (λ k → ind-square (does (k₀ ≟ k)))) (one-hit k₀)))
