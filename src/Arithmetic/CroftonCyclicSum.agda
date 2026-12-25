@@ -25,6 +25,8 @@
 -- w (−e) ≈ w e, true when e = 0.
 module Arithmetic.CroftonCyclicSum where
 
+import Arithmetic.CroftonChains as Chains
+open import Arithmetic.CroftonChains using (last)
 open import Arithmetic.CroftonSectors using (_⊟_) renaming (_⊞_ to _⊞v_)
 import Arithmetic.CroftonPrice as CP
 import Arithmetic.CroftonSum as CS
@@ -107,16 +109,10 @@ module _ (K : OrderedDomain) (E : Embedding K) where
     edgeSum x []       = fr 0#
     edgeSum x (y ∷ ys) = S (x ⊟ y) ⊞ edgeSum y ys
 
-    last : Vec → List Vec → Vec
-    last x []       = x
-    last x (y ∷ ys) = last y ys
-
-    -- weakly ascending / descending chains of values ⟨M,·⟩
+    -- weakly ascending / descending chains of values ⟨M,·⟩: Arithmetic.CroftonChains
     Asc Desc : Vec → List Vec → Set
-    Asc  x []       = ⊤
-    Asc  x (y ∷ ys) = dot M x ≤ dot M y × Asc y ys
-    Desc x []       = ⊤
-    Desc x (y ∷ ys) = dot M y ≤ dot M x × Desc y ys
+    Asc  = Chains.Asc M
+    Desc = Chains.Desc M
 
     up-step : ∀ x y → dot M x ≤ dot M y → S (x ⊟ y) ≈ w (y ⊟ x)
     up-step x y h = subst (λ v → S (x ⊟ y) ≈ w v) (neg-⊟ x y) (S⁻ (x ⊟ y) n)
