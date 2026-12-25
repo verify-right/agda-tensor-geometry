@@ -26,7 +26,8 @@
 -- The Lean matching is a sum type `inl`/`inr ⟨j, p⟩` with `j : Fin r.length`
 -- and `eraseIdx`; `Del` is the relational form of `eraseIdx`.
 -- The Lean statement is for arbitrary labels with a `mode` function; here the
--- labels are the modes themselves (instantiate by `map mode`).
+-- labels are the modes themselves (instantiate by `map mode`). `Del` and
+-- `Matching` are the generic-label types of `Algebra.Wick.Deletion` at ℕ.
 module Arithmetic.MatchingWeight where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_; _<_; z<s)
@@ -70,9 +71,9 @@ W>0 = z<s
 -- Deleting one field
 
 -- `Del y r r'`: r' is r with one occurrence of y removed (relational eraseIdx).
-data Del (y : ℕ) : List ℕ → List ℕ → Set where
-  here  : ∀ {r} → Del y (y ∷ r) r
-  there : ∀ {z r r'} → Del y r r' → Del y (z ∷ r) (z ∷ r')
+-- Generic in the label type: `Algebra.Wick.Deletion`, here at ℕ.
+open import Algebra.Wick using (module Deletion)
+open Deletion {α = ℕ} using (Del; here; there; length-del) public
 
 del-arith : ∀ z y w → suc (2 ℕ.* z) ℕ.+ (suc (2 ℕ.* y) ℕ.+ w) ≡ suc (2 ℕ.* y) ℕ.+ (suc (2 ℕ.* z) ℕ.+ w)
 del-arith = solve 3 (λ z y w → con 1 :+ con 2 :* z :+ (con 1 :+ con 2 :* y :+ w)
@@ -82,19 +83,13 @@ W-del : ∀ {y r r'} → Del y r r' → W r ≡ suc (2 ℕ.* y) ℕ.+ W r'
 W-del here              = refl
 W-del {y} (there {z} d) = trans (cong (λ t → suc (2 ℕ.* z) ℕ.+ t) (W-del d)) (del-arith z y _)
 
-length-del : ∀ {y r r'} → Del y r r' → length r ≡ suc (length r')
-length-del here      = refl
-length-del (there d) = cong suc (length-del d)
-
 ------------------------------------------------------------------------
 -- Matchings
 
 -- `Matching l r ρ`: an injective partial matching of the fields of l with
--- those of r, with residual (unmatched fields) ρ.
-data Matching : List ℕ → List ℕ → List ℕ → Set where
-  nil  : ∀ {r} → Matching [] r r
-  skip : ∀ {x l r ρ} → Matching l r ρ → Matching (x ∷ l) r (x ∷ ρ)
-  pair : ∀ {x y l r r' ρ} → Del y r r' → Matching l r' ρ → Matching (x ∷ l) r ρ
+-- those of r, with residual (unmatched fields) ρ. Generic-label datatype of
+-- `Algebra.Wick`, at ℕ; the weight-carrying expansion lives there.
+open Deletion {α = ℕ} using (Matching; nil; skip; pair) public
 
 -- Total pole order: a matched pair of modes i, j contributes i + j + 1.
 pole : ∀ {l r ρ} → Matching l r ρ → ℕ

@@ -36,10 +36,10 @@
 -- `Fermion.normal_mul_normal` in `.../Fermion/WickOrder.lean` of the same revision.
 -- Differences: Lean sums over `j : Fin r.length` with `r.eraseIdx j`; here the
 -- finite sum is a fold over the explicit list `dels r` of deletion witnesses
--- (relational `eraseIdx`, as in `Arithmetic.MatchingWeight.Del`, but for
--- arbitrary labels). `Arithmetic.MatchingWeight.Matching` is not reused: it is
--- restricted to ℕ labels and carries no weight; `Matching` here is its
--- generic-label form. Equality is the setoid equality of E; no choice is used.
+-- (relational `eraseIdx`, for
+-- arbitrary labels). `Arithmetic.MatchingWeight` instantiates `Del` and `Matching`
+-- at ℕ labels (no weight there). `Matching` and `Del` are defined here once.
+-- Equality is the setoid equality of E; no choice is used.
 module Algebra.Wick where
 
 open import Algebra.Bundles using (CommutativeRing; Ring)
