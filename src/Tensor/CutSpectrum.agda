@@ -15,9 +15,12 @@
 -- A tensor flattening across a cut gives a matrix. Flattening sends tensor restriction to matrix restriction, so the
 -- flattening rank is monotone (`Tensor.CutFlattenMono.rank-flatten-mono`), and Kronecker products of cuts give
 -- rank (flatten S) · rank (flatten S′) ≤ r for every factorization of rank r of the product cut
--- (`Tensor.CutFlattenProduct`). Flattening a partywise direct sum has rank equal to the sum of the flattening ranks
--- (`Tensor.CutFlattenSum.rank-flatten-direct`). Not proved: the matching equality for ⊗. `Tensor.CutSpectrumExample` shows why one cut
--- does not decide restriction for three parties.
+-- (`Tensor.CutFlattenProduct`), and rank (flatten (kronCut …)) = rank (flatten S) · rank (flatten S′)
+-- (`Tensor.CutFlattenEquality`). Flattening a partywise direct sum has rank equal to the sum of the flattening ranks
+-- (`Tensor.CutFlattenSum.rank-flatten-direct`). Together with monotonicity these are the laws of the spectral point
+-- `flatteningPoint` of `OAI.Computability.VPVNP.WireTensor` (TensorFlatteningPoint.lean) except the values on the zero and
+-- unit tensors, which are not formalized; the library has no restriction-class semiring or `SpectralPoint` record to
+-- package them in. `Tensor.CutSpectrumExample` shows why one cut does not decide restriction for three parties.
 -- References: Horn and Johnson, Topics in Matrix Analysis (1991), Theorem 4.2.15 (rank of a Kronecker product);
 -- V. Strassen, The asymptotic spectrum of tensors, J. Reine Angew. Math. 384 (1988), 102–152,
 -- https://doi.org/10.1515/crll.1988.384.102 (spectral points; flattening ranks as examples); Euclidean geometry in the
