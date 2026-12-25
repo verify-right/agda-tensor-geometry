@@ -19,6 +19,10 @@ open import Data.Fin.Base using (Fin)
 open import Data.List.Base using (length)
 open import Data.Product.Base using (_,_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans; sym; cong; subst)
+open import Arithmetic.RankPriceKron using (rk-zero)
+open import Arithmetic.TensorFlatteningPure using (rk-positive)
+open import Data.Nat.Properties using (<-irrefl)
+open import Relation.Nullary using (¬_)
 open import Arithmetic.TensorFlattening using (Sel; rk)
 open import Arithmetic.TensorFlatteningFibre using (LShape; dims; fibres; push-all; sel-all; selLab; rk-fibre; rest)
 open import Arithmetic.CutRank using (bits; rank-restricts-cut; rank-kron-cut)
@@ -63,3 +67,22 @@ pushᵒ ls X e = record
 rank-fibreᵒ : ∀ (S : Fin (suc k) → Bool) (ls : LShape (suc k)) (X : Obj) (e : shape X ≡ dims ls) →
   rankᶜ (pushᵒ ls X e) (sel-all (suc k) S ls) ≡ rankᶜ X (subst Sel (sym e) (selLab S ls))
 rank-fibreᵒ S ls X refl = rk-fibre (suc k) S ls (tensor X)
+
+-- The cut selecting every output leg pulls back to a cut of the input.
+-- Its rank is positive before regrouping and unchanged by regrouping.
+push-nonzeroᵒ : ∀ (ls : LShape (suc k)) (X : Obj) (e : shape X ≡ dims ls) →
+  ¬ IsZeroᵒ X → ¬ IsZeroᵒ (pushᵒ ls X e)
+push-nonzeroᵒ ls X e nz z = <-irrefl refl (subst (1 ≤_) input-zero input-positive)
+  where
+  allLegs : Fin (suc k) → Bool
+  allLegs _ = true
+
+  b : Sel (shape X)
+  b = subst Sel (sym e) (selLab allLegs ls)
+
+  input-positive : 1 ≤ rankᶜ X b
+  input-positive = rk-positive b (tensor X) nz
+
+  input-zero : rankᶜ X b ≡ 0
+  input-zero = trans (sym (rank-fibreᵒ allLegs ls X e))
+    (rk-zero (sel-all (suc k) allLegs ls) (tensor (pushᵒ ls X e)) z)
