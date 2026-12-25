@@ -39,6 +39,8 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | The same lemmas, exported names kept | 6 more copies: `SquareStar`, `SelectionScatter`, `GroupedWordProjection`, `RationalRankFactor`, `GradedMap`, `SmithTorsionPivots` | `83cea95` | +17 −38 |
 | `Matrix.Ring.sum-neg`: negation is a homomorphism of (R, +), so it commutes with finite sums | four copies; in `Algebra.HeightTower` also its own `sum` with three laws | `8a9230b` | +11 −43 |
 | `Polynomial.BoundedSum.sumN`: laws of Σ over i < n as instances of `Algebra.BoundedSum` | `sumTo` with four inductions in `Arithmetic.FiniteDifference` | `d5e6393` | +26 −42 |
+| Existing sums and their laws in five modules | private sums with their own inductions | `8594446` | +27 −51 |
+| Standard library `sum` in `Algebra.Polynomial.TabulateTaylor` | a private sum and five inductions | polynomial-algebra `6a797df` | +13 −18 |
 
 The three libraries are 319 lines smaller in these commits. Most of this comes from the two polynomial modules; without
 `6c871ca` they would be 313 lines larger. The gain elsewhere is reuse, not length.
@@ -100,6 +102,7 @@ The speedups come from how a proof is written, not from the shared laws above:
 | `scripts/agda-check.sh`: stop a module after 60 s | effect being measured | `271ce5c`, `25c8a18` |
 | `tools/agda-server`: many checks with one loaded Agda (experiment) | six modules at once: 28 s, 2.4 GB; separately 29 s, 7.7 GB; 10 of 10 answers as the normal Agda | aegle `50b41e7` |
 | `tools/agda-session`: search for short proofs at a hole | 32 of 60 unseen lemmas; Agda's own search 24 | aegle `348f6d1`, `d8bd8eb`, `7756370` |
+| `tools/aegle-local shapes MODULE`: name the law that each lemma states | 0.3 s for a module; 38 of 41 checked answers right; about 10 of 18 laws found in an unseen sample | aegle `2407e45` |
 
 The server needs another 7 s to load, once. The aegle commits are on its local branch `import-and-outline`.
 
