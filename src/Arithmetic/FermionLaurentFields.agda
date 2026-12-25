@@ -34,15 +34,16 @@ open import Data.Integer.Properties using (_≟_)
 import Data.Integer.Properties as ℤP
 open import Data.Integer.Solver using (module +-*-Solver)
 open import Arithmetic.FermionEnergy using (energy)
-open import Arithmetic.FermionModeDegree using (modeDegree; half)
-open import Data.List.Base using (List; map; _++_; length; [])
+open import Arithmetic.FermionModeDegree using (modeDegree; half; modeDegree-create; modeDegree-annihilate)
+open import Data.List.Base using (List; _∷_; map; _++_; length; [])
+open import Data.List.Properties using (length-map)
 open import Data.Integer.Base using (ℤ; +_; 0ℤ; 1ℤ; -1ℤ; _*_; -_; _-_; _+_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Algebra.Laurent
 open import Algebra.Wick using (CentralEmbedding; module Algebra)
 open import Arithmetic.FermionBasis using (State; choose)
 open import Algebra.LinearEndomorphism laurentRing (State n)
-open import Arithmetic.FermionModes using (occ; erase; wedgeSign; negativeChoose; ι; listMode; blockMode; indicator; indicator-nonzero; sumFin)
+open import Arithmetic.FermionModes using (occ; erase; wedgeSign; negativeChoose; ι; listMode; blockMode; indicator; indicator-nonzero; sumFin; signLength; guard)
 open import Arithmetic.FermionLaurentActions
 open import Arithmetic.FermionOperators laurentRing using (act)
 open import Arithmetic.FermionWick laurentRing n using (op)
@@ -225,3 +226,209 @@ fieldMatrix-nil side α β = go (≡-dec _≟B_ α β)
       where
         mono-eq' : ∀ {d} → d ≡ 0ℤ → oneL ≈ monomial (fieldExponent side d) (listMode [] d α α)
         mono-eq' refl = mono-eq {0ℤ} {fieldExponent side 0ℤ} {1ℤ} {_} (sym (fe0 side)) (sym (lm0-self α))
+
+------------------------------------------------------------------------
+-- The normal product of a monochromatic block (Lean `fieldMatrix_apply`)
+
+private module AW = Algebra laurentRing End laurentCentral
+open AW using (sp)
+private module FL = AW.Fields {α = FieldLabel} Cf Af
+
+-- Lean `fieldWord side I` for the increasing list of modes.
+nrm : Bool → List ℕ → Lin
+nrm side l = FL.normal (map (side ,_) l)
+
+fe-add : ∀ side a b → fieldExponent side a + fieldExponent side b ≡ fieldExponent side (a + b)
+fe-add true  a b = refl
+fe-add false a b = refl
+
+⊛-zeroʳ : ∀ x → x ⊛ [] ≈ []
+⊛-zeroʳ x = ≈-trans {x ⊛ []} {[] ⊛ x} {[]} (⊛-comm x []) (≈-refl {[]})
+
+negL-mono : ∀ e c → negL (monomial e c) ≈ monomial e (-1ℤ * c)
+negL-mono e c w = trans (coef-neg (monomial e c) w) (trans (cong -_ (coef-monomial e c w))
+  (trans (nd e c w) (sym (coef-monomial e (-1ℤ * c) w))))
+  where
+    nd : ∀ e c w → - δ e c w ≡ δ e (-1ℤ * c) w
+    nd e c w with e ≟ w
+    ... | yes _ = sym (ℤP.-1*n≡-n c)
+    ... | no  _ = refl
+
+-- (-1)^k as a Laurent polynomial is the constant `signLength k`.
+sp-lz : ∀ k → sp k ≈ lz (signLength k)
+sp-lz zero    = ≈-refl {lz 1ℤ}
+sp-lz (suc k) = ≈-trans {negL (sp k)} {negL (lz (signLength k))} {lz (-1ℤ * signLength k)}
+  (negL-cong {sp k} {lz (signLength k)} (sp-lz k)) (negL-mono 0ℤ (signLength k))
+
+-- One creation term: exponent bookkeeping with `modeDegree-create`.
+create-term : ∀ side j r o w d d' (lm : ℤ → ℤ) → (o ≡ true → d' ≡ d - ι r + ι j) →
+  creationCoeff (side , j) r ⊛ gate o (lz w ⊛ monomial (fieldExponent side d') (lm d'))
+    ≈ monomial (fieldExponent side d) (guard o (ι (choose r j) * w * lm (d - ι r + ι j)))
+create-term side j r false w d d' lm h =
+  ≈-trans {creationCoeff (side , j) r ⊛ []} {[]} {monomial (fieldExponent side d) 0ℤ}
+    (⊛-zeroʳ (creationCoeff (side , j) r)) (≈-sym {monomial (fieldExponent side d) 0ℤ} {[]} (mono-zero (fieldExponent side d)))
+create-term side j r true w d d' lm h = go (h refl)
+  where
+    go : d' ≡ d - ι r + ι j →
+      creationCoeff (side , j) r ⊛ (lz w ⊛ monomial (fieldExponent side d') (lm d'))
+        ≈ monomial (fieldExponent side d) (ι (choose r j) * w * lm (d - ι r + ι j))
+    go refl = ≈-trans {creationCoeff (side , j) r ⊛ (lz w ⊛ monomial (fieldExponent side (d - ι r + ι j)) (lm (d - ι r + ι j)))}
+      {creationCoeff (side , j) r ⊛ monomial (0ℤ + fieldExponent side (d - ι r + ι j)) (w * lm (d - ι r + ι j))}
+      {monomial (fieldExponent side d) (ι (choose r j) * w * lm (d - ι r + ι j))}
+      (⊛-congʳ {lz w ⊛ monomial (fieldExponent side (d - ι r + ι j)) (lm (d - ι r + ι j))}
+         {monomial (0ℤ + fieldExponent side (d - ι r + ι j)) (w * lm (d - ι r + ι j))}
+         (creationCoeff (side , j) r) (monomial-mul 0ℤ (fieldExponent side (d - ι r + ι j)) w (lm (d - ι r + ι j))))
+      (≈-trans {creationCoeff (side , j) r ⊛ monomial (0ℤ + fieldExponent side (d - ι r + ι j)) (w * lm (d - ι r + ι j))}
+         {monomial (fieldExponent side (ι r - ι j) + (0ℤ + fieldExponent side (d - ι r + ι j))) (ι (choose r j) * (w * lm (d - ι r + ι j)))}
+         {monomial (fieldExponent side d) (ι (choose r j) * w * lm (d - ι r + ι j))}
+         (monomial-mul (fieldExponent side (ι r - ι j)) (0ℤ + fieldExponent side (d - ι r + ι j)) (ι (choose r j)) (w * lm (d - ι r + ι j)))
+         (mono-eq {fieldExponent side (ι r - ι j) + (0ℤ + fieldExponent side (d - ι r + ι j))} {fieldExponent side d}
+           {ι (choose r j) * (w * lm (d - ι r + ι j))} {ι (choose r j) * w * lm (d - ι r + ι j)}
+           (ex side) (sym (ℤP.*-assoc (ι (choose r j)) w (lm (d - ι r + ι j))))))
+      where
+        ex : ∀ s → fieldExponent s (ι r - ι j) + (0ℤ + fieldExponent s (d - ι r + ι j)) ≡ fieldExponent s d
+        ex true  = solve 3 (λ r j d → (r :- j) :+ (con 0ℤ :+ (d :- r :+ j)) := d) refl (ι r) (ι j) d
+          where open +-*-Solver
+        ex false = refl
+
+-- One annihilation term, with `modeDegree-annihilate`.
+annih-term : ∀ side j r o w d d' (lm : ℤ → ℤ) → (o ≡ true → d' ≡ d + ι r + 1ℤ + ι j) →
+  (annihilationCoeff (side , j) r ⊛ gate o (lz w)) ⊛ monomial (fieldExponent side d') (lm d')
+    ≈ monomial (fieldExponent side d) (guard o (negativeChoose r j * w * lm (d + ι r + 1ℤ + ι j)))
+annih-term side j r false w d d' lm h =
+  ≈-trans {(annihilationCoeff (side , j) r ⊛ []) ⊛ monomial (fieldExponent side d') (lm d')} {[]}
+    {monomial (fieldExponent side d) 0ℤ}
+    (≈-trans {(annihilationCoeff (side , j) r ⊛ []) ⊛ monomial (fieldExponent side d') (lm d')} {[] ⊛ monomial (fieldExponent side d') (lm d')} {[]}
+       (⊛-cong {annihilationCoeff (side , j) r ⊛ []} {[]} {monomial (fieldExponent side d') (lm d')} {monomial (fieldExponent side d') (lm d')}
+          (⊛-zeroʳ (annihilationCoeff (side , j) r)) (≈-refl {monomial (fieldExponent side d') (lm d')}))
+       (≈-refl {[]}))
+    (≈-sym {monomial (fieldExponent side d) 0ℤ} {[]} (mono-zero (fieldExponent side d)))
+annih-term side j r true w d d' lm h = go (h refl)
+  where
+    ac = annihilationCoeff (side , j) r
+    go : d' ≡ d + ι r + 1ℤ + ι j →
+      (ac ⊛ lz w) ⊛ monomial (fieldExponent side d') (lm d')
+        ≈ monomial (fieldExponent side d) (negativeChoose r j * w * lm (d + ι r + 1ℤ + ι j))
+    go refl = ≈-trans
+      {(ac ⊛ lz w) ⊛ monomial (fieldExponent side (d + ι r + 1ℤ + ι j)) (lm (d + ι r + 1ℤ + ι j))}
+      {monomial (fieldExponent side (- ι r - 1ℤ - ι j) + 0ℤ) (negativeChoose r j * w) ⊛ monomial (fieldExponent side (d + ι r + 1ℤ + ι j)) (lm (d + ι r + 1ℤ + ι j))}
+      {monomial (fieldExponent side d) (negativeChoose r j * w * lm (d + ι r + 1ℤ + ι j))}
+      (⊛-cong {ac ⊛ lz w} {monomial (fieldExponent side (- ι r - 1ℤ - ι j) + 0ℤ) (negativeChoose r j * w)}
+         {monomial (fieldExponent side (d + ι r + 1ℤ + ι j)) (lm (d + ι r + 1ℤ + ι j))}
+         {monomial (fieldExponent side (d + ι r + 1ℤ + ι j)) (lm (d + ι r + 1ℤ + ι j))}
+         (monomial-mul (fieldExponent side (- ι r - 1ℤ - ι j)) 0ℤ (negativeChoose r j) w)
+         (≈-refl {monomial (fieldExponent side (d + ι r + 1ℤ + ι j)) (lm (d + ι r + 1ℤ + ι j))}))
+      (mono-eq' (monomial-mul (fieldExponent side (- ι r - 1ℤ - ι j) + 0ℤ) (fieldExponent side (d + ι r + 1ℤ + ι j)) (negativeChoose r j * w) (lm (d + ι r + 1ℤ + ι j))))
+      where
+        ex : ∀ s → (fieldExponent s (- ι r - 1ℤ - ι j) + 0ℤ) + fieldExponent s (d + ι r + 1ℤ + ι j) ≡ fieldExponent s d
+        ex true  = solve 3 (λ r j d → ((:- r :- con 1ℤ :- j) :+ con 0ℤ) :+ (d :+ r :+ con 1ℤ :+ j) := d) refl (ι r) (ι j) d
+          where open +-*-Solver
+        ex false = refl
+        mono-eq' : monomial (fieldExponent side (- ι r - 1ℤ - ι j) + 0ℤ) (negativeChoose r j * w) ⊛ monomial (fieldExponent side (d + ι r + 1ℤ + ι j)) (lm (d + ι r + 1ℤ + ι j))
+           ≈ monomial ((fieldExponent side (- ι r - 1ℤ - ι j) + 0ℤ) + fieldExponent side (d + ι r + 1ℤ + ι j)) (negativeChoose r j * w * lm (d + ι r + 1ℤ + ι j))
+           → monomial (fieldExponent side (- ι r - 1ℤ - ι j) + 0ℤ) (negativeChoose r j * w) ⊛ monomial (fieldExponent side (d + ι r + 1ℤ + ι j)) (lm (d + ι r + 1ℤ + ι j))
+           ≈ monomial (fieldExponent side d) (negativeChoose r j * w * lm (d + ι r + 1ℤ + ι j))
+        mono-eq' m = ≈-trans {monomial (fieldExponent side (- ι r - 1ℤ - ι j) + 0ℤ) (negativeChoose r j * w) ⊛ monomial (fieldExponent side (d + ι r + 1ℤ + ι j)) (lm (d + ι r + 1ℤ + ι j))}
+          {monomial ((fieldExponent side (- ι r - 1ℤ - ι j) + 0ℤ) + fieldExponent side (d + ι r + 1ℤ + ι j)) (negativeChoose r j * w * lm (d + ι r + 1ℤ + ι j))}
+          {monomial (fieldExponent side d) (negativeChoose r j * w * lm (d + ι r + 1ℤ + ι j))} m
+          (mono-eq {(fieldExponent side (- ι r - 1ℤ - ι j) + 0ℤ) + fieldExponent side (d + ι r + 1ℤ + ι j)} {fieldExponent side d}
+            {negativeChoose r j * w * lm (d + ι r + 1ℤ + ι j)} {negativeChoose r j * w * lm (d + ι r + 1ℤ + ι j)} (ex side) refl)
+
+spCong : ∀ {a b} → a ≡ b → sp a ≈ sp b
+spCong {a} refl = ≈-refl {sp a}
+
+-- Lean `fieldMatrix_apply`: the matrix of the normal block `side, l` has a
+-- single monomial entry, of exponent `fieldExponent side (modeDegree l α β)`.
+fieldMatrix-apply : ∀ side l (α β : State n) →
+  mat (nrm side l) α β ≈
+    monomial (fieldExponent side (modeDegree l α β)) (listMode l (modeDegree l α β) α β)
+fieldMatrix-apply side []      α β = fieldMatrix-nil side α β
+fieldMatrix-apply side (j ∷ l) α β =
+  ≈-trans {mat (Cf f *ᴸ N) α β ++ (sp (length (map (side ,_) l)) ⊛ mat (N *ᴸ Af f) α β)}
+    {monomial e A ++ monomial e (signLength (length l) * S)}
+    {monomial e (A + signLength (length l) * S)}
+    (⊕-cong {mat (Cf f *ᴸ N) α β} {monomial e A}
+       {sp (length (map (side ,_) l)) ⊛ mat (N *ᴸ Af f) α β} {monomial e (signLength (length l) * S)}
+       createPart
+       (≈-trans {sp (length (map (side ,_) l)) ⊛ mat (N *ᴸ Af f) α β}
+          {sp (length (map (side ,_) l)) ⊛ monomial e S}
+          {monomial e (signLength (length l) * S)}
+          (⊛-congʳ {mat (N *ᴸ Af f) α β} {monomial e S} (sp (length (map (side ,_) l))) annihPart)
+          scaled))
+    (mono-add e A (signLength (length l) * S))
+  where
+    f = side , j
+    N = nrm side l
+    d = modeDegree (j ∷ l) α β
+    e = fieldExponent side d
+    A = sumFin (λ r → guard (occ r α)
+          (ι (choose (toℕ r) j) * wedgeSign r α * listMode l (d - ι (toℕ r) + ι j) (erase r α) β))
+    S = sumFin (λ r → guard (occ r β)
+          (negativeChoose (toℕ r) j * wedgeSign r β * listMode l (d + ι (toℕ r) + 1ℤ + ι j) α (erase r β)))
+
+    createPart : mat (Cf f *ᴸ N) α β ≈ monomial e A
+    createPart = ≈-trans {mat (Cf f *ᴸ N) α β}
+      {sumA (λ r → monomial e (guard (occ r α)
+          (ι (choose (toℕ r) j) * wedgeSign r α * listMode l (d - ι (toℕ r) + ι j) (erase r α) β)))}
+      {monomial e A}
+      (≈-trans {mat (Cf f *ᴸ N) α β}
+         {sumA (λ r → creationCoeff f (toℕ r) ⊛ gate (occ r α) (lz (wedgeSign r α) ⊛
+            monomial (fieldExponent side (modeDegree l (erase r α) β)) (listMode l (modeDegree l (erase r α) β) (erase r α) β)))}
+         {sumA (λ r → monomial e (guard (occ r α)
+          (ι (choose (toℕ r) j) * wedgeSign r α * listMode l (d - ι (toℕ r) + ι j) (erase r α) β)))}
+         (≈-trans {mat (Cf f *ᴸ N) α β}
+            {sumA (λ r → creationCoeff f (toℕ r) ⊛ gate (occ r α) (lz (wedgeSign r α) ⊛ mat N (erase r α) β))}
+            {sumA (λ r → creationCoeff f (toℕ r) ⊛ gate (occ r α) (lz (wedgeSign r α) ⊛
+              monomial (fieldExponent side (modeDegree l (erase r α) β)) (listMode l (modeDegree l (erase r α) β) (erase r α) β)))}
+            (create-step f N α β)
+            (sumA-cong (λ r → ⊛-congʳ {gate (occ r α) (lz (wedgeSign r α) ⊛ mat N (erase r α) β)}
+               {gate (occ r α) (lz (wedgeSign r α) ⊛ monomial (fieldExponent side (modeDegree l (erase r α) β)) (listMode l (modeDegree l (erase r α) β) (erase r α) β))}
+               (creationCoeff f (toℕ r))
+               (gate-cong (occ r α) {lz (wedgeSign r α) ⊛ mat N (erase r α) β}
+                  {lz (wedgeSign r α) ⊛ monomial (fieldExponent side (modeDegree l (erase r α) β)) (listMode l (modeDegree l (erase r α) β) (erase r α) β)}
+                  (⊛-congʳ {mat N (erase r α) β} {monomial (fieldExponent side (modeDegree l (erase r α) β)) (listMode l (modeDegree l (erase r α) β) (erase r α) β)}
+                     (lz (wedgeSign r α)) (fieldMatrix-apply side l (erase r α) β))))))
+         (sumA-cong (λ r → create-term side j (toℕ r) (occ r α) (wedgeSign r α) d
+            (modeDegree l (erase r α) β) (λ x → listMode l x (erase r α) β)
+            (λ o → modeDegree-create l j α β r o))))
+      (sumA-mono e (λ r → guard (occ r α)
+          (ι (choose (toℕ r) j) * wedgeSign r α * listMode l (d - ι (toℕ r) + ι j) (erase r α) β)))
+
+    annihPart : mat (N *ᴸ Af f) α β ≈ monomial e S
+    annihPart = ≈-trans {mat (N *ᴸ Af f) α β}
+      {sumA (λ r → monomial e (guard (occ r β)
+          (negativeChoose (toℕ r) j * wedgeSign r β * listMode l (d + ι (toℕ r) + 1ℤ + ι j) α (erase r β))))}
+      {monomial e S}
+      (≈-trans {mat (N *ᴸ Af f) α β}
+         {sumA (λ r → (annihilationCoeff f (toℕ r) ⊛ gate (occ r β) (lz (wedgeSign r β))) ⊛
+            monomial (fieldExponent side (modeDegree l α (erase r β))) (listMode l (modeDegree l α (erase r β)) α (erase r β)))}
+         {sumA (λ r → monomial e (guard (occ r β)
+          (negativeChoose (toℕ r) j * wedgeSign r β * listMode l (d + ι (toℕ r) + 1ℤ + ι j) α (erase r β))))}
+         (≈-trans {mat (N *ᴸ Af f) α β}
+            {sumA (λ r → (annihilationCoeff f (toℕ r) ⊛ gate (occ r β) (lz (wedgeSign r β))) ⊛ mat N α (erase r β))}
+            {sumA (λ r → (annihilationCoeff f (toℕ r) ⊛ gate (occ r β) (lz (wedgeSign r β))) ⊛
+              monomial (fieldExponent side (modeDegree l α (erase r β))) (listMode l (modeDegree l α (erase r β)) α (erase r β)))}
+            (annih-step f N α β)
+            (sumA-cong (λ r → ⊛-congʳ {mat N α (erase r β)}
+               {monomial (fieldExponent side (modeDegree l α (erase r β))) (listMode l (modeDegree l α (erase r β)) α (erase r β))}
+               (annihilationCoeff f (toℕ r) ⊛ gate (occ r β) (lz (wedgeSign r β)))
+               (fieldMatrix-apply side l α (erase r β)))))
+         (sumA-cong (λ r → annih-term side j (toℕ r) (occ r β) (wedgeSign r β) d
+            (modeDegree l α (erase r β)) (λ x → listMode l x α (erase r β))
+            (λ o → modeDegree-annihilate l j α β r o))))
+      (sumA-mono e (λ r → guard (occ r β)
+          (negativeChoose (toℕ r) j * wedgeSign r β * listMode l (d + ι (toℕ r) + 1ℤ + ι j) α (erase r β))))
+
+    scaled : sp (length (map (side ,_) l)) ⊛ monomial e S ≈ monomial e (signLength (length l) * S)
+    scaled = ≈-trans {sp (length (map (side ,_) l)) ⊛ monomial e S}
+      {lz (signLength (length l)) ⊛ monomial e S}
+      {monomial e (signLength (length l) * S)}
+      (⊛-cong {sp (length (map (side ,_) l))} {lz (signLength (length l))} {monomial e S} {monomial e S}
+         (≈-trans {sp (length (map (side ,_) l))} {sp (length l)} {lz (signLength (length l))}
+            (spCong {length (map (side ,_) l)} {length l} (length-map (side ,_) l)) (sp-lz (length l)))
+         (≈-refl {monomial e S}))
+      (≈-trans {lz (signLength (length l)) ⊛ monomial e S}
+         {monomial (0ℤ + e) (signLength (length l) * S)}
+         {monomial e (signLength (length l) * S)}
+         (monomial-mul 0ℤ e (signLength (length l)) S)
+         (mono-eq {0ℤ + e} {e} {signLength (length l) * S} {signLength (length l) * S} (ℤP.+-identityˡ e) refl))
