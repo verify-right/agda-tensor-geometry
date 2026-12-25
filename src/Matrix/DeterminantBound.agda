@@ -16,12 +16,13 @@ open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Product.Base using (Σ; _,_)
 open import Algebra.Bundles using (CommutativeRing)
 open import Relation.Nullary.Decidable.Core using (yes; no)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst₂)
 open import Function.Base using (_∘_)
 import Algebra.RationalOrder as QO
-open import Algebra.RationalAMGM using (ν; qsum; qprod; qpow; qpow-nonneg; amgm-ℚ; qsum-cong; ν-mono)
+open import Algebra.RationalAMGM using (ν; qsum; qprod; qpow; qpow-nonneg; amgm-ℚ; qsum-cong; ν-mono; qpow-mono)
 open import Matrix.Determinant QP.+-*-commutativeRing using (det; Row)
 import Matrix.HadamardField
+open import Matrix.FrobeniusTriangle using (frob; frob-triangle; qsum2-cong; qsum2-nonneg)
 
 private
   zero-or-unit : ∀ p → p ≡ 0ℚ ⊎ Σ ℚ (λ q → p ℚ.* q ≡ 1ℚ)
@@ -31,9 +32,6 @@ private
 
 private module HQ = Matrix.HadamardField QP.+-*-commutativeRing QO.ordered QO.square-nonneg QP.≤-antisym zero-or-unit
 
--- ∑ᵢⱼ Aᵢⱼ².
-frob : ∀ {s} → (Fin s → Row s) → ℚ
-frob A = qsum (λ i → qsum (λ j → A i j ℚ.* A i j))
 
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid QP.+-*-commutativeRing) using (sum)
 
@@ -62,3 +60,30 @@ det-bound {s} A = QP.≤-trans
       (subst₂ _≤_ refl (norms-qprod A) (HQ.hadamard HQ.projection A)))
     (amgm-ℚ s (λ i → HQ.dot (A i) (A i)) (λ i → dot-nonneg (A i))))
   (QP.≤-reflexive (cong (λ t → qpow t s) (sym (frob-rows A))))
+
+------------------------------------------------------------------------
+-- Perturbation form
+
+-- Denominator-cleared bound for M = P + Q with rational certificates
+-- ‖P‖² ≤ a², ‖Q‖² ≤ b² (a, b > 0):   s^s · det(M)² ≤ ((a+b)²)^s.
+-- Equivalently |det M| ≤ ((a+b)/√s)^s.
+det-bound-sum : ∀ {s} (P Q M : Fin s → Row s) (a b : ℚ) → 0ℚ < a → 0ℚ < b →
+  frob P ≤ a ℚ.* a → frob Q ≤ b ℚ.* b → (∀ i j → M i j ≡ P i j ℚ.+ Q i j) →
+  qpow (ν s) s ℚ.* (det M ℚ.* det M) ≤ qpow ((a ℚ.+ b) ℚ.* (a ℚ.+ b)) s
+det-bound-sum {s} P Q M a b 0<a 0<b fP fQ eq = QP.≤-trans (det-bound M)
+  (qpow-mono (qsum2-nonneg _ (λ i j → QO.square-nonneg (M i j))) frob-M s)
+  where
+  frob-M : frob M ≤ (a ℚ.+ b) ℚ.* (a ℚ.+ b)
+  frob-M = QP.≤-trans (QP.≤-reflexive (qsum2-cong (λ i j → cong₂ ℚ._*_ (eq i j) (eq i j))))
+             (frob-triangle a b P Q 0<a 0<b fP fQ)
+
+-- The same bound for M = P − Q.
+det-bound-diff : ∀ {s} (P Q M : Fin s → Row s) (a b : ℚ) → 0ℚ < a → 0ℚ < b →
+  frob P ≤ a ℚ.* a → frob Q ≤ b ℚ.* b → (∀ i j → M i j ≡ P i j ℚ.- Q i j) →
+  qpow (ν s) s ℚ.* (det M ℚ.* det M) ≤ qpow ((a ℚ.+ b) ℚ.* (a ℚ.+ b)) s
+det-bound-diff P Q M a b 0<a 0<b fP fQ eq = det-bound-sum P (λ i j → ℚ.- Q i j) M a b 0<a 0<b fP
+  (QP.≤-trans (QP.≤-reflexive (qsum2-cong (λ i j → neg-sq (Q i j)))) fQ) eq
+  where
+  neg-sq : ∀ q → ℚ.- q ℚ.* ℚ.- q ≡ q ℚ.* q
+  neg-sq = solve 1 (λ q → :- q :* :- q := q :* q) refl
+    where open import Ring.IntegerSolver QP.+-*-commutativeRing using (solve; _:=_; _:*_; :-_)

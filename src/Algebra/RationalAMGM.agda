@@ -171,3 +171,9 @@ amgm-ℚ s x nn with clear s x nn
   rhs = trans (ν-pow (AM.sum N) s)
     (trans (cong (λ t → qpow t s) (trans (ν-sum N) (trans (qsum-cong (λ i → sym (eq i))) (qsum-scale (ν D) x))))
       (qpow-* (ν D) (qsum x) s))
+
+qpow-mono : ∀ {x y} → 0ℚ ≤ x → x ≤ y → ∀ k → qpow x k ≤ qpow y k
+qpow-mono 0≤x x≤y zero = QP.≤-refl
+qpow-mono {x} {y} 0≤x x≤y (suc k) = QP.≤-trans
+  (QP.*-monoʳ-≤-nonNeg (qpow x k) {{nonNegative (qpow-nonneg 0≤x k)}} x≤y)
+  (QP.*-monoˡ-≤-nonNeg y {{nonNegative (QP.≤-trans 0≤x x≤y)}} (qpow-mono 0≤x x≤y k))
