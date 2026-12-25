@@ -18,6 +18,7 @@ open import Data.Empty using (⊥-elim)
 import Relation.Binary.PropositionalEquality as P
 import Relation.Nullary
 open import Matrix.Base semiring using (I)
+open import Matrix.IdentityBlocks semiring using (I-same; I-off)
 open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_)
 open import Algebra.MatrixContraction R using (V)
 open import Data.Integer.Base using (ℤ)
@@ -61,20 +62,12 @@ module Pivot (p q : Fin n) (p≢q : ¬ p P.≡ q) where
 
   -- Coordinate characterization of the identity matrix.
   private
-    I-diag : ∀ {m} (i : Fin m) → I i i ≈ 1#
-    I-diag f0 = refl
-    I-diag (fs i) = I-diag i
-    I-off : ∀ {m} (i j : Fin m) → ¬ i P.≡ j → I i j ≈ 0#
-    I-off f0 f0 ne = ⊥-elim (ne P.refl)
-    I-off f0 (fs j) ne = refl
-    I-off (fs i) f0 ne = refl
-    I-off (fs i) (fs j) ne = I-off i j (λ e → ne (P.cong fs e))
 
     sp : s p P.≡ f0
     sp = P.trans (P.cong s (P.sym t0)) (st f0)
 
     base : I (s p) f0 ≈ I p p
-    base = P.subst (λ z → I (s p) z ≈ I p p) sp (trans (I-diag (s p)) (sym (I-diag p)))
+    base = P.subst (λ z → I (s p) z ≈ I p p) sp (trans (I-same (s p)) (sym (I-same p)))
 
     I-s-dec : ∀ i → Relation.Nullary.Dec (i P.≡ p) → I (s i) f0 ≈ I i p
     I-s-dec i (yes e) = P.subst (λ w → I (s w) f0 ≈ I w p) (P.sym e) base

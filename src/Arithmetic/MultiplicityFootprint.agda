@@ -22,13 +22,13 @@ open import Finite.BoundedSumFin R using (sumN-fin)
 import Arithmetic.MixedRadixJets R as MJ
 open CommutativeRing R using (commutativeSemiring; semiring; zeroˡ; zeroʳ; Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans)
 open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋; _·_; _≋_; I; _ᵀ)
+open import Matrix.IdentityBlocks semiring using (I-same; I-off)
 open import Matrix.Kronecker commutativeSemiring using (power)
 open import LinearAlgebra.LevelTriangular R using (Triangular)
 open import LinearAlgebra.LevelTriangularPower R using (powerLevel)
 open import LinearAlgebra.PowerFootprint R using (mulVec; power-footprint-injective)
 open import LinearAlgebra.SquareInverse R using (left⇒right)
 import LinearAlgebra.PowerFootprintRank R as PFR
-open import Data.Empty using (⊥; ⊥-elim)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; _≤_; _/_; _%_; _∸_; _^_)
 import Data.Nat.DivMod as DM
 import Data.Nat.Properties as NP
@@ -302,19 +302,9 @@ module _ (a₀ : Carrier) (as′ : List Carrier) (sep : Sep (a₀ ∷ as′)) (r
     (trans (sumN-fin D (λ d → C (toℕ e) d * jet ρ (bas d)))
       (sum-cong-≋ {D} (λ κ → trans (CommutativeRing.*-comm R _ _) (CommutativeRing.*-cong R (CommutativeRing.reflexive R (≡.sym (Φ-bas ρ κ))) refl))))
 
-  I-diag : ∀ {n} (j : Fin n) → I j j ≈ 1#
-  I-diag Fin.zero = refl
-  I-diag (Fin.suc j) = I-diag j
-
-  I-off : ∀ {n} (j e : Fin n) → (j ≡.≡ e → ⊥) → I j e ≈ 0#
-  I-off Fin.zero Fin.zero ne = ⊥-elim (ne ≡.refl)
-  I-off Fin.zero (Fin.suc e) ne = refl
-  I-off (Fin.suc j) Fin.zero ne = refl
-  I-off (Fin.suc j) (Fin.suc e) ne = I-off j e (λ eq → ne (≡.cong Fin.suc eq))
-
   I-kron : ∀ (j e : Fin D) → I j e ≈ kron (toℕ e) (toℕ j)
   I-kron j e with j FP.≟ e
-  ... | yes ≡.refl = trans (I-diag j) (sym (kron-refl (toℕ j)))
+  ... | yes ≡.refl = trans (I-same j) (sym (kron-refl (toℕ j)))
   ... | no ne = trans (I-off j e ne) (sym (kron-neq (toℕ e) (toℕ j) (λ eq → ne (FP.toℕ-injective (≡.sym eq)))))
 
   Ui-U : Ui · U ≋ I

@@ -38,6 +38,7 @@ open import Polynomial.ListRing Ring using (X)
 open import Polynomial.MonomialExpansion Ring using (coeff-pow-X; kron-refl; kron-off)
 open import Data.List.Base using (map)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; sum; _·_; I; _≋_; _ᵀ; ∑-comm; *-distribˡ-sum; *-distribʳ-sum; delta-right; sum-cong-≋)
+open import Matrix.IdentityBlocks (CommutativeRing.semiring Ring) using (I-off)
 open import Matrix.Kronecker (CommutativeRing.commutativeSemiring Ring) using (power)
 open import LinearAlgebra.LevelTriangularPower Ring using (powerLevel)
 import LinearAlgebra.TensorPairing Ring as TF
@@ -127,7 +128,7 @@ module _ (a₀ : A) (as′ : List A) (r′ : ℕ) (sep : JV.SepM (map (λ a → 
     vanish : ∀ e′ → k ≤ powerLevel toℕ n e′ → I e′ e ≈ 0#
     vanish e′ ke′ with e′ FP.≟ e
     ... | yes ≡.refl = ⊥-elim (NP.<⇒≱ lt ke′)
-    ... | no ne = HAT.I-off e′ e ne
+    ... | no ne = I-off e′ e ne
     Mn = power n M
     Bv = mulVec Jn u
     Vcol Ucol : Matrix (d ^ n) 1

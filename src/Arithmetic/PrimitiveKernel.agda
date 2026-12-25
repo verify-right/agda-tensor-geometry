@@ -16,10 +16,10 @@ open import Data.Integer.Base as ℤ using (ℤ; +_)
 import Data.Integer.Properties as ZP
 open import Data.Integer.Divisibility.Signed using (_∣_; divides)
 open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
-open import Data.Empty using (⊥-elim)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing)
+open import Matrix.IdentityBlocks (CommutativeRing.semiring ZP.+-*-commutativeRing) using (I-same)
 open import Matrix.Equivalence ZP.+-*-commutativeRing using (Invertible; inverse; left; right; Equivalent)
 open import Matrix.Corner ZP.+-*-commutativeRing using (corner)
 open import Integer.Smith using (Smith; no-rows; no-cols; zeros; pivot; Result; smith; ∣-sum)
@@ -40,10 +40,6 @@ record Primitive {t s} (B : Matrix t s) : Set where
     vector : Fin s → ℤ
     kernel : ∀ i → sum (λ l → B i l ℤ.* vector l) ≡ + 0
     common-divisor : ∀ d → (∀ l → d ∣ vector l) → d ∣ + 1
-
-I-diag : ∀ {n} (j : Fin n) → I j j ≡ + 1
-I-diag zero = refl
-I-diag (suc j) = I-diag j
 
 -- B·V = U⁻¹ · (U·B·V).
 recover : ∀ {m n} (B : Matrix m n) (U : Matrix m m) (V : Matrix n n) (LI : Invertible U) →
@@ -73,4 +69,4 @@ primitive-kernel {t} {s} B lt = record { vector = λ l → V l j ; kernel = ker 
     Matrix-zero : ∀ i → sum {t} (λ k → Ui i k ℤ.* Dm k j) ≡ + 0
     Matrix-zero i = trans (sum-cong-≋ {t} (λ k → trans (cong (Ui i k ℤ.*_) (hj k)) (ZP.*-zeroʳ (Ui i k)))) (sum-zero t)
   prim : ∀ d → (∀ l → d ∣ V l j) → d ∣ + 1
-  prim d h = E.subst (d ∣_) (trans (left RI j j) (I-diag j)) (∣-sum d (λ l → Vi j l ℤ.* V l j) (λ l → ∣n⇒∣m*n (Vi j l) (h l)))
+  prim d h = E.subst (d ∣_) (trans (left RI j j) (I-same j)) (∣-sum d (λ l → Vi j l ℤ.* V l j) (λ l → ∣n⇒∣m*n (Vi j l) (h l)))
