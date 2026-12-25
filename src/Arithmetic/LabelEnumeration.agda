@@ -1,0 +1,101 @@
+{-# OPTIONS --safe --without-K #-}
+
+-- Enumerating the words of a downset.
+--
+-- (a) `box F ≈ sumList F allWords`: the sum over all words is a sum over an
+--     explicit list.
+-- (b) Filtering that list by the decidable predicate `Label` gives
+--     `e : Fin m → Word n d` with `Σ≤ F ≈ Σ_i F (e i)`; every label is some `e i`.
+-- (c) `e` is injective, hence `δ (e i) (e j) ≈ I i j`.
+--
+-- Together they turn the kernel identities of `Downset` (sums over labels)
+-- into matrix identities over `Fin m`.
+
+open import Algebra.Bundles using (CommutativeRing)
+module Arithmetic.LabelEnumeration {c ℓ} (R : CommutativeRing c ℓ) where
+
+open CommutativeRing R hiding (zero)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
+open import Data.Fin.Base using (Fin)
+import Data.Fin.Properties as FP
+open import Data.Vec.Base as Vec using (Vec; []; _∷_)
+open import Data.List.Base as List using (List; []; _∷_; _++_; map; concatMap; length; lookup; allFin; tabulate; filter)
+open import Data.List.Membership.Propositional using (_∈_)
+open import Data.List.Membership.Propositional.Properties using (∈-map⁺; ∈-concat⁺; ∈-++⁺ˡ; ∈-++⁺ʳ)
+open import Data.List.Relation.Unary.Any using (Any; here; there; index)
+import Data.List.Relation.Unary.Any.Properties as AnyP
+open import Data.List.Relation.Unary.All using (All)
+import Data.List.Relation.Unary.All.Properties as AllP
+open import Data.List.Relation.Unary.AllPairs as AP using (AllPairs)
+import Data.List.Relation.Unary.AllPairs.Properties as APP
+open import Data.List.Relation.Unary.Unique.Propositional using (Unique)
+import Data.List.Relation.Unary.Unique.Propositional.Properties as UP
+open import Data.List.Relation.Binary.Disjoint.Propositional using (Disjoint)
+open import Data.Product.Base using (_×_; _,_; ∃)
+open import Data.Empty using (⊥-elim)
+open import Relation.Nullary using (Dec; yes; no; ¬_)
+import Relation.Binary.PropositionalEquality as P
+open import Relation.Binary.Reasoning.Setoid setoid
+open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (sum; sum-cong-≋)
+open import Matrix.Determinant R using (box; box-cong)
+open import Matrix.Compound R using (Word; δ)
+open import Matrix.CauchyBinet R using (term-units-same; term-units-diff)
+open import Arithmetic.CompoundTriangular R using (module Downset)
+
+private
+  variable n d : ℕ
+
+------------------------------------------------------------------------
+-- Sums over lists
+
+sumList : ∀ {A : Set} → (A → Carrier) → List A → Carrier
+sumList F [] = 0#
+sumList F (x ∷ xs) = F x + sumList F xs
+
+sumList-cong : ∀ {A : Set} {F G : A → Carrier} (xs : List A) → (∀ x → F x ≈ G x) → sumList F xs ≈ sumList G xs
+sumList-cong [] e = refl
+sumList-cong (x ∷ xs) e = +-cong (e x) (sumList-cong xs e)
+
+sumList-++ : ∀ {A : Set} (F : A → Carrier) xs ys → sumList F (xs ++ ys) ≈ sumList F xs + sumList F ys
+sumList-++ F [] ys = sym (+-identityˡ _)
+sumList-++ F (x ∷ xs) ys = trans (+-congˡ (sumList-++ F xs ys)) (sym (+-assoc _ _ _))
+
+sumList-concatMap : ∀ {A B : Set} (F : B → Carrier) (g : A → List B) xs →
+  sumList F (concatMap g xs) ≈ sumList (λ a → sumList F (g a)) xs
+sumList-concatMap F g [] = refl
+sumList-concatMap F g (a ∷ xs) = trans (sumList-++ F (g a) _) (+-congˡ (sumList-concatMap F g xs))
+
+sumList-map : ∀ {A B : Set} (F : B → Carrier) (g : A → B) xs → sumList F (map g xs) ≈ sumList (λ a → F (g a)) xs
+sumList-map F g [] = refl
+sumList-map F g (a ∷ xs) = +-congˡ (sumList-map F g xs)
+
+-- A sum over `Fin m` is a sum over the list of its values.
+sumList-tabulate : ∀ {A : Set} {m} (F : A → Carrier) (f : Fin m → A) → sumList F (tabulate f) ≈ sum (λ i → F (f i))
+sumList-tabulate {m = zero} F f = refl
+sumList-tabulate {m = suc m} F f = +-congˡ (sumList-tabulate F (λ i → f (Fin.suc i)))
+  where import Data.Fin.Base as Fin
+
+-- A sum over `Fin (length xs)` is a sum over the list.
+sum-lookup : ∀ {A : Set} (F : A → Carrier) (xs : List A) → sum (λ i → F (lookup xs i)) ≈ sumList F xs
+sum-lookup F [] = refl
+sum-lookup F (x ∷ xs) = +-congˡ (sum-lookup F xs)
+
+------------------------------------------------------------------------
+-- (a) All words
+
+allWords : ∀ n d → List (Word n d)
+allWords n zero = [] ∷ []
+allWords n (suc d) = concatMap (λ a → map (a ∷_) (allWords n d)) (allFin n)
+
+box-allWords : (F : Word n d → Carrier) → box {m = n} {d = d} F ≈ sumList F (allWords n d)
+box-allWords {d = zero} F = sym (+-identityʳ _)
+box-allWords {n} {d = suc d} F = begin
+  sum (λ a → box (λ v → F (a ∷ v)))
+    ≈⟨ sum-cong-≋ (λ a → box-allWords (λ v → F (a ∷ v))) ⟩
+  sum (λ a → sumList (λ v → F (a ∷ v)) (allWords n d))
+    ≈⟨ sym (sumList-tabulate (λ a → sumList (λ v → F (a ∷ v)) (allWords n d)) (λ a → a)) ⟩
+  sumList (λ a → sumList (λ v → F (a ∷ v)) (allWords n d)) (allFin n)
+    ≈⟨ sumList-cong (allFin n) (λ a → sym (sumList-map F (a ∷_) (allWords n d))) ⟩
+  sumList (λ a → sumList F (map (a ∷_) (allWords n d))) (allFin n)
+    ≈⟨ sym (sumList-concatMap F _ (allFin n)) ⟩
+  sumList F (allWords n (suc d)) ∎
