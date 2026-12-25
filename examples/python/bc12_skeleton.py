@@ -47,4 +47,20 @@ for trial in range(200):
     L = [[F(int(i == pi)) for i in range(m)] for pi in p]    # sel-rows
     Cs = [[F(int(j == qa)) for qa in q] for j in range(n)]   # sel-cols
     assert mul(mul(mul(L, A), Cs), inv(S)) == [[F(int(a == b)) for b in range(r)] for a in range(r)]
+# bounded-skeleton: maximal-|det| minor gives |A[:,q]·S⁻¹| <= 1 and |A[p,:]| <= H
+for _ in range(200):
+    m, n, r = random.randint(2, 4), random.randint(2, 4), random.randint(1, 2)
+    if r > min(m, n): continue
+    X = [[F(random.randint(-3, 3)) for _ in range(r)] for _ in range(m)]
+    Y = [[F(random.randint(-3, 3)) for _ in range(n)] for _ in range(r)]
+    A = mul(X, Y)
+    cand = [(abs(det([[A[i][j] for j in q] for i in p])), p, q) for p in combinations(range(m), r)
+            for q in combinations(range(n), r)]
+    d, p, q = max(cand)
+    if d == 0: continue
+    H = max(abs(a) for row in A for a in row)
+    S = [[A[i][j] for j in q] for i in p]
+    Xq = mul([[A[i][j] for j in q] for i in range(m)], inv(S))
+    assert all(abs(x) <= 1 for row in Xq for x in row) and mul(Xq, [A[i] for i in p]) == A
+    assert all(abs(A[i][j]) <= H for i in p for j in range(n))
 print("ok")
