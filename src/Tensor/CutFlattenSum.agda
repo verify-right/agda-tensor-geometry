@@ -92,6 +92,7 @@ open import Data.Product.Base using (_,_)
 open import Data.Unit.Base using (tt)
 open import Tensor.Legwise using (Zip; end; leg)
 open import Tensor.IndexFin using (size; enum; ix; enum-ix)
+open import Data.Fin.Base using (Fin)
 open import Tensor.CutFlatten isField inverse nontrivial using (flatten)
 open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using (Tensor; Index)
 open import Tensor.CutRankProduct (CommutativeRing.commutativeSemiring Field) using (cat)
@@ -138,3 +139,46 @@ left-cat′ (leg zl) zr (i , is) h = there (left-cat′ zl zr is h)
 flatten-ix : ∀ {ds es} (S : Tensor (ds ++ es)) a b → flatten {ds} {es} S (ix ds a) (ix es b) ≡ S (cat a b)
 flatten-ix {ds} {es} S a b = cong₂ (λ u v → S (cat u v)) (enum-ix ds a) (enum-ix es b)
 
+-- Both sides of the cut are nonempty: each starts with a leg.
+module _ {d e d′ e′ ds ds′ fs es es′ gs}
+  (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs)
+  (T : Tensor (d ∷ ds ++ d′ ∷ es)) (U : Tensor (e ∷ ds′ ++ e′ ∷ es′)) where
+
+  private
+    L = leg {d = d} {e = e} zl
+    R = leg {d = d′} {e = e′} zr
+    D = direct (zip-++ L R) T U
+    FD = flatten {d + e ∷ fs} {d′ + e′ ∷ gs} D
+    cD : ∀ u v → FD (ix (d + e ∷ fs) u) (ix (d′ + e′ ∷ gs) v) ≡ D (cat u v)
+    cD u v = flatten-ix D u v
+
+    ll : ∀ (a : Index (d ∷ ds)) (b : Index (d′ ∷ es)) → D (cat (inl L a) (inl R b)) ≡ T (cat a b)
+    ll a b = trans (cong D (sym (inl-cat L R a b))) (direct-inl (zip-++ zl R) T U (cat a b))
+
+    rr : ∀ (a : Index (e ∷ ds′)) (b : Index (e′ ∷ es′)) → D (cat (inr L a) (inr R b)) ≡ U (cat a b)
+    rr a b = trans (cong D (sym (inr-cat L R a b))) (direct-inr (zip-++ zl R) T U (cat a b))
+
+    lr : ∀ (a : Index (d ∷ ds)) (b : Index (e′ ∷ es′)) → D (cat (inl L a) (inr R b)) ≡ 𝟘
+    lr a b = direct-mixed (zip-++ L R) T U (left-cat L R {inl L a} (inr R b) (inl-left zl a)) (right-cat L R (inl L a) {inr R b} (inr-right zr b))
+
+    rl : ∀ (a : Index (e ∷ ds′)) (b : Index (d′ ∷ es)) → D (cat (inr L a) (inl R b)) ≡ 𝟘
+    rl a b = direct-mixed (zip-++ L R) T U (left-cat′ L R (inr L a) {inl R b} (inl-left zr b)) (right-cat′ L R {inr L a} (inl R b) (inr-right zl a))
+
+    fl : Fin (size (d ∷ ds)) → Fin (size (d + e ∷ fs))
+    fl x = ix (d + e ∷ fs) (inl L (enum (d ∷ ds) x))
+    fr : Fin (size (e ∷ ds′)) → Fin (size (d + e ∷ fs))
+    fr x = ix (d + e ∷ fs) (inr L (enum (e ∷ ds′) x))
+    gl : Fin (size (d′ ∷ es)) → Fin (size (d′ + e′ ∷ gs))
+    gl y = ix (d′ + e′ ∷ gs) (inl R (enum (d′ ∷ es) y))
+    gr : Fin (size (e′ ∷ es′)) → Fin (size (d′ + e′ ∷ gs))
+    gr y = ix (d′ + e′ ∷ gs) (inr R (enum (e′ ∷ es′) y))
+
+  rank-flatten-direct-≥ :
+    Solve.rank (flatten {d ∷ ds} {d′ ∷ es} T) + Solve.rank (flatten {e ∷ ds′} {e′ ∷ es′} U)
+      ≤ Solve.rank (flatten {d + e ∷ fs} {d′ + e′ ∷ gs} (direct (zip-++ L R) T U))
+  rank-flatten-direct-≥ = rank-diag-≤ FD (flatten {d ∷ ds} {d′ ∷ es} T) (flatten {e ∷ ds′} {e′ ∷ es′} U)
+    fl fr gl gr
+    (λ x y → trans (cD (inl L (enum (d ∷ ds) x)) (inl R (enum (d′ ∷ es) y))) (ll (enum (d ∷ ds) x) (enum (d′ ∷ es) y)))
+    (λ x y → trans (cD (inr L (enum (e ∷ ds′) x)) (inr R (enum (e′ ∷ es′) y))) (rr (enum (e ∷ ds′) x) (enum (e′ ∷ es′) y)))
+    (λ x y → trans (cD (inl L (enum (d ∷ ds) x)) (inr R (enum (e′ ∷ es′) y))) (lr (enum (d ∷ ds) x) (enum (e′ ∷ es′) y)))
+    (λ x y → trans (cD (inr L (enum (e ∷ ds′) x)) (inl R (enum (d′ ∷ es) y))) (rl (enum (e ∷ ds′) x) (enum (d′ ∷ es) y)))
