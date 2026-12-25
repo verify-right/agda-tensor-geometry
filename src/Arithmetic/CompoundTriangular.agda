@@ -157,10 +157,13 @@ module Downset {n d : ℕ} (lev : Word n d → ℕ) (H : ℕ) where
   Label : Word n d → Set
   Label K = Increasing 0 K × lev K ℕ.≤ H
 
-  private
-    select : ∀ {A : Set} → Dec A → Carrier
-    select (yes _) = 1#
-    select (no _) = 0#
+  -- The 0/1 weight of a decision.
+  select : ∀ {A : Set} → Dec A → Carrier
+  select (yes _) = 1#
+  select (no _) = 0#
+
+  Label? : (K : Word n d) → Dec (Label K)
+  Label? K = increasing? 0 K ×? (lev K NP.≤? H)
 
   χ : Word n d → Carrier
   χ K = select (lev K NP.≤? H)
@@ -189,6 +192,18 @@ module Downset {n d : ℕ} (lev : Word n d → ℕ) (H : ℕ) where
     -- Σ≤ F as a single weighted box.
     unfold : ∀ F → Σ≤ F ≈ box {m = n} {d = d} (λ K → ω K * F K)
     unfold F = box-cong {m = n} {d = d} (λ K → sym (*-assoc _ _ _))
+
+  -- Σ≤ F is the sum over all words, weighted 1 on labels and 0 elsewhere.
+  Σ≤-select : ∀ F → Σ≤ F ≈ box {m = n} {d = d} (λ K → select (Label? K) * F K)
+  Σ≤-select F = trans (unfold F) (box-cong {m = n} {d = d} (λ K → *-congʳ (weight K)))
+    where
+    weight : ∀ K → ω K ≈ select (Label? K)
+    weight K = by (increasing? 0 K) (lev K NP.≤? H)
+      where
+      by : (i : Dec (Increasing 0 K)) (h : Dec (lev K ℕ.≤ H)) → ω K ≈ select (i ×? h)
+      by (yes inc) (yes h) = ω-label K (inc , h)
+      by (yes inc) (no ¬h) = trans (*-congˡ (χ-no K ¬h)) (zeroʳ _)
+      by (no ¬inc) h = trans (*-congʳ (weight-no K ¬inc)) (zeroˡ _)
 
   Σ≤-cong : ∀ {F G : Word n d → Carrier} → (∀ K → Label K → F K ≈ G K) → Σ≤ F ≈ Σ≤ G
   Σ≤-cong {F} {G} e = trans (unfold F) (trans (box-cong {m = n} {d = d} step) (sym (unfold G)))

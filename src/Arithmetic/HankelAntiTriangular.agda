@@ -10,6 +10,7 @@ module Arithmetic.HankelAntiTriangular {c ℓ} (R : CommutativeRing c ℓ) where
 open CommutativeRing R using (Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans; semiring; zeroˡ; zeroʳ; *-identityˡ; +-identityʳ; *-comm)
   renaming (*-cong to *-cong; +-cong to +-cong′)
 open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋; _·_; _≋_; I; ≋-refl; ≋-sym; ≋-trans; ·-cong; ·-assoc; ·-identityʳ; delta-right)
+open import Matrix.IdentityBlocks semiring using (I-same; I-off)
 open import LinearAlgebra.UnitTriangularInverse R using (lower-inverse)
 open import Polynomial.MonomialExpansion R using (kron; kron-refl; kron-neq)
 open import Finite.BoundedSumFin R using (sumN-fin)
@@ -21,7 +22,6 @@ open import Data.Fin.Base using (Fin; toℕ; opposite)
 import Data.Fin.Base as Fin
 import Data.Fin.Properties as FP
 open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
-open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Nullary using (Dec; yes; no)
 import Relation.Binary.PropositionalEquality as ≡
 
@@ -35,19 +35,9 @@ sum-single {suc n} f Fin.zero off = trans (+-cong′ refl (sum-zeros (λ i → f
 sum-single {suc n} f (Fin.suc q) off = trans (+-cong′ (off Fin.zero (λ ())) (sum-single (λ i → f (Fin.suc i)) q (λ q′ ne → off (Fin.suc q′) (λ eq → ne (FP.suc-injective eq)))))
   (CommutativeRing.+-identityˡ R _)
 
-I-diag : ∀ {n} (j : Fin n) → I j j ≈ 1#
-I-diag Fin.zero = refl
-I-diag (Fin.suc j) = I-diag j
-
-I-off : ∀ {n} (j e : Fin n) → (j ≡.≡ e → ⊥) → I j e ≈ 0#
-I-off Fin.zero Fin.zero ne = ⊥-elim (ne ≡.refl)
-I-off Fin.zero (Fin.suc e) ne = refl
-I-off (Fin.suc j) Fin.zero ne = refl
-I-off (Fin.suc j) (Fin.suc e) ne = I-off j e (λ eq → ne (≡.cong Fin.suc eq))
-
 I-kron : ∀ {n} (j e : Fin n) → I j e ≈ kron (toℕ j) (toℕ e)
 I-kron j e with j FP.≟ e
-... | yes ≡.refl = trans (I-diag j) (sym (kron-refl (toℕ j)))
+... | yes ≡.refl = trans (I-same j) (sym (kron-refl (toℕ j)))
 ... | no ne = trans (I-off j e ne) (sym (kron-neq (toℕ j) (toℕ e) (λ eq → ne (FP.toℕ-injective eq))))
 
 module _ (m : ℕ) (μ : ℕ → Carrier) (μ0 : ∀ n → n < m → μ n ≈ 0#) (μ1 : μ m ≈ 1#) where

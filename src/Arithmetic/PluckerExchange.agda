@@ -42,6 +42,7 @@ open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (
 open import Algebra.Properties.Semiring.Sum semiring using (*-distribˡ-sum; *-distribʳ-sum)
 open import Algebra.Alternating R using (Alternating; Adjacent; adjacent-zero; alt-map; alt-cong; alt-+; alt-scale)
 open import Matrix.Base semiring using (I)
+open import Matrix.Ring ring using (sum-neg)
 open import Matrix.Determinant R using (Row; D; box; box-cong; box-const-zero; term)
 open import Matrix.Determinant R using (D-alternating)
 open import Matrix.Determinant.Sign R using (sort; sort-alternating; sort-classify; increasing-bound; Increasing)
@@ -57,10 +58,6 @@ private
 -- Small ring facts
 
 private
-  sum-neg : ∀ {n} (f : Fin n → Carrier) → sum (λ a → - f a) ≈ - sum f
-  sum-neg {zero} f = sym (trans (sym (+-identityˡ (- 0#))) (-‿inverseʳ 0#))
-  sum-neg {suc n} f = trans (+-congˡ (sum-neg (λ a → f (Fin.suc a)))) (solve 2 (λ x y → :- x :+ :- y := :- (x :+ y)) refl _ _)
-
   neg-zero : - 0# ≈ 0#
   neg-zero = trans (sym (+-identityˡ (- 0#))) (-‿inverseʳ 0#)
 

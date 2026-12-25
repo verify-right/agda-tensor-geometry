@@ -16,11 +16,11 @@ open import Data.Integer.Base as ℤ using (ℤ)
 import Data.Integer.Properties as ZP
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong)
 open import Relation.Nullary using (yes; no)
-open import Data.Empty using (⊥-elim)
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality using (cong₂; _≢_; subst; subst₂)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing) using (Matrix; _·_; I)
+open import Matrix.IdentityBlocks (CommutativeRing.semiring ZP.+-*-commutativeRing) using (I-same; I-off)
 open import Matrix.Determinant ZP.+-*-commutativeRing using (det; det-mul; det-cong; det-row-scale; det-identity; ∏)
 open import Matrix.Adjugate ZP.+-*-commutativeRing using (adj; adjugate-diagonal; adjugate-off; row-linear)
 open import Matrix.Determinant ZP.+-*-commutativeRing using (D)
@@ -33,21 +33,10 @@ open import Arithmetic.DeterminantRowPower using (∏-pw)
 open import Arithmetic.DeterminantValuation using (row-column-power)
 open import Data.Integer.Divisibility.Signed using (_∣_; divides)
 
-private
-  I-diag : ∀ {n} (i : Fin n) → I i i ≡ ℤ.+ 1
-  I-diag {suc n} Fin.zero = refl
-  I-diag {suc n} (Fin.suc i) = I-diag i
-
-  I-off : ∀ {n} (i j : Fin n) → i ≢ j → I i j ≡ ℤ.+ 0
-  I-off Fin.zero Fin.zero ne = ⊥-elim (ne refl)
-  I-off Fin.zero (Fin.suc j) ne = refl
-  I-off (Fin.suc i) Fin.zero ne = refl
-  I-off (Fin.suc i) (Fin.suc j) ne = I-off i j (λ e → ne (cong Fin.suc e))
-
 -- X · adj X = (det X)·I, entrywise.
 X·adj : ∀ {n} (X : Matrix n n) i j → (X · adj X) i j ≡ det X ℤ.* I i j
 X·adj X i j with i ≟ j
-... | yes refl = trans (adjugate-diagonal X i) (sym (trans (cong (det X ℤ.*_) (I-diag i)) (ZP.*-identityʳ (det X))))
+... | yes refl = trans (adjugate-diagonal X i) (sym (trans (cong (det X ℤ.*_) (I-same i)) (ZP.*-identityʳ (det X))))
 ... | no ne = trans (adjugate-off X i j ne) (sym (trans (cong (det X ℤ.*_) (I-off i j ne)) (ZP.*-zeroʳ (det X))))
 
 swap : ∀ x c d → x ℤ.* (c ℤ.* d) ≡ c ℤ.* (x ℤ.* d)

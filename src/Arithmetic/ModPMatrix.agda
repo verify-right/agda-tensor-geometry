@@ -14,11 +14,11 @@ open import Data.Fin.Base using (Fin; toℕ) renaming (zero to fzero; suc to fsu
 open import Data.Fin.Properties using (_≟_)
 import Data.Integer.Properties as ZP
 open import Data.Integer.Base as Z using (ℤ; +_)
-open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (yes; no; does)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong)
 open import Algebra.Bundles using (CommutativeRing)
 import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing) as ZM
+open import Matrix.IdentityBlocks (CommutativeRing.semiring ZP.+-*-commutativeRing) using (I-same; I-off)
 open import Arithmetic.FinPrimeField k prime using (F; _⊕_; _⊗_; 𝟘; 𝟙; isCommutativeRing; inverse; nontrivial)
 open import Arithmetic.ModPHom k prime using (modp; modp-+; modp-*)
 open import LinearAlgebra.Elimination isCommutativeRing _≟_ inverse using (Matrix; dot)
@@ -46,17 +46,7 @@ reduce-· {k = l} A B i j = trans (modp-sum l (λ t → A i t Z.* B t j)) (sum-c
   sum-cong : ∀ {n} {f g : Fin n → F} → (∀ t → f t ≡ g t) → sum f ≡ sum g
   sum-cong = sum-cong-≗
 
-I-diag : ∀ {n} (i : Fin n) → ZM.I i i ≡ + 1
-I-diag fzero = refl
-I-diag (fsuc i) = I-diag i
-
-I-off : ∀ {n} (i j : Fin n) → i ≢ j → ZM.I i j ≡ + 0
-I-off fzero fzero ne = ⊥-elim (ne refl)
-I-off fzero (fsuc j) ne = refl
-I-off (fsuc i) fzero ne = refl
-I-off (fsuc i) (fsuc j) ne = I-off i j (λ e → ne (cong fsuc e))
-
 reduce-I : ∀ {n} (i j : Fin n) → modp (ZM.I i j) ≡ Id n i j
 reduce-I {n} i j with i ≟ j
-... | yes refl = cong modp (I-diag i)
+... | yes refl = cong modp (I-same i)
 ... | no ne = cong modp (I-off i j ne)

@@ -17,6 +17,7 @@ import Data.Integer.Properties as ℤP
 open import Relation.Nullary using (yes; no; ¬_)
 import Relation.Binary.PropositionalEquality as P
 open import Matrix.Base semiring using (Matrix)
+open import Matrix.IdentityBlocks semiring using (I-off)
 open import Matrix.Kronecker commutativeSemiring using (_⊗_)
 open import Algebra.Properties.Semiring.Sum semiring using (sum-cong-≋)
 open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_)
@@ -84,12 +85,6 @@ neg-homogM A hA i j ne = trans (-‿cong (hA i j ne)) (Algebra.Properties.Ring.-
 
 I-homogM : ∀ {n} (δ : Deg n) → HomogM δ δ (λ a → a) I
 I-homogM δ i j ne = I-off i j (λ e′ → ne (P.cong δ e′))
-  where
-  I-off : ∀ {m} (i j : Fin m) → ¬ i P.≡ j → I i j ≈ 0#
-  I-off f0 f0 ne = ⊥-elim (ne P.refl)
-  I-off f0 (fs j) ne = refl
-  I-off (fs i) f0 ne = refl
-  I-off (fs i) (fs j) ne = I-off i j (λ e″ → ne (P.cong fs e″))
 
 open import Algebra.GradingSign R using (Σ)
 
