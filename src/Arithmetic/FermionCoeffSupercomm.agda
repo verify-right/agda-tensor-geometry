@@ -37,6 +37,8 @@ open import Data.Product.Base using (_,_)
 open import Data.Nat.GeneralisedArithmetic using (iterate)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Algebra.Laurent
+open import Algebra.Bundles using (CommutativeRing; CommutativeMonoid)
+open import Algebra.WordSum using (IsWordSum; hom; module PairLaws)
 open import Arithmetic.FermionBasis using (State)
 open import Algebra.LinearEndomorphism laurentRing (State n)
 open import Arithmetic.FermionLaurentActions using (δS; lz; coef-lz)
@@ -58,23 +60,34 @@ sumS : ∀ {m} → (State m → ℤ) → ℤ
 sumS {zero}  F = F []
 sumS {suc m} F = sumS (λ x → F (true ∷ x)) + sumS (λ x → F (false ∷ x))
 
+-- The laws of `sumSL` and `sumS`, from `Algebra.WordSum` with the letters true and false.
+private
+  module LR = CommutativeRing laurentRing
+  module ℤ+ = CommutativeMonoid ℤP.+-0-commutativeMonoid
+
+  sumSL-isWordSum : IsWordSum LR.setoid [] _∷_ (λ _ f → f true ++ f false) (λ m → sumSL {m})
+  sumSL-isWordSum = record { at-nil = λ f w → refl ; at-cons = λ _ f w → refl }
+
+  sumS-isWordSum : IsWordSum ℤ+.setoid [] _∷_ (λ _ f → f true + f false) (λ m → sumS {m})
+  sumS-isWordSum = record { at-nil = λ _ → refl ; at-cons = λ _ _ → refl }
+
+  module SumSL = PairLaws LR.+-commutativeMonoid (λ _ → true) (λ _ → false) sumSL-isWordSum
+  module SumS = PairLaws ℤP.+-0-commutativeMonoid (λ _ → true) (λ _ → false) sumS-isWordSum
+
 sumS-cong : ∀ {m} {F G : State m → ℤ} → (∀ k → F k ≡ G k) → sumS F ≡ sumS G
-sumS-cong {zero}  e = e []
-sumS-cong {suc m} e = cong₂ _+_ (sumS-cong (λ k → e (true ∷ k))) (sumS-cong (λ k → e (false ∷ k)))
+sumS-cong {m} = SumS.cong m
 
 coef-sumSL : ∀ {m} (F : State m → Laurent) w → coef (sumSL F) w ≡ sumS (λ k → coef (F k) w)
-coef-sumSL {zero}  F w = refl
-coef-sumSL {suc m} F w = trans (coef-++ (sumSL (λ x → F (true ∷ x))) (sumSL (λ x → F (false ∷ x))) w)
-  (cong₂ _+_ (coef-sumSL (λ x → F (true ∷ x)) w) (coef-sumSL (λ x → F (false ∷ x)) w))
+coef-sumSL {m} F w = hom LR.setoid ℤ+.setoid sumSL-isWordSum sumS-isWordSum (λ _ h → cong₂ _+_ (h true) (h false))
+  (λ x → coef x w) (λ e → e w) (λ _ f → coef-++ (f true) (f false) w) m F
 
 sumSL-cong : ∀ {m} {F G : State m → Laurent} → (∀ k → F k ≈ G k) → sumSL F ≈ sumSL G
-sumSL-cong {m} {F} {G} e w = trans (coef-sumSL F w) (trans (sumS-cong (λ k → e k w)) (sym (coef-sumSL G w)))
+sumSL-cong {m} {F} {G} = SumSL.cong m {F} {G}
+
+sumS-zero : ∀ {m} {F : State m → ℤ} → (∀ k → F k ≡ 0ℤ) → sumS F ≡ 0ℤ
+sumS-zero {m} = SumS.vanishes m
 
 -- The indicator functions δS k reproduce any function: Σ_k f k · δS k x ≈ f x.
-sumS-zero : ∀ {m} {F : State m → ℤ} → (∀ k → F k ≡ 0ℤ) → sumS F ≡ 0ℤ
-sumS-zero {zero}  e = e []
-sumS-zero {suc m} e = trans (cong₂ _+_ (sumS-zero (λ k → e (true ∷ k))) (sumS-zero (λ k → e (false ∷ k)))) refl
-
 δS-sum : ∀ {m} (f : State m → Laurent) (x : State m) → sumSL (λ k → f k ⊛ δS k x) ≈ f x
 δS-sum {zero}  f []          w = trans (⊛-comm (f []) oneL w) (⊛-identityˡ (f []) w)
 δS-sum {suc m} f (true ∷ x)  w =
@@ -93,18 +106,12 @@ sumS-zero {suc m} e = trans (cong₂ _+_ (sumS-zero (λ k → e (true ∷ k))) (
 
 ap-sumSL : ∀ {m} (T : Lin) (c : State m → Laurent) (h : State m → State n → Laurent) α →
   ap T (λ x → sumSL (λ k → c k ⊛ h k x)) α ≈ sumSL (λ k → c k ⊛ ap T (h k) α)
-ap-sumSL {zero}  T c h α = ap-• T (c []) (h []) α
-ap-sumSL {suc m} T c h α =
-  ≈-trans {ap T (λ x → sumSL (λ k → c (true ∷ k) ⊛ h (true ∷ k) x) ++ sumSL (λ k → c (false ∷ k) ⊛ h (false ∷ k) x)) α}
-    {ap T (λ x → sumSL (λ k → c (true ∷ k) ⊛ h (true ∷ k) x)) α ++ ap T (λ x → sumSL (λ k → c (false ∷ k) ⊛ h (false ∷ k) x)) α}
-    {sumSL (λ k → c (true ∷ k) ⊛ ap T (h (true ∷ k)) α) ++ sumSL (λ k → c (false ∷ k) ⊛ ap T (h (false ∷ k)) α)}
-    (ap-+ T (λ x → sumSL (λ k → c (true ∷ k) ⊛ h (true ∷ k) x)) (λ x → sumSL (λ k → c (false ∷ k) ⊛ h (false ∷ k) x)) α)
-    (⊕-cong {ap T (λ x → sumSL (λ k → c (true ∷ k) ⊛ h (true ∷ k) x)) α}
-       {sumSL (λ k → c (true ∷ k) ⊛ ap T (h (true ∷ k)) α)}
-       {ap T (λ x → sumSL (λ k → c (false ∷ k) ⊛ h (false ∷ k) x)) α}
-       {sumSL (λ k → c (false ∷ k) ⊛ ap T (h (false ∷ k)) α)}
-       (ap-sumSL T (λ k → c (true ∷ k)) (λ k → h (true ∷ k)) α)
-       (ap-sumSL T (λ k → c (false ∷ k)) (λ k → h (false ∷ k)) α))
+ap-sumSL {m} T c h α =
+  ≈-trans {ap T (λ x → sumSL (λ k → c k ⊛ h k x)) α} {sumSL (λ k → ap T (λ x → c k ⊛ h k x) α)}
+    {sumSL (λ k → c k ⊛ ap T (h k) α)}
+    (SumSL.exchange (λ F → ap T F α) (λ e → ap-cong T e α) (λ _ F → ap-+ T (F true) (F false) α)
+       m (λ k x → c k ⊛ h k x))
+    (sumSL-cong {m} {λ k → ap T (λ x → c k ⊛ h k x) α} {λ k → c k ⊛ ap T (h k) α} (λ k → ap-• T (c k) (h k) α))
 
 -- ap T f x = Σ_k f k · ap T (δS k) x.
 ap-decomp : ∀ (T : Lin) (f : State n → Laurent) x → ap T f x ≈ sumSL (λ k → f k ⊛ ap T (δS k) x)
