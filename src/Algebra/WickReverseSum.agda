@@ -21,7 +21,8 @@ open import Algebra.WickReverse using (module Reverse)
 open import Algebra.WickReverseEnum using (module Enumeration)
 open import Data.List.Base using (List; []; _∷_; _++_; map; concatMap; length)
 open import Data.Nat.Base as ℕ using (ℕ)
-open import Data.Product.Base using (_,_)
+import Data.Product.Base as Σ
+open Σ using (_,_)
 open import Relation.Binary.PropositionalEquality as P using (_≡_)
 
 module Algebra.WickReverseSum {c ℓ d m} (K : CommutativeRing c ℓ) (E : Ring d m)
@@ -219,7 +220,7 @@ wickSumS-reverse′ κ l r =
 module Bridge (κ : α → α → K.Carrier)
               (hac : ∀ x y → A x * C y + C y * A x ≈ κ x y • 1#) where
 
-  open Contraction κ hac haa using (weight; wickSum; Tm)
+  open Contraction κ hac haa using (weight; wickSum; Tm; normal-mul-normal)
 
   weight-forget : ∀ {l r u v} (S : Split l r u v) → weight (forget S) K.≈ wS κ S
   weight-forget nil        = K.refl
@@ -231,3 +232,35 @@ module Bridge (κ : α → α → K.Carrier)
     trans (reflexive (P.cong (sumBy (Tm normal)) (P.sym (matchings-splits l r))))
       (trans (reflexive (sumBy-map (Tm normal) toPacked (splits l r)))
         (sumBy-cong (λ { (u , v , S) → •-cong (weight-forget S) refl }) (splits l r)))
+
+  ----------------------------------------------------------------------
+  -- The supercommutator as one sum over matchings
+
+  sp-sq : ∀ (k : ℕ) (e : Carrier) → sp k • (sp k • e) ≈ e
+  sp-sq k e = begin
+    sp k • (sp k • e) ≈⟨ sym (•-* (sp k) (sp k) e) ⟩
+    (sp k K.* sp k) • e ≈⟨ •-cong (sp-sp k) refl ⟩
+    K.1# • e ≈⟨ 1-• e ⟩
+    e ∎
+
+  -- Lean `Fermion.supercommutator_apply_eq_sum` (WickCommutator.lean):
+  --   normal l * normal r - (-1)^(|l||r|) • (normal r * normal l)
+  --     = Σ_S (weight κ S - weight κᵀ S) • normal (residual S).
+  supercommutator-sum : ∀ l r →
+    normal l * normal r - sp (length l ℕ.* length r) • (normal r * normal l)
+      ≈ Σ (λ e → (wS κ (Σ.proj₂ (Σ.proj₂ e)) K.+ K.- wS (κᵀ κ) (Σ.proj₂ (Σ.proj₂ e)))
+                   • normal (Σ.proj₁ e ++ Σ.proj₁ (Σ.proj₂ e))) (splits l r)
+  supercommutator-sum l r = begin
+    normal l * normal r - sp (length l ℕ.* length r) • (normal r * normal l)
+      ≈⟨ +-cong (trans (normal-mul-normal l r) (wickSumS-wickSum l r))
+                (-‿cong (•-cong K.refl (trans (normal-mul-normal r l) (trans (wickSumS-wickSum r l) (wickSumS-reverse′ κ l r))))) ⟩
+    wickSumS κ l r - sp (length l ℕ.* length r) • (sp (length l ℕ.* length r) • wickSumS (κᵀ κ) l r)
+      ≈⟨ +-cong refl (-‿cong (sp-sq (length l ℕ.* length r) _)) ⟩
+    wickSumS κ l r - wickSumS (κᵀ κ) l r
+      ≈⟨ +-cong refl (sym (sumBy-neg (termS (κᵀ κ)) (splits l r))) ⟩
+    Σ (termS κ) (splits l r) + Σ (λ e → - termS (κᵀ κ) e) (splits l r)
+      ≈⟨ sym (sumBy-+ (termS κ) (λ e → - termS (κᵀ κ) e) (splits l r)) ⟩
+    Σ (λ e → termS κ e + - termS (κᵀ κ) e) (splits l r)
+      ≈⟨ sumBy-cong (λ { (u , v , S) → sym (trans (•-+ˡ (wS κ S) (K.- wS (κᵀ κ) S) (normal (u ++ v)))
+                                        (+-cong refl (neg-• (wS (κᵀ κ) S) (normal (u ++ v))))) }) (splits l r) ⟩
+    _ ∎
