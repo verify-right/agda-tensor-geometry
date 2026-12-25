@@ -12,7 +12,7 @@ module Arithmetic.TiltModes where
 
 open import Data.Nat.Base using (ℕ; zero; suc; z≤n)
 open import Data.Vec.Base using (Vec; []; _∷_)
-open import Data.Integer.Base using (ℤ; 0ℤ; 1ℤ; _+_; _*_; _-_; _≤_; +_; +≤+; nonNegative; positive)
+open import Data.Integer.Base using (ℤ; 0ℤ; 1ℤ; _+_; _*_; _-_; _≤_; _<_; +_; +≤+; +<+; nonNegative; positive)
 import Data.Integer.Properties as ℤ
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
@@ -89,3 +89,18 @@ dd≥0 (suc N) = 0≤+ (dd≥0 N) (+≤+ z≤n)
 0≤AA {a} {b} pa pb (suc N) =
   0≤+ (0≤* (0≤* (dd≥0 N) (0≤mode pa N)) (0≤1 (1≤ZZ pa pb N)))
       (0≤* (0≤+ (0≤mode pa N) (0≤1 (1≤mode pb N))) (0≤AA pa pb N))
+
+------------------------------------------------------------------------
+-- Multiplying and cancelling
+
+mulˡ : ∀ {c x y} → 0ℤ ≤ c → x ≤ y → c * x ≤ c * y
+mulˡ {c} pc xy = ℤ.*-monoˡ-≤-nonNeg c {{nonNegative pc}} xy
+
+mulʳ : ∀ {c x y} → 0ℤ ≤ c → x ≤ y → x * c ≤ y * c
+mulʳ {c} pc xy = ℤ.*-monoʳ-≤-nonNeg c {{nonNegative pc}} xy
+
+pos : ∀ {k} → + 1 ≤ k → 0ℤ < k
+pos (+≤+ p) = +<+ p
+
+cancelʳ : ∀ {k} i j → + 1 ≤ k → i * k ≤ j * k → i ≤ j
+cancelʳ {k} i j pk = ℤ.*-cancelʳ-≤-pos i j k {{positive (pos pk)}}
