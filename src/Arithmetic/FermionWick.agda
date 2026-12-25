@@ -24,6 +24,10 @@ module Arithmetic.FermionWick {c ℓ} (R : CommutativeRing c ℓ) (n : ℕ) wher
 -- `Fermion.normal_mul_normal` with the mode creators and annihilators of
 -- `.../Fermion/WickOrder.lean` and `WickFields.lean`
 -- (https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickOrder.lean).
+-- Creators anticommute among themselves (`same true`), so
+-- `Algebra.WickSkew.normal-append-swap` also applies:
+-- normal (l ++ r) = (-1)^(|l||r|) • normal (r ++ l).
+--
 -- The identity is proved for this exterior algebra and the delta kernel only.
 
 open CommutativeRing R using (Carrier; _+_; _*_; -_; 0#; 1#; refl; sym; trans; +-comm; +-identityˡ;
@@ -96,3 +100,13 @@ haa x y f z = same false x y f z
 open Algebra R End centralEmbedding
 open Fields {α = Fin n} (op true) (op false)
 open Contraction κ hac haa using (normal-mul-normal) public
+
+------------------------------------------------------------------------
+-- Block exchange
+
+hcc : ∀ x y → (op true x *ᴸ op true y) +ᴸ (op true y *ᴸ op true x) ≈ᴸ 0ᴸ
+hcc x y f z = same true x y f z
+
+-- normal (l ++ r) = (-1)^(|l||r|) • normal (r ++ l)
+open import Algebra.WickSkew R End centralEmbedding (op true) (op false) hcc haa
+  using (normal-append-swap) public
