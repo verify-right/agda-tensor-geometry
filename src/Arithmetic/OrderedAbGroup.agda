@@ -13,9 +13,10 @@
 module Arithmetic.OrderedAbGroup where
 
 open import Algebra.Bundles using (AbelianGroup)
-open import Data.Nat.Base using (ℕ; zero; suc) renaming (_+_ to _+ℕ_)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_+_ to _+ℕ_)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Level using (0ℓ)
+import Relation.Binary.PropositionalEquality as PE
 
 record OrderedAbGroup : Set₁ where
   field
@@ -40,6 +41,9 @@ module Laws (G : OrderedAbGroup) where
   zero · c = ε
   suc k · c = c ∙ (k · c)
 
+  ·-ℕ-cong : ∀ {k l : ℕ} → k PE.≡ l → ∀ c → k · c ≈ l · c
+  ·-ℕ-cong PE.refl c = refl
+
   ·-cong : ∀ k {a b} → a ≈ b → k · a ≈ k · b
   ·-cong zero h = refl
   ·-cong (suc k) h = ∙-cong h (·-cong k h)
@@ -61,6 +65,18 @@ module Laws (G : OrderedAbGroup) where
     where
     rearr : ∀ w x y z → (w ∙ x) ∙ (y ∙ z) ≈ (w ∙ y) ∙ (x ∙ z)
     rearr = solve 4 (λ w x y z → (w ⊕ x) ⊕ (y ⊕ z) ⊜ (w ⊕ y) ⊕ (x ⊕ z)) refl
+
+  -- k · (l · c) = (k·l) · c
+  ·-* : ∀ (k l : ℕ) c → k · (l · c) ≈ (k ℕ.* l) · c
+  ·-* zero l c = refl
+  ·-* (suc k) l c = trans (∙-cong refl (·-* k l c)) (sym (·-+ l (k ℕ.* l) c))
+
+  -- (w x)(y z) = (w y)(x z)
+  rearr : ∀ w x y z → (w ∙ x) ∙ (y ∙ z) ≈ (w ∙ y) ∙ (x ∙ z)
+  rearr = solve 4 (λ w x y z → (w ⊕ x) ⊕ (y ⊕ z) ⊜ (w ⊕ y) ⊕ (x ⊕ z)) refl
+
+  swap3 : ∀ x y z → (x ∙ y) ∙ z ≈ (x ∙ z) ∙ y
+  swap3 = solve 3 (λ x y z → (x ⊕ y) ⊕ z ⊜ (x ⊕ z) ⊕ y) refl
 
   ·-P : ∀ k {c} → P c → P (k · c)
   ·-P zero pc = P-0
