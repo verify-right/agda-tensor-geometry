@@ -16,27 +16,20 @@ open import Data.Sum.Base using (inj₁; inj₂; [_,_]′)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; sym; trans; subst)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
+import Algebra.Properties.Semiring.Sum +-*-semiring as Sum
 
--- Sum over the coordinates.
+-- Sum over the coordinates: the standard library's sum over `Fin n`.
 sumF : ∀ n → (Fin n → ℕ) → ℕ
-sumF zero    f = 0
-sumF (suc n) f = f zero + sumF n (λ i → f (suc i))
+sumF n = Sum.sum {n}
 
 sumF-cong : ∀ n {f g : Fin n → ℕ} → (∀ i → f i ≡ g i) → sumF n f ≡ sumF n g
-sumF-cong zero    e = refl
-sumF-cong (suc n) e = cong₂ _+_ (e zero) (sumF-cong n (λ i → e (suc i)))
-
-private
-  swap₄ : ∀ a b c d → a + b + (c + d) ≡ (a + c) + (b + d)
-  swap₄ = solve-∀
+sumF-cong n = Sum.sum-cong-≗
 
 sumF-+ : ∀ n (f g : Fin n → ℕ) → sumF n (λ i → f i + g i) ≡ sumF n f + sumF n g
-sumF-+ zero    f g = refl
-sumF-+ (suc n) f g = trans (cong (f zero + g zero +_) (sumF-+ n _ _)) (swap₄ (f zero) (g zero) _ _)
+sumF-+ n = Sum.∑-distrib-+
 
 sumF-scale : ∀ n k (f : Fin n → ℕ) → sumF n (λ i → k * f i) ≡ k * sumF n f
-sumF-scale zero    k f = sym (*-zeroʳ k)
-sumF-scale (suc n) k f = trans (cong (k * f zero +_) (sumF-scale n k _)) (sym (*-distribˡ-+ k (f zero) _))
+sumF-scale n k f = sym (Sum.*-distribˡ-sum k f)
 
 -- A sum of naturals is zero only if every term is.
 sumF-zero : ∀ n (f : Fin n → ℕ) → sumF n f ≡ 0 → ∀ i → f i ≡ 0
