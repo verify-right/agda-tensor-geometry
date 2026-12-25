@@ -31,7 +31,25 @@ open import Arithmetic.FermionShiftedCrossing R {n} H E s using (ShiftedFactoriz
 open import Arithmetic.CrossingFlatten RR.commutativeSemiring using (flat; swapped; wires; flat-factor; flat-works)
 open import Tensor.Finite RR.commutativeSemiring using (Tensor; _≈ᵗ_)
 open import Tensor.CutRank RR.commutativeSemiring using (Factor)
-open import Data.List.Base using (_∷_; [])
+open import Data.List.Base using (_∷_; []; length)
+open import Data.Nat.Base using (_<_; _≤_; zero; suc)
+open import Data.Vec.Base using (replicate)
+open import Data.Bool.Base using (false)
+open import Data.Fin.Subset.Properties using (∣⊥∣≡0)
+open import Data.List.Membership.Propositional using (_∈_)
+open import Data.List.Relation.Unary.Unique.Propositional using (Unique)
+open import Data.List.Relation.Unary.AllPairs using (_∷_)
+open import Data.List.Relation.Unary.All as All using (All)
+open import Data.Product.Base using (_,_; proj₁; proj₂)
+import Data.Empty
+open import Data.List.Relation.Unary.Any using (here; there)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; subst)
+import Data.Nat.Properties as ℕP
+open import Arithmetic.FermionBasis using (State; degree)
+open import Arithmetic.FermionEnergy using (energy; weightFrom; enumerate; complete)
+open import Arithmetic.FermionStateBridge R {n} H using (states; states-all; unique-states)
+open import Arithmetic.FermionStateCount using (D; Unique-enumerate)
+open import Arithmetic.ListCardinality using (length-⊆)
 
 module _ {rP rM : ℕ} (sf : ShiftedFactorization rP rM) where
   open ShiftedFactorization sf
@@ -48,3 +66,24 @@ module _ {rP rM : ℕ} (sf : ShiftedFactorization rP rM) where
 
   minus-factor : Factor {size ∷ N ∷ []} {size ∷ N ∷ []} rM (flat minus)
   minus-factor = flat-factor minus
+
+------------------------------------------------------------------------
+-- State counts
+
+private
+  weight-vacuum : ∀ p m → weightFrom p (replicate m false) ≡ 0
+  weight-vacuum p zero = refl
+  weight-vacuum p (suc m) = weight-vacuum (suc p) m
+
+  vacuum∉states : replicate n false ∈ states n → Data.Empty.⊥
+  vacuum∉states mem = ℕP.<-irrefl (sym (∣⊥∣≡0 n)) (proj₁ (All.lookup (states-all n) mem))
+
+-- The nonempty states of energy ≤ H, together with the vacuum, are distinct states of energy ≤ H.
+size-<-D : size < D n H
+size-<-D = length-⊆ {xs = replicate n false ∷ states n} (vac-fresh ∷ unique-states n) incl
+  where
+  vac-fresh : All (λ x → replicate n false ≡ x → Data.Empty.⊥) (states n)
+  vac-fresh = All.tabulate (λ {x} mem eq → vacuum∉states (subst (_∈ states n) (sym eq) mem))
+  incl : ∀ {z} → z ∈ replicate n false ∷ states n → z ∈ enumerate {n} H
+  incl (here refl) = complete {n} H _ (ℕP.≤-trans (ℕP.≤-reflexive (weight-vacuum 0 n)) ℕ.z≤n)
+  incl (there mem) = complete {n} H _ (proj₂ (proj₂ (All.lookup (states-all n) mem)))
