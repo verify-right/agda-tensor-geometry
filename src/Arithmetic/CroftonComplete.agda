@@ -269,24 +269,17 @@ finish : ∀ {P : Vec × Vec → Set} {m′ : Vec} (U : List Vec) → AllPairs S
 finish []      _  ()
 finish (f ∷ us) ap mem h₁ h₂ = circle {f = f} {us} ap mem h₁ h₂
 
--- Theorem. Every sector is Compat with every nonzero pair difference.
-sectors-complete : ∀ sites {e : Vec} → e ∈ pairDiffs sites → e ≢ 0v →
-  All (λ p → Compat (proj₁ p) (proj₂ p) e) (sectors sites)
-sectors-complete sites {e} mem nz =
-  finish {P} {m′} (upRays sites) apU memU (λ {p} ok → toCompat {p} (Ok-SE {m} {m′} {p} se ok))
-    (λ {p} ok → toCompat {p} (Ok-SE {m} {m′} {p} se (Ok-neg {m′} {p} ok)))
+-- The ray m = toUpper (J e) of a pair difference e is covered by a ray m′ of
+-- the merged list: m′ ∈ upRays sites with the same weak sign pattern.
+cover-ray : ∀ sites {e : Vec} → e ∈ pairDiffs sites → e ≢ 0v →
+  ∃ λ m′ → m′ ∈ upRays sites × SE (toUpper (J e)) m′
+cover-ray sites {e} mem nz = m′ , memU , se
   where
-  P : Vec × Vec → Set
-  P p = Compat (proj₁ p) (proj₂ p) e
   m : Vec
   m = toUpper (J e)
   raw-up = rawRays-upper sites
   memRaw : m ∈ rawRays sites
   memRaw = mem-++ʳ axes (mem-mapᶠ (λ e → toUpper (J e)) (kn-mem mem nz))
-  uU : All Upper (upRays sites)
-  uU = dedup-all (sort-upper raw-up)
-  apU : AllPairs Sorted (upRays sites)
-  apU = dedup-sorted (sort-sorted raw-up)
   cov : Any (SE m) (upRays sites)
   cov = dedup-cover {m} {sort (rawRays sites)} (sort-upper raw-up) (sort-any {SE m} {rawRays sites} (mem→SE {m} {rawRays sites} memRaw))
   w : ∃ λ x → x ∈ upRays sites × SE m x
@@ -297,5 +290,30 @@ sectors-complete sites {e} mem nz =
   memU = proj₁ (proj₂ w)
   se : SE m m′
   se = proj₂ (proj₂ w)
+
+upRays-upper : ∀ sites → All Upper (upRays sites)
+upRays-upper sites = dedup-all (sort-upper (rawRays-upper sites))
+
+upRays-sorted : ∀ sites → AllPairs Sorted (upRays sites)
+upRays-sorted sites = dedup-sorted (sort-sorted (rawRays-upper sites))
+
+-- Theorem. Every sector is Compat with every nonzero pair difference.
+sectors-complete : ∀ sites {e : Vec} → e ∈ pairDiffs sites → e ≢ 0v →
+  All (λ p → Compat (proj₁ p) (proj₂ p) e) (sectors sites)
+sectors-complete sites {e} mem nz =
+  finish {P} {m′} (upRays sites) (upRays-sorted sites) memU (λ {p} ok → toCompat {p} (Ok-SE {m} {m′} {p} se ok))
+    (λ {p} ok → toCompat {p} (Ok-SE {m} {m′} {p} se (Ok-neg {m′} {p} ok)))
+  where
+  P : Vec × Vec → Set
+  P p = Compat (proj₁ p) (proj₂ p) e
+  m : Vec
+  m = toUpper (J e)
+  c = cover-ray sites mem nz
+  m′ : Vec
+  m′ = proj₁ c
+  memU : m′ ∈ upRays sites
+  memU = proj₁ (proj₂ c)
+  se : SE m m′
+  se = proj₂ (proj₂ c)
   toCompat : ∀ {p} → Ok m p → P p
   toCompat {p} ok = Ok-J {e} {p} (Ok-if (isUpperᵇ (J e)) ok)
