@@ -41,8 +41,10 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | `Polynomial.BoundedSum.sumN`: laws of Σ over i < n as instances of `Algebra.BoundedSum` | `sumTo` with four inductions in `Arithmetic.FiniteDifference` | `d5e6393` | +26 −42 |
 | Existing sums and their laws in five modules | private sums with their own inductions | `8594446` | +27 −51 |
 | Standard library `sum` in `Algebra.Polynomial.TabulateTaylor` | a private sum and five inductions | polynomial-algebra `6a797df` | +13 −18 |
+| `Fin.InjectiveSum.Σ` is the standard library's sum; constant sums | 25 inductions; one new | linear-algebra `050603a`, `9945685`; merge `c62d110` | +55 −113 |
+| `Algebra.RationalAMGM.qsum`, `qprod` are the standard library's sums | five inductions | `b6ecb12` | +12 −21 |
 
-The libraries are 657 lines smaller in these commits. Of these, 632 come from `6c871ca`, which removed a second copy of a theory.
+The commits up to 24 December made the libraries 657 lines smaller. Of these lines, 632 come from `6c871ca`, which removed a second copy of a theory.
 The gain elsewhere is reuse, not length.
 
 Reuse differs. `PointGroup` has 17 clients and the `foldMap` laws 12, while `FoldMapVec`, `AffineMonoid` and `FirstAlongFold`
@@ -65,6 +67,7 @@ nothing.
 | `Arithmetic.EdgeCutNodeHyp` | 85 s, 4.9 GB | 11 s, 1.6 GB | `e56def9` |
 | `Arithmetic.ClipPerimeterFinite` | 239 s and 311 s | 4 s | `b77dc34` |
 | `Arithmetic.A10EdgeTotal` | not finished after 300 s | 5 s | `658e733` |
+| `Algebra.SmithDeterminantLength` | 142 s, over 4 GB | 8 s, 0.7 GB | `024870e` |
 | `Arithmetic.A10Limit` | 170 s | 8 s, 1.2 GB | `f33974c` |
 | `Algebra.SpecializationProfile.ObservationExample` | 145 s, 2.4 GB | 5 s, 1.2 GB | `142638b` |
 | `Algebra.JetRankSmithExample` | 82 s, 2.0 GB | 5 s, 1.2 GB | `142638b` |
