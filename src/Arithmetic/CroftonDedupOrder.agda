@@ -30,7 +30,7 @@ import Data.List.Relation.Unary.All as All
 open import Data.List.Relation.Unary.AllPairs using (AllPairs; []; _∷_)
 open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.List.Relation.Unary.Unique.DecPropositional.Properties using (deduplicate-!)
-open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
+open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Data.Product.Properties using (≡-dec)
 open import Data.Rational.Base using (ℚ; _≤_; _<_)
 import Data.Rational.Properties as Q
@@ -88,6 +88,17 @@ adjDedup-∈⁺ : ∀ {x} L → x ∈ L → x ∈ adjDedup L
 adjDedup-∈⁺ []           ()
 adjDedup-∈⁺ (p ∷ [])     h = h
 adjDedup-∈⁺ (p ∷ q ∷ ps) h = keep-∈⁺ (p ≟v q) (adjDedup-∈⁺ (q ∷ ps)) h
+
+-- The first site survives merging.
+private
+  keep-head : ∀ {q s ps} (d : Dec (q ≡ s)) → Σ (List Vec) (λ r → adjDedup (s ∷ ps) ≡ s ∷ r) →
+    Σ (List Vec) (λ r → keep d q (adjDedup (s ∷ ps)) ≡ q ∷ r)
+  keep-head (yes refl) h = h
+  keep-head (no _) _     = _ , refl
+
+adjDedup-head : ∀ q ps → Σ (List Vec) (λ r → adjDedup (q ∷ ps) ≡ q ∷ r)
+adjDedup-head q []        = [] , refl
+adjDedup-head q (s ∷ ps)  = keep-head {q} {s} {ps} (q ≟v s) (adjDedup-head s ps)
 
 -- A sorted list with injective key has strictly increasing keys after merging equal neighbours.
 private
