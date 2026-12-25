@@ -11,7 +11,7 @@
 --                                             starting at (1,0)
 --   sectors   : List Vec → List (Vec × Vec)   consecutive rays (A , B)
 --   interior  : Vec × Vec → Vec               A + B, an interior ray (A,B not antiparallel)
---   orderOn   : Vec → List Vec → List Vec     sites sorted by ⟨m,·⟩
+--   insertBy, orderOn : sites sorted by ⟨m,·⟩ (stable insertion sort)
 --   Compat A B e                              e does not change sign inside the sector
 --   fixed-order  : Compat A B e → 0 < ⟨A+B,e⟩ → 0 < s → 0 < t → 0 < ⟨sA+tB,e⟩
 --   tie⇒equal    : Compat A B e → cross A B ≠ 0 → ⟨A+B,e⟩ = 0 → e = 0
@@ -131,10 +131,9 @@ interior (A , B) = A ⊞ B
 ------------------------------------------------------------------------
 -- Site order on a sector
 
-private
-  insertBy : (Vec → ℚ) → Vec → List Vec → List Vec
-  insertBy k x []       = x ∷ []
-  insertBy k x (y ∷ ys) = if k x ≤ᵇ' k y then x ∷ y ∷ ys else y ∷ insertBy k x ys
+insertBy : (Vec → ℚ) → Vec → List Vec → List Vec
+insertBy k x []       = x ∷ []
+insertBy k x (y ∷ ys) = if k x ≤ᵇ' k y then x ∷ y ∷ ys else y ∷ insertBy k x ys
 
 -- Stable insertion sort of the sites by ⟨m,·⟩.
 orderOn : Vec → List Vec → List Vec
