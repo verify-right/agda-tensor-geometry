@@ -47,17 +47,18 @@ open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
 open import Algebra.Laurent
+open import Algebra.Bundles using (CommutativeRing)
+import Matrix.Base
 open import Arithmetic.FermionBasis using (State; degree)
 open import Algebra.LinearEndomorphism laurentRing (State n)
 open import Arithmetic.FermionEnergy using (energy; enumerate; allStates)
 open import Arithmetic.FermionModes using (ι; modesFrom; blockMode; blockMode-shift; indicator; signLength; right-factor)
 open import Arithmetic.FermionOrder using (order; two-mul-order-add)
-open import Arithmetic.FermionClear using (multiplier)
+open import Arithmetic.FermionClear using (multiplier; multiplier-above)
 open import Arithmetic.FermionLaurentActions using (lz)
 open import Arithmetic.FermionLaurentFields n using (mat; nrm)
 open import Arithmetic.FermionCoeffSupercomm n using (sumS; sumS-cong; sumS-zero; powL; truncatedRhs; coeff-supercomm)
 open import Arithmetic.FermionEnergyInverse using (pairing-states)
-open import Probability.FixedWeight using (choose-above)
 open import Polynomial.BoundedSum ℤP.+-*-commutativeRing using (sumN; sumN-cong; sumN-zero; sumN-ext)
 import Arithmetic.LabelEnumeration as LE
 open LE ℤP.+-*-commutativeRing using (sumList; sumList-++; sumList-map; sum-lookup)
@@ -274,9 +275,6 @@ private
     (ℕP.≤-trans (ℕD./-monoˡ-≤ 2 (ℕP.+-mono-≤ hx (ℕP.≤-trans hy (ℕP.≤-reflexive (sym (ℕP.+-identityʳ H))))))
       (ℕP.≤-reflexive (trans (cong (λ z → z ℕ./ 2) (ℕP.*-comm 2 H)) (ℕD.m*n/n≡m H 2))))
 
-  mult-above : ∀ L a → L < a → multiplier L a ≡ 0ℤ
-  mult-above L a L<a = trans (cong (λ m → -1ℤ ^ a * + m) (choose-above L a L<a)) (ℤP.*-zeroʳ (-1ℤ ^ a))
-
 ------------------------------------------------------------------------
 -- The weighted coefficient identity
 
@@ -304,4 +302,39 @@ coefficient-identity cr H E s i j α β pos hd hi hj hα hβ =
     step1 = sumN-cong (suc L) {fS} {fL} (λ a a< → term a (ℕP.≤-pred a<))
     step2 : sumN (suc H) fL ≡ sumN (suc L) fL
     step2 = sumN-ext (suc L) (suc H) fL (ℕ.s≤s (order-≤ _ _ H hi hj))
-      (λ a le _ → trans (cong (λ x → x * X a) (mult-above L a le)) (ℤP.*-zeroˡ (X a)))
+      (λ a le _ → trans (cong (λ x → x * X a) (multiplier-above L a le)) (ℤP.*-zeroˡ (X a)))
+
+------------------------------------------------------------------------
+-- The k-sums over `Fin (length (enumℤ B))`
+
+private module ZM = Matrix.Base (CommutativeRing.semiring ℤP.+-*-commutativeRing)
+
+-- `CoefficientIdentity` with the states of `enumℤ B` indexed by Fin.
+CoefficientIdentityLookup : (C : State n → State n → ℤ) (Y : State n → ℤ → State n → State n → ℤ) → Set
+CoefficientIdentityLookup C Y = ∀ (H E : ℕ) (s : ℤ) (i j α β : State n) →
+  0 < degree i → degree i ≡ degree j → energy i ℕ.≤ H → energy j ℕ.≤ H →
+  energy α ℕ.≤ E → energy β ℕ.≤ E →
+  C i j * δˢ α β ≡
+    sumN (suc H) (λ a → multiplier (order (energy i) (energy j)) a *
+      (ZM.sum {length (enumℤ (ι E + ι H + (ι 2 * s)))}
+         (λ k → Y i (- s - 1ℤ - ι (order (energy i) (energy j)) + ι a) α (lookup (enumℤ (ι E + ι H + (ι 2 * s))) k)
+              * Y j (s - ι a) (lookup (enumℤ (ι E + ι H + (ι 2 * s))) k) β)
+       - ε i j * ZM.sum {length (enumℤ (ι E + ι H - (ι 2 * s)))}
+         (λ k → Y j (s - ι a) α (lookup (enumℤ (ι E + ι H - (ι 2 * s))) k)
+              * Y i (- s - 1ℤ - ι (order (energy i) (energy j)) + ι a) (lookup (enumℤ (ι E + ι H - (ι 2 * s))) k) β)))
+
+coefficient-identity-lookup : ∀ {C Y} → CoefficientIdentity C Y → CoefficientIdentityLookup C Y
+coefficient-identity-lookup {C} {Y} ci H E s i j α β pos hd hi hj hα hβ =
+  trans (ci H E s i j α β pos hd hi hj hα hβ)
+    (sumN-cong (suc H) {f} {g} (λ a _ → cong (multiplier L a *_) (cong₂ _-_ (sym (sum-lookup _ xs)) (cong (ε i j *_) (sym (sum-lookup _ ys))))))
+  where
+    L = order (energy i) (energy j)
+    xs = enumℤ (ι E + ι H + (ι 2 * s))
+    ys = enumℤ (ι E + ι H - (ι 2 * s))
+    f g : ℕ → ℤ
+    f a = multiplier L a *
+      (sumList (λ k → Y i (- s - 1ℤ - ι L + ι a) α k * Y j (s - ι a) k β) xs
+       - ε i j * sumList (λ k → Y j (s - ι a) α k * Y i (- s - 1ℤ - ι L + ι a) k β) ys)
+    g a = multiplier L a *
+      (ZM.sum {length xs} (λ k → Y i (- s - 1ℤ - ι L + ι a) α (lookup xs k) * Y j (s - ι a) (lookup xs k) β)
+       - ε i j * ZM.sum {length ys} (λ k → Y j (s - ι a) α (lookup ys k) * Y i (- s - 1ℤ - ι L + ι a) (lookup ys k) β))

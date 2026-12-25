@@ -109,10 +109,10 @@ iterate-Δ-sum L f s = trans (sym (iter≗ L f s)) (trans (FD.Δ^-formula L f s)
     (cong₂ _*_ (sgn≡ a) (trans (×1≡ (WP.choose L a)) (cong +_ (sym (choose≡ L a)))))
     (cong f (FD.↓≡- s a))
 
-private
-  multiplier-above : ∀ L a → L < a → multiplier L a ≡ 0ℤ
-  multiplier-above L a L<a = trans (cong (λ n → -1ℤ ^ a * + n) (choose-above L a L<a)) (ℤP.*-zeroʳ (-1ℤ ^ a))
+multiplier-above : ∀ L a → L < a → multiplier L a ≡ 0ℤ
+multiplier-above L a L<a = trans (cong (λ n → -1ℤ ^ a * + n) (choose-above L a L<a)) (ℤP.*-zeroʳ (-1ℤ ^ a))
 
+private
   -- Terms beyond the L-th vanish, so extra summands do not change the sum.
   pad : ∀ L o f s →
         sumN (o ℕ.+ suc L) (summand L f s) ≡
