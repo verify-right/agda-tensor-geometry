@@ -36,11 +36,11 @@ Place P = Leg → P
 _∘ʰ_ : ∀ {P} → Place P → Hom → Place P
 y ∘ʰ h = y ∘ h
 
-private
-  select : ∀ ds → (Fin (length ds) → Bool) → Sel ds
-  select [] S = tt
-  select (d ∷ ds) S = S F.zero , select ds (S ∘ F.suc)
+select : ∀ ds → (Fin (length ds) → Bool) → Sel ds
+select [] S = tt
+select (d ∷ ds) S = S F.zero , select ds (S ∘ F.suc)
 
+private
   select-fibres : ∀ m (ls : LShape m) S →
     select (fibres m ls) (S ∘ cast (length-fibres m ls)) ≡ sel-all m S ls
   select-fibres zero ls S = refl
