@@ -16,6 +16,7 @@ module Arithmetic.LabelEnumeration {c ℓ} (R : CommutativeRing c ℓ) where
 
 open CommutativeRing R hiding (zero)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
+open import Matrix.Base semiring using (I)
 open import Data.Fin.Base as Fin using (Fin)
 import Data.Fin.Properties as FP
 open import Data.Vec.Base as Vec using (Vec; []; _∷_)
@@ -205,6 +206,23 @@ lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {suc i} {zero} eq = ⊥-elim (all
 lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {suc i} {suc j} eq = P.cong suc (lookup-injective u eq)
 
 ------------------------------------------------------------------------
+-- The identity matrix as a 0/1 selection
+
+I-diag : ∀ {k} (i : Fin k) → I i i ≈ 1#
+I-diag zero = refl
+I-diag (suc i) = I-diag i
+
+I-off : ∀ {k} {i j : Fin k} → i ≢ j → I i j ≈ 0#
+I-off {i = zero} {zero} ne = contradiction P.refl ne
+I-off {i = zero} {suc j} ne = refl
+I-off {i = suc i} {zero} ne = refl
+I-off {i = suc i} {suc j} ne = I-off (λ eq → ne (P.cong suc eq))
+
+select-I : ∀ {k} {i j : Fin k} (q : Dec (i ≡ j)) → select q ≈ I i j
+select-I {i = i} (yes P.refl) = sym (I-diag i)
+select-I {k} {i} {j} (no ne) = sym (I-off {k} {i} {j} ne)
+
+------------------------------------------------------------------------
 -- The enumeration of the labels of a downset
 
 module Enumeration {n d : ℕ} (lev : Word n d → ℕ) (H : ℕ) where
@@ -263,3 +281,7 @@ module Enumeration {n d : ℕ} (lev : Word n d → ℕ) (H : ℕ) where
       go : (q : Dec (i ≡ j)) → δ (e i) (e j) ≈ select q
       go (yes P.refl) = term-units-same (e i)
       go (no ne) = term-units-diff (e i) (e j) (λ eq → ne (e-injective eq))
+
+  -- The Kronecker delta of the enumerated words is the identity matrix.
+  δ-e-I : ∀ i j → δ (e i) (e j) ≈ I i j
+  δ-e-I i j = trans (δ-e i j) (select-I {i = i} {j = j} (i FP.≟ j))
