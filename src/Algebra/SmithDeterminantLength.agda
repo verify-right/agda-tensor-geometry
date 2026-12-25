@@ -116,3 +116,14 @@ det-valuation : (U : Uniformizer) {A : Matrix n n} (r : S.Result A)
 det-valuation U r nz with det-associate r
 ... | f , g = P.trans (exponent-assoc U (det-nz U r nz) (product-nz U _ _ nz) f g)
     (valuation-product U _ _ nz)
+
+-- A vanishing pivot among the first n forces det A = 0.
+zero-pivot : ∀ n (g : ℕ → Carrier) i → i < n → g i ≈ 0# → product g n ≈ 0#
+zero-pivot (suc n) g zero lt z = trans (*-congʳ z) (zeroˡ _)
+zero-pivot (suc n) g (suc i) (ℕ.s≤s lt) z = trans (*-congˡ (zero-pivot n (λ k → g (suc k)) i lt z)) (zeroʳ _)
+
+-- det A ≠ 0 forces the first n pivots to be nonzero.
+det-pivots-nz : {A : Matrix n n} (r : S.Result A) → ¬ det A ≈ 0# →
+  ∀ i → i < n → ¬ (factor (S.Result.normal r) i ≈ 0#)
+det-pivots-nz {n = n} {A} r d≢0 i lt z with det-associate r
+... | _ , (x , e) = d≢0 (trans e (trans (*-congʳ (zero-pivot n _ i lt z)) (zeroˡ _)))
