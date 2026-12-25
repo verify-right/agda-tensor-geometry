@@ -19,7 +19,7 @@
 -- `no-valley` for a, y, z, l.
 module Arithmetic.CroftonConvexUnimodal where
 
-open import Arithmetic.CroftonChains using (last; Asc; Desc)
+open import Arithmetic.CroftonChains using (last; Asc; Desc; last-snoc)
 open import Arithmetic.CroftonSectors using (_⊟_)
 open import Arithmetic.ProjectionChain using (Vec; dot; cross)
 open import Data.Empty using (⊥; ⊥-elim)
@@ -147,10 +147,6 @@ after-descent M a y z zs ((ayz ∷ _ , azs , _) , (yzs , _) , _) az zy = go zs a
     step (tri< zl _ _) = ⊥-elim (no-valley M a y z l azl ayz yzl az zy zl)
     step (tri≈ _ e _)  = Q.≤-reflexive (sym e)
     step (tri> _ _ lz) = Q.<⇒≤ lz
-
-last-snoc : ∀ x ys a → last x (ys ++ a ∷ []) ≡ a
-last-snoc x []       a = refl
-last-snoc x (y ∷ ys) a = last-snoc y ys a
 
 -- Once descending, the walk keeps descending down to a.
 desc-rest : ∀ M a z zs → Convex (a ∷ z ∷ zs) → All (λ v → dot M a ≤ dot M v) (z ∷ zs) →

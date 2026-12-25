@@ -15,10 +15,15 @@ open import Data.Product.Base using (_×_; _,_)
 open import Data.Rational.Base using (_≤_)
 import Data.Rational.Properties as Q
 open import Data.Unit.Base using (⊤; tt)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
 last : Vec → List Vec → Vec
 last x []       = x
 last x (y ∷ ys) = last y ys
+
+last-snoc : ∀ x ys a → last x (ys ++ a ∷ []) ≡ a
+last-snoc x []       a = refl
+last-snoc x (y ∷ ys) a = last-snoc y ys a
 
 Asc Desc : Vec → Vec → List Vec → Set
 Asc  M x []       = ⊤

@@ -26,7 +26,7 @@
 module Arithmetic.CroftonCyclicSum where
 
 import Arithmetic.CroftonChains as Chains
-open import Arithmetic.CroftonChains using (last)
+open import Arithmetic.CroftonChains using (last; last-snoc)
 open import Arithmetic.CroftonSectors using (_⊟_) renaming (_⊞_ to _⊞v_)
 import Arithmetic.CroftonPrice as CP
 import Arithmetic.CroftonSum as CS
@@ -38,6 +38,7 @@ open import Data.List.Relation.Unary.All using (All; []; _∷_)
 open import Data.Product.Base using (_×_; _,_)
 open import Data.Rational.Base using (ℚ; 0ℚ; _≤_; _<_; _+_; _-_; _*_; -_)
 import Data.Rational.Properties as Q
+import Data.List.Properties as LP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Unit.Base using (⊤; tt)
 open import Data.Empty using (⊥-elim)
@@ -116,6 +117,43 @@ module _ (K : OrderedDomain) (E : Embedding K) where
       (⊞-congʳ {S (x ⊟ y)} {edgeSum S y (xs ++ ys)} {edgeSum S y xs ⊞ edgeSum S (last y xs) ys} (edgeSum-++ S y xs ys))
       (≈-sym {(S (x ⊟ y) ⊞ edgeSum S y xs) ⊞ edgeSum S (last y xs) ys} {S (x ⊟ y) ⊞ (edgeSum S y xs ⊞ edgeSum S (last y xs) ys)}
         (CS.⊞F-assoc K E (S (x ⊟ y)) (edgeSum S y xs) (edgeSum S (last y xs) ys)))
+
+  ----------------------------------------------------------------
+  -- Closed walks: the sum is invariant under rotation
+
+  -- sum of S over the edges of the closed walk x₀ x₁ … xₖ x₀
+  closed : (Vec → Frac) → List Vec → Frac
+  closed S []       = fr 0#
+  closed S (x ∷ xs) = edgeSum S x (xs ++ x ∷ [])
+
+  closed-cong : ∀ S {xs ys} → xs ≡ ys → closed S xs ≈ closed S ys
+  closed-cong S {xs} refl = ≈-refl {closed S xs}
+
+  -- moving the first vertex to the end
+  rot₁ : ∀ S x T → closed S (x ∷ T) ≈ closed S (T ++ x ∷ [])
+  rot₁ S x []       = ≈-refl {closed S (x ∷ [])}
+  rot₁ S x (y ∷ ys) =
+    ≈-trans {S (x ⊟ y) ⊞ R} {R ⊞ S (x ⊟ y)} {edgeSum S y ((ys ++ x ∷ []) ++ y ∷ [])}
+      (CS.⊞F-comm K E (S (x ⊟ y)) R)
+      (≈-trans {R ⊞ S (x ⊟ y)} {R ⊞ (S (x ⊟ y) ⊞ fr 0#)} {edgeSum S y ((ys ++ x ∷ []) ++ y ∷ [])}
+        (≈-sym {R ⊞ (S (x ⊟ y) ⊞ fr 0#)} {R ⊞ S (x ⊟ y)}
+          (⊞-congʳ {R} {S (x ⊟ y) ⊞ fr 0#} {S (x ⊟ y)} (CS.⊞F-zeroʳ K E (S (x ⊟ y)))))
+        (≈-sym {edgeSum S y ((ys ++ x ∷ []) ++ y ∷ [])} {R ⊞ (S (x ⊟ y) ⊞ fr 0#)}
+          (subst (λ v → edgeSum S y ((ys ++ x ∷ []) ++ y ∷ []) ≈ R ⊞ edgeSum S v (y ∷ []))
+            (last-snoc y ys x) (edgeSum-++ S y (ys ++ x ∷ []) (y ∷ [])))))
+    where R = edgeSum S y (ys ++ x ∷ [])
+
+  -- Rotation: the closed sum does not depend on the starting vertex.
+  closed-rot : ∀ S X z Z → closed S (X ++ z ∷ Z) ≈ closed S (z ∷ Z ++ X)
+  closed-rot S []       z Z = closed-cong S (sym (LP.++-identityʳ (z ∷ Z)))
+  closed-rot S (x ∷ X) z Z =
+    ≈-trans {closed S (x ∷ X ++ z ∷ Z)} {closed S ((X ++ z ∷ Z) ++ x ∷ [])} {closed S (z ∷ Z ++ x ∷ X)}
+      (rot₁ S x (X ++ z ∷ Z))
+      (≈-trans {closed S ((X ++ z ∷ Z) ++ x ∷ [])} {closed S (X ++ z ∷ (Z ++ x ∷ []))} {closed S (z ∷ Z ++ x ∷ X)}
+        (closed-cong S (LP.++-assoc X (z ∷ Z) (x ∷ [])))
+        (≈-trans {closed S (X ++ z ∷ (Z ++ x ∷ []))} {closed S (z ∷ (Z ++ x ∷ []) ++ X)} {closed S (z ∷ Z ++ x ∷ X)}
+          (closed-rot S X z (Z ++ x ∷ []))
+          (closed-cong S (cong (z ∷_) (LP.++-assoc Z (x ∷ []) X)))))
 
   module _ (M : Vec) (w S : Vec → Frac) (P : Vec → Set)
     (w-add : ∀ d e → w (d ⊞v e) ≈ w d ⊞ w e)
