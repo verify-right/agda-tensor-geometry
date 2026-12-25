@@ -24,15 +24,25 @@ module Arithmetic.FermionLaurentFields (n : ℕ) where
 
 open import Data.Fin.Base using (Fin; zero; suc; toℕ)
 open import Data.Bool.Base using (Bool; true; false)
-open import Data.Product.Base using (_×_; _,_)
+open import Data.Product.Base using (_×_; _,_; proj₂)
+open import Data.Empty using (⊥-elim)
+open import Data.Vec.Base using (_∷_; [])
+open import Data.Vec.Properties using (≡-dec)
+open import Data.Bool.Properties using () renaming (_≟_ to _≟B_)
+open import Relation.Nullary using (yes; no; ¬_; _×-dec_; Dec)
+open import Data.Integer.Properties using (_≟_)
+import Data.Integer.Properties as ℤP
+open import Data.Integer.Solver using (module +-*-Solver)
+open import Arithmetic.FermionEnergy using (energy)
+open import Arithmetic.FermionModeDegree using (modeDegree; half)
 open import Data.List.Base using (List; map; _++_; length; [])
 open import Data.Integer.Base using (ℤ; +_; 0ℤ; 1ℤ; -1ℤ; _*_; -_; _-_; _+_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Algebra.Laurent
 open import Algebra.Wick using (CentralEmbedding; module Algebra)
 open import Arithmetic.FermionBasis using (State; choose)
 open import Algebra.LinearEndomorphism laurentRing (State n)
-open import Arithmetic.FermionModes using (occ; erase; wedgeSign; negativeChoose; ι; listMode; blockMode)
+open import Arithmetic.FermionModes using (occ; erase; wedgeSign; negativeChoose; ι; listMode; blockMode; indicator; indicator-nonzero; sumFin)
 open import Arithmetic.FermionLaurentActions
 open import Arithmetic.FermionOperators laurentRing using (act)
 open import Arithmetic.FermionWick laurentRing n using (op)
@@ -140,3 +150,78 @@ annih-step f N α β =
              (≈-sym {(annihilationCoeff f (toℕ r) ⊛ gate (occ r β) (lz (wedgeSign r β))) ⊛ δS (erase r β) x}
                 {annihilationCoeff f (toℕ r) ⊛ (gate (occ r β) (lz (wedgeSign r β)) ⊛ δS (erase r β) x)}
                 (⊛-assoc (annihilationCoeff f (toℕ r)) (gate (occ r β) (lz (wedgeSign r β))) (δS (erase r β) x))))) w)
+
+------------------------------------------------------------------------
+-- Monomials and the empty word
+
+mono-eq : ∀ {e e' : ℤ} {c c' : ℤ} → e ≡ e' → c ≡ c' → monomial e c ≈ monomial e' c'
+mono-eq {e} {_} {c} refl refl = ≈-refl {monomial e c}
+
+fe0 : ∀ side → fieldExponent side 0ℤ ≡ 0ℤ
+fe0 true = refl
+fe0 false = refl
+
+mono-zero : ∀ e → monomial e 0ℤ ≈ []
+mono-zero e w = trans (ℤP.+-identityʳ (δ e 0ℤ w)) (δ-zero e w)
+  where
+    δ-zero : ∀ a w → δ a 0ℤ w ≡ 0ℤ
+    δ-zero a w with a ≟ w
+    ... | yes _ = refl
+    ... | no  _ = refl
+
+mono-add : ∀ e a b → monomial e a ++ monomial e b ≈ monomial e (a + b)
+mono-add e a b w = trans (coef-++ (monomial e a) (monomial e b) w)
+  (trans (cong₂ _+_ (ℤP.+-identityʳ (δ e a w)) (ℤP.+-identityʳ (δ e b w)))
+    (trans (sym (δ-add e a b w)) (sym (ℤP.+-identityʳ _))))
+
+-- Σ_r T^e c_r = T^e Σ_r c_r.
+sumA-mono : ∀ {m} e (c : Fin m → ℤ) → sumA (λ r → monomial e (c r)) ≈ monomial e (sumFin c)
+sumA-mono {zero}  e c = ≈-sym {monomial e 0ℤ} {[]} (mono-zero e)
+sumA-mono {suc m} e c =
+  ≈-trans {monomial e (c zero) ++ sumA (λ r → monomial e (c (suc r)))}
+    {monomial e (c zero) ++ monomial e (sumFin (λ r → c (suc r)))}
+    {monomial e (c zero + sumFin (λ r → c (suc r)))}
+    (⊕-cong {monomial e (c zero)} {monomial e (c zero)} {sumA (λ r → monomial e (c (suc r)))}
+       {monomial e (sumFin (λ r → c (suc r)))} (≈-refl {monomial e (c zero)}) (sumA-mono e (λ r → c (suc r))))
+    (mono-add e (c zero) (sumFin (λ r → c (suc r))))
+
+δS-same : ∀ {m} (x : State m) → δS x x ≈ oneL
+δS-same []          = ≈-refl {oneL}
+δS-same (true ∷ x)  = δS-same x
+δS-same (false ∷ x) = δS-same x
+
+δS-diff : ∀ {m} (x y : State m) → ¬ (x ≡ y) → δS x y ≈ []
+δS-diff []          []          h = ⊥-elim (h refl)
+δS-diff (true ∷ x)  (true ∷ y)  h = δS-diff x y (λ e → h (cong (true ∷_) e))
+δS-diff (false ∷ x) (false ∷ y) h = δS-diff x y (λ e → h (cong (false ∷_) e))
+δS-diff (true ∷ x)  (false ∷ y) h = ≈-refl {[]}
+δS-diff (false ∷ x) (true ∷ y)  h = ≈-refl {[]}
+
+lm0-self : ∀ (α : State n) → indicator ((0ℤ ≟ 0ℤ) ×-dec (≡-dec _≟B_ α α)) ≡ 1ℤ
+lm0-self α with ≡-dec _≟B_ α α
+... | yes _ = refl
+... | no h  = ⊥-elim (h refl)
+
+lm0-diff : ∀ b (α β : State n) → ¬ (α ≡ β) → listMode [] b α β ≡ 0ℤ
+lm0-diff b α β h with listMode [] b α β ≟ 0ℤ
+... | yes p = p
+... | no  q = ⊥-elim (h (proj₂ (indicator-nonzero ((b ≟ 0ℤ) ×-dec (≡-dec _≟B_ α β)) q)))
+
+md-self : ∀ (α : State n) → modeDegree [] α α ≡ 0ℤ
+md-self α = cong half (solve 1 (λ x → x :- x :- con 0ℤ := con 0ℤ) refl (ι (energy α)))
+  where open +-*-Solver
+
+-- Lean `normal_matrix_apply` at the empty word.
+fieldMatrix-nil : ∀ side (α β : State n) →
+  mat 1ᴸ α β ≈ monomial (fieldExponent side (modeDegree [] α β)) (listMode [] (modeDegree [] α β) α β)
+fieldMatrix-nil side α β = go (≡-dec _≟B_ α β)
+  where
+    T = monomial (fieldExponent side (modeDegree [] α β)) (listMode [] (modeDegree [] α β) α β)
+    go : Dec (α ≡ β) → mat 1ᴸ α β ≈ T
+    go (no h) = ≈-trans {δS β α} {[]} {T} (δS-diff β α (λ e → h (sym e)))
+      (≈-sym {T} {[]} (≈-trans {T} {monomial (fieldExponent side (modeDegree [] α β)) 0ℤ} {[]}
+         (mono-eq {(fieldExponent side (modeDegree [] α β))} {(fieldExponent side (modeDegree [] α β))} {listMode [] (modeDegree [] α β) α β} {0ℤ} refl (lm0-diff _ α β h)) (mono-zero (fieldExponent side (modeDegree [] α β)))))
+    go (yes refl) = ≈-trans {δS α α} {oneL} {T} (δS-same α) (mono-eq' (md-self α))
+      where
+        mono-eq' : ∀ {d} → d ≡ 0ℤ → oneL ≈ monomial (fieldExponent side d) (listMode [] d α α)
+        mono-eq' refl = mono-eq {0ℤ} {fieldExponent side 0ℤ} {1ℤ} {_} (sym (fe0 side)) (sym (lm0-self α))
