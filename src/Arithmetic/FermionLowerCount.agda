@@ -19,9 +19,10 @@ module Arithmetic.FermionLowerCount where
 --
 -- All subsets of the first k² modes have energy ≤ (k²)² = k⁴:
 --
---   `subsets-lower`  : 2^(k²) ≤ D (k²) (k²·k²)         (D(h) ≥ 2^(k²) for h = k⁴)
+--   `subsets-lower`  : 2^N ≤ D N (N·N)                  (N = k²: D(h) ≥ 2^(k²) for h = k⁴)
 --
--- The versions at `Dstar` (Arithmetic.FermionModeMonotone) need no mode count.
+-- Versions at `Dstar` (Arithmetic.FermionModeMonotone), which need no mode
+-- count: `choose-lower*`, `subsets-lower*`, `subsets-lower-k⁴`.
 
 open import Arithmetic.FermionBasis using (State; degree; Basis; decode; weight; unique)
 open import Arithmetic.FermionEnergy using (weightFrom; energy; enumerate; allStates; all-complete; complete; sound)
@@ -41,7 +42,7 @@ open import Data.List.Properties using (length-++; length-map; length-tabulate)
 open import Data.List.Relation.Unary.Unique.Propositional.Properties using (allFin⁺)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.Product.Base using (_,_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; sym; trans; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; sym; trans; subst)
 
 ------------------------------------------------------------------------
 -- Energy bounds
@@ -135,3 +136,57 @@ central-lower : ∀ k → 2 ^ k ≤ choose (k + k) k
 central-lower zero    = s≤s z≤n
 central-lower (suc k) =
   ≤-trans (≤-trans (≤-reflexive (pw k)) (*-monoʳ-≤ 2 (central-lower k))) (central-step k)
+
+------------------------------------------------------------------------
+-- All subsets of the first N modes: 2^N ≤ D(N, N²)
+
+length-allStates : ∀ n → length (allStates n) ≡ 2 ^ n
+length-allStates zero    = refl
+length-allStates (suc n) =
+  trans (length-++ (map (false ∷_) (allStates n)))
+    (trans (cong₂ _+_ (trans (length-map (false ∷_) (allStates n)) (length-allStates n))
+                      (trans (length-map (true ∷_) (allStates n)) (length-allStates n)))
+           (sym (two' (2 ^ n))))
+  where
+  two' : ∀ c → 2 * c ≡ c + c
+  two' = solve-∀
+
+private
+  id0 : ∀ N → 2 * 0 + N ≡ N
+  id0 = solve-∀
+
+-- Every state on N modes has energy ≤ N².
+subsets-lower : ∀ N → 2 ^ N ≤ D N (N * N)
+subsets-lower N = subst (_≤ D N (N * N)) (length-allStates N)
+  (length-inj {f = λ x → x} (λ eq → eq) (Unique-allStates N)
+    (λ {x} _ → complete {N} (N * N) x (≤-trans (weight-all 0 x) (≤-reflexive (cong (N *_) (id0 N))))))
+
+private
+  fits : ∀ N → N ≤ suc (N * N)
+  fits zero    = z≤n
+  fits (suc N) = ≤-trans (m≤n*m (suc N) (suc N)) (m≤n+m _ 1)
+
+-- 2^N ≤ Dstar(N²), in particular 2^(k²) ≤ Dstar(k⁴) (N = k²).
+subsets-lower* : ∀ N → 2 ^ N ≤ Dstar (N * N)
+subsets-lower* N = ≤-trans (subsets-lower N) (D-mono-n (N * N) (fits N))
+
+-- binom(2k,k) ≤ Dstar(3k²).
+choose-lower* : ∀ k → choose (k + k) k ≤ Dstar (3 * (k * k))
+choose-lower* k = ≤-trans (choose-lower k) (D-mono-n (3 * (k * k)) (fits2 k))
+  where
+  fits2 : ∀ k → k + k ≤ suc (3 * (k * k))
+  fits2 zero    = z≤n
+  fits2 (suc j) = ≤-trans (m≤m+n _ (3 * j * j + 4 * j + 2)) (≤-reflexive (sym (e j)))
+    where
+    e : ∀ j → suc (3 * (suc j * suc j)) ≡ (suc j + suc j) + (3 * j * j + 4 * j + 2)
+    e = solve-∀
+
+-- D(h) ≥ 2^(k²) for h = k⁴.
+subsets-lower-k⁴ : ∀ k → 2 ^ (k * k) ≤ Dstar (k ^ 4)
+subsets-lower-k⁴ k = subst (λ h → 2 ^ (k * k) ≤ Dstar h) (sym (p4 k)) (subsets-lower* (k * k))
+  where
+  q : ∀ k → k * (k * (k * (k * 1))) ≡ (k * k) * (k * k)
+  q = solve-∀
+
+  p4 : ∀ k → k ^ 4 ≡ (k * k) * (k * k)
+  p4 = q
