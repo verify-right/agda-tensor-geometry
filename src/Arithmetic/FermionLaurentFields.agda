@@ -34,16 +34,17 @@ open import Data.Integer.Properties using (_≟_)
 import Data.Integer.Properties as ℤP
 open import Data.Integer.Solver using (module +-*-Solver)
 open import Arithmetic.FermionEnergy using (energy)
-open import Arithmetic.FermionModeDegree using (modeDegree; half; modeDegree-create; modeDegree-annihilate)
+open import Arithmetic.FermionModeDegree using (modeDegree; half; modeDegree-create; modeDegree-annihilate; modeDegree-of-listMode)
 open import Data.List.Base using (List; _∷_; map; _++_; length; [])
 open import Data.List.Properties using (length-map)
 open import Data.Integer.Base using (ℤ; +_; 0ℤ; 1ℤ; -1ℤ; _*_; -_; _-_; _+_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
 open import Algebra.Laurent
+import Arithmetic.FermionCoeffPair as CP
 open import Algebra.Wick using (CentralEmbedding; module Algebra)
 open import Arithmetic.FermionBasis using (State; choose)
 open import Algebra.LinearEndomorphism laurentRing (State n)
-open import Arithmetic.FermionModes using (occ; erase; wedgeSign; negativeChoose; ι; listMode; blockMode; indicator; indicator-nonzero; sumFin; signLength; guard)
+open import Arithmetic.FermionModes using (occ; erase; wedgeSign; negativeChoose; ι; listMode; blockMode; modesFrom; indicator; indicator-nonzero; sumFin; signLength; guard; blockMode-shift)
 open import Arithmetic.FermionLaurentActions
 open import Arithmetic.FermionOperators laurentRing using (act)
 open import Arithmetic.FermionWick laurentRing n using (op)
@@ -432,3 +433,54 @@ fieldMatrix-apply side (j ∷ l) α β =
          {monomial e (signLength (length l) * S)}
          (monomial-mul 0ℤ e (signLength (length l)) S)
          (mono-eq {0ℤ + e} {e} {signLength (length l) * S} {signLength (length l) * S} (ℤP.+-identityˡ e) refl))
+
+------------------------------------------------------------------------
+-- Lean `coeff_field_pair`
+
+private
+  mono-coef : ∀ e c w → coef (monomial e c) w ≡ CP.mono e c w
+  mono-coef e c w = trans (coef-monomial e c w) (go e c w)
+    where
+      go : ∀ e c w → δ e c w ≡ CP.mono e c w
+      go e c w with e ≟ w
+      ... | yes _ = refl
+      ... | no  _ = refl
+
+  cancel2 : ∀ x → (+ 2) * x ≡ 0ℤ → x ≡ 0ℤ
+  cancel2 x h = ℤP.*-cancelˡ-≡ (+ 2) x 0ℤ (trans h (sym (ℤP.*-zeroʳ (+ 2))))
+
+-- One block uses the constant field (side false), the other the Laurent
+-- variable (side true). Equal total energy shift (`hw`) and 2L+2 = E i + E j
+-- (`hL`) fix the first exponent once the second is prescribed.
+coeff-field-pair : ∀ (i j α β γ δ' : State n) (L : ℕ) (w : ℤ) →
+  ι (energy α) - ι (energy β) + (ι (energy γ) - ι (energy δ')) ≡ 0ℤ →
+  (+ 2) * ι L + (+ 2) ≡ ι (energy i) + ι (energy j) →
+  coef (mat (nrm false (modesFrom 0 i)) α β ⊛ mat (nrm true (modesFrom 0 j)) γ δ') w
+    ≡ blockMode i (-1ℤ - ι L - w) α β * blockMode j w γ δ'
+coeff-field-pair i j α β γ δ' L w hw hL =
+  trans (⊛-cong {mat (nrm false (modesFrom 0 i)) α β} {monomial 0ℤ bi} {mat (nrm true (modesFrom 0 j)) γ δ'} {monomial dj bj}
+           (fieldMatrix-apply false (modesFrom 0 i) α β) (fieldMatrix-apply true (modesFrom 0 j) γ δ') w)
+  (trans (monomial-mul 0ℤ dj bi bj w)
+  (trans (mono-coef (0ℤ + dj) (bi * bj) w)
+  (trans (cong (λ t → CP.mono t (bi * bj) w) (ℤP.+-identityˡ dj))
+  (CP.coeff-pair (λ b → blockMode i b α β) (λ b → blockMode j b γ δ') di dj (-1ℤ - ι L) w
+     (λ b hb → modeDegree-of-listMode (modesFrom 0 i) b α β hb)
+     (λ b hb → modeDegree-of-listMode (modesFrom 0 j) b γ δ' hb)
+     hs))))
+  where
+    di = modeDegree (modesFrom 0 i) α β
+    dj = modeDegree (modesFrom 0 j) γ δ'
+    bi = listMode (modesFrom 0 i) di α β
+    bj = listMode (modesFrom 0 j) dj γ δ'
+    hs : bi ≢ 0ℤ → bj ≢ 0ℤ → di + dj ≡ -1ℤ - ι L
+    hs h1 h2 = ℤP.m-n≡0⇒m≡n (di + dj) (-1ℤ - ι L) (cancel2 _ (trans (solve 9
+        (λ a b c d' di dj ei ej L → con (+ 2) :* ((di :+ dj) :- (:- con 1ℤ :- L)) :=
+          (((a :- b) :+ (c :- d')) :- (a :- (b :+ con (+ 2) :* di :+ ei)) :- (c :- (d' :+ con (+ 2) :* dj :+ ej)))
+            :+ ((con (+ 2) :* L :+ con (+ 2)) :- (ei :+ ej)))
+        refl (ι (energy α)) (ι (energy β)) (ι (energy γ)) (ι (energy δ')) di dj (ι (energy i)) (ι (energy j)) (ι L))
+      (four _ _ _ _ hw (ℤP.m≡n⇒m-n≡0 (blockMode-shift i di α β h1))
+         (ℤP.m≡n⇒m-n≡0 (blockMode-shift j dj γ δ' h2)) (ℤP.m≡n⇒m-n≡0 hL))))
+      where
+        open +-*-Solver
+        four : ∀ p q r s → p ≡ 0ℤ → q ≡ 0ℤ → r ≡ 0ℤ → s ≡ 0ℤ → p - q - r + s ≡ 0ℤ
+        four _ _ _ _ refl refl refl refl = refl
