@@ -9,7 +9,7 @@ open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Bool.Base using (true; false)
 open import Data.Vec.Base using (_∷_; [])
 open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; _≢_)
-open import Presentation.DeletionMatrix R using (Subset; sumV; sumV-cong; sumV-0; D; D-sup)
+open import Presentation.DeletionMatrix R using (Subset; sumV; sumV-cong; sumV-0; module SumV; D; D-sup)
 open import Data.Product.Base using (_,_; _×_)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Bool.Base using (Bool)
@@ -44,9 +44,7 @@ sumV-pick {suc k} f (true ∷ A) z = trans (+-cong rest (sumV-pick (λ W → f (
 
 -- Σ_W f(W)·t = (Σ_W f(W))·t.
 sumV-scaleʳ : ∀ {k} (f : Subset k → Carrier) t → sumV (λ W → f W * t) ≈ sumV f * t
-sumV-scaleʳ {zero} f t = refl
-sumV-scaleʳ {suc k} f t = trans (+-cong (sumV-scaleʳ (λ W → f (false ∷ W)) t) (sumV-scaleʳ (λ W → f (true ∷ W)) t))
-  (sym (distribʳ t _ _))
+sumV-scaleʳ {k} f t = sym (SumV.linear (_* t) *-congʳ (λ a b → distribʳ t a b) k f)
 
 -- A nonzero D(W,V) forces W ⊆ V.
 private

@@ -19,7 +19,7 @@ open import Data.Bool.Base using (Bool; true; false)
 open import Data.Vec.Base using (Vec; []; _∷_; _++_)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 import Relation.Binary.PropositionalEquality as P
-open import Presentation.DeletionMatrix R using (Subset; δ; D; sumV; sumV-cong; apply)
+open import Presentation.DeletionMatrix R using (Subset; δ; D; sumV; sumV-cong; module SumV; apply)
 import Polynomial.IntegerSolver R as S
 open S using (_:=_; _:+_; _:*_; :-_)
 
@@ -83,13 +83,10 @@ sumV-++ {suc m} {n} g = +-cong (sumV-++ {m} {n} (λ v → g (false ∷ v))) (sum
 
 private
   distrib-sum : ∀ {k} (f g : Subset k → Carrier) → sumV {k} (λ W → f W + g W) ≈ sumV {k} f + sumV {k} g
-  distrib-sum {zero} f g = refl
-  distrib-sum {suc k} f g = trans (+-cong (distrib-sum {k} (λ W → f (false ∷ W)) (λ W → g (false ∷ W))) (distrib-sum {k} (λ W → f (true ∷ W)) (λ W → g (true ∷ W))))
-    (S.solve 4 (λ a b c′ d → (a :+ b) :+ (c′ :+ d) := (a :+ c′) :+ (b :+ d)) refl _ _ _ _)
+  distrib-sum {k} = SumV.∙-homo k
 
   sumV-*ˡ : ∀ {k} a (f : Subset k → Carrier) → a * sumV {k} f ≈ sumV {k} (λ W → a * f W)
-  sumV-*ˡ {zero} a f = refl
-  sumV-*ˡ {suc k} a f = trans (distribˡ a _ _) (+-cong (sumV-*ˡ {k} a _) (sumV-*ˡ {k} a _))
+  sumV-*ˡ {k} a f = SumV.linear (a *_) *-congˡ (distribˡ a) k f
 
 -- The product differential on a chain x of the product (values indexed by A ++ B):
 --   (D x)(A ++ B) = Σ_{A′} D(A, A′) x(A′ ++ B) + Σ_{A′} σ(A, A′) Σ_{B′} D(B, B′) x(A′ ++ B′).

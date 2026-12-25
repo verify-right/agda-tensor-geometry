@@ -15,6 +15,7 @@ open import Algebra.Properties.Ring ring using (-‿distribˡ-*; -0#≈0#)
 open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Bool.Base using (Bool; true; false)
 open import Data.Vec.Base using (Vec; []; _∷_)
+open import Algebra.WordSum using (IsWordSum; module PairLaws)
 import Algebra.DeletionComplex +-abelianGroup as DC
 open import Relation.Binary.Reasoning.Setoid setoid
 
@@ -26,17 +27,20 @@ sumV : ∀ {m} → (Subset m → Carrier) → Carrier
 sumV {zero} g = g []
 sumV {suc m} g = sumV (λ W → g (false ∷ W)) + sumV (λ W → g (true ∷ W))
 
+-- The laws of `sumV`, from `Algebra.WordSum` with the letters false and true.
+sumV-isWordSum : IsWordSum setoid [] _∷_ (λ _ f → f false + f true) (λ m → sumV {m})
+sumV-isWordSum = record { at-nil = λ _ → refl ; at-cons = λ _ _ → refl }
+
+module SumV = PairLaws +-commutativeMonoid (λ _ → false) (λ _ → true) sumV-isWordSum
+
 sumV-cong : ∀ {m} {g h : Subset m → Carrier} → (∀ W → g W ≈ h W) → sumV g ≈ sumV h
-sumV-cong {zero} e = e []
-sumV-cong {suc m} e = +-cong (sumV-cong (λ W → e (false ∷ W))) (sumV-cong (λ W → e (true ∷ W)))
+sumV-cong {m} = SumV.cong m
 
 sumV-0 : ∀ {m} → sumV {m} (λ _ → 0#) ≈ 0#
-sumV-0 {zero} = refl
-sumV-0 {suc m} = trans (+-cong (sumV-0 {m}) (sumV-0 {m})) (+-identityʳ 0#)
+sumV-0 {m} = SumV.vanishes m (λ _ → refl)
 
 sumV-neg : ∀ {m} (g : Subset m → Carrier) → sumV (λ W → - g W) ≈ - sumV g
-sumV-neg {zero} g = refl
-sumV-neg {suc m} g = trans (+-cong (sumV-neg {m} (λ W → g (false ∷ W))) (sumV-neg {m} (λ W → g (true ∷ W)))) (-‿+-comm _ _)
+sumV-neg {m} g = sym (SumV.linear -_ -‿cong (λ a b → sym (-‿+-comm a b)) m g)
   where open import Algebra.Properties.AbelianGroup +-abelianGroup using () renaming (⁻¹-∙-comm to -‿+-comm)
 
 -- Identity and the incidence matrix.
