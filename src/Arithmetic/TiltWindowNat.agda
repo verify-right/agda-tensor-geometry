@@ -78,9 +78,10 @@ private
   lin : ∀ a x → + (a *ₙ x) ≡ + a * + x
   lin a x = sym (ℤ.pos-distrib-* a x)
 
-  ring : ∀ (l J : ℤ) →
-    (l + + 25600 * (J * J * J)) + (+ 25600 * (J * J * J) + + 524288 * (J * J))
-      ≡ l + (+ 51200 * (J * J * J) + + 524288 * (J * J))
+  -- The coefficients are variables: the solver computes with literals in unary.
+  ring : ∀ (l J a c : ℤ) →
+    (l + a * (J * J * J)) + (a * (J * J * J) + c * (J * J))
+      ≡ l + ((a + a) * (J * J * J) + c * (J * J))
   ring = ZR.solve-∀
 
 -- Hypothesis of Lemma 14 (Arithmetic.TiltWindow.Window.window), in the form it has at J = + j.
@@ -88,7 +89,7 @@ hyp : ∀ j L → 256 ≤ₙ j → L +ₙ 53312 *ₙ (j *ₙ j *ₙ j) ≡ 256 *
   (+ L + + 25600 * (+ j * + j * + j)) + (+ 25600 * (+ j * + j * + j) + + 524288 * (+ j * + j))
     ≤ + 256 * (+ j * + j * (+ j * + j))
 hyp j L hj eL =
-  subst₂ _≤_ (sym (ring (+ L) (+ j))) rhs-eq (ℤ.+-monoʳ-≤ (+ L) step1)
+  subst₂ _≤_ (sym (ring (+ L) (+ j) (+ 25600) (+ 524288))) rhs-eq (ℤ.+-monoʳ-≤ (+ L) step1)
   where
   xeq : + (51200 *ₙ (j *ₙ j *ₙ j) +ₙ 524288 *ₙ (j *ₙ j))
         ≡ + 51200 * (+ j * + j * + j) + + 524288 * (+ j * + j)
@@ -102,6 +103,12 @@ hyp j L hj eL =
   step1 = subst₂ _≤_ xeq yeq (+≤+ (poly j hj))
   rhs-eq : + L + + 53312 * (+ j * + j * + j) ≡ + 256 * (+ j * + j * (+ j * + j))
   rhs-eq = trans (cong (λ z → + L + z) (sym yeq)) (trans (sym (ℤ.pos-+ L (53312 *ₙ (j *ₙ j *ₙ j)))) (trans (cong +_ eL) beq))
+
+-- The same for t, Q and B given by equations: comparing two forms of 524288 Q unfolds the literal.
+hyp-at : ∀ j L t Q B → t ≡ + 25600 * (+ j * + j * + j) → Q ≡ + j * + j → B ≡ + 256 * (+ j * + j * (+ j * + j)) →
+  256 ≤ₙ j → L +ₙ 53312 *ₙ (j *ₙ j *ₙ j) ≡ 256 *ₙ (j *ₙ j *ₙ (j *ₙ j)) →
+  (+ L + t) + (t + + 524288 * Q) ≤ B
+hyp-at j L _ _ _ refl refl refl = hyp j L
 
 -- C = 64 j² of the window, as a natural number.
 C-nat : ∀ j → + 64 * (+ j * + j) ≡ + (64 *ₙ (j *ₙ j))

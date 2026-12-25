@@ -13,6 +13,7 @@ module Arithmetic.FermionLemmaB where
 
 open import Data.Nat.Base using (ℕ; zero; suc; z≤n; s≤s; _+_; _*_; _^_; _≤_; _<_)
 open import Data.Nat.Properties
+open import Data.Integer.Base as ℤ using (+_)
 open import Data.Nat.Tactic.RingSolver as NR using (solve-∀)
 open import Data.Product.Base using (_×_; _,_; ∃)
 open import Data.Unit.Base using (tt)
@@ -26,7 +27,7 @@ open import Arithmetic.TupleChernoff using (tupleCount)
 open import Arithmetic.ResidueTupleCount using (D≤tupleCount-gen)
 open import Arithmetic.TiltTupleChernoff using (tuple-bound-tilt)
 open import Arithmetic.TiltWindow using (module Window)
-open import Arithmetic.TiltWindowNat using (hyp; tilt-ℕ; C-nat; cube-le)
+open import Arithmetic.TiltWindowNat using (hyp-at; tilt-ℕ; C-nat; cube-le)
 open import Arithmetic.LemmaBNat using (lemma-B-nat)
 
 -- Index bookkeeping, generic in the constants.
@@ -39,6 +40,9 @@ suc-H≤N*m m' h N hN = ≤-trans (s≤s (≤-trans (≤-reflexive (e m' h)) (m�
 private
   hg : ∀ j → 256 * (j * j * (j * j)) ≡ 16 * (j * j) * (16 * (j * j))
   hg = solve-∀
+
+  t≡ : ∀ j K (hj : 256 ≤ j) → Window.t j K hj ≡ + 25600 ℤ.* (+ j ℤ.* + j ℤ.* + j)
+  t≡ j K hj = refl
 
 -- Lemma B, cleared form, exponent 53312 j + 18.
 lemma-B : ∀ j m' → 256 ≤ j →
@@ -93,7 +97,7 @@ lemma-B j m' hj = go
   go′ : ∃ (λ L → 53312 * (j * j * j) + L ≡ h) →
     Dstar (m * (m * h)) ≤ (2 ^ (53312 * j + 16 + 2) * Dstar h) ^ m
   go′ (L , e) = fin′ (tilt-ℕ N L (D N h) h (64 * (j * j)) _ _ (Window.B≡h j K hj) (C-nat j)
-                        (Window.window j K hj L (hyp j L hj eL)))
+                        (Window.window j K hj L (hyp-at j L _ _ _ (t≡ j K hj) refl refl hj eL)))
     where
     eL : L + 53312 * (j * j * j) ≡ 256 * (j * j * (j * j))
     eL = trans (+-comm L _) e
