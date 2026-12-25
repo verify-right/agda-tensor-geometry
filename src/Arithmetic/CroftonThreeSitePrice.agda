@@ -57,6 +57,7 @@ open import Data.Empty using (⊥-elim)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst)
 open import Relation.Nullary.Negation.Core using (¬_)
+open import Relation.Nullary using (Dec)
 
 -- (b − a) + (c − b) = c − a
 vec-add : ∀ a b c → (b ⊟ a) ⊞v (c ⊟ b) ≡ c ⊟ a
@@ -65,7 +66,6 @@ vec-add (a₁ , a₂) (b₁ , b₂) (c₁ , c₂) = cong₂ _,_ (go a₁ b₁ c�
         go = solve-∀
 
 -- The ranks of the cuts that occur: the three single sites and six ordered pairs.
-open import Data.Empty using (⊥-elim)
 
 -- The ranks of the cuts that occur: the three single sites and six ordered pairs.
 record Ranks (rk : List Point → ℕ) (p q s : Point) (r : ℕ) : Set where
@@ -226,3 +226,187 @@ module _ (K : OrderedDomain) (E : Embedding K) where
     lhs = λ n d w → solve 3 (λ n d w → (d :* (n :* (w :* ((con (+ 1)) :+ (con (+ 1)))))) := (((n :* d) :+ (n :* d)) :* w)) refl n d w
     rhs : ∀ w d → d * (w * d) ≡ w * (d * d)
     rhs = λ w d → solve 2 (λ w d → (d :* (w :* d)) := (w :* (d :* d))) refl w d
+
+  ----------------------------------------------------------------
+  -- Sums of pairs of terms over a list of sectors
+
+  private
+    pick : ∀ {r n : ℕ} → Dec (r ≡ n) → Frac → Frac
+    pick = TS.pick K E
+
+  module WithTotal (tl : ∀ v → Σ Carrier (IsLenK v)) where
+    open CS.WithTotal K E tl using (wt; signedW; signedW-pos; signedW-neg; sumW)
+    open TS.WithTotal K E tl using (sectorTerms; price)
+    open CT.WithTotal K E tl using (wire-quarter)
+    open WA.WithTotal K E tl using (wt-add)
+
+    sumG : (Vec × Vec → Frac) → List (Vec × Vec) → Frac
+    sumG G []       = fr 0#
+    sumG G (s ∷ ps) = G s ⊞ sumG G ps
+
+    -- the terms of the sector s are two terms of rank r, whose sum x ⊞ y doubled is G s
+    Shape : ℕ → (Vec × Vec → LogSum Frac) → (Vec × Vec → Frac) → Vec × Vec → Set
+    Shape r ST G s = Σ Frac λ x → Σ Frac λ y → (ST s ≡ (r , x) ∷ (r , y) ∷ []) × ((x ⊞ y) ⊞ (x ⊞ y) ≈ G s)
+
+    Res : ℕ → ℕ → (Vec × Vec → LogSum Frac) → (Vec × Vec → Frac) → List (Vec × Vec) → Set
+    Res r n ST G ps = Σ Frac λ T →
+      (TS.coeff K E n (TS.calibrate K E (concatMap ST ps)) ≈ pick (r ℕP.≟ n) (quarter T)) × (T ⊞ T ≈ sumG G ps)
+
+    step : ∀ r n ST G s ps x y T′ → ST s ≡ (r , x) ∷ (r , y) ∷ [] → (x ⊞ y) ⊞ (x ⊞ y) ≈ G s →
+      TS.coeff K E n (TS.calibrate K E (concatMap ST ps)) ≈ pick (r ℕP.≟ n) (quarter T′) → T′ ⊞ T′ ≈ sumG G ps →
+      Res r n ST G (s ∷ ps)
+    step r n ST G s ps x y T′ eq idt c′ t′ = (x ⊞ (y ⊞ T′)) , cf , tf
+      where
+      d : Dec (r ≡ n)
+      d = r ℕP.≟ n
+      C′ = TS.coeff K E n (TS.calibrate K E (concatMap ST ps))
+      qx = quarter x
+      qy = quarter y
+      qT = quarter T′
+      c1 : pick d qx ⊞ (pick d qy ⊞ C′) ≈ pick d qx ⊞ (pick d qy ⊞ pick d qT)
+      c1 = ⊞-congʳ {pick d qx} {pick d qy ⊞ C′} {pick d qy ⊞ pick d qT}
+        (⊞-congʳ {pick d qy} {C′} {pick d qT} c′)
+      c2 : pick d qx ⊞ (pick d qy ⊞ pick d qT) ≈ pick d (qx ⊞ (qy ⊞ qT))
+      c2 = ≈-trans {pick d qx ⊞ (pick d qy ⊞ pick d qT)} {pick d qx ⊞ pick d (qy ⊞ qT)} {pick d (qx ⊞ (qy ⊞ qT))}
+        (⊞-congʳ {pick d qx} {pick d qy ⊞ pick d qT} {pick d (qy ⊞ qT)} (TS.pick-⊞ K E d qy qT))
+        (TS.pick-⊞ K E d qx (qy ⊞ qT))
+      c3 : qx ⊞ (qy ⊞ qT) ≈ quarter (x ⊞ (y ⊞ T′))
+      c3 = ≈-trans {qx ⊞ (qy ⊞ qT)} {qx ⊞ quarter (y ⊞ T′)} {quarter (x ⊞ (y ⊞ T′))}
+        (⊞-congʳ {qx} {qy ⊞ qT} {quarter (y ⊞ T′)} (TS.quarter-⊞ K E y T′))
+        (TS.quarter-⊞ K E x (y ⊞ T′))
+      cf′ : pick d qx ⊞ (pick d qy ⊞ C′) ≈ pick d (quarter (x ⊞ (y ⊞ T′)))
+      cf′ = ≈-trans {pick d qx ⊞ (pick d qy ⊞ C′)} {pick d qx ⊞ (pick d qy ⊞ pick d qT)} {pick d (quarter (x ⊞ (y ⊞ T′)))} c1
+        (≈-trans {pick d qx ⊞ (pick d qy ⊞ pick d qT)} {pick d (qx ⊞ (qy ⊞ qT))} {pick d (quarter (x ⊞ (y ⊞ T′)))} c2
+          (TS.pick-cong K E d {qx ⊞ (qy ⊞ qT)} {quarter (x ⊞ (y ⊞ T′))} c3))
+      cf : TS.coeff K E n (TS.calibrate K E (concatMap ST (s ∷ ps))) ≈ pick d (quarter (x ⊞ (y ⊞ T′)))
+      cf = subst (λ L → TS.coeff K E n (TS.calibrate K E (L ++ concatMap ST ps)) ≈ pick d (quarter (x ⊞ (y ⊞ T′)))) (sym eq) cf′
+      tf : (x ⊞ (y ⊞ T′)) ⊞ (x ⊞ (y ⊞ T′)) ≈ G s ⊞ sumG G ps
+      tf = ≈-trans {(x ⊞ (y ⊞ T′)) ⊞ (x ⊞ (y ⊞ T′))} {((x ⊞ y) ⊞ (x ⊞ y)) ⊞ (T′ ⊞ T′)} {G s ⊞ sumG G ps}
+        (double-split x y T′) (⊞-cong {(x ⊞ y) ⊞ (x ⊞ y)} {G s} {T′ ⊞ T′} {sumG G ps} idt t′)
+
+    pairs-coeff : ∀ r n ST G ps → All (Shape r ST G) ps → Res r n ST G ps
+    pairs-coeff r n ST G []       []                      = fr 0# , c0 , z0
+      where
+      d : Dec (r ≡ n)
+      d = r ℕP.≟ n
+      c0 : fr 0# ≈ pick d (quarter (fr 0#))
+      c0 = ≈-sym {pick d (quarter (fr 0#))} {fr 0#}
+        (≈-trans {pick d (quarter (fr 0#))} {pick d (fr 0#)} {fr 0#}
+          (TS.pick-cong K E d {quarter (fr 0#)} {fr 0#} (TS.quarter-0 K E)) (TS.pick-0 K E d))
+      z0 : fr 0# ⊞ fr 0# ≈ fr 0#
+      z0 = CS.⊞F-zeroʳ K E (fr 0#)
+    pairs-coeff r n ST G (s ∷ ps) ((x , y , eq , idt) ∷ shs) =
+      step r n ST G s ps x y (proj₁ ih) eq idt (proj₁ (proj₂ ih)) (proj₂ (proj₂ ih))
+      where ih = pairs-coeff r n ST G ps shs
+
+    ----------------------------------------------------------------
+    -- One sector of three sites
+
+    module Sector (rk : List Point → ℕ) (p q s : Point) (r : ℕ) (R : Ranks rk p q s r) where
+      open Ranks R
+
+      G : Vec × Vec → Frac
+      G sec = Q3 (signedW (p ⊟ q) sec) (signedW (q ⊟ s) sec) (signedW (p ⊟ s) sec)
+
+      module _ (A B : Vec) where
+        private
+          m = A ⊞v B
+
+          sgF : ∀ u w → ¬ (dot m u ≤ dot m w) → signedW (u ⊟ w) (A , B) ≡ wt (u ⊟ w) A B
+          sgF u w n = signedW-pos (u ⊟ w) A B (TS.gap-pos m u w n)
+
+          sgB : ∀ u w → dot m u ≤ dot m w → signedW (u ⊟ w) (A , B) ≡ wt (w ⊟ u) A B
+          sgB u w h = trans (signedW-neg (u ⊟ w) A B (TS.gap-nonpos m u w h))
+            (cong (λ d → wt d A B) (sym (TS.⊟-flip u w)))
+
+          split : ∀ a b c → wt (c ⊟ a) A B ≈ wt (b ⊟ a) A B ⊞ wt (c ⊟ b) A B
+          split a b c = subst (λ v → wt v A B ≈ wt (b ⊟ a) A B ⊞ wt (c ⊟ b) A B) (vec-add a b c)
+            (wt-add (b ⊟ a) (c ⊟ b) A B)
+
+          cuts : ∀ a b c → rk (a ∷ []) ≡ r → rk (a ∷ b ∷ []) ≡ r →
+            cutTerms rk (λ d → wt d A B) _⊟_ [] (a ∷ b ∷ c ∷ []) ≡ (r , wt (b ⊟ a) A B) ∷ (r , wt (c ⊟ b) A B) ∷ []
+          cuts a b c ra rab = cong₂ (λ n₁ n₂ → (n₁ , wt (b ⊟ a) A B) ∷ (n₂ , wt (c ⊟ b) A B) ∷ []) ra rab
+
+          Shape′ : List Vec → Set
+          Shape′ L = Σ Frac λ x → Σ Frac λ y →
+            (cutTerms rk (λ d → wt d A B) _⊟_ [] L ≡ (r , x) ∷ (r , y) ∷ []) × ((x ⊞ y) ⊞ (x ⊞ y) ≈ G (A , B))
+
+          go : ∀ {L} → O3.Order3 m p q s L → Shape′ L
+          go (O3.o-pqs ab bc ac) = (wt (q ⊟ p) A B) , (wt (s ⊟ q) A B) , cuts p q s r-p r-pq ,
+            let z = Perms.P1 (wt (q ⊟ p) A B) (wt (s ⊟ q) A B) (wt (s ⊟ p) A B) (split p q s) in
+            close {g₁ = wt (q ⊟ p) A B} {wt (s ⊟ q) A B} {wt (s ⊟ p) A B} {Z = ((wt (q ⊟ p) A B) ⊞ (wt (s ⊟ q) A B)) ⊞ ((wt (q ⊟ p) A B) ⊞ (wt (s ⊟ q) A B))} (sgB p q ab) (sgB q s bc) (sgB p s ac) z
+          go (O3.o-qps nab bc ac) = (wt (p ⊟ q) A B) , (wt (s ⊟ p) A B) , cuts q p s r-q r-qp ,
+            close {g₁ = (wt (p ⊟ q) A B)} {(wt (s ⊟ q) A B)} {(wt (s ⊟ p) A B)} {Z = ((wt (p ⊟ q) A B) ⊞ (wt (s ⊟ p) A B)) ⊞ ((wt (p ⊟ q) A B) ⊞ (wt (s ⊟ p) A B))} (sgF p q nab) (sgB q s bc) (sgB p s ac) (Perms.P2 (wt (p ⊟ q) A B) (wt (s ⊟ p) A B) (wt (s ⊟ q) A B) (split q p s))
+          go (O3.o-qsp nab bc nac) = (wt (s ⊟ q) A B) , (wt (p ⊟ s) A B) , cuts q s p r-q r-qs ,
+            close {g₁ = (wt (p ⊟ q) A B)} {(wt (s ⊟ q) A B)} {(wt (p ⊟ s) A B)} {Z = ((wt (s ⊟ q) A B) ⊞ (wt (p ⊟ s) A B)) ⊞ ((wt (s ⊟ q) A B) ⊞ (wt (p ⊟ s) A B))} (sgF p q nab) (sgB q s bc) (sgF p s nac) (Perms.P3 (wt (s ⊟ q) A B) (wt (p ⊟ s) A B) (wt (p ⊟ q) A B) (split q s p))
+          go (O3.o-psq ab nbc ac) = (wt (s ⊟ p) A B) , (wt (q ⊟ s) A B) , cuts p s q r-p r-ps ,
+            close {g₁ = (wt (q ⊟ p) A B)} {(wt (q ⊟ s) A B)} {(wt (s ⊟ p) A B)} {Z = ((wt (s ⊟ p) A B) ⊞ (wt (q ⊟ s) A B)) ⊞ ((wt (s ⊟ p) A B) ⊞ (wt (q ⊟ s) A B))} (sgB p q ab) (sgF q s nbc) (sgB p s ac) (Perms.P4 (wt (s ⊟ p) A B) (wt (q ⊟ s) A B) (wt (q ⊟ p) A B) (split p s q))
+          go (O3.o-spq ab nbc nac) = (wt (p ⊟ s) A B) , (wt (q ⊟ p) A B) , cuts s p q r-s r-sp ,
+            close {g₁ = (wt (q ⊟ p) A B)} {(wt (q ⊟ s) A B)} {(wt (p ⊟ s) A B)} {Z = ((wt (p ⊟ s) A B) ⊞ (wt (q ⊟ p) A B)) ⊞ ((wt (p ⊟ s) A B) ⊞ (wt (q ⊟ p) A B))} (sgB p q ab) (sgF q s nbc) (sgF p s nac) (Perms.P5 (wt (p ⊟ s) A B) (wt (q ⊟ p) A B) (wt (q ⊟ s) A B) (split s p q))
+          go (O3.o-sqp nab nbc nac) = (wt (q ⊟ s) A B) , (wt (p ⊟ q) A B) , cuts s q p r-s r-sq ,
+            close {g₁ = (wt (p ⊟ q) A B)} {(wt (q ⊟ s) A B)} {(wt (p ⊟ s) A B)} {Z = ((wt (q ⊟ s) A B) ⊞ (wt (p ⊟ q) A B)) ⊞ ((wt (q ⊟ s) A B) ⊞ (wt (p ⊟ q) A B))} (sgF p q nab) (sgF q s nbc) (sgF p s nac) (Perms.P6 (wt (q ⊟ s) A B) (wt (p ⊟ q) A B) (wt (p ⊟ s) A B) (split s q p))
+
+        sector-three : Shape′ (orderOn m (p ∷ q ∷ s ∷ []))
+        sector-three = go (O3.order3 m p q s)
+
+      sums : ∀ ps → sumG G ps ≈ Q3 (sumW (p ⊟ q) ps) (sumW (q ⊟ s) ps) (sumW (p ⊟ s) ps)
+      sums []       = ≈-sym {Q3 (fr 0#) (fr 0#) (fr 0#)} {fr 0#}
+        (≈-trans {Q3 (fr 0#) (fr 0#) (fr 0#)} {fr 0# ⊞ fr 0#} {fr 0#}
+          (⊞-congʳ {fr 0#} {fr 0# ⊞ fr 0#} {fr 0#} (CS.⊞F-zeroʳ K E (fr 0#))) (CS.⊞F-zeroʳ K E (fr 0#)))
+      sums (t ∷ ps) = ≈-trans {G t ⊞ sumG G ps} {G t ⊞ Q3 (sumW (p ⊟ q) ps) (sumW (q ⊟ s) ps) (sumW (p ⊟ s) ps)}
+        {Q3 (sumW (p ⊟ q) (t ∷ ps)) (sumW (q ⊟ s) (t ∷ ps)) (sumW (p ⊟ s) (t ∷ ps))}
+        (⊞-congʳ {G t} {sumG G ps} {Q3 (sumW (p ⊟ q) ps) (sumW (q ⊟ s) ps) (sumW (p ⊟ s) ps)} (sums ps))
+        (Q3-⊞ (signedW (p ⊟ q) t) (signedW (q ⊟ s) t) (signedW (p ⊟ s) t) (sumW (p ⊟ q) ps) (sumW (q ⊟ s) ps) (sumW (p ⊟ s) ps))
+
+      qQ3 : ∀ a b c → quarter (Q3 a b c) ≈ Q3 (quarter a) (quarter b) (quarter c)
+      qQ3 a b c = ≈-sym {Q3 (quarter a) (quarter b) (quarter c)} {quarter (Q3 a b c)}
+        (≈-trans {quarter a ⊞ (quarter b ⊞ quarter c)} {quarter a ⊞ quarter (b ⊞ c)} {quarter (a ⊞ (b ⊞ c))}
+          (⊞-congʳ {quarter a} {quarter b ⊞ quarter c} {quarter (b ⊞ c)} (TS.quarter-⊞ K E b c))
+          (TS.quarter-⊞ K E a (b ⊞ c)))
+
+      -- Theorem. Three distinct sites with all cut ranks r.
+      three-site-price : ∀ {ℓ₁ ℓ₂ ℓ₃} → p ≢ q → q ≢ s → p ≢ s →
+        IsLenK (p ⊟ q) ℓ₁ → IsLenK (q ⊟ s) ℓ₂ → IsLenK (p ⊟ s) ℓ₃ →
+        TS._≋_ K E (price rk (p ∷ q ∷ s ∷ [])) ((r , half (fr ℓ₁ ⊞ (fr ℓ₂ ⊞ fr ℓ₃))) ∷ [])
+      three-site-price {ℓ₁} {ℓ₂} {ℓ₃} p≢q q≢s p≢s l₁ l₂ l₃ n = final
+        where
+        sites = p ∷ q ∷ s ∷ []
+        secs = sectors sites
+        ST = sectorTerms rk sites
+        d : Dec (r ≡ n)
+        d = r ℕP.≟ n
+        W = fr ℓ₁ ⊞ (fr ℓ₂ ⊞ fr ℓ₃)
+
+        allShape : ∀ ps → All (Shape r ST G) ps
+        allShape []        = []
+        allShape (t ∷ ps)  = sector-three (proj₁ t) (proj₂ t) ∷ allShape ps
+
+        pc = pairs-coeff r n ST G secs (allShape secs)
+        T = proj₁ pc
+
+        w₁ : quarter (sumW (p ⊟ q) secs) ≈ fr ℓ₁
+        w₁ = wire-quarter sites {p ⊟ q} {ℓ₁} (here refl) (λ z → p≢q (TS.⊟-zero p q z)) l₁
+        w₃ : quarter (sumW (p ⊟ s) secs) ≈ fr ℓ₃
+        w₃ = wire-quarter sites {p ⊟ s} {ℓ₃} (there (here refl)) (λ z → p≢s (TS.⊟-zero p s z)) l₃
+        w₂ : quarter (sumW (q ⊟ s) secs) ≈ fr ℓ₂
+        w₂ = wire-quarter sites {q ⊟ s} {ℓ₂} (there (there (here refl))) (λ z → q≢s (TS.⊟-zero q s z)) l₂
+
+        Σ₁ = sumW (p ⊟ q) secs
+        Σ₂ = sumW (q ⊟ s) secs
+        Σ₃ = sumW (p ⊟ s) secs
+
+        hQ : quarter T ⊞ quarter T ≈ W
+        hQ = ≈-trans {quarter T ⊞ quarter T} {quarter (T ⊞ T)} {W} (TS.quarter-⊞ K E T T)
+          (≈-trans {quarter (T ⊞ T)} {quarter (Q3 Σ₁ Σ₂ Σ₃)} {W}
+            (CW.quarter-cong K E {T ⊞ T} {Q3 Σ₁ Σ₂ Σ₃} (≈-trans {T ⊞ T} {sumG G secs} {Q3 Σ₁ Σ₂ Σ₃} (proj₂ (proj₂ pc)) (sums secs)))
+            (≈-trans {quarter (Q3 Σ₁ Σ₂ Σ₃)} {Q3 (quarter Σ₁) (quarter Σ₂) (quarter Σ₃)} {W}
+              (qQ3 Σ₁ Σ₂ Σ₃)
+              (⊞-cong {quarter Σ₁} {fr ℓ₁} {quarter Σ₂ ⊞ quarter Σ₃} {fr ℓ₂ ⊞ fr ℓ₃} w₁
+                (⊞-cong {quarter Σ₂} {fr ℓ₂} {quarter Σ₃} {fr ℓ₃} w₂ w₃))))
+
+        final : TS.coeff K E n (TS.calibrate K E (concatMap ST secs)) ≈ pick d (half W) ⊞ fr 0#
+        final = ≈-trans {TS.coeff K E n (TS.calibrate K E (concatMap ST secs))} {pick d (half W)} {pick d (half W) ⊞ fr 0#}
+          (≈-trans {TS.coeff K E n (TS.calibrate K E (concatMap ST secs))} {pick d (quarter T)} {pick d (half W)}
+            (proj₁ (proj₂ pc))
+            (TS.pick-cong K E d {quarter T} {half W} (half-of (quarter T) W hQ)))
+          (≈-sym {pick d (half W) ⊞ fr 0#} {pick d (half W)} (CS.⊞F-zeroʳ K E (pick d (half W))))
