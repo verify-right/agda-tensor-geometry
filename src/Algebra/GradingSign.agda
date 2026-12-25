@@ -20,7 +20,7 @@ open import Algebra.Graded R using (Deg; Homog; Supp)
 open import Algebra.LinearMap R using (e; matrixOf)
 open import Algebra.MatrixContraction R using (V)
 open import Matrix.Base semiring using (I)
-open import Data.Empty using (⊥-elim)
+open import Matrix.IdentityBlocks semiring using (I-off)
 open import Data.Fin.Base using () renaming (zero to f0; suc to fs)
 open import Relation.Nullary using (¬_)
 
@@ -50,12 +50,6 @@ sgn² -[1+ n ] = sgnℕ² (sucℕ n)
 
 -- Entrywise anticommutation for maps of degree ±1.
 -- The standard basis vector eⱼ is supported in degree δ j.
-private
-  I-off : ∀ {m} (i j : Fin m) → ¬ i P.≡ j → I i j ≈ 0#
-  I-off f0 f0 ne = ⊥-elim (ne P.refl)
-  I-off f0 (fs j) ne = refl
-  I-off (fs i) f0 ne = refl
-  I-off (fs i) (fs j) ne = I-off i j (λ e′ → ne (P.cong fs e′))
 
 e-supp : ∀ {n} (δ : Deg n) j → Supp δ (δ j) (e j)
 e-supp δ j i ne = I-off i j (λ e′ → ne (P.cong δ e′))

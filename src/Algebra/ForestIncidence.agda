@@ -26,6 +26,7 @@ open import Matrix.Base semiring
   using (Matrix; _≋_; _·_; I; sum; sum-cong-≋; sum-zero; delta-left; ·-assoc; ·-cong; *-distribˡ-sum)
 open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (∑-distrib-+)
 open import Relation.Binary.Reasoning.Setoid setoid
+open import Matrix.Ring ring using (sum-neg)
 import Matrix.Determinant CR as Det
 
 private variable m : ℕ
@@ -49,12 +50,6 @@ step⁻¹ L c (suc i) (suc j) = L i j
 private
   sum-0* : ∀ {n} (f : Fin n → Carrier) → sum (λ l → 0# * f l) ≈ 0#
   sum-0* {n} f = trans (sum-cong-≋ {n} (λ l → zeroˡ (f l))) (sum-zero n)
-
-  sum-neg : ∀ {n} (f : Fin n → Carrier) → sum (λ l → - f l) ≈ - sum f
-  sum-neg {ℕ.zero} f = sym -0#≈0#
-    where open import Algebra.Properties.Ring ring using (-0#≈0#)
-  sum-neg {ℕ.suc n} f = trans (+-cong refl (sum-neg (λ l → f (suc l)))) (⁻¹-∙-comm (f zero) _)
-    where open import Algebra.Properties.AbelianGroup +-abelianGroup using (⁻¹-∙-comm)
 
   mul-neg : ∀ a b → a * (- b) ≈ - (a * b)
   mul-neg a b = sym (-‿distribʳ-* a b)

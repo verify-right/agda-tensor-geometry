@@ -34,6 +34,7 @@ open import Data.Product.Base using (_,_)
 open import Relation.Nullary using (yes; no)
 open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; _≢_)
 open import Matrix.Base semiring using (I; sum-zero; delta-left)
+open import Matrix.IdentityBlocks semiring using (I-same; I-off)
 open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (∑-distrib-+)
 open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋)
 open import Relation.Binary.Reasoning.Setoid setoid
@@ -75,27 +76,16 @@ act-zero b (suc i) f (true ∷ x) h = trans
 ------------------------------------------------------------------------
 -- Kronecker delta on Fin
 
-I-diag : ∀ {m} (i : Fin m) → I i i ≈ 1#
-I-diag zero = refl
-I-diag (suc i) = I-diag i
-
-I-off : ∀ {m} {i j : Fin m} → i ≢ j → I i j ≈ 0#
-I-off {i = zero} {zero} ne with ne ≡.refl
-... | ()
-I-off {i = zero} {suc j} ne = refl
-I-off {i = suc i} {zero} ne = refl
-I-off {i = suc i} {suc j} ne = I-off (λ e → ne (≡.cong suc e))
-
 -- Delta of two modes (k , y) and (m , x) is the product of the two deltas.
 I-mode : ∀ {K} (k m : Fin (suc K)) (y x : Fin 2) →
   I (combine k y) (combine m x) ≈ I k m * I y x
 I-mode k m y x with k ≟ m | y ≟ x
-... | yes ≡.refl | yes ≡.refl = trans (I-diag (combine k y))
-  (sym (trans (*-cong (I-diag k) (I-diag y)) (*-identityˡ 1#)))
-... | yes ≡.refl | no ne = trans (I-off (λ e → ne (combine-injectiveʳ k y k x e)))
-  (sym (trans (*-cong (I-diag k) (I-off ne)) (zeroʳ _)))
-... | no ne | _ = trans (I-off (λ e → ne (combine-injectiveˡ k y m x e)))
-  (sym (trans (*-cong (I-off ne) refl) (zeroˡ _)))
+... | yes ≡.refl | yes ≡.refl = trans (I-same (combine k y))
+  (sym (trans (*-cong (I-same k) (I-same y)) (*-identityˡ 1#)))
+... | yes ≡.refl | no ne = trans (I-off _ _ (λ e → ne (combine-injectiveʳ k y k x e)))
+  (sym (trans (*-cong (I-same k) (I-off _ _ ne)) (zeroʳ _)))
+... | no ne | _ = trans (I-off _ _ (λ e → ne (combine-injectiveˡ k y m x e)))
+  (sym (trans (*-cong (I-off _ _ ne) refl) (zeroˡ _)))
 
 sum-I-mode : ∀ {K} (k : Fin (suc K)) (y x : Fin 2) (v : Carrier) →
   sum (λ (m : Fin (suc K)) → I (combine k y) (combine m x) * v) ≈ I y x * v

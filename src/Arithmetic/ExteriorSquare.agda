@@ -20,13 +20,13 @@ open import Algebra.Bundles using (CommutativeRing)
 open import Polynomial.ListRing.Propositional isRing using (Ring)
 open CommutativeRing Ring using (_+_; _*_; -_; 0#; 1#; zeroʳ; zeroˡ; +-identityʳ; +-identityˡ; *-identityˡ; *-identityʳ)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; I)
+open import Matrix.IdentityBlocks (CommutativeRing.semiring Ring) using (I-same; I-off)
 import Ring.IntegerSolver Ring as S
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_<_ to _<ₙ_)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; toℕ) renaming (zero to fz; suc to fs)
 import Data.Fin.Properties as FP
 open import Data.Product.Base using (Σ; _×_; _,_)
-open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Nullary using (yes; no; ¬_)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Data.Integer.Base using (+_)
@@ -41,16 +41,6 @@ Wedge² B = ∀ i k j l → toℕ i <ₙ toℕ k → toℕ j <ₙ toℕ l → mn
 
 ------------------------------------------------------------------------
 -- The identity matrix.
-
-I-diag : ∀ {m} (i : Fin m) → I i i ≡ 1#
-I-diag {suc m} fz = refl
-I-diag {suc m} (fs i) = I-diag i
-
-I-off : ∀ {m} (i j : Fin m) → ¬ i ≡ j → I i j ≡ 0#
-I-off fz fz ne = ⊥-elim (ne refl)
-I-off fz (fs j) ne = refl
-I-off (fs i) fz ne = refl
-I-off (fs i) (fs j) ne = I-off i j (λ e → ne (cong fs e))
 
 ------------------------------------------------------------------------
 -- Symmetries of minors; extension of Wedge² to all index orders.
@@ -147,13 +137,13 @@ module Kernel {r} (B : Matrix (Three r) (Three r)) (w : Wedge² B) where
   ... | j , j≢k , j≢i = final
     where
     E0 : B i i * B j j + - (B i j * B j i) ≡ 1#
-    E0 = trans (W i j i j) (trans (cong₂ (λ x y → x + - y) (cong₂ _*_ (I-diag i) (I-diag j)) (cong₂ _*_ (I-off i j (λ e → j≢i (sym e))) (I-off j i j≢i)))
+    E0 = trans (W i j i j) (trans (cong₂ (λ x y → x + - y) (cong₂ _*_ (I-same i) (I-same j)) (cong₂ _*_ (I-off i j (λ e → j≢i (sym e))) (I-off j i j≢i)))
            (S.solve 0 (S.con (+ 1) S.:* S.con (+ 1) S.:+ S.:- (S.con (+ 0) S.:* S.con (+ 0)) S.:= S.con (+ 1)) refl))
     E1 : B k i * B i j + - (B k j * B i i) ≡ 0#
-    E1 = trans (W k i i j) (trans (cong₂ (λ x y → x + - y) (cong₂ _*_ (I-off k i k≢i) (I-off i j (λ e → j≢i (sym e)))) (cong₂ _*_ (I-off k j (λ e → j≢k (sym e))) (I-diag i)))
+    E1 = trans (W k i i j) (trans (cong₂ (λ x y → x + - y) (cong₂ _*_ (I-off k i k≢i) (I-off i j (λ e → j≢i (sym e)))) (cong₂ _*_ (I-off k j (λ e → j≢k (sym e))) (I-same i)))
            (S.solve 0 (S.con (+ 0) S.:* S.con (+ 0) S.:+ S.:- (S.con (+ 0) S.:* S.con (+ 1)) S.:= S.con (+ 0)) refl))
     E2 : B k i * B j j + - (B k j * B j i) ≡ 0#
-    E2 = trans (W k j i j) (trans (cong₂ (λ x y → x + - y) (cong₂ _*_ (I-off k i k≢i) (I-diag j)) (cong₂ _*_ (I-off k j (λ e → j≢k (sym e))) (I-off j i j≢i)))
+    E2 = trans (W k j i j) (trans (cong₂ (λ x y → x + - y) (cong₂ _*_ (I-off k i k≢i) (I-same j)) (cong₂ _*_ (I-off k j (λ e → j≢k (sym e))) (I-off j i j≢i)))
            (S.solve 0 (S.con (+ 0) S.:* S.con (+ 1) S.:+ S.:- (S.con (+ 0) S.:* S.con (+ 0)) S.:= S.con (+ 0)) refl))
     final : B k i ≡ 0#
     final = trans (sym (trans (cong (B k i *_) E0) (*-identityʳ _)))
@@ -168,7 +158,7 @@ module Kernel {r} (B : Matrix (Three r) (Three r)) (w : Wedge² B) where
     +-identityʳ-neg : ∀ x → x + - 0# ≡ x
     +-identityʳ-neg x = S.solve 1 (λ a → a S.:+ S.:- (S.con (+ 0)) S.:= a) refl x
     e : mn I i j i j ≡ 1#
-    e = trans (cong₂ (λ x y → x + - y) (cong₂ _*_ (I-diag i) (I-diag j)) (cong₂ _*_ (I-off i j i≢j) (I-off j i (λ e → i≢j (sym e)))))
+    e = trans (cong₂ (λ x y → x + - y) (cong₂ _*_ (I-same i) (I-same j)) (cong₂ _*_ (I-off i j i≢j) (I-off j i (λ e → i≢j (sym e)))))
           (S.solve 0 (S.con (+ 1) S.:* S.con (+ 1) S.:+ S.:- (S.con (+ 0) S.:* S.con (+ 0)) S.:= S.con (+ 1)) refl)
 
   -- B i i = B m m for i ≠ m.
@@ -183,7 +173,7 @@ module Kernel {r} (B : Matrix (Three r) (Three r)) (w : Wedge² B) where
   scalar : ∀ i j → B i j ≡ B fz fz * I i j
   scalar i j with FP._≟_ i j
   ... | no i≢j = trans (off i j i≢j) (sym (trans (cong (B fz fz *_) (I-off i j i≢j)) (zeroʳ _)))
-  ... | yes refl = trans (c-eq i) (sym (trans (cong (B fz fz *_) (I-diag i)) (*-identityʳ _)))
+  ... | yes refl = trans (c-eq i) (sym (trans (cong (B fz fz *_) (I-same i)) (*-identityʳ _)))
     where
     c-eq : ∀ i → B i i ≡ B fz fz
     c-eq i with FP._≟_ i fz

@@ -26,12 +26,13 @@ open import Relation.Nullary using (does; Dec; yes; no)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; _≢_; refl; sym; trans; cong; subst)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing)
+open import Matrix.IdentityBlocks (CommutativeRing.semiring ZP.+-*-commutativeRing) using (I-same; I-off)
 open import Matrix.Equivalence ZP.+-*-commutativeRing using (Invertible; inverse; left; right; Equivalent)
 open import Matrix.Corner ZP.+-*-commutativeRing using (corner)
 open import Integer.Smith using (Smith; no-rows; no-cols; zeros; pivot; Result; smith; ∣-sum)
 open import Finite.Enum
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
-open import Arithmetic.PrimitiveKernel using (recover; I-diag)
+open import Arithmetic.PrimitiveKernel using (recover)
 open import Arithmetic.DiagonalNecessity using (sum-single)
 
 -- Smith matrices are diagonal.
@@ -43,12 +44,6 @@ diagonal (pivot d D e dv sm) zero zero ne = ⊥-elim (ne refl)
 diagonal (pivot d D e dv sm) zero (suc j) ne = e zero (suc j)
 diagonal (pivot d D e dv sm) (suc i) zero ne = e (suc i) zero
 diagonal (pivot d D e dv sm) (suc i) (suc j) ne = trans (e (suc i) (suc j)) (diagonal sm i j (λ q → ne (cong ℕ.suc q)))
-
-I-off : ∀ {n} {i j : Fin n} → i ≢ j → I i j ≡ + 0
-I-off {i = zero} {zero} ne = ⊥-elim (ne refl)
-I-off {i = zero} {suc j} ne = refl
-I-off {i = suc i} {zero} ne = refl
-I-off {i = suc i} {suc j} ne = I-off (λ e → ne (cong suc e))
 
 -- A family of c vectors is independent modulo p, and lies in the locus {w | A w ≡ 0 mod q}.
 Indep : ∀ {n c} → ℤ → (Fin c → Fin n → ℤ) → Set
@@ -122,8 +117,8 @@ module _ {n} (A : Matrix n n) (p q : ℤ) where
           (trans (sum-cong-≋ {count} (λ u → trans (sum-cong-≋ {n} (λ l → swap3 (Vi e₀ l) (γ u) (V l (Enumeration.elt EQ u))))
                      (trans (sym (*-distribˡ-sum {n} (γ u) (λ l → Vi e₀ l ℤ.* V l (Enumeration.elt EQ u))))
                             (cong (γ u ℤ.*_) (left RI e₀ (Enumeration.elt EQ u))))))
-            (trans (sum-single u₀ (λ u → γ u ℤ.* I e₀ (Enumeration.elt EQ u)) (λ w ne → trans (cong (γ w ℤ.*_) (I-off (λ e → ne (Enumeration.inj EQ (sym e))))) (ZP.*-zeroʳ (γ w))))
-                   (trans (cong (γ u₀ ℤ.*_) (I-diag e₀)) (ZP.*-identityʳ (γ u₀))))))
+            (trans (sum-single u₀ (λ u → γ u ℤ.* I e₀ (Enumeration.elt EQ u)) (λ w ne → trans (cong (γ w ℤ.*_) (I-off _ _ (λ e → ne (Enumeration.inj EQ (sym e))))) (ZP.*-zeroʳ (γ w))))
+                   (trans (cong (γ u₀ ℤ.*_) (I-same e₀)) (ZP.*-identityʳ (γ u₀))))))
       where
       swap3 : ∀ x y z → x ℤ.* (y ℤ.* z) ≡ y ℤ.* (x ℤ.* z)
       swap3 = solve-∀

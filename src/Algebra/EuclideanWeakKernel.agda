@@ -32,6 +32,7 @@ open import Relation.Nullary using (Dec; yes; no; ¬_; ¬?)
 open import Relation.Nullary.Decidable using (dec-false)
 import Relation.Binary.PropositionalEquality as P
 open import Matrix.Base semiring
+open import Matrix.IdentityBlocks semiring using (I-same; I-off)
 open import Matrix.Equivalence R using (Equivalent; Invertible)
 import Algebra.EuclideanSmith R E M as S
 import Algebra.SmithShape R as SS
@@ -41,16 +42,6 @@ open import Freyd.Kernel R using (WeakKernel)
 open Algebra.EuclideanDomain.Euclidean E using (zero?)
 
 private
-  I-diag : ∀ {n} (i : Fin n) → I i i ≈ 1#
-  I-diag Fin.zero = refl
-  I-diag (Fin.suc i) = I-diag i
-
-  I-off : ∀ {n} (i l : Fin n) → ¬ (i P.≡ l) → I i l ≈ 0#
-  I-off Fin.zero Fin.zero ne = ⊥-elim (ne P.refl)
-  I-off Fin.zero (Fin.suc l) ne = refl
-  I-off (Fin.suc i) Fin.zero ne = refl
-  I-off (Fin.suc i) (Fin.suc l) ne = I-off i l (λ e → ne (P.cong Fin.suc e))
-
   sum-zeros : ∀ {n} (f : Fin n → Carrier) → (∀ l → f l ≈ 0#) → sum f ≈ 0#
   sum-zeros {n} f z = trans (sum-cong-≋ {n} z) (sum-zero n)
 
@@ -71,7 +62,7 @@ smith-kills {m} {Dm = Dm} s y yD i j nz with toℕ i NP.≟ toℕ j
   f l = y l * Dm l j
   pick : ∀ l → f l ≈ I i l * f l
   pick l with i ≟F l
-  ... | yes P.refl = sym (trans (*-congʳ (I-diag i)) (*-identityˡ (f l)))
+  ... | yes P.refl = sym (trans (*-congʳ (I-same i)) (*-identityˡ (f l)))
   ... | no ne = trans (trans (*-congˡ (off-diagonal s l j (λ e′ → ne (toℕ-injective (P.trans e (P.sym e′))))))
                              (zeroʳ (y l)))
                   (sym (trans (*-congʳ (I-off i l ne)) (zeroˡ (f l))))

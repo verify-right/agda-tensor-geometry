@@ -23,6 +23,7 @@ open import Data.Fin.Properties using (_≟_; any?)
 open import Data.Empty using (⊥-elim)
 import Relation.Binary.PropositionalEquality as P
 open import Matrix.Base semiring using (Matrix; I; delta-right)
+open import Matrix.IdentityBlocks semiring using (I-same; I-off)
 open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋)
 open import Algebra.SpecialContraction using (AddMap; _⟨$⟩_; SpecialContraction; _∘ₐ_)
 open import Algebra.MatrixContraction R using (V; act)
@@ -34,16 +35,6 @@ square-zero a z with a ≟0
 ... | yes e′ = e′
 ... | no ne = ⊥-elim (ne (trans (sym (*-identityʳ a)) (trans (*-congˡ (sym (proj₂ (inverse a ne))))
                 (trans (sym (*-assoc _ _ _)) (trans (*-congʳ z) (zeroˡ _))))))
-
-private
-  I-diag : ∀ {m} (i : Fin m) → I i i ≈ 1#
-  I-diag f0 = refl
-  I-diag (fs i) = I-diag i
-  I-off : ∀ {m} (i j : Fin m) → ¬ i P.≡ j → I i j ≈ 0#
-  I-off f0 f0 ne = ⊥-elim (ne P.refl)
-  I-off f0 (fs j) ne = refl
-  I-off (fs i) f0 ne = refl
-  I-off (fs i) (fs j) ne = I-off i j (λ e′ → ne (P.cong fs e′))
 
 -- A pivot: an off-diagonal nonzero coefficient.
 Pivot : ∀ {n} → Matrix n n → Set ℓ
@@ -76,7 +67,7 @@ no-pivot {n} d lin dd np x i = trans (sym (act-matrixOf d lin x i)) (trans (sum-
     where
     term : ∀ l → D p l * (d ⟨$⟩ e p) l ≈ (D p p * D p p) * I l p
     term l with l ≟ p
-    ... | yes P.refl = trans (*-congˡ refl) (sym (trans (*-congˡ (I-diag l)) (*-identityʳ _)))
+    ... | yes P.refl = trans (*-congˡ refl) (sym (trans (*-congˡ (I-same l)) (*-identityʳ _)))
     ... | no ne = trans (*-congʳ (off p l ne)) (trans (zeroˡ _) (sym (trans (*-congˡ (I-off l p ne)) (zeroʳ _))))
     sum′ : sum {n} (λ l → D p l * (d ⟨$⟩ e p) l) ≈ D p p * D p p
     sum′ = trans (sum-cong-≋ {n} term) (delta-right p (λ _ → D p p * D p p))
