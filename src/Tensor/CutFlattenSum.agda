@@ -1,5 +1,5 @@
 {-# OPTIONS --safe --without-K #-}
--- Rank of a direct sum is at least the sum of the ranks.
+-- Rank of a direct sum across a cut equals the sum of the ranks.
 --
 -- Matrix level (`rank-diag-≤`): if a matrix M has rows fl x, fr x′ and columns gl y, gr y′ whose
 -- four blocks are A, 0, 0, B, then M contains diag A B as a row and column selection, so
@@ -10,6 +10,9 @@
 --   rank (flatten T) + rank (flatten U) ≤ rank (flatten (direct (zip-++ zl zr) T U)).
 -- The all-left rows and columns see T, the all-right ones see U, and mixed entries vanish
 -- (`Arithmetic.DirectEntry`).  Both sides must be nonempty: with an empty side no entry is mixed.
+-- Upper bound (`rank-flatten-direct-≤`, no nonemptiness): a cut factorization of T of size r and of U of size s
+-- give one of size r + s for the direct sum (`factor-direct`), using cut restriction (`factor-mono`) for the
+-- injections and `sum-split`.  Equality: `rank-flatten-direct`.
 -- Matrix lemma uses `rank-diag` (Tensor.CutSpectrum) and `reindex-rank` (Tensor.CutFlattenProduct).
 open import Algebra.Structures using (IsCommutativeRing)
 open import Data.Nat.Base using (ℕ)
@@ -23,7 +26,7 @@ module Tensor.CutFlattenSum {q : ℕ}
   (nontrivial : 𝟙 ≢ 𝟘) where
 
 open import Data.Nat.Base using (_≤_; _+_)
-open import Data.Nat.Properties using (≤-reflexive; ≤-trans)
+open import Data.Nat.Properties using (≤-reflexive; ≤-trans; ≤-antisym)
 open import Data.Fin.Base using (_↑ˡ_; _↑ʳ_; splitAt)
 open import Data.Fin.Properties using (_≟_; splitAt-↑ˡ; splitAt-↑ʳ)
 open import Data.Sum.Base using ([_,_]′)
@@ -182,3 +185,76 @@ module _ {d e d′ e′ ds ds′ fs es es′ gs}
     (λ x y → trans (cD (inr L (enum (e ∷ ds′) x)) (inr R (enum (e′ ∷ es′) y))) (rr (enum (e ∷ ds′) x) (enum (e′ ∷ es′) y)))
     (λ x y → trans (cD (inl L (enum (d ∷ ds) x)) (inr R (enum (e′ ∷ es′) y))) (lr (enum (d ∷ ds) x) (enum (e′ ∷ es′) y)))
     (λ x y → trans (cD (inr L (enum (e ∷ ds′) x)) (inl R (enum (d′ ∷ es) y))) (rl (enum (e ∷ ds′) x) (enum (d′ ∷ es) y)))
+
+------------------------------------------------------------------------
+-- Upper bound: a direct sum of cut factorizations is a cut factorization
+
+open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using (sum; act; Maps; _∷_)
+open import Tensor.Product (CommutativeRing.commutativeSemiring Field) using (_++ᴹ_; ⊗)
+open import Tensor.CutRank (CommutativeRing.commutativeSemiring Field)
+  using (Factor; factor; cutRestricts; factor-mono)
+open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using (sum-cong-≋)
+open import Tensor.CutFlatten isField inverse nontrivial using (rank-flatten-≤; factor-flatten)
+open import Freyd.Cokernel (CommutativeRing.semiring Field) using (sum-split)
+open Tensor.Legwise.Ops (CommutativeRing.commutativeSemiring Field) using ()
+  renaming (left to inlMaps; right to inrMaps)
+
+inlMaps-++ : ∀ {ds ds′ fs es es′ gs} (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs) →
+  inlMaps (zip-++ zl zr) ≡ inlMaps zl ++ᴹ inlMaps zr
+inlMaps-++ end zr = refl
+inlMaps-++ (leg zl) zr = cong (_ ∷_) (inlMaps-++ zl zr)
+
+inrMaps-++ : ∀ {ds ds′ fs es es′ gs} (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs) →
+  inrMaps (zip-++ zl zr) ≡ inrMaps zl ++ᴹ inrMaps zr
+inrMaps-++ end zr = refl
+inrMaps-++ (leg zl) zr = cong (_ ∷_) (inrMaps-++ zl zr)
+
+-- Factorizations of two tensors add: `Factor r X → Factor s Y → Factor (r + s) (X + Y)`.
+factor-+ : ∀ {ds es r s} {X Y : Tensor (ds ++ es)} → Factor {ds} {es} r X → Factor {ds} {es} s Y →
+  Factor {ds} {es} (r +ₙ s) (λ x → X x ⊕ Y x)
+factor-+ {ds} {es} {r} {s} (factor Fl Fr eF) (factor Gl Gr eG) =
+  factor (λ k → [ Fl , Gl ]′ (splitAt r k)) (λ k → [ Fr , Gr ]′ (splitAt r k)) eq
+  where
+  term : Fin (r +ₙ s) → Tensor (ds ++ es)
+  term k = ⊗ {ds} {es} ([ Fl , Gl ]′ (splitAt r k)) ([ Fr , Gr ]′ (splitAt r k))
+  t-l : ∀ i x → term (i ↑ˡ s) x ≡ ⊗ {ds} {es} (Fl i) (Fr i) x
+  t-l i x rewrite splitAt-↑ˡ r i s = refl
+  t-r : ∀ j x → term (r ↑ʳ j) x ≡ ⊗ {ds} {es} (Gl j) (Gr j) x
+  t-r j x rewrite splitAt-↑ʳ r s j = refl
+  eq : ∀ x → _ ≡ _
+  eq x = trans (cong₂ _⊕_ (eF x) (eG x))
+    (sym (trans (sum-split r s (λ k → term k x))
+      (cong₂ _⊕_ (sum-cong-≋ {r} (λ i → t-l i x)) (sum-cong-≋ {s} (λ j → t-r j x)))))
+
+-- A direct sum of cut factorizations is a cut factorization of size `r + s`.
+factor-direct : ∀ {ds ds′ fs es es′ gs r s}
+  (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs)
+  {T : Tensor (ds ++ es)} {U : Tensor (ds′ ++ es′)} →
+  Factor {ds} {es} r T → Factor {ds′} {es′} s U →
+  Factor {fs} {gs} (r +ₙ s) (direct (zip-++ zl zr) T U)
+factor-direct zl zr {T} {U} F G = factor-+ {X = λ x → act (inlMaps (zip-++ zl zr)) T x}
+  {Y = λ x → act (inrMaps (zip-++ zl zr)) U x}
+  (factor-mono (cutRestricts (inlMaps zl) (inlMaps zr) (λ x → cong (λ M → act M T x) (sym (inlMaps-++ zl zr)))) F)
+  (factor-mono (cutRestricts (inrMaps zl) (inrMaps zr) (λ x → cong (λ M → act M U x) (sym (inrMaps-++ zl zr)))) G)
+
+-- rank (flatten (direct …)) ≤ rank (flatten T) + rank (flatten U); no nonemptiness needed.
+rank-flatten-direct-≤ : ∀ {ds ds′ fs es es′ gs}
+  (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs)
+  (T : Tensor (ds ++ es)) (U : Tensor (ds′ ++ es′)) →
+  Solve.rank (flatten {fs} {gs} (direct (zip-++ zl zr) T U))
+    ≤ Solve.rank (flatten {ds} {es} T) +ₙ Solve.rank (flatten {ds′} {es′} U)
+rank-flatten-direct-≤ zl zr T U =
+  rank-flatten-≤ (factor-direct zl zr (factor-flatten T) (factor-flatten U))
+
+-- Rank is additive on direct sums across a cut.
+module _ {d e d′ e′ ds ds′ fs es es′ gs}
+  (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs)
+  (T : Tensor (d ∷ ds ++ d′ ∷ es)) (U : Tensor (e ∷ ds′ ++ e′ ∷ es′)) where
+
+  rank-flatten-direct :
+    Solve.rank (flatten {d + e ∷ fs} {d′ + e′ ∷ gs}
+      (direct (zip-++ (leg {d = d} {e = e} zl) (leg {d = d′} {e = e′} zr)) T U))
+    ≡ Solve.rank (flatten {d ∷ ds} {d′ ∷ es} T) +ₙ Solve.rank (flatten {e ∷ ds′} {e′ ∷ es′} U)
+  rank-flatten-direct = ≤-antisym
+    (rank-flatten-direct-≤ (leg {d = d} {e = e} zl) (leg {d = d′} {e = e′} zr) T U)
+    (rank-flatten-direct-≥ zl zr T U)
