@@ -13,13 +13,12 @@ open import Matrix.Base semiring using (sum; sum-cong-≋; ∑-comm; I; delta-le
 open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin)
 open import Data.Vec.Base using (Vec; []; _∷_)
-open import Arithmetic.SelectorCount R using (svec; svec-cong)
+open import Arithmetic.SelectorCount R using (svec; svec-cong; module Svec)
 
 svec-sum : ∀ {a k} n (G : Vec (Fin a) n → Fin k → Carrier) →
   svec n (λ s → sum {k} (G s)) ≈ sum {k} (λ v → svec n (λ s → G s v))
-svec-sum zero G = refl
-svec-sum {a} {k} (suc n) G = trans (sum-cong-≋ {a} (λ x → svec-sum n (λ t → G (x ∷ t))))
-  (∑-comm {a} {k} (λ x v → svec n (λ t → G (x ∷ t) v)))
+svec-sum {a} {k} n G = sym (Svec.exchange (sum {k}) (sum-cong-≋ {k})
+  (λ _ F → ∑-comm {k} {a} (λ v x → F x v)) n G)
 
 buckets : ∀ {a k} n (key : Vec (Fin a) n → Fin k) (F : Vec (Fin a) n → Carrier) →
   svec n F ≈ sum {k} (λ v → svec n (λ s → I (key s) v * F s))

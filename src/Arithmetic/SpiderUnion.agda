@@ -29,7 +29,7 @@ open import Data.Vec.Properties using (lookup-++ˡ; lookup-++ʳ)
 import Relation.Binary.PropositionalEquality as ≡
 open ≡ using (_≡_)
 open import Matrix.Base semiring using (I; sum-cong-≋; *-distribˡ-sum; *-distribʳ-sum; sum)
-open import Arithmetic.SelectorCount R using (svec; svec-cong)
+open import Arithmetic.SelectorCount R using (svec; svec-cong; module Svec)
 open import Arithmetic.SpiderNetwork R
 open import Arithmetic.SpiderConnected R
 
@@ -44,15 +44,11 @@ svec-++ {q} (suc n₁) n₂ F = sum-cong-≋ {q} (λ x → svec-++ n₁ n₂ (λ
 
 svec-scaleˡ : ∀ {q} n (k : Carrier) (F : Vec (Fin q) n → Carrier) →
   svec {q} n (λ t → k * F t) ≈ k * svec {q} n F
-svec-scaleˡ zero    k F = refl
-svec-scaleˡ {q} (suc n) k F =
-  trans (sum-cong-≋ {q} (λ x → svec-scaleˡ n k (λ t → F (x ∷ t)))) (sym (*-distribˡ-sum {q} k (λ x → svec n (λ t → F (x ∷ t)))))
+svec-scaleˡ {q} n k F = sym (Svec.image (k *_) (*-cong refl) (λ _ f → *-distribˡ-sum {q} k f) n F)
 
 svec-scaleʳ : ∀ {q} n (k : Carrier) (F : Vec (Fin q) n → Carrier) →
   svec {q} n (λ t → F t * k) ≈ svec {q} n F * k
-svec-scaleʳ zero    k F = refl
-svec-scaleʳ {q} (suc n) k F =
-  trans (sum-cong-≋ {q} (λ x → svec-scaleʳ n k (λ t → F (x ∷ t)))) (sym (*-distribʳ-sum {q} k (λ x → svec n (λ t → F (x ∷ t)))))
+svec-scaleʳ {q} n k F = sym (Svec.image (_* k) (λ e → *-cong e refl) (λ _ f → *-distribʳ-sum {q} k f) n F)
 
 svec-product : ∀ {q} n₁ n₂ (F₁ : Vec (Fin q) n₁ → Carrier) (F₂ : Vec (Fin q) n₂ → Carrier) →
   svec {q} n₁ (λ u → svec {q} n₂ (λ v → F₁ u * F₂ v)) ≈ svec {q} n₁ F₁ * svec {q} n₂ F₂
