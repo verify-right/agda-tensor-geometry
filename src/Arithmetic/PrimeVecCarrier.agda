@@ -16,6 +16,11 @@ open import Data.Product.Base using (_,_)
 open import Data.List.Base using ([]; _∷_)
 open import Data.List.Relation.Unary.All using (_∷_; [])
 import Data.Nat.Base as ℕ
+open import Relation.Nullary using (Dec; yes; no)
+open import Data.Nat.Primality using (prime?)
+open import Data.Nat.Primality using (Prime)
+import Relation.Binary.PropositionalEquality as PE
+open import Arithmetic.PrimeExponent using (pv; ifPrime)
 
 open OrderedAbGroup G
 open Laws G
@@ -54,3 +59,22 @@ lam-mono {c} {m} {n} pc 1≤m m≤n =
     (b ∙ b ⁻¹) ∙ a       ≈⟨ ∙-cong (inverseʳ b) refl ⟩
     ε ∙ a                ≈⟨ identityˡ a ⟩
     a                    ∎
+
+-- c·λ(0) = 0 (λ(0) = 0 by convention).
+lam-0 : ∀ c → lam c 0 ≐ 𝟎
+lam-0 c p = ·-ℕ-cong (pv-0 p) c
+  where
+  ifPrime-0 : ∀ {q} (d : Dec (Prime q)) → ifPrime d 0 PE.≡ 0
+  ifPrime-0 (yes _) = PE.refl
+  ifPrime-0 (no _)  = PE.refl
+  pv-0 : ∀ q → pv q 0 PE.≡ 0
+  pv-0 ℕ.zero = PE.refl
+  pv-0 (ℕ.suc ℕ.zero) = PE.refl
+  pv-0 (ℕ.suc (ℕ.suc q)) = ifPrime-0 (prime? (ℕ.suc (ℕ.suc q)))
+
+-- c·λ(m·n) = c·λ(m) + c·λ(n) for m, n ≥ 1.
+lam-mul′ : ∀ c {m n} → 1 ℕ.≤ m → 1 ℕ.≤ n → lam c (m ℕ.* n) ≐ lam c m ⊕ lam c n
+lam-mul′ c {ℕ.suc a} {ℕ.suc b} _ _ = lam-mul c a b
+
+lam-≡ : ∀ c {m n} → m PE.≡ n → lam c m ≐ lam c n
+lam-≡ c PE.refl p = refl
