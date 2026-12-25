@@ -13,29 +13,45 @@
 --   normal []      = 1
 --   normal (f ∷ r) = C f * normal r + (-1)^|r| • (normal r * A f).
 --
--- Stage 1 (this file, `ann-mul-normal`): commuting one annihilator through a
+-- `ann-mul-normal`: commuting one annihilator through a
 -- normal product,
 --   A x * normal r = (-1)^|r| • (normal r * A x) + Σ_{j} (-1)^j κ x r[j] • normal (r minus r[j]).
 -- The sum runs over `dels r`, the list of all ways to delete one field of r;
 -- the position j is recorded by the deletion witness `Del`, with sign `sgnΔ`.
 --
+-- `normal-mul-normal`: Wick expansion of a product of two normal products,
+--   normal l * normal r = Σ_{M : Matching l r ρ} weight M • normal ρ,
+-- summed over `matchings l r`, an explicit list containing every partial matching
+-- (`matchings-complete`). The head x of l is skipped or paired with a field y of
+-- r; a pair has weight (-1)^|l'| (-1)^j κ x y, where l' is the rest of l and j
+-- the position of y in the remaining right word. The proof is two inductions:
+-- `ann-mul-normal` on r, then `normal-mul-normal` on l, with the parity
+-- `residual-sign` (-1)^|ρ| = (-1)^|l| (-1)^|r|.
+--
 -- Source: Lean `OAI.LinearAlgebra.SpectralBooks.Fermion.normal` and
 -- `Fermion.ann_mul_normal` in openai_math
 -- `lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickFields.lean`
--- (https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickFields.lean).
+-- (https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/LinearAlgebra/SpectralBooks/Fermion/WickFields.lean);
+-- `Fermion.Matching`, `Matching.weight`, `Matching.residual_sign`,
+-- `Fermion.normal_mul_normal` in `.../Fermion/WickOrder.lean` of the same revision.
 -- Differences: Lean sums over `j : Fin r.length` with `r.eraseIdx j`; here the
 -- finite sum is a fold over the explicit list `dels r` of deletion witnesses
 -- (relational `eraseIdx`, as in `Arithmetic.MatchingWeight.Del`, but for
--- arbitrary labels). Equality is the setoid equality of E; no choice is used.
+-- arbitrary labels). `Arithmetic.MatchingWeight.Matching` is not reused: it is
+-- restricted to ℕ labels and carries no weight; `Matching` here is its
+-- generic-label form. Equality is the setoid equality of E; no choice is used.
 module Algebra.Wick where
 
 open import Algebra.Bundles using (CommutativeRing; Ring)
 open import Level using (Level; _⊔_)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.List.Base using (List; []; _∷_; _++_; map; concatMap; length)
-open import Data.Product.Base using (_×_; _,_)
+open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 import Data.Fin.Base as F
 open import Relation.Binary.PropositionalEquality as P using (_≡_)
+open import Data.List.Membership.Propositional using (_∈_)
+open import Data.List.Membership.Propositional.Properties using (∈-map⁺; ∈-++⁺ˡ; ∈-++⁺ʳ; ∈-concatMap⁺)
+open import Data.List.Relation.Unary.Any as Any using (here; there)
 
 record CentralEmbedding {c ℓ d m} (K : CommutativeRing c ℓ) (E : Ring d m)
                         : Set (c ⊔ ℓ ⊔ d ⊔ m) where
@@ -78,6 +94,48 @@ module Deletion {a} {α : Set a} where
   dels []      = []
   dels (z ∷ r) = pick z r here ∷ map (liftPick z) (dels r)
 
+  ----------------------------------------------------------------
+  -- Partial matchings of two words
+
+  -- `Matching l r ρ`: each field of l is left unmatched, or paired with a
+  -- field of r that is then deleted. ρ lists the unmatched fields of l
+  -- followed by the unmatched fields of r. This is the generic-label form of
+  -- `Arithmetic.MatchingWeight.Matching` (there the labels are ℕ).
+  data Matching : List α → List α → List α → Set a where
+    nil  : ∀ {r} → Matching [] r r
+    skip : ∀ {x l r ρ} → Matching l r ρ → Matching (x ∷ l) r (x ∷ ρ)
+    pair : ∀ {x y l r r' ρ} → Del y r r' → Matching l r' ρ → Matching (x ∷ l) r ρ
+
+  -- A matching together with its residual.
+  Packed : List α → List α → Set a
+  Packed l r = Σ (List α) (Matching l r)
+
+  skipP : ∀ x {l r} → Packed l r → Packed (x ∷ l) r
+  skipP x (ρ , M) = x ∷ ρ , skip M
+
+  pairP : ∀ x {l r} (p : Pick r) → Packed l (Pick.rest p) → Packed (x ∷ l) r
+  pairP x p (ρ , M) = ρ , pair (Pick.del p) M
+
+  -- All matchings: the head of l is skipped, or paired with each deletable field of r.
+  matchings : (l r : List α) → List (Packed l r)
+  matchings []      r = (r , nil) ∷ []
+  matchings (x ∷ l) r = map (skipP x) (matchings l r)
+                        ++ concatMap (λ p → map (pairP x p) (matchings l (Pick.rest p))) (dels r)
+
+  ----------------------------------------------------------------
+  -- The enumeration is complete: every matching occurs in `matchings`.
+
+  dels-complete : ∀ {y r r'} (d : Del y r r') → pick y r' d ∈ dels r
+  dels-complete here      = here P.refl
+  dels-complete (there d) = there (∈-map⁺ (liftPick _) (dels-complete d))
+
+  matchings-complete : ∀ {l r ρ} (M : Matching l r ρ) → (ρ , M) ∈ matchings l r
+  matchings-complete nil      = here P.refl
+  matchings-complete (skip {x} M) = ∈-++⁺ˡ (∈-map⁺ (skipP x) (matchings-complete M))
+  matchings-complete (pair {x} {y} {l} {r} {r'} d M) =
+    ∈-++⁺ʳ _ (∈-concatMap⁺ (λ p → map (pairP x p) (matchings l (Pick.rest p))) (Any.map (λ { P.refl → ∈-map⁺ (pairP x (pick y r' d)) (matchings-complete M) })
+                                     (dels-complete d)))
+
 ------------------------------------------------------------------------
 -- Normal products and the one-annihilator identity
 
@@ -107,6 +165,14 @@ module Algebra {c ℓ d m} (K : CommutativeRing c ℓ) (E : Ring d m)
     K.- (K.- (sp n K.* sp n)) ≈⟨ KR.-‿involutive _ ⟩
     sp n K.* sp n             ≈⟨ sp-sp n ⟩
     K.1#                      ∎
+    where open import Relation.Binary.Reasoning.Setoid K.setoid
+
+  neg-neg-* : ∀ a b → (K.- a) K.* (K.- b) K.≈ a K.* b
+  neg-neg-* a b = begin
+      (K.- a) K.* (K.- b)  ≈⟨ K.sym (KR.-‿distribˡ-* a (K.- b)) ⟩
+      K.- (a K.* (K.- b))  ≈⟨ K.-‿cong (K.sym (KR.-‿distribʳ-* a b)) ⟩
+      K.- (K.- (a K.* b))  ≈⟨ KR.-‿involutive _ ⟩
+      a K.* b              ∎
     where open import Relation.Binary.Reasoning.Setoid K.setoid
 
   -- ((-g)κ) s' = s (g κ) when s = -s'.
@@ -389,3 +455,125 @@ module Algebra {c ℓ d m} (K : CommutativeRing c ℓ) (E : Ring d m)
                                                               ≈⟨ -‿cong (+-congˡ (trans (sym (•-* s s _)) (trans (•-cong (sp-sp (length r)) refl) (1-• _)))) ⟩
             - (s • (C f * (n * A x)) + (n * A f) * A x)       ≈⟨ sym (⁻¹-∙-comm _ _) ⟩
             - (s • (C f * (n * A x))) + - ((n * A f) * A x)   ∎
+
+      ------------------------------------------------------------------
+      -- Wick expansion of a product of two normal products
+
+      -- κ-weight of a matching: each pair (x, y) contributes (-1)^|l| (-1)^j κ x y,
+      -- where j is the position of y in the remaining right word.
+      weight : ∀ {l r ρ} → Matching l r ρ → K.Carrier
+      weight nil = K.1#
+      weight (skip M) = weight M
+      weight (pair {x} {y} {l} d M) = (sp (length l) K.* (sgnΔ d K.* κ x y)) K.* weight M
+
+      -- Σ over all matchings M of weight M • H (residual M).
+      Tm : (List α → Carrier) → ∀ {l r} → Packed l r → Carrier
+      Tm H (ρ , M) = weight M • H ρ
+
+      wickSum : (List α → Carrier) → List α → List α → Carrier
+      wickSum H l r = sumBy (Tm H) (matchings l r)
+
+      -- Parity of the residual: (-1)^|ρ| = (-1)^|l| (-1)^|r|.
+      residual-sign : ∀ {l r ρ} → Matching l r ρ → sp (length ρ) K.≈ sp (length l) K.* sp (length r)
+      residual-sign nil = K.sym (K.*-identityˡ _)
+      residual-sign (skip M) = K.trans (K.-‿cong (residual-sign M)) (KR.-‿distribˡ-* _ _)
+      residual-sign {x ∷ l} {r} (pair {y = y} {r' = r'} d M) =
+        K.trans (residual-sign M)
+          (K.trans (K.sym (neg-neg-* _ _)) (K.*-cong K.refl (K.sym (sp-del d))))
+
+      wickSum-cons : ∀ H x l r → wickSum H (x ∷ l) r
+        ≈ wickSum (λ ρ → H (x ∷ ρ)) l r
+          + sumBy (λ p → (sp (length l) K.* (sgnΔ (Pick.del p) K.* κ x (Pick.y p))) • wickSum H l (Pick.rest p)) (dels r)
+      wickSum-cons H x l r = begin
+        sumBy (Tm H) (map (skipP x) (matchings l r) ++ concatMap g (dels r))
+          ≈⟨ sumBy-++ (Tm H {x ∷ l} {r}) (map (skipP x) (matchings l r)) (concatMap g (dels r)) ⟩
+        sumBy (Tm H) (map (skipP x) (matchings l r)) + sumBy (Tm H) (concatMap g (dels r))
+          ≈⟨ +-cong (reflexive (sumBy-map (Tm H) (skipP x) (matchings l r))) (sumBy-concatMap (Tm H) g (dels r)) ⟩
+        wickSum (λ ρ → H (x ∷ ρ)) l r + sumBy (λ p → sumBy (Tm H) (g p)) (dels r)
+          ≈⟨ +-congˡ (sumBy-cong inner (dels r)) ⟩
+        wickSum (λ ρ → H (x ∷ ρ)) l r + sumBy (λ p → (sp (length l) K.* (sgnΔ (Pick.del p) K.* κ x (Pick.y p))) • wickSum H l (Pick.rest p)) (dels r) ∎
+        where
+          g : Pick r → List (Packed (x ∷ l) r)
+          g p = map (pairP x p) (matchings l (Pick.rest p))
+          inner : ∀ p → sumBy (Tm H) (g p)
+            ≈ (sp (length l) K.* (sgnΔ (Pick.del p) K.* κ x (Pick.y p))) • wickSum H l (Pick.rest p)
+          inner p = trans (reflexive (sumBy-map (Tm H) (pairP x p) (matchings l (Pick.rest p))))
+            (trans (sumBy-cong (λ e → •-* _ _ _) (matchings l (Pick.rest p)))
+                   (sumBy-• _ (Tm H) (matchings l (Pick.rest p))))
+
+      -- Prepending a field to the residual: per matching.
+      lift-term : ∀ x {l r} (e : Packed l r) →
+        Tm (λ ρ → normal (x ∷ ρ)) e
+          ≈ C x * Tm normal e + (sp (length l) K.* sp (length r)) • (Tm normal e * A x)
+      lift-term x {l} {r} (ρ , M) = begin
+        w • (C x * normal ρ + sp (length ρ) • (normal ρ * A x))
+          ≈⟨ •-+ʳ w _ _ ⟩
+        w • (C x * normal ρ) + w • (sp (length ρ) • (normal ρ * A x))
+          ≈⟨ +-cong (sym (*-• _ w _)) (sym (•-* w _ _)) ⟩
+        C x * (w • normal ρ) + (w K.* sp (length ρ)) • (normal ρ * A x)
+          ≈⟨ +-congˡ (•-cong (K.trans (K.*-cong K.refl (residual-sign M)) (K.*-comm _ _)) refl) ⟩
+        C x * (w • normal ρ) + ((sp (length l) K.* sp (length r)) K.* w) • (normal ρ * A x)
+          ≈⟨ +-congˡ (trans (•-* _ w _) (•-cong K.refl (sym (•-*ʳ w _ _)))) ⟩
+        C x * (w • normal ρ) + (sp (length l) K.* sp (length r)) • ((w • normal ρ) * A x) ∎
+        where w = weight M
+
+      wickSum-lift : ∀ x l r →
+        wickSum (λ ρ → normal (x ∷ ρ)) l r
+          ≈ C x * wickSum normal l r + (sp (length l) K.* sp (length r)) • (wickSum normal l r * A x)
+      wickSum-lift x l r = begin
+        sumBy (Tm (λ ρ → normal (x ∷ ρ))) (matchings l r)
+          ≈⟨ sumBy-cong (lift-term x) (matchings l r) ⟩
+        sumBy (λ e → C x * Tm normal e + k • (Tm normal e * A x)) (matchings l r)
+          ≈⟨ sumBy-+ (λ e → C x * Tm normal e) (λ e → k • (Tm normal e * A x)) (matchings l r) ⟩
+        sumBy (λ e → C x * Tm normal e) (matchings l r) + sumBy (λ e → k • (Tm normal e * A x)) (matchings l r)
+          ≈⟨ +-cong (sumBy-*ˡ (C x) (Tm normal) (matchings l r))
+                    (trans (sumBy-• k (λ e → Tm normal e * A x) (matchings l r))
+                           (•-cong K.refl (sumBy-*ʳ (A x) (Tm normal) (matchings l r)))) ⟩
+        C x * wickSum normal l r + k • (wickSum normal l r * A x) ∎
+        where k = sp (length l) K.* sp (length r)
+
+      -- Normal products against the contraction sum, given the expansion for
+      -- every right word.
+      mul-contr : ∀ x l r → (∀ r' → normal l * normal r' ≈ wickSum normal l r') →
+        normal l * contr κ x r
+          ≈ sumBy (λ p → (sgnΔ (Pick.del p) K.* κ x (Pick.y p)) • wickSum normal l (Pick.rest p)) (dels r)
+      mul-contr x l r ih = trans (sym (sumBy-*ˡ (normal l) (term κ x) (dels r)))
+        (sumBy-cong (λ { (pick y r' d) → trans (*-• _ _ _) (•-cong K.refl (ih r')) }) (dels r))
+
+      -- Wick's theorem: the product of two normal products is the sum over all
+      -- partial matchings of the κ-weight times the normal product of the residual.
+      normal-mul-normal : ∀ l r → normal l * normal r ≈ wickSum normal l r
+      normal-mul-normal [] r = trans (*-identityˡ _) (trans (sym (1-• _)) (sym (+-identityʳ _)))
+      normal-mul-normal (x ∷ l) r = begin
+        (C x * Nl + sl • (Nl * A x)) * Nr
+          ≈⟨ distribʳ _ _ _ ⟩
+        (C x * Nl) * Nr + (sl • (Nl * A x)) * Nr
+          ≈⟨ +-cong (*-assoc _ _ _) (trans (•-*ʳ sl _ _) (•-cong K.refl (*-assoc _ _ _))) ⟩
+        C x * (Nl * Nr) + sl • (Nl * (A x * Nr))
+          ≈⟨ +-cong (*-congˡ (normal-mul-normal l r)) (•-cong K.refl (*-congˡ (ann-mul-normal x r))) ⟩
+        C x * W + sl • (Nl * (sr • (Nr * A x) + Γ))
+          ≈⟨ +-congˡ (•-cong K.refl (trans (distribˡ _ _ _) (+-cong mid (mul-contr x l r (normal-mul-normal l))))) ⟩
+        C x * W + sl • (sr • (W * A x) + Σp (λ q → g q • Wp q))
+          ≈⟨ +-congˡ (trans (•-+ʳ sl _ _) (+-cong (sym (•-* sl sr _)) (trans (sym (sumBy-• sl (λ q → g q • Wp q) (dels r))) (sumBy-cong (λ q → sym (•-* sl (g q) _)) (dels r))))) ⟩
+        C x * W + ((sl K.* sr) • (W * A x) + Σp (λ q → (sl K.* g q) • Wp q))
+          ≈⟨ sym (+-assoc _ _ _) ⟩
+        (C x * W + (sl K.* sr) • (W * A x)) + Σp (λ q → (sl K.* g q) • Wp q)
+          ≈⟨ +-cong (sym (wickSum-lift x l r)) refl ⟩
+        wickSum (λ ρ → normal (x ∷ ρ)) l r + Σp (λ q → (sl K.* g q) • Wp q)
+          ≈⟨ sym (wickSum-cons normal x l r) ⟩
+        wickSum normal (x ∷ l) r ∎
+        where
+          Nl = normal l
+          Nr = normal r
+          sl = sp (length l)
+          sr = sp (length r)
+          W = wickSum normal l r
+          Γ = contr κ x r
+          g : Pick r → K.Carrier
+          g q = sgnΔ (Pick.del q) K.* κ x (Pick.y q)
+          Wp : Pick r → Carrier
+          Wp q = wickSum normal l (Pick.rest q)
+          Σp : (Pick r → Carrier) → Carrier
+          Σp f = sumBy f (dels r)
+          mid : Nl * (sr • (Nr * A x)) ≈ sr • (W * A x)
+          mid = trans (*-• _ sr _) (•-cong K.refl (trans (sym (*-assoc _ _ _)) (*-congʳ (normal-mul-normal l r))))
