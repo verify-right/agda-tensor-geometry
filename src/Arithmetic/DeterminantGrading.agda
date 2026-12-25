@@ -35,6 +35,7 @@ open import Matrix.Determinant.Sign R using (ε; sgn; Pr; sort; insert; Increasi
 open import Matrix.Base semiring using (Matrix)
 open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (sum)
 open import Arithmetic.DeterminantBudget using (sumN; sumN-+)
+open import Fin.InjectiveSum using (Σ-const; Σ-mono)
 
 private
   variable m n d : ℕ
@@ -68,12 +69,10 @@ vsum-lookup c [] = E.refl
 vsum-lookup c (a ∷ σ) = E.cong (λ z → c a ℕ.+ z) (vsum-lookup c σ)
 
 sumN-mono : (f g : Fin n → ℕ) → (∀ i → f i ℕ.≤ g i) → sumN f ℕ.≤ sumN g
-sumN-mono {zero} f g h = NP.≤-refl
-sumN-mono {suc n} f g h = NP.+-mono-≤ (h Fin.zero) (sumN-mono (λ i → f (Fin.suc i)) (λ i → g (Fin.suc i)) (λ i → h (Fin.suc i)))
+sumN-mono f g h = Σ-mono _ h
 
 sumN-const : (n γ : ℕ) → sumN {n} (λ _ → γ) ≡ n ℕ.* γ
-sumN-const zero γ = E.refl
-sumN-const (suc n) γ = E.cong (λ z → γ ℕ.+ z) (sumN-const n γ)
+sumN-const = Σ-const
 
 -- A word whose sorted form is increasing is a permutation of 0, …, n − 1: its weight sum is Σⱼ c j.
 perm-vsum : (c : Fin n → ℕ) (σ : Vec (Fin n) n) → Increasing 0 (sort σ) → vsum c σ ≡ sumN c

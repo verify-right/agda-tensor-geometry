@@ -28,6 +28,7 @@ open import Data.Vec.Base using (tabulate; _[_]≔_)
 open import Matrix.Determinant.Transpose ZP.+-*-commutativeRing using (det-transpose)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Arithmetic.DeterminantBudget using (sumN; sumN-+)
+open import Fin.InjectiveSum using (Σ-const)
 open import Arithmetic.DiagonalNecessity using (pw)
 open import Arithmetic.DeterminantRowPower using (∏-pw)
 open import Arithmetic.DeterminantValuation using (row-column-power)
@@ -80,9 +81,6 @@ Exchange : ∀ {n} → ℕ → Matrix n n → Matrix n n → (Fin n → ℕ) →
 Exchange p X C HX HC v = ∀ a i → replace X i (C a) ≡ ℤ.+ 0 ⊎ pw p (HC a ℕ.+ v) ∣ pw p (HX i) ℤ.* replace X i (C a)
 
 private
-  sumN-const : ∀ n v → sumN {n} (λ _ → v) ≡ n ℕ.* v
-  sumN-const zero v = refl
-  sumN-const (suc n) v = cong (v ℕ.+_) (sumN-const n v)
 
 -- p^(Σ H_C + n v) ∣ p^(Σ H_X) · det (C · adj X).
 exchange-divides : ∀ {n} p (X C : Matrix n n) (HX HC : Fin n → ℕ) v → Exchange p X C HX HC v →
@@ -108,5 +106,5 @@ exchange-divides {n} p X C HX HC v ex = subst (λ t → pw p (sumN HC ℕ.+ n �
   detW = trans (det-row-scale (λ i → pw p (HX i)) (λ i a → Y a i))
            (cong₂ ℤ._*_ (∏-pw p HX) (det-transpose Y))
   eqexp : sumN {n} (λ _ → 0) ℕ.+ sumN c ≡ sumN HC ℕ.+ n ℕ.* v
-  eqexp = trans (cong (ℕ._+ sumN c) (trans (sumN-const n 0) (NP.*-zeroʳ n)))
-            (trans (sumN-+ HC (λ _ → v)) (cong (sumN HC ℕ.+_) (sumN-const n v)))
+  eqexp = trans (cong (ℕ._+ sumN c) (trans (Σ-const n 0) (NP.*-zeroʳ n)))
+            (trans (sumN-+ HC (λ _ → v)) (cong (sumN HC ℕ.+_) (Σ-const n v)))
