@@ -33,6 +33,14 @@ import Data.List.Relation.Unary.Unique.Propositional.Properties as UP
 open import Data.List.Relation.Binary.Disjoint.Propositional using (Disjoint)
 open import Data.Product.Base using (_×_; _,_; ∃)
 open import Data.Empty using (⊥-elim)
+open import Data.Vec.Properties using (∷-injectiveˡ; ∷-injectiveʳ)
+open import Data.List.Membership.Propositional.Properties using (∈-map⁻; ∈-concatMap⁺; ∈-allFin)
+open import Data.Fin.Base using (zero; suc)
+
+import Data.List.Relation.Unary.All as All
+import Data.List.Relation.Unary.Any as AnyM
+open import Relation.Nullary.Negation using (contradiction)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_)
 open import Relation.Nullary using (Dec; yes; no; ¬_)
 import Relation.Binary.PropositionalEquality as P
 open import Relation.Binary.Reasoning.Setoid setoid
@@ -123,3 +131,22 @@ filterL-sum : ∀ {A : Set} {P : A → Set} (P? : ∀ x → Dec (P x)) (F : A �
   sumList F (filterL P? xs) ≈ sumList (λ x → select (P? x) * F x) xs
 filterL-sum P? F [] = refl
 filterL-sum P? F (x ∷ xs) = trans (consIf-sum (P? x) F x (filterL P? xs)) (+-congˡ (filterL-sum P? F xs))
+
+------------------------------------------------------------------------
+-- Every word occurs in `allWords`; `allWords` has no repetitions
+
+∈-allWords : (K : Word n d) → K ∈ allWords n d
+∈-allWords [] = here P.refl
+∈-allWords {n} (a ∷ v) = ∈-concatMap⁺ (λ a → map (a ∷_) (allWords n _)) (AnyM.map (λ { P.refl → ∈-map⁺ (a ∷_) (∈-allWords v) }) (∈-allFin a))
+
+unique-allWords : ∀ n d → Unique (allWords n d)
+unique-allWords n zero = All.[] AP.∷ AP.[]
+unique-allWords n (suc d) = UP.concat⁺ (AllP.map⁺ (All.universal inner (allFin n))) (APP.map⁺ (AP.map disjoint (UP.allFin⁺ n)))
+  where
+    g : Fin n → List (Word n (suc d))
+    g a = map (a ∷_) (allWords n d)
+    inner : ∀ a → Unique (g a)
+    inner a = UP.map⁺ (∷-injectiveʳ) (unique-allWords n d)
+    disjoint : ∀ {a b} → a ≢ b → Disjoint (g a) (g b)
+    disjoint {a} {b} a≢b (p , q) with ∈-map⁻ (a ∷_) p | ∈-map⁻ (b ∷_) q
+    ... | _ , _ , P.refl | _ , _ , eq = a≢b (∷-injectiveˡ eq)
