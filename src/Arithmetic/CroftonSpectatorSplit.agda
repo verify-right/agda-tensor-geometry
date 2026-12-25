@@ -11,6 +11,9 @@ module Arithmetic.CroftonSpectatorSplit {A : Set} where
 open import Data.Empty using (⊥-elim)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Membership.Propositional using (_∈_)
+open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_)
+import Data.List.Relation.Binary.Permutation.Propositional as P
+open import Data.List.Relation.Binary.Permutation.Propositional.Properties using (All-resp-↭)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 import Data.List.Relation.Unary.All as All
 import Data.List.Relation.Unary.All.Properties as AP
@@ -32,6 +35,14 @@ Split : A → A → List A → Set
 Split u v L = ∃ λ L₁ → ∃ λ x → ∃ λ L₂ → ∃ λ y → ∃ λ L₃ →
   (L ≡ L₁ ++ x ∷ L₂ ++ y ∷ L₃) × All (Neutral u v) L₁ × All (Neutral u v) L₂ × All (Neutral u v) L₃
   × ((x ≡ u × y ≡ v) ⊎ (x ≡ v × y ≡ u))
+
+-- permutation keeps the absence of repetitions
+unique-↭ : ∀ {xs ys : List A} → xs ↭ ys → Unique xs → Unique ys
+unique-↭ P.refl            u = u
+unique-↭ (P.prep x p)       (ax ∷ u) = All-resp-↭ p ax ∷ unique-↭ p u
+unique-↭ (P.swap x y p)     ((xy ∷ ax) ∷ (ay ∷ u)) =
+  ((λ yx → xy (sym yx)) ∷ All-resp-↭ p ay) ∷ (All-resp-↭ p ax ∷ unique-↭ p u)
+unique-↭ (P.trans p q) u = unique-↭ q (unique-↭ p u)
 
 private
   Around : A → List A → Set
