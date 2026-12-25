@@ -4,7 +4,13 @@
 -- Matrix level (`rank-diag-≤`): if a matrix M has rows fl x, fr x′ and columns gl y, gr y′ whose
 -- four blocks are A, 0, 0, B, then M contains diag A B as a row and column selection, so
 --   rank A + rank B ≤ rank M.
--- This uses `rank-diag` (Tensor.CutSpectrum) and `reindex-rank` (Tensor.CutFlattenProduct).
+--
+-- Tensor level (`rank-flatten-direct-≥`): for T on ds ++ es and U on ds′ ++ es′, with legwise sums zl on the
+-- left parties and zr on the right parties of the cut, both sides nonempty,
+--   rank (flatten T) + rank (flatten U) ≤ rank (flatten (direct (zip-++ zl zr) T U)).
+-- The all-left rows and columns see T, the all-right ones see U, and mixed entries vanish
+-- (`Arithmetic.DirectEntry`).  Both sides must be nonempty: with an empty side no entry is mixed.
+-- Matrix lemma uses `rank-diag` (Tensor.CutSpectrum) and `reindex-rank` (Tensor.CutFlattenProduct).
 open import Algebra.Structures using (IsCommutativeRing)
 open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin)
@@ -76,3 +82,59 @@ module _ {m n a b c d} (M : Matrix m n) (A : Matrix a b) (B : Matrix c d)
   rank-diag-≤ : Solve.rank A + Solve.rank B ≤ Solve.rank M
   rank-diag-≤ = ≤-trans (≤-reflexive (sym (rank-diag A B)))
     (≤-trans (≤-reflexive (sym (rank-cong sel≈diag))) (reindex-rank f g M))
+
+------------------------------------------------------------------------
+-- Direct sums of tensors across a cut
+
+open import Data.Nat.Base using () renaming (_+_ to _+ₙ_)
+open import Data.List.Base using (List; []; _∷_; _++_)
+open import Data.Product.Base using (_,_)
+open import Data.Unit.Base using (tt)
+open import Tensor.Legwise using (Zip; end; leg)
+open import Tensor.IndexFin using (size; enum; ix; enum-ix)
+open import Tensor.CutFlatten isField inverse nontrivial using (flatten)
+open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using (Tensor; Index)
+open import Tensor.CutRankProduct (CommutativeRing.commutativeSemiring Field) using (cat)
+open import Arithmetic.DirectEntry (CommutativeRing.commutativeSemiring Field)
+  using (inl; inr; HasLeft; HasRight; here; there; inl-left; inr-right; direct-inl; direct-inr; direct-mixed)
+open Tensor.Legwise.Ops (CommutativeRing.commutativeSemiring Field) using (direct)
+
+-- Legwise sums on the two sides of a cut give a legwise sum on the concatenated shape.
+zip-++ : ∀ {ds ds′ fs es es′ gs} → Zip _+ₙ_ ds ds′ fs → Zip _+ₙ_ es es′ gs →
+  Zip _+ₙ_ (ds ++ es) (ds′ ++ es′) (fs ++ gs)
+zip-++ end zr = zr
+zip-++ (leg zl) zr = leg (zip-++ zl zr)
+
+inl-cat : ∀ {ds ds′ fs es es′ gs} (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs) x y →
+  inl (zip-++ zl zr) (cat x y) ≡ cat (inl zl x) (inl zr y)
+inl-cat end zr tt y = refl
+inl-cat (leg zl) zr (i , is) y = cong (_ ,_) (inl-cat zl zr is y)
+
+inr-cat : ∀ {ds ds′ fs es es′ gs} (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs) x y →
+  inr (zip-++ zl zr) (cat x y) ≡ cat (inr zl x) (inr zr y)
+inr-cat end zr tt y = refl
+inr-cat (leg zl) zr (i , is) y = cong (_ ,_) (inr-cat zl zr is y)
+
+left-cat : ∀ {ds ds′ fs es es′ gs} (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs) {x} y →
+  HasLeft zl x → HasLeft (zip-++ zl zr) (cat x y)
+left-cat (leg zl) zr y (here e) = here e
+left-cat (leg zl) zr y (there h) = there (left-cat zl zr y h)
+
+right-cat : ∀ {ds ds′ fs es es′ gs} (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs) x {y} →
+  HasRight zr y → HasRight (zip-++ zl zr) (cat x y)
+right-cat end zr tt h = h
+right-cat (leg zl) zr (i , is) h = there (right-cat zl zr is h)
+
+right-cat′ : ∀ {ds ds′ fs es es′ gs} (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs) {x} y →
+  HasRight zl x → HasRight (zip-++ zl zr) (cat x y)
+right-cat′ (leg zl) zr y (here e) = here e
+right-cat′ (leg zl) zr y (there h) = there (right-cat′ zl zr y h)
+
+left-cat′ : ∀ {ds ds′ fs es es′ gs} (zl : Zip _+ₙ_ ds ds′ fs) (zr : Zip _+ₙ_ es es′ gs) x {y} →
+  HasLeft zr y → HasLeft (zip-++ zl zr) (cat x y)
+left-cat′ end zr tt h = h
+left-cat′ (leg zl) zr (i , is) h = there (left-cat′ zl zr is h)
+
+flatten-ix : ∀ {ds es} (S : Tensor (ds ++ es)) a b → flatten {ds} {es} S (ix ds a) (ix es b) ≡ S (cat a b)
+flatten-ix {ds} {es} S a b = cong₂ (λ u v → S (cat u v)) (enum-ix ds a) (enum-ix es b)
+
