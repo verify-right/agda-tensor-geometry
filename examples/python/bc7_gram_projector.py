@@ -28,3 +28,24 @@ for _ in range(300):
     assert mul(Q, Q) == [[d * x for x in row] for row in Q]
     assert Q == T(Q) and mul(Q, B) == [[d * x for x in row] for row in B]
 print("BC-7 ok")
+
+# BC-8 (rest): d >= 0 as a sum of squared maximal minors; d > 0 iff some r x r minor of B is nonzero;
+# Q x = d x on col(B); A Q = 0 for A with A B = 0 (B a kernel basis => col Q = ker A over Q, rank Q = r = nullity A).
+from itertools import combinations
+for _ in range(300):
+    n, r = random.randint(1, 5), random.randint(1, 3)
+    B = [[random.randint(-2, 2) for _ in range(r)] for _ in range(n)]
+    d = det(mul(T(B), B))
+    minors = [det([B[i] for i in S]) for S in combinations(range(n), r)]
+    assert d == sum(m * m for m in minors) and d >= 0
+    assert (d > 0) == any(m != 0 for m in minors)
+    # kernel of A = rows orthogonal to col(B): A = adj-free choice: A = I - Q/d (rational), then A B = 0
+    if d > 0:
+        Q = mul(mul(B, adj(mul(T(B), B))), T(B))
+        A = [[(d if i == j else 0) - Q[i][j] for j in range(n)] for i in range(n)]  # d(I - P), kills col(B)
+        assert mul(A, B) == [[0] * r for _ in range(n)]
+        assert mul(A, Q) == [[0] * n for _ in range(n)]
+        y = [[random.randint(-3, 3)] for _ in range(r)]
+        x = mul(B, y)
+        assert mul(Q, x) == [[d * v[0]] for v in x]
+print("BC-8 rest ok")
