@@ -33,7 +33,7 @@ open import Data.List.Membership.Propositional.Properties using (∈-filter⁺; 
 open import Data.List.Relation.Unary.Unique.Propositional using (Unique)
 open import Data.List.Relation.Unary.Unique.Propositional.Properties using (filter⁺)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂; ∃-syntax)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym; subst; subst₂)
 
 ------------------------------------------------------------------------
 -- Tuples: membership converse
@@ -90,3 +90,35 @@ cor3 {m} n k Hs =
       (complete {n * m} (m * sum Hs) (section v)
         (≤-trans (≤-reflexive (energy-section-equal dall)) (*-monoʳ-≤ m eb)))
       (degree-section-equal dall)
+
+------------------------------------------------------------------------
+-- Corollary 4
+
+prodQ-replicate : ∀ m (n k H : ℕ) → prodQ n k (replicate m H) ≡ Q n k H ^ m
+prodQ-replicate zero    n k H = refl
+prodQ-replicate (suc m) n k H = cong (Q n k H *_) (prodQ-replicate m n k H)
+
+-- Q^m ≤ Q of the m-section.
+cor3-power : ∀ m (n k H : ℕ) → Q n k H ^ m ≤ Q (n * m) (m * k) (m * (m * H))
+cor3-power m n k H =
+  subst₂ _≤_ (prodQ-replicate m n k H) (cong (λ s → Q (n * m) (m * k) (m * s)) (sum-replicate m H))
+    (cor3 n k (replicate m H))
+
+-- D n H ≤ (r+1)·Q n k* H for some k* ≤ r.
+pigeonhole : ∀ n r H → H < suc r * suc r
+  → ∃[ k ] k ≤ r × D n H ≤ suc r * Q n k H
+pigeonhole n r H H< =
+  argmax W r , argmax-≤ W r ,
+  class-pigeonhole degree r (enumerate {n} H) (LAll.tabulate (degree-support {n} {r} {H} H<))
+  where
+  W : ℕ → ℕ
+  W k = Q n k H
+
+-- Corollary 4: D n H ^ m ≤ (r+1)^m · D (n·m) (m·(m·H)), for H < (r+1)².
+cor4 : ∀ m n r H → H < suc r * suc r → D n H ^ m ≤ suc r ^ m * D (n * m) (m * (m * H))
+cor4 m n r H H< with pigeonhole n r H H<
+... | k , _ , le =
+  ≤-trans (^-monoˡ-≤ m le)
+    (≤-trans (≤-reflexive (^-distribʳ-* m (suc r) (Q n k H)))
+      (*-monoʳ-≤ (suc r ^ m)
+        (≤-trans (cor3-power m n k H) (Q≤D (n * m) (m * k) (m * (m * H))))))
