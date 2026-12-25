@@ -32,17 +32,19 @@ import Data.List.Relation.Unary.AllPairs.Properties as APP
 open import Data.List.Relation.Unary.Unique.Propositional using (Unique)
 import Data.List.Relation.Unary.Unique.Propositional.Properties as UP
 open import Data.List.Relation.Binary.Disjoint.Propositional using (Disjoint)
-open import Data.Product.Base using (_×_; _,_; ∃)
+open import Data.Product.Base using (_,_; ∃; proj₂)
 open import Data.Empty using (⊥-elim)
 open import Data.Vec.Properties using (∷-injectiveˡ; ∷-injectiveʳ)
-open import Data.List.Membership.Propositional.Properties using (∈-map⁻; ∈-concatMap⁺; ∈-allFin)
+open import Data.List.Membership.Propositional.Properties using (∈-map⁻; ∈-concatMap⁺; ∈-allFin; ∈-filter⁺; ∈-filter⁻)
 open import Data.Fin.Base using (zero; suc)
 open import Data.Nat.Base using (_≤_)
 open import Data.List.Membership.Propositional.Properties using (∈-lookup)
 
 import Data.List.Relation.Unary.All as All
 import Data.List.Relation.Unary.Any as AnyM
-open import Relation.Nullary.Negation using (contradiction)
+open import Function.Base using (_∘_)
+open import Algebra.FoldMap as FoldMap using (IsFoldMap; rules)
+open import Matrix.IdentityBlocks semiring using (I-same; I-off)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_)
 open import Relation.Nullary using (Dec; yes; no; ¬_)
 import Relation.Binary.PropositionalEquality as P
@@ -63,13 +65,16 @@ sumList : ∀ {A : Set} → (A → Carrier) → List A → Carrier
 sumList F [] = 0#
 sumList F (x ∷ xs) = F x + sumList F xs
 
+-- `sumList F` satisfies the computation rules of `foldMap F` into the additive monoid, so `Algebra.FoldMap` gives its laws.
+private
+  sumList-rules : ∀ {A : Set} (F : A → Carrier) → IsFoldMap +-monoid F (sumList F)
+  sumList-rules F = rules refl λ _ _ → refl
+
 sumList-cong : ∀ {A : Set} {F G : A → Carrier} (xs : List A) → (∀ x → F x ≈ G x) → sumList F xs ≈ sumList G xs
-sumList-cong [] e = refl
-sumList-cong (x ∷ xs) e = +-cong (e x) (sumList-cong xs e)
+sumList-cong {F = F} {G} xs e = FoldMap.Laws.cong +-monoid (sumList-rules F) (sumList-rules G) (All.universal e xs)
 
 sumList-++ : ∀ {A : Set} (F : A → Carrier) xs ys → sumList F (xs ++ ys) ≈ sumList F xs + sumList F ys
-sumList-++ F [] ys = sym (+-identityˡ _)
-sumList-++ F (x ∷ xs) ys = trans (+-congˡ (sumList-++ F xs ys)) (sym (+-assoc _ _ _))
+sumList-++ F = FoldMap.Laws.++-homo +-monoid (sumList-rules F)
 
 sumList-concatMap : ∀ {A B : Set} (F : B → Carrier) (g : A → List B) xs →
   sumList F (concatMap g xs) ≈ sumList (λ a → sumList F (g a)) xs
@@ -77,8 +82,7 @@ sumList-concatMap F g [] = refl
 sumList-concatMap F g (a ∷ xs) = trans (sumList-++ F (g a) _) (+-congˡ (sumList-concatMap F g xs))
 
 sumList-map : ∀ {A B : Set} (F : B → Carrier) (g : A → B) xs → sumList F (map g xs) ≈ sumList (λ a → F (g a)) xs
-sumList-map F g [] = refl
-sumList-map F g (a ∷ xs) = +-congˡ (sumList-map F g xs)
+sumList-map F g = FoldMap.Laws.unique +-monoid (FoldMap.Laws.map-fusion +-monoid (sumList-rules F) g) (sumList-rules (F ∘ g))
 
 -- A sum over `Fin m` is a sum over the list of its values.
 sumList-tabulate : ∀ {A : Set} {m} (F : A → Carrier) (f : Fin m → A) → sumList F (tabulate f) ≈ sum (λ i → F (f i))
@@ -117,23 +121,12 @@ select : ∀ {A : Set} → Dec A → Carrier
 select (yes _) = 1#
 select (no _) = 0#
 
-consIf : ∀ {A B : Set} → Dec A → B → List B → List B
-consIf (yes _) x xs = x ∷ xs
-consIf (no _) x xs = xs
-
-filterL : ∀ {A : Set} {P : A → Set} → (∀ x → Dec (P x)) → List A → List A
-filterL P? [] = []
-filterL P? (x ∷ xs) = consIf (P? x) x (filterL P? xs)
-
-consIf-sum : ∀ {A B : Set} (q : Dec A) (F : B → Carrier) x xs →
-  sumList F (consIf q x xs) ≈ select q * F x + sumList F xs
-consIf-sum (yes _) F x xs = +-congʳ (sym (*-identityˡ _))
-consIf-sum (no _) F x xs = trans (sym (+-identityˡ _)) (+-congʳ (sym (trans (*-congʳ refl) (zeroˡ _))))
-
-filterL-sum : ∀ {A : Set} {P : A → Set} (P? : ∀ x → Dec (P x)) (F : A → Carrier) xs →
-  sumList F (filterL P? xs) ≈ sumList (λ x → select (P? x) * F x) xs
-filterL-sum P? F [] = refl
-filterL-sum P? F (x ∷ xs) = trans (consIf-sum (P? x) F x (filterL P? xs)) (+-congˡ (filterL-sum P? F xs))
+filter-sum : ∀ {A : Set} {P : A → Set} (P? : ∀ x → Dec (P x)) (F : A → Carrier) xs →
+  sumList F (filter P? xs) ≈ sumList (λ x → select (P? x) * F x) xs
+filter-sum P? F [] = refl
+filter-sum P? F (x ∷ xs) with P? x
+... | yes _ = +-cong (sym (*-identityˡ _)) (filter-sum P? F xs)
+... | no _  = trans (filter-sum P? F xs) (sym (trans (+-congʳ (zeroˡ _)) (+-identityˡ _)))
 
 ------------------------------------------------------------------------
 -- Every word occurs in `allWords`; `allWords` has no repetitions
@@ -155,72 +148,19 @@ unique-allWords n (suc d) = UP.concat⁺ (AllP.map⁺ (All.universal inner (allF
     ... | _ , _ , P.refl | _ , _ , eq = a≢b (∷-injectiveˡ eq)
 
 ------------------------------------------------------------------------
--- Filtering preserves membership, absence of repetitions and All
-
-∈-filterL : ∀ {A : Set} {P : A → Set} (P? : ∀ x → Dec (P x)) {K xs} → K ∈ xs → P K → K ∈ filterL P? xs
-∈-filterL P? {K} {x ∷ xs} (here P.refl) p = go (P? K)
-  where
-    go : (q : Dec _) → K ∈ consIf q K (filterL P? xs)
-    go (yes _) = here P.refl
-    go (no ¬p) = ⊥-elim (¬p p)
-∈-filterL P? {K} {x ∷ xs} (there mem) p = go (P? x) (∈-filterL P? mem p)
-  where
-    go : (q : Dec _) → K ∈ filterL P? xs → K ∈ consIf q x (filterL P? xs)
-    go (yes _) = there
-    go (no _) = λ m → m
-
-filterL-sound : ∀ {A : Set} {P : A → Set} (P? : ∀ x → Dec (P x)) (xs : List A) {K : A} → K ∈ filterL P? xs → P K
-filterL-sound P? [] ()
-filterL-sound {P = P} P? (x ∷ xs) {K} mem = go (P? x) mem
-  where
-    go : (q : Dec (P x)) → K ∈ consIf q x (filterL P? xs) → P K
-    go (yes px) (here P.refl) = px
-    go (yes _) (there m) = filterL-sound P? xs m
-    go (no _) m = filterL-sound P? xs m
-
-All-filterL : ∀ {A : Set} {P : A → Set} {Q : A → Set} (P? : ∀ x → Dec (P x)) {xs} → All.All Q xs → All.All Q (filterL P? xs)
-All-filterL P? All.[] = All.[]
-All-filterL P? {x ∷ xs} (qx All.∷ qs) = go (P? x)
-  where
-    go : (q : Dec _) → All.All _ (consIf q x (filterL P? xs))
-    go (yes _) = qx All.∷ All-filterL P? qs
-    go (no _) = All-filterL P? qs
-
-unique-filterL : ∀ {A : Set} {P : A → Set} (P? : ∀ x → Dec (P x)) {xs} → Unique xs → Unique (filterL P? xs)
-unique-filterL P? AP.[] = AP.[]
-unique-filterL P? {x ∷ xs} (ux AP.∷ u) = go (P? x)
-  where
-    go : (q : Dec _) → Unique (consIf q x (filterL P? xs))
-    go (yes _) = All-filterL P? ux AP.∷ unique-filterL P? u
-    go (no _) = unique-filterL P? u
-
-all-lookup : ∀ {A : Set} {Q : A → Set} {xs : List A} → All.All Q xs → ∀ i → Q (lookup xs i)
-all-lookup (q All.∷ qs) zero = q
-all-lookup (q All.∷ qs) (suc i) = all-lookup qs i
-
 -- On a list without repetitions, `lookup` is injective.
 lookup-injective : ∀ {A : Set} {xs : List A} → Unique xs → ∀ {i j} → lookup xs i ≡ lookup xs j → i ≡ j
 lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {zero} {zero} eq = P.refl
-lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {zero} {suc j} eq = ⊥-elim (all-lookup ux j eq)
-lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {suc i} {zero} eq = ⊥-elim (all-lookup ux i (P.sym eq))
+lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {zero} {suc j} eq = ⊥-elim (All.lookup ux (∈-lookup j) eq)
+lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {suc i} {zero} eq = ⊥-elim (All.lookup ux (∈-lookup i) (P.sym eq))
 lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {suc i} {suc j} eq = P.cong suc (lookup-injective u eq)
 
 ------------------------------------------------------------------------
 -- The identity matrix as a 0/1 selection
 
-I-diag : ∀ {k} (i : Fin k) → I i i ≈ 1#
-I-diag zero = refl
-I-diag (suc i) = I-diag i
-
-I-off : ∀ {k} {i j : Fin k} → i ≢ j → I i j ≈ 0#
-I-off {i = zero} {zero} ne = contradiction P.refl ne
-I-off {i = zero} {suc j} ne = refl
-I-off {i = suc i} {zero} ne = refl
-I-off {i = suc i} {suc j} ne = I-off (λ eq → ne (P.cong suc eq))
-
 select-I : ∀ {k} {i j : Fin k} (q : Dec (i ≡ j)) → select q ≈ I i j
-select-I {i = i} (yes P.refl) = sym (I-diag i)
-select-I {k} {i} {j} (no ne) = sym (I-off {k} {i} {j} ne)
+select-I {i = i} (yes P.refl) = sym (I-same i)
+select-I {k} {i} {j} (no ne) = sym (I-off i j ne)
 
 ------------------------------------------------------------------------
 -- The enumeration of the labels of a downset
@@ -229,7 +169,7 @@ module Enumeration {n d : ℕ} (lev : Word n d → ℕ) (H : ℕ) where
   private module D = Downset lev H
 
   labels : List (Word n d)
-  labels = filterL D.Label? (allWords n d)
+  labels = filter D.Label? (allWords n d)
 
   size : ℕ
   size = length labels
@@ -247,7 +187,7 @@ module Enumeration {n d : ℕ} (lev : Word n d → ℕ) (H : ℕ) where
     sumList (λ K → D.select (D.Label? K) * F K) (allWords n d)
       ≈⟨ sumList-cong (allWords n d) (λ K → *-congʳ (select-agree (D.Label? K))) ⟩
     sumList (λ K → select (D.Label? K) * F K) (allWords n d)
-      ≈⟨ sym (filterL-sum D.Label? F (allWords n d)) ⟩
+      ≈⟨ sym (filter-sum D.Label? F (allWords n d)) ⟩
     sumList F labels
       ≈⟨ sym (sum-lookup F labels) ⟩
     sum (λ i → F (e i)) ∎
@@ -261,15 +201,15 @@ module Enumeration {n d : ℕ} (lev : Word n d → ℕ) (H : ℕ) where
   covers K l = index mem , P.sym (AnyP.lookup-index mem)
     where
       mem : K ∈ labels
-      mem = ∈-filterL {P = D.Label} D.Label? (∈-allWords K) l
+      mem = ∈-filter⁺ D.Label? (∈-allWords K) l
 
   -- Every enumerated word is a label.
   e-label : ∀ i → D.Label (e i)
-  e-label i = filterL-sound {P = D.Label} D.Label? (allWords n d) (∈-lookup {xs = labels} i)
+  e-label i = proj₂ (∈-filter⁻ D.Label? {xs = allWords n d} (∈-lookup {xs = labels} i))
 
   -- (c) The enumeration has no repetitions.
   e-injective : ∀ {i j} → e i ≡ e j → i ≡ j
-  e-injective = lookup-injective (unique-filterL {P = D.Label} D.Label? (unique-allWords n d))
+  e-injective = lookup-injective (UP.filter⁺ D.Label? (unique-allWords n d))
 
   -- Kronecker delta of `Fin size`.
   δ-dec : ∀ {A : Set} → Dec A → Carrier
