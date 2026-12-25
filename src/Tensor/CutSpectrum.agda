@@ -12,10 +12,12 @@
 -- For matrices rank decides restriction: rank A ≤ rank B implies A ≼ B (`from-rank`), by padding the
 -- factorization of A through the one-sided inverses of B. Consequently, if rank Y < rank X then no positive
 -- Kronecker power of X restricts to the same power of Y (`power-obstruction`).
--- A tensor flattening across a cut gives a matrix; the flattening rank is a spectral point on tensors once the
--- flattening is shown to send tensor restriction, ⊕ and ⊗ to matrix restriction, diag and the Kronecker product, up
--- to row and column permutations. That client obligation is not proved here; `Tensor.CutSpectrumExample` shows why
--- one cut does not decide restriction for three parties.
+-- A tensor flattening across a cut gives a matrix. Flattening sends tensor restriction to matrix restriction, so the
+-- flattening rank is monotone (`Tensor.CutFlattenMono.rank-flatten-mono`), and Kronecker products of cuts give
+-- rank (flatten S) · rank (flatten S′) ≤ r for every factorization of rank r of the product cut
+-- (`Tensor.CutFlattenProduct`). Not proved: that flattening a partywise direct sum is `diag` of the flattenings up
+-- to row and column permutations, and the matching equality for ⊗. `Tensor.CutSpectrumExample` shows why one cut
+-- does not decide restriction for three parties.
 -- References: Horn and Johnson, Topics in Matrix Analysis (1991), Theorem 4.2.15 (rank of a Kronecker product);
 -- V. Strassen, The asymptotic spectrum of tensors, J. Reine Angew. Math. 384 (1988), 102–152,
 -- https://doi.org/10.1515/crll.1988.384.102 (spectral points; flattening ranks as examples); Euclidean geometry in the
