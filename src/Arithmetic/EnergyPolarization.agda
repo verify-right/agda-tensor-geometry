@@ -32,10 +32,10 @@ private
   R = CommutativeRing.commutativeSemiring Z.+-*-commutativeRing
 
 open import Matrix.Kronecker R
-  using (Matrix; _·_; _ᵀ; tr; sum; sum-cong-≋; *-distribˡ-sum)
+  using (Matrix; _·_; _ᵀ; tr; sum; sum-cong-≋)
 open import Matrix.Frobenius R using (energy)
-open import Algebra.Properties.Semiring.Sum (CommutativeSemiring.semiring R)
-  using (∑-distrib-+)
+open import Algebra.LinearFunctional (CommutativeSemiring.semiring R) using (module IsLinear; compose; finite)
+open import Data.Product.Base using (uncurry)
 open ≡-Reasoning
 
 -- Entrywise difference of two integer matrices of the same shape, as in
@@ -44,30 +44,19 @@ infixl 6 _-ᴹ_
 _-ᴹ_ : ∀ {m n} → Matrix m n → Matrix m n → Matrix m n
 (X -ᴹ Y) i j = X i j - Y i j
 
+-- The double sum Σᵢ Σⱼ over an m×n index set. It is linear because both sums are.
+Σ² : ∀ {m n} → Matrix m n → ℤ
+Σ² f = sum (λ i → sum (f i))
+
+private module Linear {m n} = IsLinear (compose (finite m) (λ _ → finite n))
+
+Σ²-+ : ∀ {m n} (f g : Matrix m n) → Σ² (λ i j → f i j + g i j) ≡ Σ² f + Σ² g
+Σ²-+ f g = Linear.+-homo (uncurry f) (uncurry g)
+
+Σ²-* : ∀ {m n} (c : ℤ) (f : Matrix m n) → c * Σ² f ≡ Σ² (λ i j → c * f i j)
+Σ²-* c f = sym (Linear.scale c (uncurry f))
+
 private
-  -- The double sum Σᵢ Σⱼ over an m×n index set.
-  Σ² : ∀ {m n} → Matrix m n → ℤ
-  Σ² {m} {n} f = sum {m} (λ i → sum {n} (λ j → f i j))
-
-  Σ²-+ : ∀ {m n} (f g : Matrix m n) →
-    Σ² (λ i j → f i j + g i j) ≡ Σ² f + Σ² g
-  Σ²-+ {m} {n} f g = begin
-    Σ² (λ i j → f i j + g i j)
-      ≡⟨ sum-cong-≋ {m} (λ i → ∑-distrib-+ {n} (f i) (g i)) ⟩
-    sum {m} (λ i → sum {n} (f i) + sum {n} (g i))
-      ≡⟨ ∑-distrib-+ {m} (λ i → sum {n} (f i)) (λ i → sum {n} (g i)) ⟩
-    Σ² f + Σ² g
-      ∎
-
-  Σ²-* : ∀ {m n} (c : ℤ) (f : Matrix m n) → c * Σ² f ≡ Σ² (λ i j → c * f i j)
-  Σ²-* {m} {n} c f = begin
-    c * Σ² f
-      ≡⟨ *-distribˡ-sum {m} c (λ i → sum {n} (f i)) ⟩
-    sum {m} (λ i → c * sum {n} (f i))
-      ≡⟨ sum-cong-≋ {m} (λ i → *-distribˡ-sum {n} c (f i)) ⟩
-    Σ² (λ i j → c * f i j)
-      ∎
-
   -- (x − y)² + 2xy = x² + y², a commutative ring identity.
   polarize : ∀ x y → (x - y) * (x - y) + + 2 * (x * y) ≡ x * x + y * y
   polarize = solve-∀

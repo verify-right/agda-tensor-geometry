@@ -14,6 +14,7 @@ open import Data.Integer.Properties using (pos-+; pos-*)
 open import Data.Integer.Tactic.RingSolver
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Finite.SumZ
+open import Finite.DoubleSum using (sum2; sum2-add; sum2-scale)
 open import Finite.SumZOrder using (sumZ-pos; sumZ-nonneg)
 open import Lattice.JointGrade using (sumN)
 
@@ -21,26 +22,17 @@ private
 
 module _ (p q : ℕ) (m : ℕ → ℕ → ℕ) (R S : ℕ → ℕ) (h g : ℕ → ℤ) where
 
-  sum2 : (ℕ → ℕ → ℤ) → ℤ
-  sum2 f = sumZ p (λ i → sumZ q (f i))
-
   pair D2 : ℤ
-  pair = sum2 (λ i j → + m i j * h i * g j)
-  D2   = sum2 (λ i j → + m i j * ((h i - g j) * (h i - g j)))
+  pair = sum2 p q (λ i j → + m i j * h i * g j)
+  D2   = sum2 p q (λ i j → + m i j * ((h i - g j) * (h i - g j)))
 
   norm²ʳ norm²ᶜ : ℤ
   norm²ʳ = sumZ p (λ i → + R i * h i * h i)
   norm²ᶜ = sumZ q (λ j → + S j * g j * g j)
 
-  sum2-add : ∀ f f′ → sum2 (λ i j → f i j + f′ i j) ≡ sum2 f + sum2 f′
-  sum2-add f f′ = PE.trans (sumZ-cong p (λ i _ → sumZ-add q (f i) (f′ i))) (sumZ-add p (λ i → sumZ q (f i)) (λ i → sumZ q (f′ i)))
-
-  sum2-scale : ∀ k f → sum2 (λ i j → k * f i j) ≡ k * sum2 f
-  sum2-scale k f = PE.trans (sumZ-cong p (λ i _ → sumZ-scale q k (f i))) (sumZ-scale p k (λ i → sumZ q (f i)))
-
   module _ (rowM : ∀ i → i <ₙ p → sumN q (m i) ≡ R i) (colM : ∀ j → j <ₙ q → sumN p (λ i → m i j) ≡ S j) where
 
-    rows : sum2 (λ i j → + m i j * h i * h i) ≡ norm²ʳ
+    rows : sum2 p q (λ i j → + m i j * h i * h i) ≡ norm²ʳ
     rows = sumZ-cong p λ i i<p →
       PE.trans (sumZ-cong q (λ j _ → ring₁ (+ m i j) (h i)))
         (PE.trans (sumZ-scale q (h i * h i) (λ j → + m i j))
@@ -51,7 +43,7 @@ module _ (p q : ℕ) (m : ℕ → ℕ → ℕ) (R S : ℕ → ℕ) (h g : ℕ �
             ring₂ : ∀ b r → (b * b) * r ≡ r * b * b
             ring₂ = solve-∀
 
-    cols : sum2 (λ i j → + m i j * g j * g j) ≡ norm²ᶜ
+    cols : sum2 p q (λ i j → + m i j * g j * g j) ≡ norm²ᶜ
     cols = PE.trans (sumZ-swap p q (λ i j → + m i j * g j * g j)) (sumZ-cong q λ j j<q →
       PE.trans (sumZ-cong p (λ i _ → ring₁ (+ m i j) (g j)))
         (PE.trans (sumZ-scale p (g j * g j) (λ i → + m i j))
@@ -66,8 +58,8 @@ module _ (p q : ℕ) (m : ℕ → ℕ → ℕ) (R S : ℕ → ℕ) (h g : ℕ �
     polarization : D2 ≡ norm²ʳ + norm²ᶜ - (+ 2) * pair
     polarization =
       PE.trans (sumZ-cong p λ i _ → sumZ-cong q λ j _ → expand (+ m i j) (h i) (g j))
-        (PE.trans (sum2-add _ _)
-          (PE.trans (PE.cong₂ _+_ rows (PE.trans (sum2-add _ _) (PE.cong₂ _+_ cols (sum2-scale (- + 2) (λ i j → + m i j * h i * g j)))))
+        (PE.trans (sum2-add p q _ _)
+          (PE.trans (PE.cong₂ _+_ rows (PE.trans (sum2-add p q _ _) (PE.cong₂ _+_ cols (sum2-scale p q (- + 2) (λ i j → + m i j * h i * g j)))))
             (final norm²ʳ norm²ᶜ pair)))
       where
       expand : ∀ a b c → a * ((b - c) * (b - c)) ≡ a * b * b + (a * c * c + (- (+ 2)) * (a * b * c))

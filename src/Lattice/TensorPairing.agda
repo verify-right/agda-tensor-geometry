@@ -20,12 +20,11 @@ open import Data.Integer.Base using (ℤ; +_; _+_; _*_; _-_; 0ℤ; -_)
 open import Data.Integer.Tactic.RingSolver
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Finite.SumZ
+open import Finite.DoubleSum public using (sum2)
+open import Finite.DoubleSum using (sum2-add; sum2-scale)
 
 ------------------------------------------------------------------------
 -- Double sums of ℤ-valued tables and their four-fold products
-
-sum2 : ℕ → ℕ → (ℕ → ℕ → ℤ) → ℤ
-sum2 p q f = sumZ p (λ i → sumZ q (f i))
 
 sum4 : ℕ → ℕ → ℕ → ℕ → (ℕ → ℕ → ℕ → ℕ → ℤ) → ℤ
 sum4 p q p′ q′ F = sumZ p (λ i → sumZ q (λ j → sumZ p′ (λ k → sumZ q′ (F i j k))))
@@ -196,13 +195,6 @@ tensor-pair-sym p q p′ q′ m n h h′ g g′ = PE.trans (tensor-pair p q p′
 
 ------------------------------------------------------------------------
 -- Grade shifts and scaling
-
-private
-  sum2-add : ∀ p q f f′ → sum2 p q (λ i j → f i j + f′ i j) ≡ sum2 p q f + sum2 p q f′
-  sum2-add p q f f′ = PE.trans (sumZ-cong p λ i _ → sumZ-add q (f i) (f′ i)) (sumZ-add p (λ i → sumZ q (f i)) (λ i → sumZ q (f′ i)))
-
-  sum2-scale : ∀ p q k f → sum2 p q (λ i j → k * f i j) ≡ k * sum2 p q f
-  sum2-scale p q k f = PE.trans (sumZ-cong p λ i _ → sumZ-scale q k (f i)) (sumZ-scale p k (λ i → sumZ q (f i)))
 
 -- Shifting row grades by a and column grades by b.
 pair-shift : ∀ p q (m : ℕ → ℕ → ℕ) (h g : ℕ → ℤ) a b →
