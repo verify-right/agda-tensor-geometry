@@ -21,9 +21,9 @@
 -- (transitive on `Upper`, Arithmetic.AngularOrder); the lower half is the
 -- antipodal copy.
 --
--- Not proved here: every sector of `sectors sites` is `Compat` with each
--- nonzero pair difference (completeness of the enumeration); `rays` is sorted
--- in the sense of `Sorted`.
+-- Completeness (every sector is `Compat` with every nonzero pair difference)
+-- and sortedness of `rays` are proved in Arithmetic.CroftonComplete and
+-- Arithmetic.CroftonSorted.
 module Arithmetic.CroftonSectors where
 
 open import Arithmetic.ProjectionChain using (Vec; cross; dot; neg; Upper)
@@ -77,10 +77,9 @@ pairDiffs : List Vec → List Vec
 pairDiffs []       = []
 pairDiffs (p ∷ ps) = map (λ q → p ⊟ q) ps ++ pairDiffs ps
 
-private
-  keepNonzero : List Vec → List Vec
-  keepNonzero []       = []
-  keepNonzero (v ∷ vs) = if isZeroᵇ v then keepNonzero vs else v ∷ keepNonzero vs
+keepNonzero : List Vec → List Vec
+keepNonzero []       = []
+keepNonzero (v ∷ vs) = if isZeroᵇ v then keepNonzero vs else v ∷ keepNonzero vs
 
 -- (1,0) and (0,1) are `Upper`.
 axes : List Vec
@@ -90,22 +89,21 @@ rawRays : List Vec → List Vec
 rawRays sites = axes ++ map (λ e → toUpper (J e)) (keepNonzero (pairDiffs sites))
 
 -- Insertion sort of Upper vectors by counterclockwise angle in [0,π).
-private
-  before : Vec → Vec → Bool
-  before x y = 0ℚ ≤ᵇ' cross x y
+before : Vec → Vec → Bool
+before x y = 0ℚ ≤ᵇ' cross x y
 
-  insert : Vec → List Vec → List Vec
-  insert x []       = x ∷ []
-  insert x (y ∷ ys) = if before x y then x ∷ y ∷ ys else y ∷ insert x ys
+insert : Vec → List Vec → List Vec
+insert x []       = x ∷ []
+insert x (y ∷ ys) = if before x y then x ∷ y ∷ ys else y ∷ insert x ys
 
-  sort : List Vec → List Vec
-  sort []       = []
-  sort (x ∷ xs) = insert x (sort xs)
+sort : List Vec → List Vec
+sort []       = []
+sort (x ∷ xs) = insert x (sort xs)
 
-  -- merge consecutive parallel rays (equal direction: both are Upper)
-  dedup : List Vec → List Vec
-  dedup (x ∷ y ∷ zs) = if cross x y ≡ᵇ 0ℚ then dedup (y ∷ zs) else x ∷ dedup (y ∷ zs)
-  dedup xs           = xs
+-- merge consecutive parallel rays (equal direction: both are Upper)
+dedup : List Vec → List Vec
+dedup (x ∷ y ∷ zs) = if cross x y ≡ᵇ 0ℚ then dedup (y ∷ zs) else x ∷ dedup (y ∷ zs)
+dedup xs           = xs
 
 upRays : List Vec → List Vec
 upRays sites = dedup (sort (rawRays sites))
@@ -114,15 +112,15 @@ upRays sites = dedup (sort (rawRays sites))
 rays : List Vec → List Vec
 rays sites = let u = upRays sites in u ++ map neg u
 
+-- Consecutive pairs of a list.
+adj : List Vec → List (Vec × Vec)
+adj (a ∷ b ∷ bs) = (a , b) ∷ adj (b ∷ bs)
+adj _            = []
+
 -- Consecutive pairs, closing the cycle.
 cyc : List Vec → List (Vec × Vec)
-cyc []           = []
-cyc (x ∷ xs)     = go x (x ∷ xs)
-  where
-  go : Vec → List Vec → List (Vec × Vec)
-  go f []           = []
-  go f (a ∷ [])     = (a , f) ∷ []
-  go f (a ∷ b ∷ bs) = (a , b) ∷ go f (b ∷ bs)
+cyc []       = []
+cyc (x ∷ xs) = adj ((x ∷ xs) ++ x ∷ [])
 
 sectors : List Vec → List (Vec × Vec)
 sectors sites = cyc (rays sites)
