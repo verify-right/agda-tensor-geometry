@@ -36,6 +36,7 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | `Arithmetic.EdgeCutCrossingsOrdered.crossings-ordered` | a second construction of the same statement in `Arithmetic.EdgeCutCrossings` | `3cb35b6` | +9 −72 |
 | `Algebra.FoldMap` and the standard library's `filter` | the laws of list sums and a filter with its lemmas in `Arithmetic.LabelEnumeration` | `02d43bb` | +28 −88 |
 | `Matrix.IdentityBlocks.I-same`, `I-off`: the entries of the identity matrix over any semiring | 13 copies in `Algebra` and `Arithmetic` | `91bf14f` | +37 −142 |
+| The same lemmas, exported names kept | 6 more copies: `SquareStar`, `SelectionScatter`, `GroupedWordProjection`, `RationalRankFactor`, `GradedMap`, `SmithTorsionPivots` | `83cea95` | +17 −38 |
 | `Matrix.Ring.sum-neg`: negation is a homomorphism of (R, +), so it commutes with finite sums | four copies; in `Algebra.HeightTower` also its own `sum` with three laws | `8a9230b` | +11 −43 |
 | `Polynomial.BoundedSum.sumN`: laws of Σ over i < n as instances of `Algebra.BoundedSum` | `sumTo` with four inductions in `Arithmetic.FiniteDifference` | `d5e6393` | +26 −42 |
 
