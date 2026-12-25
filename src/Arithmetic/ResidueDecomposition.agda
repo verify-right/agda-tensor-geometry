@@ -75,28 +75,28 @@ private
   ... | no ¬p = ⊥-elim (<⇒≱ (*-mono-< m<d m<d) h)
     where m<d = ≰⇒> ¬p
 
-  arith : ∀ m' S sd o e N → sd ≤ o → e + suc m' * sd ≡ suc m' * S + o
-    → e ≤ N → N ≤ suc m' * suc m' → sd ≤ suc m' → S ≤ suc m' + m'
-  arith m' S sd o e N sd≤o eq e≤N N≤mm sd≤m =
-    *-cancelˡ-≤ (suc m') (+-cancelʳ-≤ sd (suc m' * S) (suc m' * (suc m' + m')) chain)
+  arith : ∀ m' g S sd o e N → sd ≤ o → e + suc m' * sd ≡ suc m' * S + o
+    → e ≤ N → N ≤ suc m' * (suc m' * (g * g)) → sd ≤ suc m' * g → S ≤ suc m' * (g * g) + m' * g
+  arith m' g S sd o e N sd≤o eq e≤N N≤mm sd≤m =
+    *-cancelˡ-≤ (suc m') (+-cancelʳ-≤ sd (suc m' * S) (suc m' * (suc m' * (g * g) + m' * g)) chain)
     where
     expand : ∀ m' sd → suc m' * sd ≡ sd + m' * sd
     expand = solve-∀
-    final : ∀ m' sd → suc m' * suc m' + (sd + m' * suc m') ≡ suc m' * (suc m' + m') + sd
-    final = solve-∀
-    chain : suc m' * S + sd ≤ suc m' * (suc m' + m') + sd
+    chain : suc m' * S + sd ≤ suc m' * (suc m' * (g * g) + m' * g) + sd
     chain =
       ≤-trans (+-monoʳ-≤ (suc m' * S) sd≤o)
         (≤-trans (≤-reflexive (sym eq))
           (≤-trans (+-mono-≤ (≤-trans e≤N N≤mm) (≤-reflexive (expand m' sd)))
-            (≤-trans (+-monoʳ-≤ (suc m' * suc m') (+-monoʳ-≤ sd (*-monoʳ-≤ m' sd≤m)))
-              (≤-reflexive (final m' sd)))))
+            (≤-trans (+-monoʳ-≤ (suc m' * (suc m' * (g * g))) (+-monoʳ-≤ sd (*-monoʳ-≤ m' sd≤m)))
+              (≤-reflexive (final′ m' g sd)))))
+      where final′ : ∀ m' g sd → suc m' * (suc m' * (g * g)) + (sd + m' * (suc m' * g)) ≡ suc m' * (suc m' * (g * g) + m' * g) + sd
+            final′ = solve-∀
 
--- Lemma 6 for an explicit tuple of classes.
-residue-bound-tuple : ∀ {n} m' (Ss : Vec (State n) (suc m')) {N}
-  → energy (section Ss) ≤ N → N ≤ suc m' * suc m' → sum (map energy Ss) ≤ suc m' + m'
-residue-bound-tuple {n} m' Ss {N} e≤N N≤mm =
-  arith m' (sum (map energy Ss)) sd (oddW (map degree Ss)) (energy (section Ss)) N
+-- Lemma 6 for an explicit tuple of classes, with the energy bound m²g² (g = 1 is Lemma 6).
+residue-bound-tuple-gen : ∀ {n} m' g (Ss : Vec (State n) (suc m')) {N}
+  → energy (section Ss) ≤ N → N ≤ suc m' * (suc m' * (g * g)) → sum (map energy Ss) ≤ suc m' * (g * g) + m' * g
+residue-bound-tuple-gen {n} m' g Ss {N} e≤N N≤mm =
+  arith m' g (sum (map energy Ss)) sd (oddW (map degree Ss)) (energy (section Ss)) N
     (subst (_≤ oddW (map degree Ss)) sd≡ (sum≤oddW (map degree Ss)))
     (trans (cong (λ z → energy (section Ss) + suc m' * z) (sym sd≡)) (energy-section Ss))
     e≤N N≤mm
@@ -105,13 +105,27 @@ residue-bound-tuple {n} m' Ss {N} e≤N N≤mm =
   sd = degree (section Ss)
   sd≡ : sum (map degree Ss) ≡ sd
   sd≡ = sym (degree-section Ss)
-  d≤m : degree (section Ss) ≤ suc m'
-  d≤m = sq≤sq⇒≤ _ _ (≤-trans (degree²≤energy (section Ss)) (≤-trans e≤N N≤mm))
+  d≤m : degree (section Ss) ≤ suc m' * g
+  d≤m = sq≤sq⇒≤ _ _ (≤-trans (degree²≤energy (section Ss)) (≤-trans e≤N (≤-trans N≤mm (≤-reflexive (e m' g)))))
+    where e : ∀ m' g → suc m' * (suc m' * (g * g)) ≡ suc m' * g * (suc m' * g)
+          e = solve-∀
+
+-- Lemma 6 generalised: if energy T ≤ m²g² then Σⱼ energy Tⱼ ≤ m g² + (m−1) g.
+residue-bound-gen : ∀ n m' g (T : State (n * suc m')) {N}
+  → energy T ≤ N → N ≤ suc m' * (suc m' * (g * g))
+  → sum (map energy (unsection n (suc m') T)) ≤ suc m' * (g * g) + m' * g
+residue-bound-gen n m' g T e≤N N≤mm =
+  residue-bound-tuple-gen m' g (unsection n (suc m') T)
+    (subst (λ x → energy x ≤ _) (sym (section-unsection n (suc m') T)) e≤N) N≤mm
 
 -- Lemma 6: the residue classes of T have total energy at most 2m − 1.
 residue-bound : ∀ n m' (T : State (n * suc m')) {N}
   → energy T ≤ N → N ≤ suc m' * suc m'
   → sum (map energy (unsection n (suc m') T)) ≤ suc m' + m'
 residue-bound n m' T e≤N N≤mm =
-  residue-bound-tuple m' (unsection n (suc m') T)
-    (subst (λ x → energy x ≤ _) (sym (section-unsection n (suc m') T)) e≤N) N≤mm
+  ≤-trans (residue-bound-gen n m' 1 T e≤N (≤-trans N≤mm (≤-reflexive (e1 m'))))
+          (≤-reflexive (e2 m'))
+  where e1 : ∀ m' → suc m' * suc m' ≡ suc m' * (suc m' * (1 * 1))
+        e1 = solve-∀
+        e2 : ∀ m' → suc m' * (1 * 1) + m' * 1 ≡ suc m' + m'
+        e2 = solve-∀
