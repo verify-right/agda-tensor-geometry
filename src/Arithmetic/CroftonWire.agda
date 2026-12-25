@@ -15,9 +15,8 @@
 -- term (rk {p} , w (q − p)). With w the calibrated circle total of the gap, the
 -- coefficient is ≈ fr ℓ by `full-circle-quarter`, i.e. the price is ℓ · log₂ rk{p}.
 --
--- Not proved here: that every closed sector list of `CroftonSectors` splits
--- into two such chains (rotation at ±m′), and invariance of φ under positive
--- scaling. Lengths (K) and log prices (formal sums) stay separate; the order on
+-- Arithmetic.CroftonTwoSite proves the law for the sector list of
+-- `CroftonSectors`. Lengths (K) and log prices (formal sums) stay separate; the order on
 -- formal sums is not asserted.
 module Arithmetic.CroftonWire where
 
