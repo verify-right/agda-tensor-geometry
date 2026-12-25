@@ -118,6 +118,10 @@ rc=${PIPESTATUS[0]}; t2=$(date +%s.%N); at=
 more=0; [ $rc = 251 ] && [ -n "$auto" ] && { more=$(needs "$(path)"); [ $MEM = 3G ] && [ $more = 0 ] && more=6; }
 case $rc in 251|124|143|77) at="	at=$(position)"; echo "agda-check: stopped (exit $rc) while checking $(position)" >&2
   [ -x "$(dirname "$AEGLE")/agda-session" ] && echo "agda-check: for the definition: $(dirname "$AEGLE")/agda-session where $file" >&2;; esac
+# Large literals in types are a frequent cause (SLOWNESS.md, 25 December 2026).
+case $rc in 251|124|77) lit=$(sed 's/--.*//' "$(grep -F "/$(path)" $DIR/files.$$ 2>/dev/null | tail -1)" 2>/dev/null | grep -nowE '[0-9]{5,}' | head -3 | tr '\n' ' ')
+  [ -n "$lit" ] && echo "agda-check: large literals at line:number $lit- Agda may unfold them in unary. Prove the lemma with the constants as variables and apply it at the literals in one last step; see \"Large literals\" in ~/agda_research/SLOWNESS.md" >&2;;
+esac
 if [ $rc = 77 ]; then
   echo "agda-check: TOO SLOW (exit 77), not checked: more than $MODULE_LIMIT s for one module. Make it faster (~/agda_research/SLOWNESS.md) or split it; MODULE_LIMIT=N allows more once." >&2
   echo "agda-check: most frequent cause: a lemma proved at a concrete field or size (Rad, K₁₀) instead of for every structure; then \`with\` over a computed term, and \`_\` for a large structure" >&2
