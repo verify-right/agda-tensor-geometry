@@ -32,6 +32,7 @@ open import Algebra.MatrixContraction R using (act-⊞)
 open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (∑-comm)
 open import Algebra.Properties.Semiring.Sum semiring using (*-distribʳ-sum)
 open import Matrix.Base semiring using (sum-zero)
+open import Matrix.Ring ring using (sum-neg)
 
 -- ((D₁ ⊗ I) v)(a′, b) = Σₐ D₁ a′ a v(a, b) and ((I ⊗ D₂) v)(a′, b) = Σ_b′ D₂ b b′ v(a′, b′).
 module _ where
@@ -67,14 +68,8 @@ contract-cycle {n} {r} {p} D₁ D₂ K v KD cyc k a′ = begin
   where
   open import Relation.Binary.Reasoning.Setoid setoid
   open import Algebra.Properties.Ring ring using (-‿distribʳ-*; -0#≈0#; +-inverseˡ-unique)
-  open import Data.Nat.Base using () renaming (zero to nz; suc to ns)
-  open import Algebra.Properties.AbelianGroup +-abelianGroup using () renaming (⁻¹-∙-comm to neg-+)
   x∘yz≈y∘xz : ∀ x y z → x * (y * z) ≈ y * (x * z)
   x∘yz≈y∘xz x y z = trans (sym (*-assoc x y z)) (trans (*-congʳ (*-comm x y)) (*-assoc y x z))
-  sum-neg : ∀ {t} (f : Fin t → Carrier) → sum {t} (λ j → - f j) ≈ - sum {t} f
-  sum-neg {nz} f = sym -0#≈0#
-  sum-neg {ns t} f = trans (+-congˡ (sum-neg {t} (λ j → f (Data.Fin.Base.suc j)))) (neg-+ (f Data.Fin.Base.zero) (sum {t} (λ j → f (Data.Fin.Base.suc j))))
-    where import Data.Fin.Base
   -- Row (a′, b) of the cycle equation.
   row-eq : ∀ b → sum {n} (λ a → D₁ a′ a * v (combine a b)) ≈ - sum {r} (λ b′ → D₂ b b′ * v (combine a′ b′))
   row-eq b = +-inverseˡ-unique _ _ (trans (sym (+-cong (left-act D₁ v a′ b) (right-act D₂ v a′ b)))

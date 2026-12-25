@@ -29,13 +29,12 @@ import Polynomial.IntegerSolver R as S
 open S using (_:=_; _:+_; :-_)
 
 private module K = CommutativeRing R
+open import Matrix.Base K.semiring using (sum; sum-cong-≋; sum-zero)
+open import Algebra.Properties.CommutativeMonoid.Sum K.+-commutativeMonoid using (∑-distrib-+)
+open import Matrix.Ring K.ring using (sum-neg)
 
 Kn : ℕ → AbelianGroup (c ⊔ Level.zero) (ℓ ⊔ Level.zero)
 Kn n = PW.abelianGroup (Fin n) K.+-abelianGroup
-
-sum : ∀ {n} → (Fin n → K.Carrier) → K.Carrier
-sum {zero} v = K.0#
-sum {suc n} v = v fz K.+ sum (λ i → v (fs i))
 
 module _ (n : ℕ) where
   private module G = AbelianGroup (Kn n)
@@ -53,26 +52,8 @@ module _ (n : ℕ) where
     ; ⁻¹-closed = λ a → K.trans (f- _) (K.trans (K.-‿cong a) (K.trans (K.sym (K.+-identityˡ (K.- K.0#))) (K.-‿inverseʳ K.0#)))
     ; resp = λ e a → K.trans (K.sym (cong e)) a }
 
-  sum-cong : ∀ {m} {v w : Fin m → K.Carrier} → (∀ i → v i K.≈ w i) → sum v K.≈ sum w
-  sum-cong {zero} e = K.refl
-  sum-cong {suc m} e = K.+-cong (e fz) (sum-cong (λ i → e (fs i)))
-
-  sum-0 : ∀ {m} → sum {m} (λ _ → K.0#) K.≈ K.0#
-  sum-0 {zero} = K.refl
-  sum-0 {suc m} = K.trans (K.+-cong K.refl (sum-0 {m})) (K.+-identityʳ K.0#)
-
-  sum-+ : ∀ {m} (v w : Fin m → K.Carrier) → sum (λ i → v i K.+ w i) K.≈ sum v K.+ sum w
-  sum-+ {zero} v w = K.sym (K.+-identityʳ K.0#)
-  sum-+ {suc m} v w = K.trans (K.+-cong K.refl (sum-+ (λ i → v (fs i)) (λ i → w (fs i))))
-    (S.solve 4 (λ a b x y → (a :+ b) :+ (x :+ y) := (a :+ x) :+ (b :+ y)) K.refl (v fz) (w fz) (sum (λ i → v (fs i))) (sum (λ i → w (fs i))))
-
-  sum-neg : ∀ {m} (v : Fin m → K.Carrier) → sum (λ i → K.- v i) K.≈ K.- sum v
-  sum-neg {zero} v = K.sym (K.trans (K.sym (K.+-identityˡ (K.- K.0#))) (K.-‿inverseʳ K.0#))
-  sum-neg {suc m} v = K.trans (K.+-cong K.refl (sum-neg (λ i → v (fs i))))
-    (S.solve 2 (λ a b → (:- a) :+ (:- b) := :- (a :+ b)) K.refl (v fz) (sum (λ i → v (fs i))))
-
   B : DC.Subgroup (Kn n) ℓ
-  B = kernel (sum {n}) (λ e → sum-cong e) (sum-0 {n}) sum-+ sum-neg
+  B = kernel (sum {n}) (λ e → sum-cong-≋ e) (sum-zero n) ∑-distrib-+ sum-neg
 
   -- Same record as `Algebra.CoordinateHyperplanes.H`, so the coordinate acyclicity applies verbatim.
   Hc : Fin n → DC.Subgroup (Kn n) ℓ
@@ -112,12 +93,12 @@ private
     φ : AT.Hom (Kn N) (Kn (suc k))
     φ = record
       { φ = λ y → λ { fz → K.- sum y ; (fs i) → y i }
-      ; φ-cong = λ e → λ { fz → K.-‿cong (sum-cong (suc k) e) ; (fs i) → e i }
-      ; φ-ε = λ { fz → K.trans (K.-‿cong (sum-0 (suc k) {suc k})) neg0 ; (fs i) → K.refl }
-      ; φ-∙ = λ y w → λ { fz → K.trans (K.-‿cong (sum-+ (suc k) y w))
+      ; φ-cong = λ e → λ { fz → K.-‿cong (sum-cong-≋ e) ; (fs i) → e i }
+      ; φ-ε = λ { fz → K.trans (K.-‿cong (sum-zero (suc k))) neg0 ; (fs i) → K.refl }
+      ; φ-∙ = λ y w → λ { fz → K.trans (K.-‿cong (∑-distrib-+ y w))
                                    (S.solve 2 (λ a b → :- (a :+ b) := (:- a) :+ (:- b)) K.refl (sum y) (sum w))
                          ; (fs i) → K.refl }
-      ; φ-⁻¹ = λ y → λ { fz → K.-‿cong (sum-neg (suc k) y) ; (fs i) → K.refl } }
+      ; φ-⁻¹ = λ y → λ { fz → K.-‿cong (sum-neg y) ; (fs i) → K.refl } }
 
     ψ : AT.Hom (Kn (suc k)) (Kn N)
     ψ = record
