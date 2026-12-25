@@ -38,6 +38,7 @@ open import Arithmetic.RationalRank using (Rank; rank; module Rank)
 open import Matrix.Base (CommutativeRing.semiring Q.+-*-commutativeRing)
   using (Matrix; _·_; _≋_; I; sum; sum-cong-≋; sum-zero; ·-assoc; ·-cong; ·-identityˡ; delta-right
         ; *-distribˡ-sum; *-distribʳ-sum)
+import Matrix.IdentityBlocks (CommutativeRing.semiring Q.+-*-commutativeRing) as Identity
 open import Algebra.Properties.Semiring.Sum (CommutativeRing.semiring Q.+-*-commutativeRing)
   using (∑-distrib-+)
 open import Matrix.Determinant Q.+-*-commutativeRing using (det; det-mul; det-cong)
@@ -49,14 +50,10 @@ open import Matrix.Adjugate Q.+-*-commutativeRing using (adj; adjugate-diagonal;
 -- The identity matrix
 
 I-diag : ∀ {n} (i : Fin n) → I i i ≡ 1ℚ
-I-diag zero = refl
-I-diag (suc i) = I-diag i
+I-diag = Identity.I-same
 
 I-off : ∀ {n} {i k : Fin n} → i ≢ k → I i k ≡ 0ℚ
-I-off {i = zero} {zero} ne = ⊥-elim (ne refl)
-I-off {i = zero} {suc k} ne = refl
-I-off {i = suc i} {zero} ne = refl
-I-off {i = suc i} {suc k} ne = I-off (λ e → ne (cong suc e))
+I-off = Identity.I-off _ _
 
 ------------------------------------------------------------------------
 -- A right inverse of a matrix with nonzero determinant

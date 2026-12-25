@@ -46,7 +46,7 @@ open import Data.Nat.Properties using (+-suc; m+n∸m≡n)
 open import Data.Fin.Base using (Fin; zero; suc; combine; remQuot; splitAt; _↑ˡ_; _↑ʳ_)
 open import Data.Fin.Properties using (remQuot-combine; splitAt-↑ˡ; splitAt-↑ʳ; _≟_)
 open import Data.Bool.Base using (Bool; true; false)
-open import Data.Empty using (⊥; ⊥-elim)
+open import Data.Empty using (⊥)
 open import Data.Unit.Base using (⊤; tt)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
@@ -56,6 +56,7 @@ open import Relation.Nullary using (yes; no; ¬_)
 open import Relation.Binary.PropositionalEquality as P using (_≡_; _≢_)
 open import Tensor.Legwise using (Zip; end; leg; power-step; unpair)
 open import Tensor.Finite R using (Tensor; Index; Shape; Maps; []; _∷_; act; tail-at; I; delta-left; sum-cong-≋)
+import Matrix.IdentityBlocks semiring as Identity
 open import Tensor.Restriction R using (Restricts; restricts)
 open import Tensor.Decomposition R using (value)
 open Tensor.Legwise.Ops R using (kron; direct; power)
@@ -254,14 +255,10 @@ data Off {m} (i₀ : Fin m) : ∀ {gs} → Index (map (m *ₙ_) gs) → Set wher
   there : ∀ {g gs y} {ys : Index (map (m *ₙ_) gs)} → Off i₀ ys → Off i₀ {g ∷ gs} (y , ys)
 
 I-diag : ∀ {n} (a : Fin n) → I a a ≈ 1#
-I-diag zero    = refl
-I-diag (suc a) = I-diag a
+I-diag = Identity.I-same
 
 I-off : ∀ {n} {a b : Fin n} → a ≢ b → I a b ≈ 0#
-I-off {a = zero}  {zero}  ne = ⊥-elim (ne P.refl)
-I-off {a = zero}  {suc b} ne = refl
-I-off {a = suc a} {zero}  ne = refl
-I-off {a = suc a} {suc b} ne = I-off (λ eq → ne (P.cong suc eq))
+I-off = Identity.I-off _ _
 
 private
   labelsOf : ∀ {m} gs → Index (map (m *ₙ_) gs) → Index (map (λ _ → m) gs)

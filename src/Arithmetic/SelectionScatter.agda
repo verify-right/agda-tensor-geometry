@@ -16,20 +16,16 @@ module Arithmetic.SelectionScatter {c ℓ} (R : CommutativeSemiring c ℓ) where
 open CommutativeSemiring R hiding (zero)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Fin.Properties using (_≟_; suc-injective)
-open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (Dec; yes; no)
 open import Relation.Binary.PropositionalEquality as P using (_≡_; _≢_)
 open import Matrix.Base semiring using (Matrix; _·_; _≋_; I; sum; sum-cong-≋; sum-zero; delta-left)
+import Matrix.IdentityBlocks semiring as Identity
 
 I-diag : ∀ {n} (a : Fin n) → I a a ≈ 1#
-I-diag zero    = refl
-I-diag (suc a) = I-diag a
+I-diag = Identity.I-same
 
 I-off : ∀ {n} {a b : Fin n} → a ≢ b → I a b ≈ 0#
-I-off {a = zero}  {zero}  ne = ⊥-elim (ne P.refl)
-I-off {a = zero}  {suc b} ne = refl
-I-off {a = suc a} {zero}  ne = refl
-I-off {a = suc a} {suc b} ne = I-off (λ eq → ne (P.cong suc eq))
+I-off = Identity.I-off _ _
 
 -- One nonzero summand. The zero-index tail is a sum of zeros.
 sum-single : ∀ {m} (t : Fin m) (f : Fin m → Carrier) → (∀ s → s ≢ t → f s ≈ 0#) → sum f ≈ f t

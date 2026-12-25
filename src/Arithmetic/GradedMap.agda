@@ -20,6 +20,7 @@ open import Relation.Nullary using (yes; no; Dec)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; _≢_)
 open import Tensor.Finite R using (Matrix; _·_; I; sum; sum-cong-≋; sum-zero; _≋_)
+open import Matrix.IdentityBlocks semiring using (I-off)
 open import Relation.Binary.Reasoning.Setoid setoid
 
 module _ {n} (grade : Fin n → ℕ) where
@@ -74,12 +75,6 @@ module _ {n} (grade : Fin n → ℕ) where
     ... | tri> _ _ g = trans (*-cong refl (pB k j (NP.<-trans g lt))) (zeroʳ _)
 
   -- The identity.
-  I-off : ∀ {m} (i j : Fin m) → i ≢ j → I i j ≈ 0#
-  I-off zero zero ne = ⊥-elim (ne ≡.refl)
-  I-off zero (suc j) _ = refl
-  I-off (suc i) zero _ = refl
-  I-off (suc i) (suc j) ne = I-off i j (λ e → ne (≡.cong suc e))
-
   I-preserves : Preserves I
   I-preserves i j lt = I-off i j (λ e → NP.<-irrefl (≡.cong grade e) lt)
 
