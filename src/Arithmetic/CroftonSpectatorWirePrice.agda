@@ -43,6 +43,7 @@ import Data.Rational.Properties as Q
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; subst)
 open import Relation.Nullary.Negation.Core using (¬_)
+open import Relation.Nullary.Decidable using (Dec; yes; no)
 
 -- The wire is symmetric in its legs.
 wire-sym : ∀ {rk u v d} → Wire rk u v d → Wire rk v u d
@@ -138,3 +139,44 @@ module _ (K : OrderedDomain) (E : Embedding K) where
             (CS.⊞F-cong K E {sumF (SC.gaps (λ z → wt z A B) _⊟_ x (L₂ ++ y ∷ []))} {wt (y ⊟ x) A B}
               {sumF (SC.gaps (λ z → wt z A B) _⊟_ x (L₂ ++ y ∷ []))} {wt (y ⊟ x) A B}
               (gaps-sum A B x L₂ y) (gaps-sum A B x L₂ y))
+
+    ----------------------------------------------------------------
+    -- Dropping the terms of rank 1 does not change the coefficient of n ≠ 1,
+    -- when every rank is d or 1.
+
+    private
+      coeff = TS.coeff K E
+      calibrate = TS.calibrate K E
+      pick = TS.pick K E
+
+    module Filter (d : ℕ) (d≢1 : d ≢ 1) (n : ℕ) (n≢1 : n ≢ 1) where
+      private
+        _⊞_ = CP._⊞_ K E
+        fr0 = CP.fr K E (OrderedDomain.0# K)
+
+      pick-rank : ∀ r (w : CP.Frac K E) → r ≡ d → pick (r ℕP.≟ n) w ≈ pick (d ℕP.≟ n) w
+      pick-rank r w e = subst (λ s → pick (s ℕP.≟ n) w ≈ pick (d ℕP.≟ n) w) (sym e) (CP.≈-refl K E {pick (d ℕP.≟ n) w})
+
+      zero-left : ∀ (c : CP.Frac K E) → fr0 ⊞ c ≈ c
+      zero-left c = CP.≈-trans K E {fr0 ⊞ c} {c ⊞ fr0} {c} (CS.⊞F-comm K E fr0 c) (CS.⊞F-zeroʳ K E c)
+
+      pick-one : ∀ r (w c : CP.Frac K E) → r ≡ 1 → pick (r ℕP.≟ n) w ⊞ c ≈ c
+      pick-one r w c e = go (r ℕP.≟ n)
+        where
+        go : (t : Dec (r ≡ n)) → pick t w ⊞ c ≈ c
+        go (yes h) = ⊥-elim (n≢1 (trans (sym h) e))
+        go (no _)  = zero-left c
+
+      coeff-filter : ∀ (L : List (ℕ × CP.Frac K E)) → All (λ t → (proj₁ t ≡ d) ⊎ (proj₁ t ≡ 1)) L →
+        coeff n (calibrate L) ≈ coeff n (calibrate (SC.filterD d L))
+      coeff-filter [] [] = CP.≈-refl K E {fr0}
+      coeff-filter ((r , g) ∷ L) (inj₁ e ∷ as) =
+        subst (λ M → coeff n (calibrate ((r , g) ∷ L)) ≈ coeff n (calibrate M)) (sym (SC.fd-keep d r g L e))
+          (CS.⊞F-cong K E {pick (r ℕP.≟ n) (CW.quarter K E g)} {pick (d ℕP.≟ n) (CW.quarter K E g)}
+            {coeff n (calibrate L)} {coeff n (calibrate (SC.filterD d L))}
+            (pick-rank r (CW.quarter K E g) e) (coeff-filter L as))
+      coeff-filter ((r , g) ∷ L) (inj₂ e ∷ as) =
+        subst (λ M → coeff n (calibrate ((r , g) ∷ L)) ≈ coeff n (calibrate M)) (sym (SC.fd-drop d d≢1 r g L e))
+          (CP.≈-trans K E {pick (r ℕP.≟ n) (CW.quarter K E g) ⊞ coeff n (calibrate L)} {coeff n (calibrate L)}
+            {coeff n (calibrate (SC.filterD d L))}
+            (pick-one r (CW.quarter K E g) (coeff n (calibrate L)) e) (coeff-filter L as))
