@@ -18,7 +18,7 @@ module Algebra.SmithDeterminantLength {c ℓ} (R : CommutativeRing c ℓ)
 open CommutativeRing R hiding (zero)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_)
 open import Data.Fin.Base as Fin using (Fin; toℕ)
-open import Data.Product.Base using (_×_; _,_)
+open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Relation.Nullary using (¬_; yes; no)
 open import Data.Empty using (⊥-elim)
 import Data.Nat.Properties as NP
@@ -66,56 +66,47 @@ det-smith {n = n} {A} s = trans
 det-unit : {U : Matrix n n} (u : Invertible U) → det (inverse u) * det U ≈ 1#
 det-unit {n = n} {U = U} u = trans (sym (det-mul (inverse u) U)) (trans (det-cong (left u)) (det-identity n))
 
-private
-  swap : ∀ a b c → (a * b) * c ≈ b * (a * c)
-  swap a b c = trans (*-congʳ (*-comm a b)) (*-assoc b a c)
+-- If P = (u a) v with u and v invertible, then a and P are associates. The scalars are variables here, so that Agda
+-- never unfolds the determinants below.
+associates : ∀ {a P u v u′ v′} → P ≈ (u * a) * v → u′ * u ≈ 1# → v * v′ ≈ 1# → (a SS.∥ P) × (P SS.∥ a)
+associates {a} {P} {u} {v} {u′} {v′} P≈ u′u vv′ = (u * v , trans P≈ (trans (*-congʳ (*-comm u a)) (*-assoc a u v))) ,
+  (u′ * v′ , sym (begin
+    P * (u′ * v′)              ≈⟨ *-congʳ P≈ ⟩
+    ((u * a) * v) * (u′ * v′)  ≈⟨ solve 5 (λ a b c d f → ((b ⊕ c) ⊕ d) ⊕ (a ⊕ f) ⊜ ((a ⊕ b) ⊕ c) ⊕ (d ⊕ f)) refl u′ u a v v′ ⟩
+    ((u′ * u) * a) * (v * v′)  ≈⟨ *-cong (*-congʳ u′u) vv′ ⟩
+    (1# * a) * 1#              ≈⟨ trans (*-identityʳ _) (*-identityˡ a) ⟩
+    a                          ∎))
+  where open CM (CommutativeRing.*-commutativeMonoid R) using (solve; _⊕_; _⊜_)
 
 -- det A and the product of the Smith pivots are associates.
 det-associate : {A : Matrix n n} (r : S.Result A) →
   let s = S.Result.normal r ; P = product (factor s) n ; e = S.Result.equivalent r
   in (det A SS.∥ P) × (P SS.∥ det A)
-det-associate {n = n} {A} r = (dU * dV , one) , (iU * iV , two)
+det-associate {n = n} {A} r = associates
+  (trans (sym (det-smith (S.Result.normal r))) (trans (sym (det-cong (certificate e))) (trans (det-mul (U · A) V) (*-congʳ (det-mul U A)))))
+  (det-unit (left-invertible e)) (trans (*-comm (det V) (det (inverse (right-invertible e)))) (det-unit (right-invertible e)))
   where
   e = S.Result.equivalent r
-  s = S.Result.normal r
-  P = product (factor s) n
   U = left-factor e
   V = right-factor e
-  dU = det U
-  dV = det V
-  dA = det A
-  iU = det (inverse (left-invertible e))
-  iV = det (inverse (right-invertible e))
-  eq1 : P ≈ (dU * dA) * dV
-  eq1 = trans (sym (det-smith s)) (trans (sym (det-cong (certificate e)))
-    (trans (det-mul (U · A) V) (*-congʳ (det-mul U A))))
-  one : P ≈ dA * (dU * dV)
-  one = trans eq1 (swap dU dA dV)
-  uL : iU * dU ≈ 1#
-  uL = det-unit (left-invertible e)
-  uR : dV * iV ≈ 1#
-  uR = trans (*-comm _ _) (det-unit (right-invertible e))
-  step1 : ((iU * dU) * dA) * (dV * iV) ≈ dA
-  step1 = trans (*-cong (*-congʳ uL) uR) (trans (*-congʳ (*-identityˡ dA)) (*-identityʳ dA))
-  step2 : ((iU * dU) * dA) * (dV * iV) ≈ ((dU * dA) * dV) * (iU * iV)
-  step2 = solve 5 (λ a b c d f → ((a ⊕ b) ⊕ c) ⊕ (d ⊕ f) ⊜ ((b ⊕ c) ⊕ d) ⊕ (a ⊕ f)) refl iU dU dA dV iV
-    where open CM (CommutativeRing.*-commutativeMonoid R)
-  two : dA ≈ P * (iU * iV)
-  two = trans (sym step1) (trans step2 (*-congʳ (sym eq1)))
+
+-- A multiple of zero is zero.
+∥-zero : ∀ {a b} → a SS.∥ b → a ≈ 0# → b ≈ 0#
+∥-zero (x , b≈ax) a≈0 = trans b≈ax (trans (*-congʳ a≈0) (zeroˡ x))
 
 -- Nonzero pivots give a nonzero determinant.
 det-nz : (U : Uniformizer) {A : Matrix n n} (r : S.Result A)
   (nz : ∀ i → i < n → ¬ (factor (S.Result.normal r) i ≈ 0#)) → ¬ (det A ≈ 0#)
-det-nz U r nz z with det-associate r
-... | (x , e) , _ = product-nz U _ _ nz (trans e (trans (*-congʳ z) (zeroˡ _)))
+det-nz {n = n} U {A} r nz z = product-nz U (factor (S.Result.normal r)) n nz (∥-zero (proj₁ (det-associate r)) z)
 
 -- v_π(det A) = v_π(d₀) + ⋯ + v_π(d_{n−1}).
 det-valuation : (U : Uniformizer) {A : Matrix n n} (r : S.Result A)
   (nz : ∀ i → i < n → ¬ (factor (S.Result.normal r) i ≈ 0#)) →
   valuation U (det A) (det-nz U r nz) P.≡ vsum U (factor (S.Result.normal r)) n nz
-det-valuation U r nz with det-associate r
-... | f , g = P.trans (exponent-assoc U (det-nz U r nz) (product-nz U _ _ nz) f g)
-    (valuation-product U _ _ nz)
+det-valuation {n = n} U {A} r nz = P.trans
+  (exponent-assoc U {det A} {product (factor (S.Result.normal r)) n} (det-nz U r nz) (product-nz U (factor (S.Result.normal r)) n nz)
+    (proj₁ (det-associate r)) (proj₂ (det-associate r)))
+  (valuation-product U (factor (S.Result.normal r)) n nz)
 
 -- A vanishing pivot among the first n forces det A = 0.
 zero-pivot : ∀ n (g : ℕ → Carrier) i → i < n → g i ≈ 0# → product g n ≈ 0#
@@ -125,5 +116,5 @@ zero-pivot (suc n) g (suc i) (ℕ.s≤s lt) z = trans (*-congˡ (zero-pivot n (�
 -- det A ≠ 0 forces the first n pivots to be nonzero.
 det-pivots-nz : {A : Matrix n n} (r : S.Result A) → ¬ det A ≈ 0# →
   ∀ i → i < n → ¬ (factor (S.Result.normal r) i ≈ 0#)
-det-pivots-nz {n = n} {A} r d≢0 i lt z with det-associate r
-... | _ , (x , e) = d≢0 (trans e (trans (*-congʳ (zero-pivot n _ i lt z)) (zeroˡ _)))
+det-pivots-nz {n = n} {A} r d≢0 i lt z =
+  d≢0 (∥-zero (proj₂ (det-associate r)) (zero-pivot n (factor (S.Result.normal r)) i lt z))
