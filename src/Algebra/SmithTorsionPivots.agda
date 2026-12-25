@@ -19,6 +19,7 @@ open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Nullary using (¬_)
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Matrix.Base semiring using (Matrix; _·_; _≋_; ≋-refl; ≋-sym; ≋-trans; ·-cong; ·-assoc; ·-identityˡ; I; sum; sum-cong-≋; sum-zero; delta-left)
+open import Matrix.IdentityBlocks semiring using (I-same)
 open import Matrix.Equivalence R using (Equivalent; Invertible; left-factor; right-factor; left-invertible; right-invertible; certificate)
 open Invertible
 import Algebra.SmithShape R as SS
@@ -35,10 +36,6 @@ column-zero (SS.pivot d D nz e dv s) (suc i) h zero = e zero (suc i)
 column-zero (SS.pivot d D nz e dv s) (suc i) h (suc l) = trans (e (suc l) (suc i)) (column-zero s i h l)
 
 private
-  I-diagonal : ∀ {n} (i : Fin n) → I i i ≈ 1#
-  I-diagonal zero = refl
-  I-diagonal (suc i) = I-diagonal i
-
   sum-zeros : ∀ {n} (f : Fin n → Carrier) → (∀ l → f l ≈ 0#) → sum f ≈ 0#
   sum-zeros {n} f z = trans (sum-cong-≋ z) (sum-zero n)
 
@@ -58,7 +55,7 @@ module _ (no-zero-divisors : ∀ {x y} → x * y ≈ 0# → x ≈ 0# ⊎ y ≈ 0
     -- (an extra associativity step is absorbed by the reassociation above)
 
   nonzero-pivot : ∀ (i : Fin b) → ¬ (factor s (toℕ i) ≈ 0#)
-  nonzero-pivot i h = nontrivial (trans (sym (I-diagonal i))
+  nonzero-pivot i h = nontrivial (trans (sym (I-same i))
     (trans (sym (left (right-invertible e) i i))
       (sum-zeros _ (λ t → trans (*-congˡ (V-zero t)) (zeroʳ _)))))
     where

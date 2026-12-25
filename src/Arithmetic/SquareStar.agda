@@ -20,21 +20,18 @@ module Arithmetic.SquareStar {c ℓ} (R : Semiring c ℓ) where
 open Semiring R using (Carrier; _≈_; _*_; 0#; 1#; refl; trans; *-cong; *-identityˡ; zeroˡ; zeroʳ)
 open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin; zero; suc)
-open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; cong) renaming (refl to ≡-refl)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_) renaming (refl to ≡-refl)
 open import Matrix.Base R using (Matrix; I; sum; sum-cong-≋; delta-left)
+import Matrix.IdentityBlocks R as Identity
 
 ------------------------------------------------------------------------
 -- Values of the identity entry.
 
 I-diag : ∀ {q} (i : Fin q) → I i i ≈ 1#
-I-diag zero    = refl
-I-diag (suc i) = I-diag i
+I-diag = Identity.I-same
 
 I-off : ∀ {q} {i j : Fin q} → i ≢ j → I i j ≈ 0#
-I-off {i = zero}  {zero}  ne = ⊥-elim (ne ≡-refl) where open import Data.Empty using (⊥-elim)
-I-off {i = zero}  {suc j} ne = refl
-I-off {i = suc i} {zero}  ne = refl
-I-off {i = suc i} {suc j} ne = I-off (λ e → ne (cong suc e))
+I-off = Identity.I-off _ _
 
 ------------------------------------------------------------------------
 -- The centre coefficient map and the four-wire star.
