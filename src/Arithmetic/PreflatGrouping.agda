@@ -39,15 +39,15 @@ open import Tensor.Finite R using (Tensor)
 open import Tensor.Restriction R using (Restricts)
 open import Tensor.Legwise using (module Ops; Zip)
 open Ops R using (kron)
-open import Arithmetic.TriangleSelection R using (triangle)
+open import Arithmetic.TriangleSelection R using (triangle; three)
 open import Arithmetic.TriangleKronecker R using (zip3; kron-triangle)
 import Arithmetic.LinearOverhead M _≤v_ ≤-reflexive ≤-trans ∙-mono as LO
 open Over.Preflat P using (F; mul)
 
 module Triangle
-  (emb : ∀ {ds} → Tensor ds → T)
-  (emb-restr : ∀ {ds es} {X : Tensor ds} {U : Tensor es} → Restricts X U → emb U ≲ emb X)
-  (emb-kron : ∀ {ds es fs} (z : Zip _·_ ds es fs) (X : Tensor ds) (Y : Tensor es) → emb (kron z X Y) ≲ (emb X ⊗ emb Y))
+  (emb : ∀ {m} → Tensor (three m) → T)
+  (emb-restr : ∀ {m n} {X : Tensor (three m)} {U : Tensor (three n)} → Restricts X U → emb U ≲ emb X)
+  (emb-kron : ∀ a b (X : Tensor (three a)) (Y : Tensor (three b)) → emb (kron (zip3 a b) X Y) ≲ (emb X ⊗ emb Y))
   (emb-nz : ∀ w → ¬ IsZero (emb (triangle (suc w))))
   where
 
@@ -62,7 +62,7 @@ module Triangle
   grouping : LO.Grouping L
   grouping {n} a b le = ≤-trans
     (Over.Preflat.mono P y (emb-nz n)
-      (≲-trans (emb-restr (kron-triangle {suc a} {suc b} {suc n} (λ p → inject≤ p le) (inj le))) (emb-kron (zip3 (suc a · suc a) (suc b · suc b)) (triangle (suc a)) (triangle (suc b)))))
+      (≲-trans (emb-restr (kron-triangle {suc a} {suc b} {suc n} (λ p → inject≤ p le) (inj le))) (emb-kron (suc a · suc a) (suc b · suc b) (triangle (suc a)) (triangle (suc b)))))
     (≤-reflexive (mul y (emb-nz a) (emb-nz b)))
 
 -- Grouping A, A d = F y ⟨d+1⟩: needs only the abstract laws, via ⟨n+1⟩ ≲ ⟨(a+1)(b+1)⟩ ≲ ⟨a+1⟩ ⊗ ⟨b+1⟩.

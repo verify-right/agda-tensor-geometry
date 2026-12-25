@@ -32,12 +32,12 @@ private
 module _ {r s} (R : CommutativeSemiring r s) where
   open import Tensor.Finite R using (Tensor)
   open import Tensor.Restriction R using (Restricts)
-  open import Arithmetic.TriangleSelection R using (triangle; label)
+  open import Arithmetic.TriangleSelection R using (triangle; label; three)
   module Prices
     (arch : Archimedean) (δ : Carrier) (L : ℕ → Carrier)
     (group : Grouping L) (nonneg : ε ≤ L 0)
-    (F : ∀ {ds} → Tensor ds → Carrier)
-    (restriction : ∀ {ds es} {T : Tensor ds} {U : Tensor es} → Restricts T U → F U ≤ F T)
+    (F : ∀ {m} → Tensor (three m) → Carrier)
+    (restriction : ∀ {m n} {T : Tensor (three m)} {U : Tensor (three n)} → Restricts T U → F U ≤ F T)
     (shared : ∀ t → (t × δ) ≤ F (label (2 ^ t)))
     (wires : ∀ w → F (triangle (suc w)) ≤ L w) where
 

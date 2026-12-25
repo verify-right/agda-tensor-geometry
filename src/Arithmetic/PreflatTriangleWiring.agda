@@ -30,7 +30,7 @@ module Arithmetic.PreflatTriangleWiring
 open IsPartialOrder isPO renaming (refl to ≤-refl; trans to ≤-trans; reflexive to ≤-reflexive)
 open import Tensor.Finite R using (Tensor)
 open import Tensor.Restriction R using (Restricts)
-open import Arithmetic.TriangleSelection R using (triangle; label)
+open import Arithmetic.TriangleSelection R using (triangle; label; three)
 import Arithmetic.LinearOverhead M _≤v_ ≤-reflexive ≤-trans ∙-mono as LO
 import Arithmetic.TrianglePrice M _≤v_ ≤-reflexive ≤-trans ∙-mono as TP
 import Arithmetic.PreflatAdapters M _≤v_ isPO ∙-mono cancelˡ W Place Hom Pt _∘ʰ_ push∗ wirePlace wireT len P y as A
@@ -38,8 +38,8 @@ open Over.Preflat P using (F)
 
 module Triangle
   (dec : ∀ t → IsZero t ⊎ ¬ IsZero t)
-  (emb : ∀ {ds} → Tensor ds → T)
-  (emb-restr : ∀ {ds es} {X : Tensor ds} {U : Tensor es} → Restricts X U → emb U ≲ emb X)
+  (emb : ∀ {m} → Tensor (three m) → T)
+  (emb-restr : ∀ {m n} {X : Tensor (three m)} {U : Tensor (three n)} → Restricts X U → emb U ≲ emb X)
   (label-⟨⟩ : ∀ m → ⟨ m ⟩ ≲ emb (label m))
   (Arch : LO.Archimedean)
   (group : LO.Grouping (λ w → F y (emb (triangle (suc w))))) where
