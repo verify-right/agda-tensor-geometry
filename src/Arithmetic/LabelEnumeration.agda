@@ -36,6 +36,8 @@ open import Data.Empty using (⊥-elim)
 open import Data.Vec.Properties using (∷-injectiveˡ; ∷-injectiveʳ)
 open import Data.List.Membership.Propositional.Properties using (∈-map⁻; ∈-concatMap⁺; ∈-allFin)
 open import Data.Fin.Base using (zero; suc)
+open import Data.Nat.Base using (_≤_)
+open import Data.List.Membership.Propositional.Properties using (∈-lookup)
 
 import Data.List.Relation.Unary.All as All
 import Data.List.Relation.Unary.Any as AnyM
@@ -150,3 +152,114 @@ unique-allWords n (suc d) = UP.concat⁺ (AllP.map⁺ (All.universal inner (allF
     disjoint : ∀ {a b} → a ≢ b → Disjoint (g a) (g b)
     disjoint {a} {b} a≢b (p , q) with ∈-map⁻ (a ∷_) p | ∈-map⁻ (b ∷_) q
     ... | _ , _ , P.refl | _ , _ , eq = a≢b (∷-injectiveˡ eq)
+
+------------------------------------------------------------------------
+-- Filtering preserves membership, absence of repetitions and All
+
+∈-filterL : ∀ {A : Set} {P : A → Set} (P? : ∀ x → Dec (P x)) {K xs} → K ∈ xs → P K → K ∈ filterL P? xs
+∈-filterL P? {K} {x ∷ xs} (here P.refl) p = go (P? K)
+  where
+    go : (q : Dec _) → K ∈ consIf q K (filterL P? xs)
+    go (yes _) = here P.refl
+    go (no ¬p) = ⊥-elim (¬p p)
+∈-filterL P? {K} {x ∷ xs} (there mem) p = go (P? x) (∈-filterL P? mem p)
+  where
+    go : (q : Dec _) → K ∈ filterL P? xs → K ∈ consIf q x (filterL P? xs)
+    go (yes _) = there
+    go (no _) = λ m → m
+
+filterL-sound : ∀ {A : Set} {P : A → Set} (P? : ∀ x → Dec (P x)) (xs : List A) {K : A} → K ∈ filterL P? xs → P K
+filterL-sound P? [] ()
+filterL-sound {P = P} P? (x ∷ xs) {K} mem = go (P? x) mem
+  where
+    go : (q : Dec (P x)) → K ∈ consIf q x (filterL P? xs) → P K
+    go (yes px) (here P.refl) = px
+    go (yes _) (there m) = filterL-sound P? xs m
+    go (no _) m = filterL-sound P? xs m
+
+All-filterL : ∀ {A : Set} {P : A → Set} {Q : A → Set} (P? : ∀ x → Dec (P x)) {xs} → All.All Q xs → All.All Q (filterL P? xs)
+All-filterL P? All.[] = All.[]
+All-filterL P? {x ∷ xs} (qx All.∷ qs) = go (P? x)
+  where
+    go : (q : Dec _) → All.All _ (consIf q x (filterL P? xs))
+    go (yes _) = qx All.∷ All-filterL P? qs
+    go (no _) = All-filterL P? qs
+
+unique-filterL : ∀ {A : Set} {P : A → Set} (P? : ∀ x → Dec (P x)) {xs} → Unique xs → Unique (filterL P? xs)
+unique-filterL P? AP.[] = AP.[]
+unique-filterL P? {x ∷ xs} (ux AP.∷ u) = go (P? x)
+  where
+    go : (q : Dec _) → Unique (consIf q x (filterL P? xs))
+    go (yes _) = All-filterL P? ux AP.∷ unique-filterL P? u
+    go (no _) = unique-filterL P? u
+
+all-lookup : ∀ {A : Set} {Q : A → Set} {xs : List A} → All.All Q xs → ∀ i → Q (lookup xs i)
+all-lookup (q All.∷ qs) zero = q
+all-lookup (q All.∷ qs) (suc i) = all-lookup qs i
+
+-- On a list without repetitions, `lookup` is injective.
+lookup-injective : ∀ {A : Set} {xs : List A} → Unique xs → ∀ {i j} → lookup xs i ≡ lookup xs j → i ≡ j
+lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {zero} {zero} eq = P.refl
+lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {zero} {suc j} eq = ⊥-elim (all-lookup ux j eq)
+lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {suc i} {zero} eq = ⊥-elim (all-lookup ux i (P.sym eq))
+lookup-injective {xs = x ∷ xs} (ux AP.∷ u) {suc i} {suc j} eq = P.cong suc (lookup-injective u eq)
+
+------------------------------------------------------------------------
+-- The enumeration of the labels of a downset
+
+module Enumeration {n d : ℕ} (lev : Word n d → ℕ) (H : ℕ) where
+  private module D = Downset lev H
+
+  labels : List (Word n d)
+  labels = filterL D.Label? (allWords n d)
+
+  size : ℕ
+  size = length labels
+
+  e : Fin size → Word n d
+  e = lookup labels
+
+  -- (b) Sum over the labels = sum over `Fin size`.
+  Σ≤-enumerate : (F : Word n d → Carrier) → D.Σ≤ F ≈ sum (λ i → F (e i))
+  Σ≤-enumerate F = begin
+    D.Σ≤ F
+      ≈⟨ D.Σ≤-select F ⟩
+    box {m = n} {d = d} (λ K → D.select (D.Label? K) * F K)
+      ≈⟨ box-allWords (λ K → D.select (D.Label? K) * F K) ⟩
+    sumList (λ K → D.select (D.Label? K) * F K) (allWords n d)
+      ≈⟨ sumList-cong (allWords n d) (λ K → *-congʳ (select-agree (D.Label? K))) ⟩
+    sumList (λ K → select (D.Label? K) * F K) (allWords n d)
+      ≈⟨ sym (filterL-sum D.Label? F (allWords n d)) ⟩
+    sumList F labels
+      ≈⟨ sym (sum-lookup F labels) ⟩
+    sum (λ i → F (e i)) ∎
+    where
+      select-agree : ∀ {A : Set} (q : Dec A) → D.select q ≈ select q
+      select-agree (yes _) = refl
+      select-agree (no _) = refl
+
+  -- Every label is enumerated.
+  covers : ∀ K → D.Label K → ∃ λ i → e i ≡ K
+  covers K l = index mem , P.sym (AnyP.lookup-index mem)
+    where
+      mem : K ∈ labels
+      mem = ∈-filterL {P = D.Label} D.Label? (∈-allWords K) l
+
+  -- Every enumerated word is a label.
+  e-label : ∀ i → D.Label (e i)
+  e-label i = filterL-sound {P = D.Label} D.Label? (allWords n d) (∈-lookup {xs = labels} i)
+
+  -- (c) The enumeration has no repetitions.
+  e-injective : ∀ {i j} → e i ≡ e j → i ≡ j
+  e-injective = lookup-injective (unique-filterL {P = D.Label} D.Label? (unique-allWords n d))
+
+  -- Kronecker delta of `Fin size`.
+  δ-dec : ∀ {A : Set} → Dec A → Carrier
+  δ-dec = select
+
+  δ-e : ∀ i j → δ (e i) (e j) ≈ select (i FP.≟ j)
+  δ-e i j = go (i FP.≟ j)
+    where
+      go : (q : Dec (i ≡ j)) → δ (e i) (e j) ≈ select q
+      go (yes P.refl) = term-units-same (e i)
+      go (no ne) = term-units-diff (e i) (e j) (λ eq → ne (e-injective eq))
