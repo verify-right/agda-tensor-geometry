@@ -6,6 +6,7 @@ from fractions import Fraction as F
 from itertools import product
 
 def unimodal(v):
+    n = len(v)
     # count sign changes of nonzero differences cyclically
     d = [v[(i+1) % n] - v[i] for i in range(n)]; d = [x for x in d if x != 0]
     return sum(1 for i in range(len(d)) if (d[i] > 0) != (d[i-1] > 0)) <= 2
