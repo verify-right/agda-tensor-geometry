@@ -21,7 +21,7 @@ open import Data.Vec.Relation.Unary.All using (All; []; _∷_)
 open import Data.Integer.Base using (ℤ; 0ℤ; _+_; _*_; _-_; _≤_; +_; +≤+)
 import Data.Integer.Properties as ℤ
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
-open import Data.Product.Base using (Σ; _,_; _×_; ∃)
+open import Data.Product.Base using (Σ; _,_; _×_; ∃; proj₁; proj₂)
 open import Data.Unit.Base using (tt)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Arithmetic.TiltModes
@@ -146,14 +146,15 @@ module Window (j K : ℕ) (hj : 256 ℕ.≤ j) where
   p1t = 1≤* {+ 25600} {J * J * J} (+≤+ (s≤s z≤n)) pJ3
 
   -- Lemma 14: for every L with (L + t) + (t + 524288 Q) ≤ h there is a tilt x
-  -- (0 ≤ x ≤ h) with  3 · Z · h^L ≤ 4 · x^L · h^(N²) · D N h.
+  -- (0 ≤ x ≤ h, h − x ≤ 64 j²) with  3 · Z · h^L ≤ 4 · x^L · h^(N²) · D N h.
   window : (L : ℕ) → (+ L + t) + (t + + 524288 * Q) ≤ B →
-    ∃ λ x → (0ℤ ≤ x) × (x ≤ B) ×
+    ∃ λ x → (0ℤ ≤ x) × (x ≤ B) × (B - x ≤ C) ×
       (+ 3 * ZZ x B N * pw B L ≤ + 4 * (pw x L * pw B (N ℕ.* N)) * + D N h)
   window L hL = go lemma15
     where
-    go : Result → ∃ λ x → (0ℤ ≤ x) × (x ≤ B) ×
+    go : Result → ∃ λ x → (0ℤ ≤ x) × (x ≤ B) × (B - x ≤ C) ×
       (+ 3 * ZZ x B N * pw B L ≤ + 4 * (pw x L * pw B (N ℕ.* N)) * + D N h)
     go (x , px , hA , lower , var , qx , xc) =
-      x , px , window-at (+ 524288) (+ 134217728) (+ 25600) J Q T N L h B≡h refl refl
+      x , px , proj₁ wa , xc , proj₂ wa
+      where wa = window-at (+ 524288) (+ 134217728) (+ 25600) J Q T N L h B≡h refl refl
                  px pQ pB1 p1t fits hA lower var qx hL
