@@ -59,3 +59,38 @@ proj-affine {(q , w′) ∷ L} (l ∷ ls) v s w = let open VR in begin
     ≈⟨ +ᴹ-congˡ (≈ᴹ-sym (*ₗ-distribˡ s _ _)) ⟩
   (q v *ₗ w′ +ᴹ proj L v) +ᴹ s *ₗ (q w *ₗ w′ +ᴹ proj L w) ∎
   where open Lin l
+
+-- res is affine along rays.
+res-affine : ∀ {L} → LinAll L → ∀ v s w → res L (v +ᴹ s *ₗ w) ≈ᴹ res L v +ᴹ s *ₗ res L w
+res-affine {L} ls v s w = let open VR in begin
+  (v +ᴹ s *ₗ w) +ᴹ (- 1#) *ₗ proj L (v +ᴹ s *ₗ w)
+    ≈⟨ +ᴹ-congˡ (*ₗ-cong refl (proj-affine ls v s w)) ⟩
+  (v +ᴹ s *ₗ w) +ᴹ (- 1#) *ₗ (proj L v +ᴹ s *ₗ proj L w)
+    ≈⟨ +ᴹ-congˡ (*ₗ-distribˡ (- 1#) _ _) ⟩
+  (v +ᴹ s *ₗ w) +ᴹ ((- 1#) *ₗ proj L v +ᴹ (- 1#) *ₗ (s *ₗ proj L w))
+    ≈⟨ medial _ _ _ _ ⟩
+  (v +ᴹ (- 1#) *ₗ proj L v) +ᴹ (s *ₗ w +ᴹ (- 1#) *ₗ (s *ₗ proj L w))
+    ≈⟨ +ᴹ-congˡ (+ᴹ-congˡ (≈ᴹ-trans (≈ᴹ-sym (*ₗ-assoc _ _ _)) (≈ᴹ-trans (*ₗ-cong (*-comm _ _) ≈ᴹ-refl) (*ₗ-assoc _ _ _)))) ⟩
+  res L v +ᴹ (s *ₗ w +ᴹ s *ₗ ((- 1#) *ₗ proj L w))
+    ≈⟨ +ᴹ-congˡ (≈ᴹ-sym (*ₗ-distribˡ s _ _)) ⟩
+  res L v +ᴹ s *ₗ res L w ∎
+
+-- The Schur functional q ∘ res L is affine along rays.
+schur-affine : ∀ {q L} → Lin q → LinAll L → ∀ v s w → q (res L (v +ᴹ s *ₗ w)) ≈ q (res L v) + s * q (res L w)
+schur-affine {q} {L} lq ls v s w = trans (q-cong (res-affine ls v s w))
+  (trans (q-add _ _) (+-cong refl (q-smul s _)))
+  where open Lin lq
+
+-- If the functionals of L vanish on z, then proj L z ≈ 0 and res L z ≈ z.
+proj-vanish : ∀ {L z} → All (λ p → proj₁ p z ≈ 0#) L → proj L z ≈ᴹ 0ᴹ
+proj-vanish [] = ≈ᴹ-refl
+proj-vanish {(q , w) ∷ L} (e ∷ es) =
+  ≈ᴹ-trans (+ᴹ-cong (≈ᴹ-trans (*ₗ-cong e ≈ᴹ-refl) (*ₗ-zeroˡ w)) (proj-vanish es)) (+ᴹ-identityˡ 0ᴹ)
+
+-- Freshness: a dual vector z of q annihilated by L makes the Schur functional equal to 1 at z, hence nonzero.
+schur-fresh : ¬ (1# ≈ 0#) → ∀ {q L z} → Lin q → q z ≈ 1# → All (λ p → proj₁ p z ≈ 0#) L → ¬ (q (res L z) ≈ 0#)
+schur-fresh 1≢0 {q} {L} {z} lq qz zs h = 1≢0 (trans (sym qz) (trans (q-cong (≈ᴹ-sym r)) h))
+  where
+    open Lin lq
+    r : res L z ≈ᴹ z
+    r = ≈ᴹ-trans (+ᴹ-congˡ (≈ᴹ-trans (*ₗ-cong refl (proj-vanish zs)) (*ₗ-zeroʳ _))) (+ᴹ-identityʳ z)
