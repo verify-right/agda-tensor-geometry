@@ -19,15 +19,8 @@
 --   push    `PreflatPricePush.WithTotal.push`  (price deduplication; X nonzero)
 --   wire    `PreflatSitePrice.value-dedup`, `CroftonTwoSitePrice.two-site-price-total`
 --
--- Proved from the hypothesis `WN : WeightsNonneg`:
 --   mono    1 ≤ rank ≤ rank′ termwise (`siteRank-positive`, `siteRank-mono`) and `lam-mono`,
---           which needs every term weight of `price` to satisfy P (nonnegative).
---
--- `WeightsNonneg` is the statement  ∀ sites → All (P ∘ weight) (price (λ _ → 1) sites).
--- It is not proved in this library for arbitrary site lists. It follows from
--- `CroftonWeight.weight-nonneg` once one shows that, for each sector (A , B) of `sectors sites`
--- and consecutive sites p, q of `orderOn (A ⊞ B) sites`, the gap d = q ⊟ p satisfies
--- 0 ≤ ⟨A,d⟩, 0 ≤ ⟨B,d⟩ and 0 < cross A B.
+--           with every term weight of `price` nonnegative (`PreflatWeightsNonneg.weightsNonneg`)
 --
 -- The rank of a cut of X depends only on the set of sites (`siteRank-set`), which is what
 -- `price-dedup` requires. Nonzero tensors are needed by mono, mul and push, as in `Over.Preflat`.
@@ -38,10 +31,10 @@ open import Arithmetic.OrderedDomain using (OrderedDomain)
 open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
 open import Data.Product.Base using (Σ)
 import Arithmetic.PreflatPriceRank
+import Arithmetic.PreflatWeightsNonneg
 
 module Arithmetic.PreflatCroftonInstance (k′ : ℕ) (K : OrderedDomain) (E : Embedding K)
-  (tl : ∀ v → Σ (OrderedDomain.Carrier K) (Lengths.IsLenK K E v))
-  (WN : Arithmetic.PreflatPriceRank.WeightsNonneg K E tl) where
+  (tl : ∀ v → Σ (OrderedDomain.Carrier K) (Lengths.IsLenK K E v)) where
 
 open import Algebra.Bundles using (CommutativeMonoid)
 open import Arithmetic.ConvexSplit using (Point)
@@ -114,7 +107,7 @@ mono y {X} {Y} nx r = RT.ev-mono
   (RT.Tri-price {λ a b _ → 1 ≤ a × a ≤ b} (siteRank y X) (siteRank y Y) (siteRank y Y)
     (λ L → siteRank-positive y L {X} nx , siteRank-mono y L {X} {Y} r) (tabulate y))
   (RT.Tri-weights (RT.Tri-price {λ _ _ _ → ⊤} (λ _ → 1) (siteRank y X) (siteRank y X) (λ _ → tt) (tabulate y))
-    (WN (tabulate y)))
+    (Arithmetic.PreflatWeightsNonneg.weightsNonneg K E tl (tabulate y)))
 
 ------------------------------------------------------------------------
 -- Wire: leg 0 at p, all other legs at q. The sites are p, q, ..., q.

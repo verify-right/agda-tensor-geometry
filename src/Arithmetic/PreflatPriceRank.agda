@@ -118,7 +118,7 @@ Tri-weights (_ ∷ t) (pw All.∷ ps) = pw All.∷ Tri-weights t ps
 
 -- Every term of the price has a nonnegative weight. This is the geometric input of
 -- monotonicity: the weight of a gap in a sector is nonnegative for the sorted sites
--- (`CroftonWeight.weight-nonneg`). Its use for the sectors of arbitrary site lists
--- is not proved in this library.
+-- (`CroftonWeight.weight-nonneg`). It holds for all site lists:
+-- `Arithmetic.PreflatWeightsNonneg.weightsNonneg`.
 WeightsNonneg : Set
 WeightsNonneg = ∀ sites → All (λ t → P (proj₂ t)) (price (λ _ → 1) sites)
