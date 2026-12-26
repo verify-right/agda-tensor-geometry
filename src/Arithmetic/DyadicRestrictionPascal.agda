@@ -3,7 +3,8 @@
 -- Part 1: copies on the left,  copies m (X ⊗ Y)  ⪰  copies m X ⊗ Y  (mirror of `SelRestricts-copies-kron-right`).
 module Arithmetic.DyadicRestrictionPascal where
 
-open import Data.Nat.Base as ℕ using (ℕ) renaming (_*_ to _×ₙ_)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _^_) renaming (_*_ to _×ₙ_; _+_ to _+ₙ_)
+open import Data.Vec.Base using (Vec; []; _∷_)
 open import Data.List.Base using (List; []; _∷_; map)
 open import Data.Maybe.Base as M using (Maybe; nothing; just; maybe′)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
@@ -16,14 +17,15 @@ open import Arithmetic.HeightBoundedRestrictionEntry
 open import Arithmetic.HeightBoundedRestriction
 open import Arithmetic.DyadicRestrictionCoc
 open import Arithmetic.DyadicRestrictionOtimes2
-open import Arithmetic.DyadicRestrictionPowerDirect using (kron-rc; rc-unpair)
+open import Arithmetic.DyadicRestrictionPowerDirect using (kron-rc; rc-unpair; Dist; end; leg; shG; shH; zG; zH)
+open import Arithmetic.DyadicRestrictionPowerDirect2 using (Stage; stage; baseDist)
 open import Arithmetic.DyadicRestrictionCopiesKron using (rc; Qv; nf; dgv; eqQ; copies-nf; ite)
 open import Arithmetic.DyadicRestriction using (copies)
 open import Arithmetic.DyadicRestrictionKronComm using (qy; ty; nf-eta)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts; Restricts)
 open import Tensor.Legwise using (Zip; end; leg; unpair; module Ops)
-open Ops CS using (kron)
+open Ops CS using (kron; direct; power)
 
 ------------------------------------------------------------------------
 -- Part 1.  Index map on one leg: (a , s) , t  ↦  a , (s , t).
@@ -90,3 +92,63 @@ SelRestricts-copies-kron-left m {ds} {es} {fs} z z′ X Y =
     (trans (at (qy m ds (proj₁ (unpair z′ x))) (ty m ds (proj₁ (unpair z′ x))) (proj₂ (unpair z′ x)))
     (trans (cong (λ q → kron z′ (copies m X) Y (rc z′ q (proj₂ (unpair z′ x)))) (sym (nf-eta m ds (proj₁ (unpair z′ x)))))
            (cong (kron z′ (copies m X) Y) (rc-unpair z′ x)))))
+
+------------------------------------------------------------------------
+-- Part 2.  The Pascal rows.
+-- A `Stage ds es` is a tensor with its leg sizes `qs` and a `Dist` that records their rank.  The three operations
+--     X ⊗ –,   X′ ⊗ –,   – ⊕ –
+-- on stages compute their shapes (`shG`, `shH`, `sS`) and zips, so no shape equation is ever stated.
+-- Row n lists the tensors Gₙ,ⱼ (j = 0 … n) with
+--     Gₙ₊₁,ⱼ = X ⊗ Gₙ,ⱼ₋₁ ⊕ X′ ⊗ Gₙ,ⱼ     (Pascal's rule, in the word tree: j counts the letters X).
+
+gD : ∀ {ds es ps} (D : Dist ds es ps) → Dist ds es (shG D)
+gD end = end
+gD (leg D) = leg (gD D)
+hD : ∀ {ds es ps} (D : Dist ds es ps) → Dist ds es (shH D)
+hD end = end
+hD (leg D) = leg (hD D)
+
+-- leg sizes of a direct sum of two stages
+sS : ∀ {ds es ps ps′} → Dist ds es ps → Dist ds es ps′ → Shape
+sS end end = []
+sS (leg {p = p} D) (leg {p = p′} D′) = (p +ₙ p′) ∷ sS D D′
+
+zSum : ∀ {ds es ps ps′} (D : Dist ds es ps) (D′ : Dist ds es ps′) → Zip _+ₙ_ ps ps′ (sS D D′)
+zSum end end = end
+zSum (leg D) (leg D′) = leg (zSum D D′)
+
+sD : ∀ {ds es ps ps′} (D : Dist ds es ps) (D′ : Dist ds es ps′) → Dist ds es (sS D D′)
+sD end end = end
+sD (leg D) (leg D′) = leg (sD D D′)
+
+kronL kronR : ∀ {ds es} → Tensor ds → Tensor es → Stage ds es → Stage ds es
+kronL X X′ (stage ps D T) = stage (shG D) (gD D) (kron (zG D) X T)
+kronR X X′ (stage ps D T) = stage (shH D) (hD D) (kron (zH D) X′ T)
+
+infixl 6 _⊕ₛ_
+_⊕ₛ_ : ∀ {ds es} → Stage ds es → Stage ds es → Stage ds es
+stage ps D T ⊕ₛ stage ps′ D′ T′ = stage (sS D D′) (sD D D′) (direct (zSum D D′) T T′)
+
+-- s ⊕ t₁ ⊕ … ⊕ tₖ (right-nested)
+sumC : ∀ {ds es n} → Stage ds es → Vec (Stage ds es) n → Stage ds es
+sumC s []       = s
+sumC s (t ∷ ts) = s ⊕ₛ sumC t ts
+
+sumV : ∀ {ds es n} → Vec (Stage ds es) (suc n) → Stage ds es
+sumV (s ∷ ss) = sumC s ss
+
+-- Pascal step: [t₀ … tₙ] ↦ [X′t₀, Xt₀ ⊕ X′t₁, …, Xtₙ₋₁ ⊕ X′tₙ, Xtₙ]
+ins : ∀ {ds es n} → Tensor ds → Tensor es → Stage ds es → Vec (Stage ds es) (suc n) → Vec (Stage ds es) (suc (suc n))
+ins X X′ t (h ∷ rest) = kronR X X′ t ∷ (kronL X X′ t ⊕ₛ h) ∷ rest
+
+pascal : ∀ {ds es n} → Tensor ds → Tensor es → Vec (Stage ds es) (suc n) → Vec (Stage ds es) (suc (suc n))
+pascal X X′ (t ∷ [])        = kronR X X′ t ∷ kronL X X′ t ∷ []
+pascal X X′ (t ∷ r@(_ ∷ _)) = ins X X′ t (pascal X X′ r)
+
+row : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Tensor ds → Tensor es → ∀ n → Vec (Stage ds es) (suc n)
+row {fs = fs} z X X′ zero    = stage (map (_^ 0) fs) (baseDist z) (power (direct z X X′) 0) ∷ []
+row z X X′ (suc n) = pascal X X′ (row z X X′ n)
+
+-- Gₙ = ⊕ⱼ Gₙ,ⱼ
+G : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Tensor ds → Tensor es → ∀ n → Stage ds es
+G z X X′ n = sumV (row z X X′ n)
