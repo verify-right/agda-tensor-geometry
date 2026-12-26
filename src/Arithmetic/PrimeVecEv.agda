@@ -17,6 +17,7 @@ open import Arithmetic.OrderedAbGroup
 
 module Arithmetic.PrimeVecEv (G : OrderedAbGroup) where
 
+import Algebra.BoundedSum as Bounded
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 import Data.List.Relation.Unary.All as All
@@ -57,17 +58,17 @@ spread : ℕ → (ℕ → Carrier) → Carrier
 spread zero f = ε
 spread (suc M) f = spread M f ∙ f M
 
+private
+  module Σ = Bounded.CommutativeLaws commutativeMonoid {spread} record { at-zero = λ _ → refl ; at-suc = λ _ _ → refl }
+
 spread-cong : ∀ M {f g} → (∀ n → f n ≈ g n) → spread M f ≈ spread M g
-spread-cong zero h = refl
-spread-cong (suc M) h = ∙-cong (spread-cong M h) (h M)
+spread-cong M h = Σ.cong M (λ n _ → h n)
 
 spread-∙ : ∀ M f g → spread M (λ n → f n ∙ g n) ≈ spread M f ∙ spread M g
-spread-∙ zero f g = sym (identityˡ ε)
-spread-∙ (suc M) f g = trans (∙-cong (spread-∙ M f g) refl) (rearr _ _ _ _)
+spread-∙ = Σ.∙-homo
 
 spread-ε : ∀ M {f} → (∀ n → f n ≈ ε) → spread M f ≈ ε
-spread-ε zero h = refl
-spread-ε (suc M) h = trans (∙-cong (spread-ε M h) (h M)) (identityʳ ε)
+spread-ε M h = Σ.vanishes M (λ n _ → h n)
 
 pickd : ∀ {r n : ℕ} → Dec (r PE.≡ n) → Carrier → Carrier
 pickd (yes _) w = w
@@ -82,17 +83,10 @@ pickd-yes (yes _) w e = refl
 pickd-yes (no ne) w e = ⊥-elim (ne e)
 
 -- only the term of rank r contributes
-delta-below : ∀ p r w M → M ℕ.≤ r → spread M (λ n → pv p n · pickd (r NP.≟ n) w) ≈ ε
-delta-below p r w zero le = refl
-delta-below p r w (suc M) le = trans (∙-cong (delta-below p r w M (NP.<⇒≤ le)) (trans (·-cong (pv p M) (pickd-no (r NP.≟ M) w (λ e → NP.<-irrefl (PE.sym e) le))) (·-ε (pv p M)))) (identityʳ ε)
-
-delta-from : ∀ p r w j → spread (j ℕ.+ suc r) (λ n → pv p n · pickd (r NP.≟ n) w) ≈ pv p r · w
-delta-from p r w zero = trans (∙-cong (delta-below p r w r NP.≤-refl) (·-cong (pv p r) (pickd-yes (r NP.≟ r) w PE.refl))) (identityˡ _)
-delta-from p r w (suc j) = trans (∙-cong (delta-from p r w j) (trans (·-cong (pv p _) (pickd-no (r NP.≟ (j ℕ.+ suc r)) w (λ e → NP.<-irrefl e (NP.m≤n+m (suc r) j)))) (·-ε (pv p _)))) (identityʳ _)
-
 delta : ∀ p r w M → r ℕ.< M → spread M (λ n → pv p n · pickd (r NP.≟ n) w) ≈ pv p r · w
-delta p r w M r<M = PE.subst (λ X → spread X (λ n → pv p n · pickd (r NP.≟ n) w) ≈ pv p r · w)
-  (PE.trans (NP.+-comm (M ℕ.∸ suc r) (suc r)) (NP.m+[n∸m]≡n r<M)) (delta-from p r w (M ℕ.∸ suc r))
+delta p r w M r<M = trans
+  (Σ.single M _ r r<M (λ n _ n≢r → trans (·-cong (pv p n) (pickd-no (r NP.≟ n) w (λ e → n≢r (PE.sym e)))) (·-ε (pv p n))))
+  (·-cong (pv p r) (pickd-yes (r NP.≟ r) w PE.refl))
 
 coeff : ℕ → List (ℕ × Carrier) → Carrier
 coeff n [] = ε
