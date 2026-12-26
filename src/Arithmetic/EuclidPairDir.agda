@@ -1,14 +1,11 @@
 {-# OPTIONS --safe --without-K #-}
--- Arithmetic.EuclidPair with directions in K² (Arithmetic.ZonogonWidthDir): a calibration
--- certificate is a list of (direction u ∈ K², weight c ≥ 0 in K) with Σ c|⟨u,e⟩| = ℓ e on the
--- edges of the four hull polygons. The proofs are those of Arithmetic.EuclidPair.
 -- One-point submodularity `Pair` of the hull-polygon width wL for a length ℓ, modulo a
--- calibration certificate.
+-- calibration certificate. Rational directions are the special case Arithmetic.EuclidPair.
 --
 -- Let ℓ be a length over the ordered domain K (e.g. the Euclidean length over Rad,
--- Arithmetic.OrderedDomainLength.Lengths) and D a list of rational directions u with
--- weights c ≥ 0 in K. D is calibrated on an edge e if  cabD D e = Σ c·ι|⟨u,e⟩| = ℓ e
--- (Arithmetic.WeightedAbsLengthK). The hull polygon P of a list A has
+-- Arithmetic.OrderedDomainLength.Lengths) and D a list of directions u ∈ K² with
+-- weights c ≥ 0 in K. D is calibrated on an edge e if  cabD D e = Σ c·|⟨u,ι e⟩| = ℓ e
+-- (Arithmetic.ZonogonWidthDir). The hull polygon P of a list A has
 --
 --   wL A = ½ Σ_{e∈edges P} ℓ e,     wDirD D A = ½ Σ_{e∈edges P} cabD D e     (wDirD-vertices),
 --

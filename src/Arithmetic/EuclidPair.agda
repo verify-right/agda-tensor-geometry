@@ -1,17 +1,15 @@
 {-# OPTIONS --safe --without-K #-}
 -- One-point submodularity `Pair` of the hull-polygon width wL for a length ℓ, modulo a
--- calibration certificate.
+-- calibration certificate with rational directions: Arithmetic.EuclidPairDir at the
+-- directions embedded in K² (`embedW`).
 --
 -- Let ℓ be a length over the ordered domain K (e.g. the Euclidean length over Rad,
 -- Arithmetic.OrderedDomainLength.Lengths) and D a list of rational directions u with
 -- weights c ≥ 0 in K. D is calibrated on an edge e if  cabK D e = Σ c·ι|⟨u,e⟩| = ℓ e
--- (Arithmetic.WeightedAbsLengthK). The hull polygon P of a list A has
---
---   wL A = ½ Σ_{e∈edges P} ℓ e,     wDirK D A = ½ Σ_{e∈edges P} cabK D e     (wDirK-vertices),
---
--- so  wL A = wDirK D A  whenever D is calibrated on the edges of the hull polygon of A.
--- `EuclidCalibration C x y D` asks for this on the four lists C, x∷C, y∷C, x∷y∷C;
--- then `euclid-pair` follows from the submodularity `wDirK-sub` of the directional width.
+-- (Arithmetic.WeightedAbsLengthK). `EuclidCalibration C x y D` asks for this on the edges of
+-- the hull polygons of C, x∷C, y∷C, x∷y∷C. Since ι|⟨u,e⟩| = |⟨ι u, ι e⟩| (`cab-embedW`),
+-- such a D is a certificate in the sense of Arithmetic.EuclidPairDir, whose `euclid-pairD`
+-- gives `euclid-pair`.
 --
 -- Nothing here constructs a certificate: it is a finite family of linear identities in K
 -- (examples/python/euclid_direction_weights.py searches for one with exact arithmetic).
@@ -25,34 +23,31 @@ module Arithmetic.EuclidPair (K : OrderedDomain) (E : Embedding K)
   (L : LengthLaws (Lengths.group K E)) (H : Homogeneous (Lengths.group K E) L (Lengths.scaling K E))
   (ℓ : Point → OrderedDomain.Carrier K) (isℓ : ∀ e → LengthLaws.IsLen L e (ℓ e)) where
 
-open import Algebra.Structures using (IsCommutativeRing)
 open import Arithmetic.ConvexSplit using (Point)
-open import Arithmetic.DirectionalWidth using (wid)
-open import Arithmetic.DirectionalWidthK K E
-open import Arithmetic.EdgeCutGeometry using (hull-sub)
+open import Arithmetic.DirectionalWidthK K E using (WeightsK; NonNegK; cabK)
 open import Arithmetic.HullPolygon using (HullRep; hullPolygon)
-open import Arithmetic.PlanarHull using (InHull)
-open import Arithmetic.PlanarSeparationInstance using (hull→conv; conv→hull)
-open import Arithmetic.ProjectionChain using (edges; vertices)
-open import Arithmetic.PolygonWidthIdentity using (½)
-open import Data.List.Base using (List; []; _∷_; _++_; map)
+open import Arithmetic.OrderedOperations using (standard; module Operations)
+open import Arithmetic.ProjectionChain using (dot; edges)
+open import Arithmetic.ProjectionChainEmbed K E using (embedVec; embedVec-dot)
+open import Arithmetic.RadicalArchimedean using (module Over)
+open import Arithmetic.ZonogonWidthDir K E using (WeightsD; NonNegD; cabD)
+open import Data.List.Base using (List; []; _∷_)
 open import Data.List.Membership.Propositional using (_∈_)
-open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-++⁻)
-open import Data.List.Relation.Unary.All using (All; []; _∷_)
-open import Data.List.Relation.Unary.Any using (here; there)
+open import Data.List.Relation.Unary.All as All using (All; []; _∷_)
+open import Data.Product.Base using (_,_)
+open import Data.Rational.Base using (0ℚ) renaming (∣_∣ to ∣_∣ℚ)
+import Data.Rational.Properties as Q
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Unit.Base using (⊤; tt)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst₂)
-import Arithmetic.Halving
-import Arithmetic.PolygonWidth as PWm
-distribK : Arithmetic.Halving.DistribOverSum (Lengths.group K E) (Lengths.scaling K E)
-distribK a u v = IsCommutativeRing.distribˡ (OrderedDomain.isCommutativeRing K) (Embedding.ι E a) u v
-
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+import Arithmetic.EuclidPairDir K E L H ℓ isℓ as Dir
+open Dir using (distribK) public
 import Arithmetic.WListPrice (Lengths.group K E) L (Lengths.scaling K E) distribK H ℓ isℓ as WP
 
 open OrderedDomain K
-open Lemmas K
 open Embedding E
+open Over K E using (ι-neg)
+open Operations (standard K) using (∣_∣; 0≤p⇒∣p∣≡p; p≤0⇒∣p∣≡-p)
 
 -- D is calibrated on the edges of the hull polygon of A.
 CalOn : WeightsK → List Point → Set
@@ -68,57 +63,40 @@ record EuclidCalibration (C : List Point) (x y : Point) (D : WeightsK) : Set whe
     cal-yC : CalOn D (y ∷ C)
     cal-xyC : CalOn D (x ∷ y ∷ C)
 
-private
-  perF≡sumK : ∀ D es → All (λ e → cabK D e ≡ ℓ e) es →
-    PWm.perF (Lengths.group K E) L (Lengths.scaling K E) distribK ℓ isℓ es ≡ sumK (map (cabK D) es)
-  perF≡sumK D [] [] = refl
-  perF≡sumK D (e ∷ es) (c ∷ cs) = cong₂ _+_ (sym c) (perF≡sumK D es cs)
+------------------------------------------------------------------------
+-- Rational directions as directions in K²
 
-  to-hull : ∀ {A} (r : HullRep A) {y} → InHull A y → InHull (vertices (HullRep.base r) (edges (HullRep.poly r))) y
-  to-hull r h = conv→hull (HullRep.to r (hull→conv h))
-  from-hull : ∀ {A} (r : HullRep A) {y} → InHull (vertices (HullRep.base r) (edges (HullRep.poly r))) y → InHull A y
-  from-hull r h = conv→hull (HullRep.from r (hull→conv h))
+embedW : WeightsK → WeightsD
+embedW [] = []
+embedW ((u , c) ∷ D) = (embedVec u , c) ∷ embedW D
 
--- The hull-polygon width equals the directional width on a calibrated list.
-wL≡wDirK : ∀ D → NonNegK D → ∀ A → CalOn D A → WP.wL A ≡ wDirK D A
-wL≡wDirK D nd [] _ = sym (wDirK-[] D)
-wL≡wDirK D nd (x ∷ xs) cal =
-  trans (cong (ι ½ *_) (perF≡sumK D (edges P) cal))
-  (trans (sym (wDirK-vertices D P (HullRep.base r))) (wDirK-hull D (from-hull r) (to-hull r)))
-  where
-  r = hullPolygon x xs
-  P = HullRep.poly r
+embedW-nonneg : ∀ {D} → NonNegK D → NonNegD (embedW D)
+embedW-nonneg [] = []
+embedW-nonneg (0≤c ∷ nd) = 0≤c ∷ embedW-nonneg nd
 
-private
-  wDirK-members : ∀ D {A B} → (∀ {y} → y ∈ A → y ∈ B) → (∀ {y} → y ∈ B → y ∈ A) → wDirK D A ≡ wDirK D B
-  wDirK-members D f g = wDirK-hull D (hull-sub f) (hull-sub g)
+ι-abs : ∀ q → ι ∣ q ∣ℚ ≡ ∣ ι q ∣
+ι-abs q with Q.≤-total 0ℚ q
+... | inj₁ 0≤q = trans (cong ι (Q.0≤p⇒∣p∣≡p 0≤q)) (sym (0≤p⇒∣p∣≡p (subst (_≤ ι q) ι-0 (ι-≤ 0≤q))))
+... | inj₂ q≤0 = trans (cong ι (trans (sym (Q.∣-p∣≡∣p∣ q)) (Q.0≤p⇒∣p∣≡p (Q.neg-antimono-≤ q≤0))))
+  (trans (ι-neg q) (sym (p≤0⇒∣p∣≡-p (subst (ι q ≤_) ι-0 (ι-≤ q≤0)))))
 
-  ++-⊆ : ∀ {x y : Point} {C : List Point} {p} → p ∈ (x ∷ y ∷ C) → p ∈ ((x ∷ C) ++ (y ∷ C))
-  ++-⊆ {x} {y} {C} (here q) = ∈-++⁺ˡ {xs = x ∷ C} {ys = y ∷ C} (here q)
-  ++-⊆ {x} {y} {C} (there (here q)) = ∈-++⁺ʳ (x ∷ C) {ys = y ∷ C} (here q)
-  ++-⊆ {x} {y} {C} (there (there m)) = ∈-++⁺ˡ {xs = x ∷ C} {ys = y ∷ C} (there m)
+cab-embedW : ∀ D e → cabD (embedW D) e ≡ cabK D e
+cab-embedW [] e = refl
+cab-embedW ((u , c) ∷ D) e =
+  cong₂ _+_ (cong (c *_) (sym (trans (ι-abs (dot u e)) (cong ∣_∣ (embedVec-dot u e))))) (cab-embedW D e)
 
-  ++-⊇ : ∀ {x y : Point} {C : List Point} {p} → p ∈ ((x ∷ C) ++ (y ∷ C)) → p ∈ (x ∷ y ∷ C)
-  ++-⊇ {x} {y} {C} m with ∈-++⁻ (x ∷ C) m
-  ... | inj₁ (here q) = here q
-  ... | inj₁ (there c) = there (there c)
-  ... | inj₂ (here q) = there (here q)
-  ... | inj₂ (there c) = there (there c)
+CalOn-embedW : ∀ D A → CalOn D A → Dir.CalOn (embedW D) A
+CalOn-embedW _ [] _ = tt
+CalOn-embedW D (x ∷ xs) = All.map (λ {e} → trans (cab-embedW D e))
 
-  -- The four equations of a certificate, with wL kept abstract.
-  eq-xyC : ∀ {C x y D} → EuclidCalibration C x y D → WP.wL (x ∷ y ∷ C) ≡ wDirK D ((x ∷ C) ++ (y ∷ C))
-  eq-xyC {C} {x} {y} {D} c = trans (wL≡wDirK D nonneg (x ∷ y ∷ C) cal-xyC) (wDirK-members D ++-⊆ ++-⊇)
-    where open EuclidCalibration c
-
--- Pair for wL on one instance, from a calibration certificate.
+-- Pair for wL on one instance, from a calibration certificate with rational directions.
 euclid-pair : ∀ {C x y D b} → EuclidCalibration C x y D → b ∈ C →
   (WP.wL (x ∷ y ∷ C) + WP.wL C) ≤ (WP.wL (x ∷ C) + WP.wL (y ∷ C))
-euclid-pair {C} {x} {y} {D} {b} c b∈C = subst₂ _≤_ (sym EqL) (sym Rr) core
-  where
-  open EuclidCalibration c
-  EqL : WP.wL (x ∷ y ∷ C) + WP.wL C ≡ wDirK D ((x ∷ C) ++ (y ∷ C)) + wDirK D C
-  EqL = cong₂ _+_ (eq-xyC c) (wL≡wDirK D nonneg C cal-C)
-  Rr : WP.wL (x ∷ C) + WP.wL (y ∷ C) ≡ wDirK D (x ∷ C) + wDirK D (y ∷ C)
-  Rr = cong₂ _+_ (wL≡wDirK D nonneg (x ∷ C) cal-xC) (wL≡wDirK D nonneg (y ∷ C) cal-yC)
-  core : (wDirK D ((x ∷ C) ++ (y ∷ C)) + wDirK D C) ≤ (wDirK D (x ∷ C) + wDirK D (y ∷ C))
-  core = wDirK-sub nonneg {A = x ∷ C} {B = y ∷ C} {I = C} {x = b} b∈C there there
+euclid-pair {C} {x} {y} {D} c = Dir.euclid-pairD record
+  { nonneg = embedW-nonneg nonneg
+  ; cal-C = CalOn-embedW D C cal-C
+  ; cal-xC = CalOn-embedW D (x ∷ C) cal-xC
+  ; cal-yC = CalOn-embedW D (y ∷ C) cal-yC
+  ; cal-xyC = CalOn-embedW D (x ∷ y ∷ C) cal-xyC
+  }
+  where open EuclidCalibration c
