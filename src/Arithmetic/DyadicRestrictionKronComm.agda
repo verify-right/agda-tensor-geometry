@@ -6,7 +6,7 @@
 module Arithmetic.DyadicRestrictionKronComm where
 
 open import Data.Nat.Base as ℕ using (ℕ) renaming (_*_ to _×ₙ_)
-open import Data.List.Base using (List; []; _∷_)
+open import Data.List.Base using (List; []; _∷_; map)
 open import Data.Maybe.Base as M using (Maybe; nothing; just; maybe′)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
 open import Data.Fin.Base using (Fin; combine; remQuot)
@@ -19,7 +19,8 @@ open import Arithmetic.HeightBoundedRestriction
 open import Arithmetic.DyadicRestrictionCoc
 open import Arithmetic.DyadicRestrictionOtimes2
 open import Arithmetic.DyadicRestrictionPowerDirect using (kron-rc; rc-unpair; consM-map)
-open import Arithmetic.DyadicRestrictionCopiesKron using (rc)
+open import Arithmetic.DyadicRestrictionCopiesKron using (rc; Qv; nf; dgv; eqQ; copies-nf)
+open import Arithmetic.DyadicRestriction using (copies)
 open import Arithmetic.DyadicRestrictionPowerDirect2 using (sel-entry)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts; Restricts)
@@ -164,3 +165,83 @@ SelRestricts-kron-assocL {ds} {es} {gs} z₂ z₁ z₄ z₃ X Y W =
           (trans (at (proj₁ (unpair z₂ (proj₁ (unpair z₁ y)))) (proj₂ (unpair z₂ (proj₁ (unpair z₁ y)))) (proj₂ (unpair z₁ y)))
           (trans (cong (λ q → kron z₁ (kron z₂ X Y) W (rc z₁ q (proj₂ (unpair z₁ y)))) (rc-unpair z₂ (proj₁ (unpair z₁ y))))
                  (cong (kron z₁ (kron z₂ X Y) W) (rc-unpair z₁ y)))))
+
+------------------------------------------------------------------------
+-- Copies on the right:  copies m (X ⊗ Y)  ⪰  X ⊗ copies m Y.
+-- Index (s , (a , t)) of the target, with block number a, becomes (a , (s , t)) of the source.
+
+-- the block numbers are those of the second factor
+qz : ∀ {m ds es fs} → Zip _×ₙ_ ds es fs → Qv m es → Qv m fs
+qz end tt = tt
+qz (leg z) (a , as) = a , qz z as
+
+eqQ-qz : ∀ {m ds es fs} (z : Zip _×ₙ_ ds es fs) (c : Fin m) (as : Qv m es) → eqQ c fs (qz z as) ≡ eqQ c es as
+eqQ-qz end c tt = refl
+eqQ-qz (leg z) c (a , as) = cong (λ r → Arithmetic.DyadicRestrictionCopiesKron.ite (c FP.≟ a) r 0ℚ) (eqQ-qz z c as)
+
+dgv-qz : ∀ {m ds es fs} (z : Zip _×ₙ_ ds es fs) (as : Qv m es) → dgv m fs (qz z as) ≡ dgv m es as
+dgv-qz end tt = refl
+dgv-qz (leg z) (a , as) = eqQ-qz z a as
+
+-- decomposition of an index of `copies m`
+qy : ∀ m es → Index (map (m ×ₙ_) es) → Qv m es
+qy m [] tt = tt
+qy m (e ∷ es) (i , is) = proj₁ (remQuot {m} e i) , qy m es is
+
+ty : ∀ m es → Index (map (m ×ₙ_) es) → Index es
+ty m [] tt = tt
+ty m (e ∷ es) (i , is) = proj₂ (remQuot {m} e i) , ty m es is
+
+nf-eta : ∀ m es (y : Index (map (m ×ₙ_) es)) → y ≡ nf m es (qy m es y) (ty m es y)
+nf-eta m [] tt = refl
+nf-eta m (e ∷ es) (i , is) = cong₂ _,_ (sym (FP.combine-remQuot {m} e i)) (nf-eta m es is)
+
+gcr : ∀ m d e → Fin (d ×ₙ (m ×ₙ e)) → Maybe (Fin (m ×ₙ (d ×ₙ e)))
+gcr m d e i =
+  just (combine (proj₁ (remQuot {m} e (proj₂ (remQuot {d} (m ×ₙ e) i))))
+                (combine (proj₁ (remQuot {d} (m ×ₙ e) i)) (proj₂ (remQuot {m} e (proj₂ (remQuot {d} (m ×ₙ e) i))))))
+
+gcr-combine : ∀ m d e (s : Fin d) (a : Fin m) (t : Fin e) → gcr m d e (combine s (combine a t)) ≡ just (combine a (combine s t))
+gcr-combine m d e s a t =
+  trans (cong (λ r → just (combine (proj₁ (remQuot {m} e (proj₂ r))) (combine (proj₁ r) (proj₂ (remQuot {m} e (proj₂ r))))))
+              (FP.remQuot-combine {d} {m ×ₙ e} s (combine a t)))
+        (cong (λ r → just (combine (proj₁ r) (combine s (proj₂ r)))) (FP.remQuot-combine {m} {e} a t))
+
+pfCr : ∀ m {ds es fs fs′} → Zip _×ₙ_ ds es fs → Zip _×ₙ_ ds (map (m ×ₙ_) es) fs′ → Pf fs′ (map (m ×ₙ_) fs)
+pfCr m end end = []
+pfCr m (leg {d} {e} z) (leg z′) = gcr m d e ∷ pfCr m z z′
+
+gapp-pfCr : ∀ m {ds es fs fs′} (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ ds (map (m ×ₙ_) es) fs′)
+  (s : Index ds) (a : Qv m es) (t : Index es) →
+  gapp (pfCr m z z′) (rc z′ s (nf m es a t)) ≡ just (nf m fs (qz z a) (rc z s t))
+gapp-pfCr m end end tt tt tt = refl
+gapp-pfCr m (leg {d} {e} z) (leg z′) (s , ss) (a , as) (t , ts) =
+  trans (cong₂ consM (gcr-combine m d e s a t) (gapp-pfCr m z z′ ss as ts)) refl
+
+private
+  comm-assoc : ∀ x y z → x ℚ.* (y ℚ.* z) ≡ y ℚ.* (x ℚ.* z)
+  comm-assoc x y z = trans (sym (QP.*-assoc x y z)) (trans (cong (ℚ._* z) (QP.*-comm x y)) (QP.*-assoc y x z))
+
+SelRestricts-copies-kron-right : ∀ m {ds es fs fs′} (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ ds (map (m ×ₙ_) es) fs′)
+  (X : Tensor ds) (Y : Tensor es) → SelRestricts (copies m (kron z X Y)) (kron z′ X (copies m Y))
+SelRestricts-copies-kron-right m {ds} {es} {fs} z z′ X Y =
+  restricts (selMaps pf) wit , SelMaps-selMaps pf
+  where
+  pf = pfCr m z z′
+  at : ∀ (s : Index ds) (a : Qv m es) (t : Index es) →
+    act (selMaps pf) (copies m (kron z X Y)) (rc z′ s (nf m es a t)) ≡ kron z′ X (copies m Y) (rc z′ s (nf m es a t))
+  at s a t =
+    trans (act-sel pf _ _)
+    (trans (cong (maybe′ (copies m (kron z X Y)) 0ℚ) (gapp-pfCr m z z′ s a t))
+    (trans (copies-nf m fs (kron z X Y) (qz z a) (rc z s t))
+    (trans (cong₂ ℚ._*_ (dgv-qz z a) (kron-rc z X Y s t))
+    (trans (sym (comm-assoc (X s) (dgv m es a) (Y t)))
+    (trans (cong (X s ℚ.*_) (sym (copies-nf m es Y a t)))
+           (sym (kron-rc z′ X (copies m Y) s (nf m es a t))))))))
+  wit : act (selMaps pf) (copies m (kron z X Y)) ≈ᵗ kron z′ X (copies m Y)
+  wit x =
+    trans (cong (act (selMaps pf) _) (sym (rc-unpair z′ x)))
+    (trans (cong (λ q → act (selMaps pf) (copies m (kron z X Y)) (rc z′ (proj₁ (unpair z′ x)) q)) (nf-eta m es (proj₂ (unpair z′ x))))
+    (trans (at (proj₁ (unpair z′ x)) (qy m es (proj₂ (unpair z′ x))) (ty m es (proj₂ (unpair z′ x))))
+    (trans (cong (λ q → kron z′ X (copies m Y) (rc z′ (proj₁ (unpair z′ x)) q)) (sym (nf-eta m es (proj₂ (unpair z′ x)))))
+           (cong (kron z′ X (copies m Y)) (rc-unpair z′ x)))))
