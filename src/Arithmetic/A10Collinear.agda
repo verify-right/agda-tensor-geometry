@@ -15,7 +15,9 @@
 --   cut-sub  price Z ≤ price Z′ + price Z⁻ when Z ⊆ Z′ ∪ Z⁻ and the widths add up
 --            (Lemma A.8, one dimension);
 --   flat≤    price Z ≤ w Z                  (Lemma A.9, one dimension).
--- Together they give e Z′ ≤ e Z, e = w − price, for each cut.
+-- Together they give e Z′ ≤ e Z, e = w − price, for each cut. Lemma A.10 itself is proved in
+-- Arithmetic.A10Collinear⁺ from the weaker laws `PriceLaws1D⁺`; `colData-of` there is the case of
+-- `PriceLaws1D`.
 module Arithmetic.A10Collinear where
 
 open import Arithmetic.A10Compare using (module Excess)
@@ -175,31 +177,12 @@ module Line (M : OrderedDomain) (EM : Embedding M) (cx cy ρ : ℚ) (0<ρ : 0ℚ
       on-Z⁻ : OnLine Z⁻
       widths : width Z′ +ℚ width Z⁻ ≤ℚ width Z
 
-  R1 : List Vec → List Vec → Set
-  R1 Z Z′ = Σ (List Vec) (Cut Z Z′)
-
   -- Lemmas A.8 and A.9 in one dimension, for a price.
   record PriceLaws1D (P : Price) : Set where
     open Price P
     field
       cut-sub : ∀ {Z Z′ Z⁻} → Cut Z Z′ Z⁻ → price Z ≤ price Z′ + price Z⁻
       flat≤ : ∀ {Z} → OnLine Z → price Z ≤ w Z
-
-  -- e Z′ ≤ e Z for a cut: w′ + w⁻ ≤ w and price Z ≤ price Z′ + w⁻.
-  step1 : ∀ {P} → PriceLaws1D P → ∀ {Z Z′} → R1 Z Z′ →
-    (w Z′ + - Price.price P Z′) ≤ (w Z + - Price.price P Z)
-  step1 {P} laws {Z} {Z′} (Z⁻ , c) =
-    ≤-trans (≤-reflexive (solve 3 (λ a b d → (a :+ (:- d)) := ((a :+ b) :+ (:- (d :+ b)))) refl (w Z′) (w Z⁻) (price Z′)))
-      (+-mono-≤ wsum (neg-antimono-≤ ps))
-    where
-    open S using (solve; _:+_; :-_; _:=_)
-    open Price P
-    open PriceLaws1D laws
-    open Cut c
-    wsum : w Z′ + w Z⁻ ≤ w Z
-    wsum = ≤-trans (≤-reflexive (sym (ι-+ _ _))) (ι-≤ widths)
-    ps : price Z ≤ price Z′ + w Z⁻
-    ps = ≤-trans (cut-sub c) (+-mono-≤ ≤-refl (flat≤ on-Z⁻))
 
   -- ι u ≤ a for a length a of (u, r).
   len-lower : ∀ u r {a} → 0# ≤ a → a * a ≡ ι (u *ℚ u +ℚ r *ℚ r) → ι u ≤ a
@@ -340,40 +323,3 @@ module Line (M : OrderedDomain) (EM : Embedding M) (cx cy ρ : ℚ) (0<ρ : 0ℚ
         hh = hi-++ S (Lp ∷ Rp ∷ []) S≤E (λ { (here refl) → E⁻≤E ; (there (here refl)) → Q.≤-refl }) refl
         ll : E⁻ ≤ℚ lo S′
         ll = lo-++ S (Lp ∷ Rp ∷ []) E⁻≤S (λ { (here refl) → Q.≤-refl ; (there (here refl)) → E⁻≤E }) refl
-
-    ----------------------------------------------------------------
-    -- The collinear data
-
-    colData-of : ∀ (P : Price) → PriceLaws1D P → Col.ColData P S
-    colData-of P laws = record
-      { w = w
-      ; R′ = R1
-      ; step = step1 laws
-      ; trace = λ e 0<e → trace e 0<e
-      ; hex = λ e 0<e {a′} la → hex e 0<e la
-      }
-      where
-      trace : ∀ (e : ℚ) (0<e : 0ℚ <ℚ e) → Excess.CutTrace M (λ Z → w Z + - Price.price P Z) R1 S (far-set cx cy ρ 0<ρ S e 0<e)
-      trace e 0<e = record
-        { Z_k = S
-        ; cuts = (Cuts.Lm t ρ<t , Cuts.cut1 t ρ<t) ◅ (Cuts.Rm t ρ<t , Cuts.cut2 t ρ<t) ◅ ε
-        ; same = refl }
-        where
-        t = farT⁺ ρ e 0<e
-        ρ<t = farT⁺-> ρ e 0<e 0<ρ
-      hex : ∀ (e : ℚ) (0<e : 0ℚ <ℚ e) {a′} → IsLenK (farT⁺ ρ e 0<e -ℚ ρ , ρ) a′ →
-        w (far-set cx cy ρ 0<ρ S e 0<e) ≤ ι (ρ +ℚ ρ) + (a′ + a′)
-      hex e 0<e {a′} (mkLen 0≤a sq) =
-        ≤-trans (ι-≤ (Cuts.width-S′ t ρ<t))
-        (≤-trans (≤-reflexive (trans (ι-+ _ _) (cong (ι (ρ +ℚ ρ) +_) (ι-+ _ _))))
-          (+-mono-≤ ≤-refl (+-mono-≤ u≤a u≤a)))
-        where
-        t = farT⁺ ρ e 0<e
-        ρ<t = farT⁺-> ρ e 0<e 0<ρ
-        u≤a : ι (t -ℚ ρ) ≤ a′
-        u≤a = len-lower (t -ℚ ρ) ρ 0≤a sq
-
-    -- Lemma A.10 for S on the line y = cy: the width of the segment is at most the price.
-    a10-collinear : ∀ (P : Price) → PriceLaws1D P → HasRoots M EM →
-      NoInfinitesimals (Lengths.group M EM) ι → ι (width S) ≤ Price.price P S
-    a10-collinear P laws hr NI = Col.Of.a10-col P S (colData-of P laws) hr NI

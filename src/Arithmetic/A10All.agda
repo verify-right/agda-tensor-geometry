@@ -6,7 +6,7 @@
 --
 -- Assembles Arithmetic.A10RadFinal.a10-rad (Rad-carrier hypotheses discharged), the
 -- non-collinear comparison Arithmetic.A10RadEdge (Edge.a10-edge-total data),
--- the collinear case on the line y = cy (Arithmetic.A10Collinear.colData-of) and
+-- the collinear case on the line y = cy (Arithmetic.A10Collinear⁺.colData-of) and
 -- the collinear case off the line (Arithmetic.A10FlatOffline.a10-flat).
 --
 -- Fields of `Hyps`:
@@ -17,6 +17,7 @@
 --         e S ≤ e S′ (S′ = S ∪ {L, R}, from `a10-flat`) yields `ColData`.
 -- `mono-empty` is not a field: it follows from P.mono and `price-eq`.
 open import Arithmetic.A10Collinear using (module Line)
+open import Arithmetic.A10Collinear⁺ using (module Line⁺)
 open import Arithmetic.A10Finite using (RatHull; Measured; InSquare; far-set)
 open import Arithmetic.A10Limit using (module Unique)
 open import Arithmetic.Halving using (DistribOverSum)
@@ -78,6 +79,7 @@ private
 
   module A = Assemble Rad Rad-embedding cx cy ρ 0<ρ
   module Ln = Line Rad Rad-embedding cx cy ρ 0<ρ
+  module Lp = Line⁺ Rad Rad-embedding cx cy ρ 0<ρ
 
   online? : ∀ Z → Dec (Ln.OnLine Z)
   online? Z with All.all? (λ z → proj₂ z Q.≟ cy) Z
@@ -147,7 +149,7 @@ module _ (H : Hyps) where
 
   col-case : ¬ NonCollinear S → A.Col.ColData P S
   col-case ¬nc with online? S
-  ... | yes onl = Ln.For.colData-of x xs inbox onl P laws1D
+  ... | yes onl = Lp.For⁺.colData-of x xs inbox onl P laws1D
   ... | no off = col-off (flat-cmp ¬nc) ¬nc off
 
   -- Lemma A.10 in Rad: W_S ≤ price S.

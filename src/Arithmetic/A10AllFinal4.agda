@@ -23,6 +23,7 @@
 import Arithmetic.A10FlatGen as FlatGen
 open import Arithmetic.A10FlatOffline using (module Flat)
 open import Arithmetic.A10Collinear using (module Line)
+open import Arithmetic.A10Collinear⁺ using (module Line⁺)
 import Arithmetic.A10ColOffData as ColOff
 open import Arithmetic.A10Finite using (RatHull; Measured; InSquare; far-set)
 open import Arithmetic.A10Limit using (module Unique)
@@ -97,6 +98,7 @@ private
 
   module A = Assemble Rad Rad-embedding cx cy ρ 0<ρ
   module Ln = Line Rad Rad-embedding cx cy ρ 0<ρ
+  module Lp = Line⁺ Rad Rad-embedding cx cy ρ 0<ρ
 
   online? : ∀ Z → Dec (Ln.OnLine Z)
   online? Z with All.all? (λ z → proj₂ z Q.≟ cy) Z
@@ -153,7 +155,7 @@ module _ (H : Hyps⁗) where
   -- collinear S: on the line y = cy by `colData-of`, off it through `a10-flat` and `col-off`
   col-case : ¬ NonCollinear S → A.Col.ColData P S
   col-case ¬nc with online? S
-  ... | yes onl = Ln.For.colData-of x xs inbox onl P laws1D
+  ... | yes onl = Lp.For⁺.colData-of x xs inbox onl P laws1D
   ... | no off = col-off-of ¬nc off
 
   -- Lemma A.10 in Rad: W_S ≤ price S.

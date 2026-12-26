@@ -73,6 +73,12 @@ module Line⁺ (M : OrderedDomain) (EM : Embedding M) (cx cy ρ : ℚ) (0<ρ : 0
       cut-sub : ∀ {Z Z′ Z⁻} → Cut⁺ Z Z′ Z⁻ → price Z ≤ price Z′ + price Z⁻
       flat≤ : ∀ {Z} → OnLine Z → price Z ≤ w Z
 
+  -- Cuts through a common point are cuts.
+  weaken : ∀ {P} → Ln.PriceLaws1D P → PriceLaws1D⁺ P
+  weaken laws = record { cut-sub = λ c → cut-sub (Cut⁺.cut c) ; flat≤ = flat≤ }
+    where open Ln.PriceLaws1D laws
+
+  -- e Z′ ≤ e Z for a cut: w′ + w⁻ ≤ w and price Z ≤ price Z′ + w⁻.
   step1⁺ : ∀ {P} → PriceLaws1D⁺ P → ∀ {Z Z′} → R1⁺ Z Z′ →
     (w Z′ + - Price.price P Z′) ≤ (w Z + - Price.price P Z)
   step1⁺ {P} laws {Z} {Z′} (Z⁻ , c) =
@@ -145,6 +151,10 @@ module Line⁺ (M : OrderedDomain) (EM : Embedding M) (cx cy ρ : ℚ) (0<ρ : 0
         u≤a : ι (t -ℚ ρ) ≤ a′
         u≤a = Ln.len-lower (t -ℚ ρ) ρ 0≤a sq
 
+    -- Lemma A.10 for S on the line y = cy: the width of the segment is at most the price.
     a10-collinear⁺ : ∀ (P : Price) → PriceLaws1D⁺ P → HasRoots M EM →
       NoInfinitesimals (Lengths.group M EM) ι → ι (width S) ≤ Price.price P S
     a10-collinear⁺ P laws hr NI = Col.Of.a10-col P S (colData-of⁺ P laws) hr NI
+
+    colData-of : ∀ (P : Price) → Ln.PriceLaws1D P → Col.ColData P S
+    colData-of P laws = colData-of⁺ P (weaken laws)
