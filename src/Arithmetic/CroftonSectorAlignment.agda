@@ -13,7 +13,7 @@ open import Arithmetic.CroftonSectors using (adj; cyc; sectors)
 open import Arithmetic.CroftonSorted using (SE)
 open import Arithmetic.CroftonStrict using (par-scale⁺; se-zero)
 open import Arithmetic.ProjectionChain using (Vec; Upper; neg)
-open import Data.List.Base using ([]; _∷_; map)
+open import Data.List.Base using ([]; _∷_; map; _++_)
 open import Data.List.Relation.Binary.Pointwise using (Pointwise; []; _∷_; ++⁺)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 open import Data.Product.Base using (_×_; _,_; ∃)
@@ -50,7 +50,11 @@ private
   circle [] = []
   circle rs@(r ∷ _) = adjacent (++⁺ rs (r ∷ []))
 
+align-circles : ∀ {xs ys} → All Upper xs → All Upper ys → Pointwise SE xs ys →
+  Pointwise SameSector (cyc (xs ++ map neg xs)) (cyc (ys ++ map neg ys))
+align-circles ux uy rel = circle (++⁺ rs (opposite rs))
+  where rs = positive ux uy rel
+
 dedup-sectors : ∀ xs → Pointwise SameSector (sectors xs) (sectors (dedupSites xs))
-dedup-sectors xs = circle (++⁺ rs (opposite rs))
-  where
-  rs = positive (upRays-upper xs) (upRays-upper (dedupSites xs)) (dedup-directions xs)
+dedup-sectors xs =
+  align-circles (upRays-upper xs) (upRays-upper (dedupSites xs)) (dedup-directions xs)
