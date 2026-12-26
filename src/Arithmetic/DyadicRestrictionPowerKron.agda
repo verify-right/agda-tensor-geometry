@@ -7,7 +7,7 @@
 --     power (kron z X X′) n (gmap x) ≡ kron (powZip z n) (power X n) (power X′ n) x      (power-kron-law)
 -- by induction on n from `power-step`. The permutation is a family of total partial maps, so `act-sel` applies.
 --
--- Proved: both directions, `power-kron-sel` (X⊗X′)ⁿ ⪰ Xⁿ⊗X′ⁿ and `kron-power-sel` Xⁿ⊗X′ⁿ ⪰ (X⊗X′)ⁿ,
+-- Proved: both directions,
 -- as `SelRestricts` (so `HtRestricts 0`).
 module Arithmetic.DyadicRestrictionPowerKron where
 
@@ -180,3 +180,33 @@ power-kron-sel z n X X′ =
   wit : act (selMaps (pfOf z n)) (power (kron z X X′) n) ≈ᵗ kron (powZip z n) (power X n) (power X′ n)
   wit x = trans (act-sel (pfOf z n) _ x)
           (trans (cong (maybe′ (power (kron z X X′) n) 0ℚ) (gapp-pf z n x)) (power-kron-law z n X X′ x))
+
+------------------------------------------------------------------------
+-- Direction 2: Xⁿ ⊗ X′ⁿ ⪰ (X ⊗ X′)ⁿ
+
+hmap : (z : Zip _×ₙ_ ds es fs) (n : ℕ) → Index (map (_^ n) fs) → Index (mulShape z n)
+hmap end       n tt       = tt
+hmap (leg {d} {e} z) n (y , ys) = ψ⁻¹ d e n y , hmap z n ys
+
+gmap-hmap : (z : Zip _×ₙ_ ds es fs) (n : ℕ) (y : Index (map (_^ n) fs)) → gmap z n (hmap z n y) ≡ y
+gmap-hmap end       n tt       = refl
+gmap-hmap (leg {d} {e} z) n (y , ys) = cong₂ _,_ (ψ-ψ⁻¹ d e n y) (gmap-hmap z n ys)
+
+pfOf⁻ : (z : Zip _×ₙ_ ds es fs) (n : ℕ) → Pf (map (_^ n) fs) (mulShape z n)
+pfOf⁻ end       n = []
+pfOf⁻ (leg {d} {e} z) n = (λ y → just (ψ⁻¹ d e n y)) ∷ pfOf⁻ z n
+
+gapp-pf⁻ : (z : Zip _×ₙ_ ds es fs) (n : ℕ) (y : Index (map (_^ n) fs)) → gapp (pfOf⁻ z n) y ≡ just (hmap z n y)
+gapp-pf⁻ end       n tt       = refl
+gapp-pf⁻ (leg z) n (y , ys) = cong (consM (just _)) (gapp-pf⁻ z n ys)
+
+kron-power-sel : (z : Zip _×ₙ_ ds es fs) (n : ℕ) (X : Tensor ds) (X′ : Tensor es) →
+  SelRestricts (kron (powZip z n) (power X n) (power X′ n)) (power (kron z X X′) n)
+kron-power-sel z n X X′ =
+  restricts (selMaps (pfOf⁻ z n)) wit , SelMaps-selMaps (pfOf⁻ z n)
+  where
+  wit : act (selMaps (pfOf⁻ z n)) (kron (powZip z n) (power X n) (power X′ n)) ≈ᵗ power (kron z X X′) n
+  wit y = trans (act-sel (pfOf⁻ z n) _ y)
+          (trans (cong (maybe′ (kron (powZip z n) (power X n) (power X′ n)) 0ℚ) (gapp-pf⁻ z n y))
+          (trans (sym (power-kron-law z n X X′ (hmap z n y)))
+                 (cong (power (kron z X X′) n) (gmap-hmap z n y))))
