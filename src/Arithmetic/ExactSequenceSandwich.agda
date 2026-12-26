@@ -42,7 +42,7 @@ open import Arithmetic.ConvexFunctional using (trunc; trunc-excess)
 open import Arithmetic.AbelMajorization using (sum2)
 open import Arithmetic.TypeSandwich using (Nonneg; zeros; nonneg-⊕; excess-neg)
 
--- Truncated sums are additive under sorted concatenation.
+-- Truncated sums are additive under sorted concatenation: trunc + excess = total, and excess and total are.
 trunc-⊕ : ∀ t a b → trunc t (a ⊕ b) ≡ trunc t a + trunc t b
 trunc-⊕ t a b = cancel (trunc t (a ⊕ b)) (trunc t a + trunc t b) (excess t a + excess t b)
   (PE.trans (PE.cong (λ u → trunc t (a ⊕ b) + u) (PE.sym (excess-⊕ t a b)))

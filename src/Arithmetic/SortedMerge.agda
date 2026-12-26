@@ -101,29 +101,10 @@ merge-P (x ∷ a) b da na@(px ∷ na′) nb db (suc j) =
 -- The certificate of a split extension
 
 open import Data.List.Base using (length)
-open import Arithmetic.ConvexFunctional using (trunc; trunc-excess)
-open import Arithmetic.Legendre using (excess)
-open import Arithmetic.MajorizationClosure using (excess-⊕)
 open import Arithmetic.SortedConcat using (⊕-decreasing; ⊕-total; ⊕-length)
 open import Arithmetic.TypeSandwich using (nonneg-⊕)
 open import Arithmetic.Majorization using (T)
-open import Arithmetic.ExactSequenceSandwich using (Certificate)
-
--- Truncated sums are additive over a merge: trunc + excess = total, and excess and total are additive.
-trunc-⊕ : ∀ t a b → trunc t (a ⊕ b) ≡ trunc t a + trunc t b
-trunc-⊕ t a b = cancel _ _ (excess t (a ⊕ b)) (
-  PE.trans (trunc-excess t (a ⊕ b))
-  (PE.trans (⊕-total a b)
-  (PE.trans (PE.sym (PE.cong₂ _+_ (trunc-excess t a) (trunc-excess t b)))
-  (PE.trans (regroup (trunc t a) (excess t a) (trunc t b) (excess t b))
-            (PE.cong (λ u → (trunc t a + trunc t b) + u) (PE.sym (excess-⊕ t a b)))))))
-  where
-  regroup : ∀ p q r s → (p + q) + (r + s) ≡ (p + r) + (q + s)
-  regroup = solve-∀
-  cancel : ∀ x y z → x + z ≡ y + z → x ≡ y
-  cancel x y z h = PE.trans (eq x z) (PE.trans (PE.cong (_+ (- z)) h) (PE.sym (eq y z)))
-    where eq : ∀ x z → x ≡ (x + z) + (- z)
-          eq = solve-∀
+open import Arithmetic.ExactSequenceSandwich using (Certificate; trunc-⊕)
 
 -- The direct sum of two p-group types of equal length is a certificate for the split extension.
 split-certificate : ∀ α β → length α ≡ length β → Decreasing α → Decreasing β → Nonneg α → Nonneg β → Certificate α β (α ⊕ β)
