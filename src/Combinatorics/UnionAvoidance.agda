@@ -20,8 +20,11 @@ open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.Product.Base using (Σ; _×_; _,_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; sym; trans)
 
+open import Level using (Level)
+
 variable
-  A : Set
+  ℓa : Level
+  A : Set ℓa
 
 -- Number of elements satisfying `p`.
 count : (A → Bool) → List A → ℕ
