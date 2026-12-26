@@ -13,13 +13,13 @@ module Arithmetic.DyadicRestrictionPowerKron where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _^_) renaming (_*_ to _×ₙ_)
 open import Data.List.Base using (List; []; _∷_; map)
-open import Data.Maybe.Base using (just)
+open import Data.Maybe.Base using (just; maybe′)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.Unit.Base using (tt)
 open import Data.Fin.Base using (Fin; remQuot; combine)
 import Data.Fin.Base as F
 open import Data.Fin.Properties using (remQuot-combine; combine-remQuot)
-open import Data.Rational.Base as ℚ using (ℚ)
+open import Data.Rational.Base as ℚ using (ℚ; 0ℚ)
 import Data.Rational.Properties as QP
 open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym; trans; cong; cong₂)
 open import Algebra.Bundles using (CommutativeSemiring)
@@ -127,3 +127,23 @@ power-kron-law {ds} {es} {fs} z (suc n) X X′ x =
   a₂ = proj₂ su
   b = proj₁ sv
   b₂ = proj₂ sv
+
+------------------------------------------------------------------------
+-- Direction 1: (X ⊗ X′)ⁿ ⪰ Xⁿ ⊗ X′ⁿ
+
+pfOf : (z : Zip _×ₙ_ ds es fs) (n : ℕ) → Pf (mulShape z n) (map (_^ n) fs)
+pfOf end       n = []
+pfOf (leg {d} {e} z) n = (λ y → just (ψ d e n y)) ∷ pfOf z n
+
+gapp-pf : (z : Zip _×ₙ_ ds es fs) (n : ℕ) (x : Index (mulShape z n)) → gapp (pfOf z n) x ≡ just (gmap z n x)
+gapp-pf end       n tt       = refl
+gapp-pf (leg z) n (y , ys) = cong (consM (just _)) (gapp-pf z n ys)
+
+power-kron-sel : (z : Zip _×ₙ_ ds es fs) (n : ℕ) (X : Tensor ds) (X′ : Tensor es) →
+  SelRestricts (power (kron z X X′) n) (kron (powZip z n) (power X n) (power X′ n))
+power-kron-sel z n X X′ =
+  restricts (selMaps (pfOf z n)) wit , SelMaps-selMaps (pfOf z n)
+  where
+  wit : act (selMaps (pfOf z n)) (power (kron z X X′) n) ≈ᵗ kron (powZip z n) (power X n) (power X′ n)
+  wit x = trans (act-sel (pfOf z n) _ x)
+          (trans (cong (maybe′ (power (kron z X X′) n) 0ℚ) (gapp-pf z n x)) (power-kron-law z n X X′ x))
