@@ -23,6 +23,7 @@ open import Arithmetic.ProjectionChain using (Vec; cross; dot; neg; Upper; Sorte
 open import Data.Bool.Base using (Bool; true; false; _∧_; _∨_; if_then_else_)
 open import Data.List.Base using (List; []; _∷_; _++_; map)
 open import Data.List.Membership.Propositional using (_∈_)
+open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-map⁺)
 open import Data.List.Properties using (++-assoc)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 import Data.List.Relation.Unary.All as All
@@ -156,14 +157,6 @@ ap-neg : ∀ {xs} → AllPairs Sorted xs → AllPairs Sorted (map neg xs)
 ap-neg {[]}     []       = []
 ap-neg {x ∷ xs} (a ∷ as) = all-neg {x} {xs} a ∷ ap-neg {xs} as
 
-mem-map : ∀ {x : Vec} {xs : List Vec} → x ∈ xs → neg x ∈ map neg xs
-mem-map {x} {.x ∷ xs} (here refl) = here refl
-mem-map {x} {y ∷ xs}  (there h)   = there (mem-map {x} {xs} h)
-
-mem-++ˡ : ∀ {x : Vec} {xs ys : List Vec} → x ∈ xs → x ∈ xs ++ ys
-mem-++ˡ {x} {.x ∷ xs} {ys} (here refl) = here refl
-mem-++ˡ {x} {y ∷ xs}  {ys} (there h)   = there (mem-++ˡ {x} {xs} {ys} h)
-
 head-all : ∀ {f us} → AllPairs Sorted (f ∷ us) → All (Sorted f) (f ∷ us)
 head-all {f} (a ∷ _) = Q.≤-reflexive (sym (cross-self f)) ∷ a
 
@@ -188,9 +181,9 @@ circle {P} {f} {us} {m′} ap mem h₁ h₂ =
   T₂ : AllPairs Sorted (map neg (f ∷ us) ++ f ∷ [])
   T₂ = ap-snoc {Sorted} {map neg (f ∷ us)} {f} (ap-neg ap) (neg-to-f {f} (head-all ap))
   part₁ : All P (adj ((f ∷ us) ++ neg f ∷ []))
-  part₁ = All.map h₁ (core {m′} T₁ (mem-++ˡ {m′} {f ∷ us} mem))
+  part₁ = All.map h₁ (core {m′} T₁ (∈-++⁺ˡ mem))
   part₂ : All P (adj (neg f ∷ (map neg us ++ f ∷ [])))
-  part₂ = All.map h₂ (core {neg m′} T₂ (mem-++ˡ {neg m′} {map neg (f ∷ us)} (mem-map mem)))
+  part₂ = All.map h₂ (core {neg m′} T₂ (∈-++⁺ˡ (∈-map⁺ neg mem)))
 
 ------------------------------------------------------------------------
 -- The rays are Upper and contain the perpendicular of each pair difference
@@ -240,14 +233,6 @@ kn-mem {e} {(x , y) ∷ vs} h nz = go (x Q.≟ 0ℚ) (y Q.≟ 0ℚ) h
   go (no n)  _       (here refl) = here refl
   go (no n)  _       (there h′)  = there (ih h′)
 
-mem-++ʳ : ∀ {x : Vec} (xs : List Vec) {ys} → x ∈ ys → x ∈ xs ++ ys
-mem-++ʳ []       h = h
-mem-++ʳ (_ ∷ xs) h = there (mem-++ʳ xs h)
-
-mem-mapᶠ : ∀ {A B : Set} (f : A → B) {x : A} {xs} → x ∈ xs → f x ∈ map f xs
-mem-mapᶠ f (here refl) = here refl
-mem-mapᶠ f (there h)   = there (mem-mapᶠ f h)
-
 up-map : ∀ {L} → All (λ v → v ≢ 0v) L → All Upper (map (λ e → toUpper (J e)) L)
 up-map []                     = []
 up-map {(x , y) ∷ L} (nz ∷ nzs) = toUpper-Upper (proj₁ (J (x , y))) (proj₂ (J (x , y))) (J-nz nz) ∷ up-map nzs
@@ -279,7 +264,7 @@ cover-ray sites {e} mem nz = m′ , memU , se
   m = toUpper (J e)
   raw-up = rawRays-upper sites
   memRaw : m ∈ rawRays sites
-  memRaw = mem-++ʳ axes (mem-mapᶠ (λ e → toUpper (J e)) (kn-mem mem nz))
+  memRaw = ∈-++⁺ʳ axes (∈-map⁺ (λ e → toUpper (J e)) (kn-mem mem nz))
   cov : Any (SE m) (upRays sites)
   cov = dedup-cover {m} {sort (rawRays sites)} (sort-upper raw-up) (sort-any {SE m} {rawRays sites} (mem→SE {m} {rawRays sites} memRaw))
   w : ∃ λ x → x ∈ upRays sites × SE m x

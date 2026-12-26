@@ -20,8 +20,7 @@ open import Data.Bool.Base using (Bool; true; false)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Integer.Base as ℤ using (ℤ)
 open import Data.Integer.Divisibility.Signed using (_∣_; ∣-trans; ∣ᵤ⇒∣)
-open import Relation.Nullary using (Dec; yes; no; does)
-open import Data.Empty using (⊥-elim)
+open import Relation.Nullary.Decidable using (dec-true)
 open import Data.Integer.Divisibility.Signed using (_∣?_)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong; cong₂)
 import Data.Integer.Properties as ZP
@@ -61,10 +60,6 @@ enum-count {suc m} S = trans (cong (λ z → FP.ind (S fz) + z) (enum-count (λ 
 ------------------------------------------------------------------------
 -- The budget
 
-yes-true : ∀ {P : Set} (x : Dec P) → P → does x ≡ true
-yes-true (yes _) _ = refl
-yes-true (no ¬p) p = ⊥-elim (¬p p)
-
 module _ {n} (A : Matrix n n) (b : ℕ) (a : Fin n → ℕ) (N : ℕ) (δ : ℕ → ℕ)
          (div : ∀ i → pw b (a i) ∣ d A (ℤ.+ b) (ℤ.+ b) i)
          (aN : ∀ i → a i ≤ N)
@@ -86,7 +81,7 @@ module _ {n} (A : Matrix n n) (b : ℕ) (a : Fin n → ℕ) (N : ℕ) (δ : ℕ 
       hit : ∀ i → j < a i → FP.ind (S A (ℤ.+ b) (pw b (suc j)) i) ≡ 1
       hit i lt = cong FP.ind (dec⇐ (ℤ.+ b) i lt)
         where dec⇐ : ∀ q i → j < a i → S A (ℤ.+ b) (pw b (suc j)) i ≡ true
-              dec⇐ q i lt = yes-true (pw b (suc j) ∣? d A (ℤ.+ b) (ℤ.+ b) i) (member j i lt)
+              dec⇐ q i lt = dec-true (pw b (suc j) ∣? d A (ℤ.+ b) (ℤ.+ b) i) (member j i lt)
 
   budget : sumN a ≤ sumRange N δ
   budget = NP.≤-trans (NP.≤-reflexive (trans (sum-cong-≋ {n} (λ i → sym (ind-range N (a i) (aN i)))) (sym (swapF N (λ j i → ind j (a i))))))

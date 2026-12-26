@@ -20,7 +20,7 @@ module Arithmetic.CroftonStrict where
 open import Arithmetic.ConvexSplit using (scale)
 open import Arithmetic.CroftonCircleList using (lastV; adj-join)
 open import Arithmetic.CroftonComplete
-  using (cross-self; cross-negˡ; cross-negʳ; cross-neg²; adj-++; mem→SE; mem-++ˡ; rawRays-upper; upRays-upper; upRays-sorted)
+  using (cross-self; cross-negˡ; cross-negʳ; cross-neg²; adj-++; mem→SE; rawRays-upper; upRays-upper; upRays-sorted)
 open import Arithmetic.CroftonSectors using (adj; cyc; sort; dedup; rawRays; upRays; axes)
 open import Arithmetic.CroftonSorted using (SE; dedup-all; dedup-cover; sort-upper; sort-any; dedup-sorted; sort-sorted; cross-anti)
 open import Arithmetic.ParallelMergePer using (par-scale)

@@ -26,17 +26,14 @@ open import Data.List.Base using (List; []; _∷_; length; map)
 open import Data.Fin.Base using (Fin; zero; suc; cast)
 open import Data.Fin.Properties using (cast-is-id)
 open import Data.Product.Base using (_,_)
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
-open import Data.Empty using (⊥-elim)
 open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _*_)
 import Data.Rational.Properties as Q
-open import Relation.Nullary using (¬_; yes; no)
+open import Relation.Nullary.Negation.Core using (¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
 open import Arithmetic.ProductCarrier using (M; _∙_; ι; ι-mono; ∙-mono; ∙-comm; antisym; cancel; arch; charge; charge-group; unit-group)
 open import Algebra.Properties.CommutativeMonoid.Mult M using (_×_)
 open import Arithmetic.LabelPower using (B)
 open import Arithmetic.TensorFlattening using (QS; QR)
-open import Arithmetic.RationalRankKronecker using (*-nonzero)
 open import Arithmetic.SquareStarOrder QS using (Site)
 open Site
 open import Arithmetic.SquareSitePlacement QS using (module Placement)
@@ -106,14 +103,8 @@ merge-upper {d₀} {d₁} {d₂} {d₃} {d₄} {e₀} {e₁} {e₂} {e₃} {e₄
 as : ℕ → List ℚ
 as n = nodes 0 (4 ×ₙ suc n ∸ 3)
 
-split-zero : ∀ x y → x * y ≡ 0ℚ → (x ≡ 0ℚ) ⊎ (y ≡ 0ℚ)
-split-zero x y e with x Q.≟ 0ℚ | y Q.≟ 0ℚ
-... | yes p | _ = inj₁ p
-... | no _ | yes q = inj₂ q
-... | no nx | no ny = ⊥-elim (*-nonzero nx ny e)
-
 module Wired = Value.At laws merge-lower merge-upper (λ T _ _ → end4 T) (λ T _ _ → front4 T)
-  as (λ n → sep-nodes 0 (4 ×ₙ suc n ∸ 3)) (λ n → length-nodes 0 (4 ×ₙ suc n ∸ 3)) split-zero
+  as (λ n → sep-nodes 0 (4 ×ₙ suc n ∸ 3)) (λ n → length-nodes 0 (4 ×ₙ suc n ∸ 3)) (λ x y → Q.p*q≡0⇒p≡0∨q≡0 {x} {y})
   Wires.spoke₁ Wires.spoke₂ Wires.spoke₃ Wires.spoke₄ Wires.leg₁ Wires.leg₂ Wires.leg₃ Wires.leg₄
   Wires.pair-a Wires.pair-b cancel
 
