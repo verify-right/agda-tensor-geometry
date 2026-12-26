@@ -50,16 +50,24 @@ module _ (K : OrderedDomain) (E : Embedding K) where
       (TS.quarter-⊞ K E (pick d w) (coeff n L))
     where d = r ℕP.≟ n
 
-  calibrate-cong : ∀ {L L′} → L ≋ L′ → calibrate L ≋ calibrate L′
-  calibrate-cong {L} {L′} h n =
+  coeff-calibrate-cong : ∀ n L L′ → coeff n L ≈ coeff n L′ →
+    coeff n (calibrate L) ≈ coeff n (calibrate L′)
+  coeff-calibrate-cong n L L′ h =
     transport (coeff n (calibrate L)) (coeff n (calibrate L′))
       (quarter (coeff n L)) (quarter (coeff n L′))
       (coeff-calibrate n L) (coeff-calibrate n L′)
-      (CW.quarter-cong K E {coeff n L} {coeff n L′} (h n))
+      (CW.quarter-cong K E {coeff n L} {coeff n L′} h)
 
-  append-cong : ∀ {L L′ R R′} → L ≋ L′ → R ≋ R′ → (L ++ R) ≋ (L′ ++ R′)
-  append-cong {L} {L′} {R} {R′} h k n =
+  coeff-append-cong : ∀ n L L′ R R′ → coeff n L ≈ coeff n L′ → coeff n R ≈ coeff n R′ →
+    coeff n (L ++ R) ≈ coeff n (L′ ++ R′)
+  coeff-append-cong n L L′ R R′ h k =
     transport (coeff n (L ++ R)) (coeff n (L′ ++ R′))
       (coeff n L ⊞ coeff n R) (coeff n L′ ⊞ coeff n R′)
       (ER.coeff-++ K E n L R) (ER.coeff-++ K E n L′ R′)
-      (CS.⊞F-cong K E {coeff n L} {coeff n L′} {coeff n R} {coeff n R′} (h n) (k n))
+      (CS.⊞F-cong K E {coeff n L} {coeff n L′} {coeff n R} {coeff n R′} h k)
+
+  calibrate-cong : ∀ {L L′} → L ≋ L′ → calibrate L ≋ calibrate L′
+  calibrate-cong {L} {L′} h n = coeff-calibrate-cong n L L′ (h n)
+
+  append-cong : ∀ {L L′ R R′} → L ≋ L′ → R ≋ R′ → (L ++ R) ≋ (L′ ++ R′)
+  append-cong {L} {L′} {R} {R′} h k n = coeff-append-cong n L L′ R R′ (h n) (k n)
