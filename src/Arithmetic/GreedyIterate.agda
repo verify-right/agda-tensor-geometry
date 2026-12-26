@@ -31,7 +31,8 @@ module Arithmetic.GreedyIterate {c ℓ ℓm} (R : CommutativeRing c ℓ)
 
 open CommutativeRing R renaming (setoid to Ksetoid)
 open LeftModule V renaming (Carrierᴹ to Vec)
-open import Data.Nat.Base using (ℕ; zero; suc; _<_; _≤_; _⊓_; _+_; _∸_)
+open import Data.Nat.Base using (ℕ; zero; suc; _<_; _≤_; _⊓_)
+import Data.Nat.Base as ℕ
 open import Data.Nat.Properties using (≮⇒≥; m≤n⇒m⊓n≡m; m≥n⇒m⊓n≡n; m⊓n≤m; <⇒≤; <-trans; <⇒≢; ≤-trans; n≤1+n; _<?_; +-cancelʳ-≡)
 open import Data.Fin.Base using (Fin)
 open import Data.List.Base using (List; []; _∷_; _++_; length; map; filter; allFin)
@@ -73,7 +74,7 @@ shape-upd : ∀ q w T → shape (updR q w T) ≡ shape T
 shape-upd q w [] = ≡.refl
 shape-upd q w (_ ∷ T) = ≡.cong (_ ∷_) (shape-upd q w T)
 
-shape-All : ∀ {w} T → All (λ p → proj₁ p w ≈ 0#) (shape T) → All (λ p → proj₁ p w ≈ 0#) (fn T)
+shape-All : ∀ {a} {Q : Fun → Set a} T → All (λ p → Q (proj₁ p)) (shape T) → All (λ p → Q (proj₁ p)) (fn T)
 shape-All [] [] = []
 shape-All (_ ∷ T) (e ∷ es) = e ∷ shape-All T es
 
@@ -157,3 +158,97 @@ module _ (B : Blocks) where
     where
       r≤t : r i ≤ t
       r≤t = ≮⇒≥ nl
+
+  cast : ∀ {i m m′} → m ≡ m′ → Blk i m → Blk i m′
+  cast = ≡.subst (Blk _)
+
+  ls-cast : ∀ {i m m′} (e : m ≡ m′) (b : Blk i m) → Blk.ls (cast e b) ≡ Blk.ls b
+  ls-cast ≡.refl b = ≡.refl
+
+  -- State after t steps: the columns chosen so far (newest first) and, for every block, its state. The columns
+  -- of block i form a suffix of `us`, i.e. its first rᵢ columns.
+  record Run (t : ℕ) : Set (c ⊔ ℓ ⊔ ℓm) where
+    field
+      us : List Vec
+      us-len : length us ≡ t
+      blk : ∀ i → Blk i (cnt i t)
+      pre : ∀ i → Σ (List Vec) λ p → us ≡ p ++ Blk.ls (blk i)
+
+  run0 : Run 0
+  run0 = record
+    { us = [] ; us-len = ≡.refl
+    ; blk = λ i → record { T = [] ; ls = [] ; bio = nil ; lins = [] ; sh = ≡.refl ; spans = [] ; len = ≡.refl }
+    ; pre = λ i → [] , ≡.refl }
+
+  actives : ℕ → List (Fin n)
+  actives t = filter (λ i → t <? r i) (allFin n)
+
+  -- A list of length zero is empty.
+  length-zero : ∀ {A : Set} (p : List A) → length p ≡ 0 → p ≡ []
+  length-zero [] e = ≡.refl
+
+  -- If the block used all t columns so far, no column precedes its own list.
+  pre-empty : ∀ {t} {us ls p : List Vec} → length us ≡ t → length ls ≡ t → us ≡ p ++ ls → p ≡ []
+  pre-empty {t} {us} {ls} {p} lu ll e =
+    length-zero p (+-cancelʳ-≡ t (length p) 0 (≡.trans (≡.cong (length p ℕ.+_) (≡.sym ll)) (≡.trans eq1 lu)))
+    where eq1 : length p ℕ.+ length ls ≡ length us
+          eq1 = ≡.trans (≡.sym (length-++ p)) (≡.cong length (≡.sym e))
+
+  module _ (scal : ∀ t → Σ (Fin (suc (length (actives t))) → S) (CF.Distinct ι GS.ray)) where
+
+    -- One greedy step: the constrained blocks are those with t < rᵢ.
+    step : ∀ t → Run t → Run (suc t)
+    step t ρ = record { us = u ∷ us ; us-len = ≡.cong suc us-len ; blk = blk′ ; pre = pre′ }
+      where
+        open Run ρ
+        act : ∀ {i} → i ∈ actives t → t < r i
+        act {i} i∈ = proj₂ (∈-filter⁻ {A = Fin n} {p = 0ℓ} {P = λ j → t < r j} (λ j → t <? r j) {xs = allFin n} i∈)
+        mem : ∀ {i} → t < r i → i ∈ actives t
+        mem t<r = ∈-filter⁺ {P = λ j → t < r j} (λ j → t <? r j) (∈-allFin _) t<r
+        st = GS.stageL (actives t) (λ i → q i t) (λ i → z i t) (λ i → fn (Blk.T (blk i)))
+               (λ i i∈ → lin i t (act i∈)) (λ i i∈ → Blk.lins (blk i)) (λ i i∈ → dual i t (act i∈))
+               (λ i i∈ → blk-vanish t (m⊓n≤m t (r i)) (act i∈) (blk i)) (proj₁ (scal t)) (proj₂ (scal t))
+        u = proj₁ st
+        good = proj₂ st
+
+        -- the extended state of an active block
+        grow : ∀ i → t < r i → Blk i (suc (cnt i t))
+        grow i t<r = ext (≡.subst (_< r i) (≡.sym (cnt-active t<r)) t<r) (blk i) u (proj₁ s) (proj₂ s)
+          where
+            nz : ¬ (q i (cnt i t) (res (fn (Blk.T (blk i))) u) ≈ 0#)
+            nz = ≡.subst (λ m → ¬ (q i m (res (fn (Blk.T (blk i))) u) ≈ 0#)) (≡.sym (cnt-active t<r)) (good i (mem t<r))
+            s = inv nz
+
+        suc-cnt : ∀ {i} → t < r i → suc (cnt i t) ≡ cnt i (suc t)
+        suc-cnt t<r = ≡.trans (≡.cong suc (cnt-active t<r)) (≡.sym (cnt-active′ t<r))
+
+        go : ∀ i → Dec (t < r i) → Blk i (cnt i (suc t))
+        go i (yes t<r) = cast (suc-cnt t<r) (grow i t<r)
+        go i (no nl) = cast (≡.sym (cnt-frozen nl)) (blk i)
+
+        blk′ : ∀ i → Blk i (cnt i (suc t))
+        blk′ i = go i (t <? r i)
+
+        -- the columns of block i after the step
+        ls-go : ∀ i d → (Σ (List Vec) λ p → us ≡ p ++ Blk.ls (blk i)) → Σ (List Vec) λ p → u ∷ us ≡ p ++ Blk.ls (go i d)
+        ls-go i (yes t<r) (p , e) = [] ,
+          ≡.trans (≡.cong (u ∷_) (≡.trans e (≡.cong (_++ Blk.ls (blk i)) (pre-empty us-len ll e))))
+                  (≡.sym (ls-cast (suc-cnt t<r) (grow i t<r)))
+          where ll = ≡.trans (Blk.len (blk i)) (cnt-active t<r)
+        ls-go i (no nl) (p , e) = u ∷ p ,
+          ≡.trans (≡.cong (u ∷_) e) (≡.cong ((u ∷ p) ++_) (≡.sym (ls-cast (≡.sym (cnt-frozen nl)) (blk i))))
+
+        pre′ : ∀ i → Σ (List Vec) λ p → u ∷ us ≡ p ++ Blk.ls (blk′ i)
+        pre′ i = ls-go i (t <? r i) (pre i)
+
+    -- The greedy run: columns u₀,…,u_{t-1} and block states for every t.
+    run : ∀ t → Run t
+    run zero = run0
+    run (suc t) = step t (run t)
+
+    -- Once t ≥ rᵢ the block holds exactly its rᵢ rows, and its columns are the first rᵢ columns of the run.
+    final : ∀ t i → r i ≤ t → Σ (Blk i (r i)) λ b → Σ (List Vec) λ p → Run.us (run t) ≡ p ++ Blk.ls b
+    final t i r≤t = cast e (Run.blk (run t) i) ,
+      proj₁ pr , ≡.trans (proj₂ pr) (≡.cong (proj₁ pr ++_) (≡.sym (ls-cast e (Run.blk (run t) i))))
+      where e = m≥n⇒m⊓n≡n r≤t
+            pr = Run.pre (run t) i
