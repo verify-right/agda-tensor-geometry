@@ -7,9 +7,10 @@
 -- Proof: `Algebra.AMGM.amgm` at xⱼ = p^(ℓ·(E − eⱼ)), whose product times p^(ℓ·∑ eⱼ) is p^(ℓ·q·E).
 module Algebra.LocalMean where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _^_; _∸_; _≤_)
 open import Data.Nat.Properties
-  using (≤-trans; ≤-reflexive; *-monoˡ-≤; m∸n+n≡m; ^-distribˡ-+-*; ^-*-assoc; *-assoc; *-comm; *-distribˡ-+; *-identityʳ; +-assoc; +-comm)
+  using (≤-trans; ≤-reflexive; *-monoˡ-≤; m∸n+n≡m; ^-distribˡ-+-*; ^-*-assoc; *-assoc; *-comm; *-distribˡ-+; *-identityʳ; *-1-monoid; +-assoc; +-comm)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Function.Base using (_∘_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
@@ -18,9 +19,7 @@ open import Algebra.AMGM using (sum; prod; amgm)
 private
   -- ∏ⱼ p^(fⱼ) = p^(∑ⱼ fⱼ).
   prod-pow : ∀ {q} p (f : Fin q → ℕ) → prod (λ j → p ^ f j) ≡ p ^ sum f
-  prod-pow {zero} p f = refl
-  prod-pow {suc q} p f = trans (cong (p ^ f zero *_) (prod-pow p (f ∘ suc))) (sym (^-distribˡ-+-* p (f zero) (sum f′)))
-    where f′ = f ∘ suc
+  prod-pow p = λ f → sym (FinSum.hom *-1-monoid (p ^_) (^-distribˡ-+-* p) refl f)
 
   -- ∑ⱼ ℓ·(E − eⱼ) + ℓ·∑ⱼ eⱼ = ℓ·(q·E) when eⱼ ≤ E.
   balance : ∀ {q} ℓ E (e : Fin q → ℕ) → (∀ j → e j ≤ E) →

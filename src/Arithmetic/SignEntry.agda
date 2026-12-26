@@ -16,6 +16,7 @@
 -- https://hexagonmath.org/pdf/2612.04265v1#page=15 . This module states the finite integral estimate.
 module Arithmetic.SignEntry where
 
+import Algebra.FinSum as FinSum
 open import Algebra.Bundles using (CommutativeRing)
 open import Data.Nat.Base as ℕ using (ℕ; _≤_; _+_; _*_)
 import Data.Nat.Properties as NP
@@ -41,8 +42,7 @@ abs-sum-le ℕ.zero    f = ℕ.z≤n
 abs-sum-le (ℕ.suc n) f = bound-+ (f zero) (sum {n} (λ i → f (suc i))) NP.≤-refl (abs-sum-le n (λ i → f (suc i)))
 
 sumℕ-mono : ∀ n {f g : Fin n → ℕ} → (∀ i → f i ≤ g i) → sumℕ {n} f ≤ sumℕ {n} g
-sumℕ-mono ℕ.zero    le = ℕ.z≤n
-sumℕ-mono (ℕ.suc n) le = NP.+-mono-≤ (le zero) (sumℕ-mono n (λ i → le (suc i)))
+sumℕ-mono n = FinSum.related _≤_ NP.+-mono-≤ NP.≤-refl
 
 -- Every matrix of the family has entries of absolute value at most 1.
 UnitMatrix : ∀ {e d} → Matrix e d → Set

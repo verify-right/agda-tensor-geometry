@@ -12,6 +12,7 @@ open import Algebra.Bundles using (CommutativeRing; CommutativeSemiring)
 -- proved here.
 module Arithmetic.CrossingBridge {c ℓ} (R : CommutativeRing c ℓ) where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Integer.Base as ℤ using (ℤ; 0ℤ; 1ℤ)
@@ -50,9 +51,7 @@ fromℤ-1 = +-identityʳ 1#
 
 -- `fromℤ` carries sums over Fin k to sums.
 fromℤ-sum : ∀ k (F : Fin k → ℤ) → fromℤ (Z.sum F) ≈ sum (λ i → fromℤ (F i))
-fromℤ-sum zero F = fromℤ-0
-fromℤ-sum (suc k) F = trans (fromℤ-+ (F zero) (Z.sum (λ i → F (suc i))))
-  (+-cong refl (fromℤ-sum k (λ i → F (suc i))))
+fromℤ-sum k = FinSum.hom (CommutativeRing.+-monoid R) fromℤ fromℤ-+ fromℤ-0
 
 -- `fromℤ` carries the identity matrix to the identity matrix.
 fromℤ-I : ∀ {k} (i j : Fin k) → fromℤ (Z.I i j) ≈ I i j

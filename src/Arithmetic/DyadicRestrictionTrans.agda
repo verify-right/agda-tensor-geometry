@@ -14,6 +14,7 @@
 -- block-diagonal maps on `copies` (`dsumMaps`, see `Arithmetic.HeightBoundedRestriction`).
 module Arithmetic.DyadicRestrictionTrans where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_; _^_) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
 import Data.Nat.Properties as NP
 open import Data.Nat.Solver using (module +-*-Solver)
@@ -151,8 +152,7 @@ abs-sum (suc n) f = QP.≤-trans (QP.∣p+q∣≤∣p∣+∣q∣ (f Fin.zero) (s
   (QP.+-mono-≤ {ℚ.∣ f Fin.zero ∣} {ℚ.∣ f Fin.zero ∣} QP.≤-refl (abs-sum n (λ i → f (Fin.suc i))))
 
 sum-mono : ∀ n (f g : Fin n → ℚ) → (∀ i → f i ℚ.≤ g i) → sum {n} f ℚ.≤ sum {n} g
-sum-mono zero    f g h = QP.≤-refl
-sum-mono (suc n) f g h = QP.+-mono-≤ (h Fin.zero) (sum-mono n (λ i → f (Fin.suc i)) (λ i → g (Fin.suc i)) (λ i → h (Fin.suc i)))
+sum-mono n f g = FinSum.related ℚ._≤_ QP.+-mono-≤ QP.≤-refl
 
 -- n terms, each at most 1, sum to at most n.
 sum-count : ∀ n (f : Fin n → ℚ) → (∀ i → f i ℚ.≤ 1ℚ) → sum {n} f ℚ.≤ ι (ℤ.+ n)

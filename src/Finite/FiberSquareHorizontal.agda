@@ -10,6 +10,7 @@
 -- Reference: the triangle inequality for finite sums; Mac Lane, Categories for the Working Mathematician, §IX.6.
 module Finite.FiberSquareHorizontal where
 
+import Algebra.FinSum as FinSum
 open import Finite.FiberSquare
 open import Finite.FiberSquareSigned
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_; z≤n)
@@ -42,8 +43,7 @@ abs-product M P x z = NP.≤-trans (abs-sumᶻ (λ y → M x y *ᶻ P y z))
   (NP.≤-reflexive (sum-cong-≋ (λ y → ℤP.∣i*j∣≡∣i∣*∣j∣ (M x y) (P y z))))
 
 sum-mono : ∀ {n} {F G : Fin n → ℕ} → (∀ i → F i ≤ G i) → sum F ≤ sum G
-sum-mono {zero}  h = z≤n
-sum-mono {suc n} h = NP.+-mono-≤ (h fz) (sum-mono (h ∘ fs))
+sum-mono = FinSum.related _≤_ NP.+-mono-≤ NP.≤-refl
 
 fiber-mono : ∀ {m n} (g : Fin m → Fin n) (v : Fin n) {F G : Fin m → ℕ} → (∀ y → F y ≤ G y) → fiber g v F ≤ fiber g v G
 fiber-mono g v h = sum-mono (λ y → NP.*-monoʳ-≤ (ind (g y) v) (h y))

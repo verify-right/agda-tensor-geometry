@@ -28,6 +28,7 @@
 -- sum of splits in terms of the two inputs' low errors.
 module Arithmetic.EnergyParallelogram where
 
+import Algebra.FinSum as FinSum
 open import Algebra.Bundles using (CommutativeRing; CommutativeSemiring)
 open import Data.Integer.Base
   using (ℤ; +_; -[1+_]; _+_; _-_; _*_; _≤_; +≤+; 0ℤ; nonNegative)
@@ -100,10 +101,7 @@ private
   sq-nonneg (-[1+ n ]) = +≤+ z≤n
 
   sum-nonneg : ∀ {n} (f : Fin n → ℤ) → (∀ i → 0ℤ ≤ f i) → 0ℤ ≤ sum f
-  sum-nonneg {zero} f h = Z.≤-refl
-  sum-nonneg {suc n} f h = Z.≤-trans
-    (Z.≤-reflexive (sym (Z.+-identityˡ 0ℤ)))
-    (Z.+-mono-≤ (h zero) (sum-nonneg (λ i → f (suc i)) (λ i → h (suc i))))
+  sum-nonneg f = FinSum.closed (0ℤ ≤_) Z.+-mono-≤ Z.≤-refl
 
 ------------------------------------------------------------------------
 -- The parallelogram identity and the resulting bound

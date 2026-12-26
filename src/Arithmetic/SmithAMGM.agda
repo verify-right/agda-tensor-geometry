@@ -10,6 +10,7 @@
 -- (`Algebra.SelectedSum.selected-sum`).
 module Arithmetic.SmithAMGM where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base as N using (ℕ; zero; suc)
 import Data.Nat.Properties as NP
 open import Data.Integer.Base using (ℤ; +_; ∣_∣; _≤_; _*_; _+_)
@@ -36,13 +37,11 @@ private
   square-sum-nonneg x = sum-nonneg (λ l → x l * x l) (λ l → square-nonneg (x l))
 
   sum-mono : ∀ {n} (f g : Fin n → ℤ) → (∀ a → f a ≤ g a) → sum f ≤ sum g
-  sum-mono {zero} f g le = Z.≤-refl
-  sum-mono {suc n} f g le = Z.+-mono-≤ (le zero) (sum-mono (f ∘ suc) (g ∘ suc) (le ∘ suc))
+  sum-mono f g = FinSum.related _≤_ Z.+-mono-≤ Z.≤-refl
 
   -- ℕ sums and products embed in ℤ.
   sum-+ : ∀ {n} (x : Fin n → ℕ) → + AM.sum x ≡ sum (+_ ∘ x)
-  sum-+ {zero} x = refl
-  sum-+ {suc n} x = trans (Z.pos-+ (x zero) _) (cong (_+_ (+ x zero)) (sum-+ (x ∘ suc)))
+  sum-+ = FinSum.hom Z.+-0-monoid +_ Z.pos-+ refl
 
   norms-prod : ∀ {r k} (M : Fin r → Fin k → ℤ) → norms (tabulate M) ≡ + AM.prod (λ a → ∣ dot (M a) (M a) ∣)
   norms-prod {zero} M = refl

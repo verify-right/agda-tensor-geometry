@@ -8,6 +8,7 @@
 -- This is Cauchy–Schwarz in the form used for a rational certificate a ≥ ‖P‖, b ≥ ‖Q‖.
 module Matrix.FrobeniusTriangle where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ; _≤_; _<_; nonNegative; positive)
@@ -37,8 +38,7 @@ qsum-add : ∀ {k} (f g : Fin k → ℚ) → qsum (λ i → f i ℚ.+ g i) ≡ q
 qsum-add = ∑-distrib-+
 
 qsum-nonneg : ∀ {k} (f : Fin k → ℚ) → (∀ i → 0ℚ ≤ f i) → 0ℚ ≤ qsum f
-qsum-nonneg {zero} f h = QP.≤-refl
-qsum-nonneg {suc k} f h = QP.+-mono-≤ (h zero) (qsum-nonneg (f ∘ suc) (h ∘ suc))
+qsum-nonneg f = FinSum.closed (0ℚ ≤_) QP.+-mono-≤ QP.≤-refl
 
 qsum2-add : (f g : Mat m n) → qsum2 (λ i j → f i j ℚ.+ g i j) ≡ qsum2 f ℚ.+ qsum2 g
 qsum2-add f g = trans (qsum-cong (λ i → qsum-add (f i) (g i))) (qsum-add (λ i → qsum (f i)) (λ i → qsum (g i)))

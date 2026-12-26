@@ -23,6 +23,7 @@ module Algebra.SpecializationProfile.DegreeBudget {A : Set}
   (1≢0 : 𝟙 ≢ 𝟘)
   where
 
+import Algebra.FinSum as FinSum
 open import Algebra.Bundles using (CommutativeRing)
 open import Algebra.Polynomial.Base isField
   using (Poly; polyRing; Ring; X; coeff; coeff-+; _≈ₚ_; at; coeffs; _+ₚ_; _*ₚ_; -ₚ_; const; zero-*; *-zeroʳ)
@@ -116,8 +117,7 @@ le-ε (x ∷ v) = le-* {0} {0} (le-Pr x v) (le-ε v)
 
 -- Sums.
 le-sum : ∀ {a n} (f : Fin n → Poly) → (∀ i → Le a (f i)) → Le a (Sum.sum f)
-le-sum {n = zero} f h = le-zero
-le-sum {n = suc n} f h = le-+ (h Fin.zero) (le-sum (λ i → f (Fin.suc i)) (λ i → h (Fin.suc i)))
+le-sum {a} f = FinSum.closed (Le a) le-+ le-zero
 
 le-box : ∀ {a m d} (F : Vec (Fin m) d → Poly) → (∀ v → Le a (F v)) → Le a (box F)
 le-box {d = zero} F h = h []

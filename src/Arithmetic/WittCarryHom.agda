@@ -7,6 +7,7 @@ open import Algebra.Bundles using (CommutativeRing)
 open import Algebra.Morphism.Structures using (IsRingHomomorphism)
 module Arithmetic.WittCarryHom where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _∸_)
 open import Data.Fin.Base using (Fin; toℕ)
 import Data.Fin.Base as F
@@ -55,8 +56,7 @@ module _ {c ℓ c′ ℓ′} (S : CommutativeRing c ℓ) (T : CommutativeRing c�
   hom-mult (suc k) u = T.trans (H.+-homo u _) (T.+-congˡ (hom-mult k u))
 
   hom-sum : ∀ m (f : Fin m → S.Carrier) → h (SS.sum f) T.≈ ST.sum (λ i → h (f i))
-  hom-sum zero f = H.0#-homo
-  hom-sum (suc m) f = T.trans (H.+-homo (f F.zero) _) (T.+-congˡ (hom-sum m (λ i → f (F.suc i))))
+  hom-sum m = FinSum.hom T.+-monoid h H.+-homo H.0#-homo
 
   hom-carryPoly : ∀ x y n → h (carryPoly S.commutativeSemiring x y n) T.≈ carryPoly T.commutativeSemiring (h x) (h y) n
   hom-carryPoly x y n = T.trans (hom-sum n _) (ST.sum-cong-≋ {n} (λ i →

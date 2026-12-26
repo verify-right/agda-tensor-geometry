@@ -19,6 +19,7 @@
 -- for matrices over a semiring composing by Σ of products.
 module Finite.FiberSquare where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin) renaming (zero to fz; suc to fs)
@@ -37,8 +38,7 @@ private
   sum-cong {n} = sum-cong-≋ {n}
 
   sum-mono : ∀ {n} {f g : Fin n → ℕ} → (∀ i → f i ≤ g i) → sum f ≤ sum g
-  sum-mono {zero}  h = NP.≤-refl
-  sum-mono {suc n} h = NP.+-mono-≤ (h fz) (sum-mono (h ∘ fs))
+  sum-mono = FinSum.related _≤_ NP.+-mono-≤ NP.≤-refl
 
 -- Indicator of equality.
 ind : ∀ {n} → Fin n → Fin n → ℕ

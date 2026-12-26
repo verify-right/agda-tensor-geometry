@@ -19,6 +19,7 @@
 --   W. Fulton, Young Tableaux, §8.1 (Plücker relations).
 module Arithmetic.ValuatedExchange where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _^_)
 open import Data.Fin.Base as Fin using (Fin; toℕ)
 open import Data.Fin.Properties using (all?; ¬∀⇒∃¬)
@@ -40,8 +41,7 @@ private
   ∣-scale {q} m (divides k refl) = divides (m ℤ.* k) (E.sym (ZP.*-assoc m k q))
 
   ∣-sum : ∀ {q} n (f : Fin n → ℤ) → (∀ i → q ∣ f i) → q ∣ sum {n} f
-  ∣-sum zero f h = divides (+ 0) refl
-  ∣-sum (suc n) f h = ∣m∣n⇒∣m+n (h Fin.zero) (∣-sum n (λ i → f (Fin.suc i)) (λ i → h (Fin.suc i)))
+  ∣-sum {q} n f = FinSum.closed (q ∣_) ∣m∣n⇒∣m+n (divides (+ 0) refl)
 
   sgn-∣ : ∀ {q} k {x} → q ∣ x → q ∣ sgn k ℤ.* x
   sgn-∣ k = ∣-scale (sgn k)
