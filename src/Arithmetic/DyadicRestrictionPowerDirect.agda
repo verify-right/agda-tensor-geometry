@@ -137,3 +137,42 @@ gapp-gR-τ (leg {d} {e} {p} D) (a₀ , as) (b₀ , bs) =
   trans (cong₂ consM (trans (cong (gRleg (d ×ₙ p) (e ×ₙ p)) (τleg-combine d e p a₀ b₀)) (gR-τ′ d e p a₀ b₀))
                      (gapp-gR-τ D as bs))
         (consM-map (λ j → combine j b₀) (λ s → rc (zH D) s bs) (gRleg d e a₀) (gapp (gR (zF D)) as))
+
+------------------------------------------------------------------------
+-- Entries
+
+direct-entry : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (x : Index fs) →
+  direct z X X′ x ≡ maybe′ X 0ℚ (gapp (gL z) x) ℚ.+ maybe′ X′ 0ℚ (gapp (gR z) x)
+direct-entry z X X′ x =
+  cong₂ ℚ._+_ (trans (act-cong (left-sel z) (λ _ → refl) x) (act-sel (gL z) X x))
+              (trans (act-cong (right-sel z) (λ _ → refl) x) (act-sel (gR z) X′ x))
+
+maybe-map-mul : ∀ {A B : Set} (F : B → ℚ) (g : A → B) (h : A → ℚ) (w : ℚ) → (∀ s → F (g s) ≡ h s ℚ.* w) →
+  (m : Maybe A) → maybe′ F 0ℚ (M.map g m) ≡ maybe′ h 0ℚ m ℚ.* w
+maybe-map-mul F g h w e (just s) = e s
+maybe-map-mul F g h w e nothing  = sym (QP.*-zeroˡ w)
+
+-- The kron entry of a combined index.
+kron-rc : ∀ {ds es fs} (z : Zip _×ₙ_ ds es fs) (X : Tensor ds) (P : Tensor es) (s : Index ds) (b : Index es) →
+  kron z X P (rc z s b) ≡ X s ℚ.* P b
+kron-rc z X P s b = cong₂ (λ u v → X u ℚ.* P v) (rc-fst z s b) (rc-snd z s b)
+
+-- The combined index recovers its factors.
+rc-unpair : ∀ {ds es fs} (z : Zip _×ₙ_ ds es fs) (x : Index fs) →
+  rc z (proj₁ (unpair z x)) (proj₂ (unpair z x)) ≡ x
+rc-unpair end tt = refl
+rc-unpair (leg {d} {e} z) (i , is) =
+  cong₂ _,_ (FP.combine-remQuot {d} e i) (rc-unpair z is)
+
+-- (X ⊕ X′) ⊗ P at x equals ((X ⊗ P) ⊕ (X′ ⊗ P)) at τ x.
+distrib-law : ∀ {ds es ps} (D : Dist ds es ps) (X : Tensor ds) (X′ : Tensor es) (P : Tensor ps) (a : Index (shF D)) (b : Index ps) →
+  direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D (rc (zK D) a b))
+  ≡ direct (zF D) X X′ a ℚ.* P b
+distrib-law D X X′ P a b =
+  trans (direct-entry (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D (rc (zK D) a b)))
+  (trans (cong₂ ℚ._+_
+           (trans (cong (maybe′ (kron (zG D) X P) 0ℚ) (gapp-gL-τ D a b))
+                  (maybe-map-mul (kron (zG D) X P) (λ s → rc (zG D) s b) X (P b) (λ s → kron-rc (zG D) X P s b) (gapp (gL (zF D)) a)))
+           (trans (cong (maybe′ (kron (zH D) X′ P) 0ℚ) (gapp-gR-τ D a b))
+                  (maybe-map-mul (kron (zH D) X′ P) (λ s → rc (zH D) s b) X′ (P b) (λ s → kron-rc (zH D) X′ P s b) (gapp (gR (zF D)) a))))
+         (sym (trans (cong (ℚ._* P b) (direct-entry (zF D) X X′ a)) (QP.*-distribʳ-+ (P b) (maybe′ X 0ℚ (gapp (gL (zF D)) a)) (maybe′ X′ 0ℚ (gapp (gR (zF D)) a))))))
