@@ -167,3 +167,40 @@ bn-compl k {ν = _∷_ {n = m} x u} (p ∷ ps) =
       trans (cong reverse (trans (map-all (All.map (λ {y} y≤ → trans (cong (_∸ y) (ℕₚ.+-suc k m)) (suc∸ y≤)) q))
                                  (Vecₚ.map-∘ suc ((k + m) ∸_) w)))
             (sym (Vecₚ.map-reverse suc (map ((k + m) ∸_) w)))
+
+------------------------------------------------------------------------
+-- Reflection preserves the Vandermonde product
+
+Vℕ-snoc : ∀ (w : Vec ℕ n) z → Vℕ (w ∷ʳ z) ≡ Vℕ w * ΠN (map (_∸ z) w)
+Vℕ-snoc []      z = refl
+Vℕ-snoc (x ∷ u) z
+  rewrite Vecₚ.map-∷ʳ (x ∸_) z u | ΠN-snoc (map (x ∸_) u) (x ∸ z) | Vℕ-snoc u z =
+  solveℕ 4 (λ V P Q D → (V :*ℕ P) :*ℕ (Q :*ℕ D) :=ℕ (V :*ℕ Q) :*ℕ (D :*ℕ P))
+    refl (Vℕ u) (ΠN (map (_∸ z) u)) (ΠN (map (x ∸_) u)) (x ∸ z)
+
+ΠN-reverse : ∀ (w : Vec ℕ n) → ΠN (reverse w) ≡ ΠN w
+ΠN-reverse []      = refl
+ΠN-reverse (x ∷ u) = trans (cong ΠN (Vecₚ.reverse-∷ x u))
+  (trans (ΠN-snoc (reverse u) x) (trans (cong (_* x) (ΠN-reverse u)) (ℕₚ.*-comm (ΠN u) x)))
+
+-- V(c − b_n, …, c − b_1) = V(b_1, …, b_n) for b_1 ≥ … ≥ b_n, all ≤ c.
+V-reflect : ∀ c {b : Vec ℕ n} → All (_≤ c) b → AllPairs (λ x y → y ≤ x) b →
+  Vℕ (reverse (map (c ∸_) b)) ≡ Vℕ b
+V-reflect c {b = []} _ _ = refl
+V-reflect c {b = x ∷ u} (x≤c ∷ us≤c) (qs AP.∷ pss) =
+  trans (cong Vℕ (Vecₚ.reverse-∷ (c ∸ x) (map (c ∸_) u)))
+   (trans (Vℕ-snoc (reverse (map (c ∸_) u)) (c ∸ x))
+    (cong₂ _*_ (V-reflect c us≤c pss) prod))
+  where
+    prod : ΠN (map (_∸ (c ∸ x)) (reverse (map (c ∸_) u))) ≡ ΠN (map (x ∸_) u)
+    prod = trans (cong ΠN (Vecₚ.map-reverse (_∸ (c ∸ x)) (map (c ∸_) u)))
+            (trans (ΠN-reverse (map (_∸ (c ∸ x)) (map (c ∸_) u)))
+             (cong ΠN (trans (sym (Vecₚ.map-∘ (_∸ (c ∸ x)) (c ∸_) u))
+                             (map-all {f = (_∸ (c ∸ x)) ∘ (c ∸_)} {g = x ∸_} (All.map (λ y≤x → sandwich y≤x x≤c) qs)))))
+
+-- The complement has the same Vandermonde product of shifted parts.
+V-complement : ∀ k {ν : Vec ℕ a} → Decreasing ν → Inside k ν → Vℕ (bn (compl k ν)) ≡ Vℕ (bn ν)
+V-complement k {ν = ν} d ins =
+  trans (sym (Vℕ-shift 1 (bn (compl k ν))))
+   (trans (cong Vℕ (bn-compl k ins))
+          (V-reflect _ (bn-bound ν ins) (bn-pairs ν d)))
