@@ -29,7 +29,7 @@ import Data.Nat.Properties as NP
 open import Data.Fin.Base as Fin using (Fin; zero; suc; toℕ; _<_)
 open import Data.Fin.Properties using (_≟_; <-cmp; <-irrefl; toℕ-combine; combine-monoˡ-<)
 open import Data.Vec.Base using (Vec; []; _∷_; lookup; tabulate)
-open import Data.Vec.Properties using (lookup∘tabulate)
+open import Data.Vec.Properties using (lookup∘tabulate; ≡-dec)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Empty using (⊥; ⊥-elim)
@@ -119,6 +119,13 @@ module _ (a k : ℕ) (t : Perm (size (rect a k))) (inc : ColumnIncreasing a k t)
       r≡r′ : r ≡ r′
       r≡r′ = v-columns a k t w nz c r r′ (trans (cong (lookup w) pe) (sym we′))
 
+-- The support of v_t starts at ρ_t: v_t(w) ≠ 0 ⇒ ρ_t ≤ w.
+lex-le : ∀ a k (t : Perm (size (rect a k))) → ColumnIncreasing a k t → ∀ w → ¬ v a k t w ≡ + 0 →
+  rho a k t ≡ w ⊎ rho a k t <ˡ w
+lex-le a k t inc w nz with ≡-dec _≟_ (rho a k t) w
+... | yes eq = inj₁ eq
+... | no ne = inj₂ (S-Lex a k t inc w nz ne)
+
 ------------------------------------------------------------------------
 -- Independence over any commutative ring
 
@@ -126,7 +133,6 @@ module Independence {c ℓ} (R : CommutativeRing c ℓ) where
 
   open CommutativeRing R using (Carrier; _≈_; 0#; 1#; _*_; _+_; *-cong; +-cong; zeroˡ; zeroʳ; *-identityʳ; +-identityˡ; +-identityʳ; reflexive; +-commutativeMonoid) renaming (refl to ≈refl; trans to ≈trans; sym to ≈sym)
   open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (sum)
-  open import Data.Vec.Properties using (≡-dec)
   open import Relation.Binary.Reasoning.Setoid (CommutativeRing.setoid R)
 
   sum-zero : ∀ {m} (f : Fin m → Carrier) → (∀ j → f j ≈ 0#) → sum f ≈ 0#
@@ -163,7 +169,92 @@ module Independence {c ℓ} (R : CommutativeRing c ℓ) where
         term-zero : ∀ s → ¬ s ≡ i → cs s * ι (v a k (ts s) (rho a k (ts i))) ≈ 0#
         term-zero s s≢i with v a k (ts s) (rho a k (ts i)) Z.≟ + 0
         ... | yes z = ≈trans (*-cong ≈refl (≈trans (reflexive (cong ι z)) ι0)) (zeroʳ _)
-        ... | no nz with ≡-dec _≟_ (rho a k (ts s)) (rho a k (ts i))
-        ...   | yes eq = ⊥-elim (s≢i (inj s i eq))
-        ...   | no ne = ≈trans (*-cong (IH lt s refl) ≈refl) (zeroˡ _)
-          where lt = subst (rank (rho a k (ts s)) ℕ.<_) rk (<ˡ⇒rank< (S-Lex a k (ts s) (inc s) (rho a k (ts i)) nz ne))
+        ... | no nz with lex-le a k (ts s) (inc s) (rho a k (ts i)) nz
+        ...   | inj₁ eq = ⊥-elim (s≢i (inj s i eq))
+        ...   | inj₂ l = ≈trans (*-cong (IH lt s refl) ≈refl) (zeroˡ _)
+          where lt = subst (rank (rho a k (ts s)) ℕ.<_) rk (<ˡ⇒rank< l)
+
+------------------------------------------------------------------------
+-- The pivot matrix, its integral left inverse, and coefficient reconstruction
+--
+-- Let t₀, …, t_{m−1} be column-increasing tableaux listed so that the words ρ_{tᵢ} increase strictly
+-- in the lex order (`Sorted`). The pivot matrix has the entries
+--     P(s, u) = v_{t_u}(ρ_{t_s})      (coefficient of the word of t_s in the polytabloid of t_u).
+-- By `S-Lex`, P(s, u) = 0 unless u ≤ s, and P(u, u) = 1: P is unit lower triangular, so det P = 1.
+-- With X = Pᵀ the adjugate identity X·adj X = det X · I (`Matrix.Adjugate`) gives the integral matrix
+-- `Linv t s = adj X (s, t)` with Linv · P = I (`left-inverse`). Hence a tensor x = Σᵤ cᵤ v_{t_u}, which is
+-- only known through its pivot coordinates x(ρ_{t_s}), is recovered by
+--     cᵥ = Σ_s Linv(v, s) · x(ρ_{t_s})       (`reconstruct`).
+-- Sorting a list of tableaux by ρ is no loss of generality: the lex order is total and `S-Lex` makes
+-- the words ρ_{tᵢ} pairwise different once the sorted list is injective in ρ.
+
+Sorted : ∀ a k m → (Fin m → Perm (size (rect a k))) → Set
+Sorted a k m ts = ∀ (i j : Fin m) → i < j → rho a k (ts i) <ˡ rho a k (ts j)
+
+module PivotMatrix (a k m : ℕ) (ts : Fin m → Perm (size (rect a k)))
+  (inc : ∀ i → ColumnIncreasing a k (ts i)) (srt : Sorted a k m ts) where
+
+  open import Matrix.Base (CommutativeRing.semiring Z.+-*-commutativeRing)
+    using (Matrix; _·_; I; _≋_; ·-assoc; ·-cong; ·-identityʳ; sum; sum-cong-≋)
+  open import Matrix.IdentityBlocks (CommutativeRing.semiring Z.+-*-commutativeRing) using (I-same; I-off)
+  open import Matrix.Determinant Z.+-*-commutativeRing using (det)
+  open import Matrix.Adjugate Z.+-*-commutativeRing using (adj; adjugate-diagonal; adjugate-off)
+  open import Matrix.Determinant.Triangular Z.+-*-commutativeRing using (unitriangular)
+
+  -- P(s, u) = v_{t_u}(ρ_{t_s}).
+  P : Matrix m m
+  P s u = v a k (ts u) (rho a k (ts s))
+
+  X : Matrix m m
+  X u s = P s u
+
+  private
+    ρ : Fin m → Word a (size (rect a k))
+    ρ i = rho a k (ts i)
+
+    <ˡ-asym : ∀ {u w : Word a (size (rect a k))} → u <ˡ w → w <ˡ u → ⊥
+    <ˡ-asym l l′ = NP.<-asym (<ˡ⇒rank< l) (<ˡ⇒rank< l′)
+
+  -- P(s, u) = 0 for s < u.
+  P-upper : ∀ s u → s < u → P s u ≡ + 0
+  P-upper s u s<u with v a k (ts u) (ρ s) Z.≟ + 0
+  ... | yes z = z
+  ... | no nz with lex-le a k (ts u) (inc u) (ρ s) nz
+  ...   | inj₁ eq = ⊥-elim (NP.<-irrefl (cong rank (sym eq)) (<ˡ⇒rank< (srt s u s<u)))
+  ...   | inj₂ l = ⊥-elim (<ˡ-asym l (srt s u s<u))
+
+  P-diag : ∀ i → P i i ≡ + 1
+  P-diag i = v-pivot a k (ts i)
+
+  det-X : det X ≡ + 1
+  det-X = unitriangular X (λ i j j<i → P-upper j i j<i) P-diag
+
+  X·adj : ∀ u t → (X · adj X) u t ≡ I u t
+  X·adj u t with u ≟ t
+  ... | yes refl = trans (adjugate-diagonal X u) (trans det-X (sym (I-same u)))
+  ... | no ne = trans (adjugate-off X u t ne) (sym (I-off u t ne))
+
+  -- The integral left inverse of the pivot matrix.
+  Linv : Matrix m m
+  Linv t s = adj X s t
+
+  I-sym : ∀ (t u : Fin m) → I t u ≡ I u t
+  I-sym t u with t ≟ u
+  ... | yes refl = refl
+  ... | no ne = trans (I-off t u ne) (sym (I-off u t (λ e → ne (sym e))))
+
+  left-inverse : ∀ (t u : Fin m) → sum (λ s → Linv t s ZB.* P s u) ≡ I t u
+  left-inverse t u = trans (sum-cong-≋ {m} (λ s → Z.*-comm (adj X s t) (P s u))) (trans (X·adj u t) (I-sym u t))
+
+  -- Coefficient reconstruction from pivot coordinates.
+  reconstruct : (cs : Fin m → ℤ) (x : Word a (size (rect a k)) → ℤ) →
+    (∀ s → x (ρ s) ≡ sum (λ u → cs u ZB.* v a k (ts u) (ρ s))) →
+    ∀ t → cs t ≡ sum (λ s → Linv t s ZB.* x (ρ s))
+  reconstruct cs x hx t =
+    trans (sym (·-identityʳ C zero t))
+    (trans (·-cong {A = C} {A′ = C} (λ _ _ → refl) (λ u t′ → sym (X·adj u t′)) zero t)
+    (trans (sym (·-assoc C X (adj X) zero t))
+           (sum-cong-≋ {m} (λ s → trans (cong (ZB._* adj X s t) (sym (hx s))) (Z.*-comm (x (ρ s)) (adj X s t))))))
+    where
+    C : Matrix 1 m
+    C _ u = cs u
