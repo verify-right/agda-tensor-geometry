@@ -223,3 +223,78 @@ copies-nf (suc m) ds       T a  s =
       (sym (trans (cong (λ u → maybe′ (dgv m ds) 0ℚ u ℚ.* T s) q) (QP.*-zeroˡ (T s))))
     sumR (inj₂ (a′ , p , q)) = trans (cong (maybe′ (copies m T) 0ℚ) p)
       (trans (copies-nf m ds T a′ s) (sym (cong (λ u → maybe′ (dgv m ds) 0ℚ u ℚ.* T s) q)))
+
+------------------------------------------------------------------------
+-- Block numbers and positions of a Kronecker index.  A leg of the target of
+--     copies (m·m′) (kron T T′) ⪰ kron (copies m T) (copies m′ T′)
+-- has size (m·d)(m′·e); `remQuot` splits it into a leg of each factor and then into block number and position.
+
+private
+  variable
+    ds es fs ds′ es′ fs′ : List ℕ
+
+qa : ∀ m m′ → Zip _×ₙ_ ds es fs → Zip _×ₙ_ (map (m ×ₙ_) ds) (map (m′ ×ₙ_) es) fs′ → Index fs′ → Qv m ds
+qa m m′ end end tt = tt
+qa m m′ (leg {d} {e} z) (leg z′) (i , is) = proj₁ (remQuot {m} d (proj₁ (remQuot {m ×ₙ d} (m′ ×ₙ e) i))) , qa m m′ z z′ is
+
+sa : ∀ m m′ → Zip _×ₙ_ ds es fs → Zip _×ₙ_ (map (m ×ₙ_) ds) (map (m′ ×ₙ_) es) fs′ → Index fs′ → Index ds
+sa m m′ end end tt = tt
+sa m m′ (leg {d} {e} z) (leg z′) (i , is) = proj₂ (remQuot {m} d (proj₁ (remQuot {m ×ₙ d} (m′ ×ₙ e) i))) , sa m m′ z z′ is
+
+qb : ∀ m m′ → Zip _×ₙ_ ds es fs → Zip _×ₙ_ (map (m ×ₙ_) ds) (map (m′ ×ₙ_) es) fs′ → Index fs′ → Qv m′ es
+qb m m′ end end tt = tt
+qb m m′ (leg {d} {e} z) (leg z′) (i , is) = proj₁ (remQuot {m′} e (proj₂ (remQuot {m ×ₙ d} (m′ ×ₙ e) i))) , qb m m′ z z′ is
+
+tb : ∀ m m′ → Zip _×ₙ_ ds es fs → Zip _×ₙ_ (map (m ×ₙ_) ds) (map (m′ ×ₙ_) es) fs′ → Index fs′ → Index es
+tb m m′ end end tt = tt
+tb m m′ (leg {d} {e} z) (leg z′) (i , is) = proj₂ (remQuot {m′} e (proj₂ (remQuot {m ×ₙ d} (m′ ×ₙ e) i))) , tb m m′ z z′ is
+
+-- the two factors of the target index
+xa-eta : ∀ m m′ (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ (map (m ×ₙ_) ds) (map (m′ ×ₙ_) es) fs′) (x : Index fs′) →
+  proj₁ (unpair z′ x) ≡ nf m ds (qa m m′ z z′ x) (sa m m′ z z′ x)
+xa-eta m m′ end end tt = refl
+xa-eta m m′ (leg {d} {e} z) (leg z′) (i , is) =
+  cong₂ _,_ (sym (FP.combine-remQuot {m} d (proj₁ (remQuot {m ×ₙ d} (m′ ×ₙ e) i)))) (xa-eta m m′ z z′ is)
+
+xb-eta : ∀ m m′ (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ (map (m ×ₙ_) ds) (map (m′ ×ₙ_) es) fs′) (x : Index fs′) →
+  proj₂ (unpair z′ x) ≡ nf m′ es (qb m m′ z z′ x) (tb m m′ z z′ x)
+xb-eta m m′ end end tt = refl
+xb-eta m m′ (leg {d} {e} z) (leg z′) (i , is) =
+  cong₂ _,_ (sym (FP.combine-remQuot {m′} e (proj₂ (remQuot {m ×ₙ d} (m′ ×ₙ e) i)))) (xb-eta m m′ z z′ is)
+
+-- Combined block numbers and positions: the index of the source.
+cq : Zip _×ₙ_ ds es fs → ∀ {m m′} → Qv m ds → Qv m′ es → Qv (m ×ₙ m′) fs
+cq end tt tt = tt
+cq (leg z) (a , as) (b , bs) = combine a b , cq z as bs
+
+rc : Zip _×ₙ_ ds es fs → Index ds → Index es → Index fs
+rc end tt tt = tt
+rc (leg z) (s , ss) (t , ts) = combine s t , rc z ss ts
+
+rc-fst : ∀ (z : Zip _×ₙ_ ds es fs) s t → proj₁ (unpair z (rc z s t)) ≡ s
+rc-fst end tt tt = refl
+rc-fst (leg {d} {e} z) (s , ss) (t , ts) = cong₂ _,_ (cong proj₁ (FP.remQuot-combine s t)) (rc-fst z ss ts)
+
+rc-snd : ∀ (z : Zip _×ₙ_ ds es fs) s t → proj₂ (unpair z (rc z s t)) ≡ t
+rc-snd end tt tt = refl
+rc-snd (leg {d} {e} z) (s , ss) (t , ts) = cong₂ _,_ (cong proj₂ (FP.remQuot-combine s t)) (rc-snd z ss ts)
+
+ite-comb : ∀ {m m′} (a₀ c : Fin m) (b₀ d : Fin m′) (r u v : ℚ) → r ≡ u ℚ.* v →
+  ite (combine a₀ b₀ FP.≟ combine c d) r 0ℚ ≡ ite (a₀ FP.≟ c) u 0ℚ ℚ.* ite (b₀ FP.≟ d) v 0ℚ
+ite-comb a₀ c b₀ d r u v e with a₀ FP.≟ c | b₀ FP.≟ d | combine a₀ b₀ FP.≟ combine c d
+... | yes p | yes q | yes _ = e
+... | yes p | yes q | no ¬r = ⊥-elim (¬r (cong₂ combine p q))
+... | yes p | no ¬q | yes r = ⊥-elim (¬q (proj₂ (FP.combine-injective a₀ b₀ c d r)))
+... | yes p | no ¬q | no _  = sym (QP.*-zeroʳ u)
+... | no ¬p | w     | yes r = ⊥-elim (¬p (proj₁ (FP.combine-injective a₀ b₀ c d r)))
+... | no ¬p | w     | no _  = sym (QP.*-zeroˡ (ite w v 0ℚ))
+
+eqQ-comb : ∀ (z : Zip _×ₙ_ ds es fs) {m m′} (a₀ : Fin m) (b₀ : Fin m′) (as : Qv m ds) (bs : Qv m′ es) →
+  eqQ (combine a₀ b₀) fs (cq z as bs) ≡ eqQ a₀ ds as ℚ.* eqQ b₀ es bs
+eqQ-comb end a₀ b₀ tt tt = sym (QP.*-identityˡ 1ℚ)
+eqQ-comb (leg z) a₀ b₀ (c , as) (d , bs) = ite-comb a₀ c b₀ d _ _ _ (eqQ-comb z a₀ b₀ as bs)
+
+dgv-comb : ∀ (z : Zip _×ₙ_ ds es fs) {m m′} (as : Qv m ds) (bs : Qv m′ es) →
+  dgv (m ×ₙ m′) fs (cq z as bs) ≡ dgv m ds as ℚ.* dgv m′ es bs
+dgv-comb end {m} {m′} tt tt = cnt-* m m′
+dgv-comb (leg z) (a , as) (b , bs) = eqQ-comb z a b as bs
