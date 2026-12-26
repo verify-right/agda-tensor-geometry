@@ -145,3 +145,22 @@ SelRestricts-kron-assocR {ds} {es} {gs} z₂ z₁ z₄ z₃ X Y W =
           (trans (at (proj₁ (unpair z₃ y)) (proj₁ (unpair z₄ (proj₂ (unpair z₃ y)))) (proj₂ (unpair z₄ (proj₂ (unpair z₃ y)))))
           (trans (cong (λ q → kron z₃ X (kron z₄ Y W) (rc z₃ (proj₁ (unpair z₃ y)) q)) (rc-unpair z₄ (proj₂ (unpair z₃ y))))
                  (cong (kron z₃ X (kron z₄ Y W)) (rc-unpair z₃ y)))))
+
+SelRestricts-kron-assocL : ∀ {ds es gs fs₁ hs fs₂ hs′} (z₂ : Zip _×ₙ_ ds es fs₁) (z₁ : Zip _×ₙ_ fs₁ gs hs)
+  (z₄ : Zip _×ₙ_ es gs fs₂) (z₃ : Zip _×ₙ_ ds fs₂ hs′) (X : Tensor ds) (Y : Tensor es) (W : Tensor gs) →
+  SelRestricts (kron z₃ X (kron z₄ Y W)) (kron z₁ (kron z₂ X Y) W)
+SelRestricts-kron-assocL {ds} {es} {gs} z₂ z₁ z₄ z₃ X Y W =
+  restricts (selMaps pf) wit , SelMaps-selMaps pf
+  where
+  pf = pfAsR z₂ z₁ z₄ z₃
+  at : ∀ (s : Index ds) (t : Index es) (u : Index gs) →
+    act (selMaps pf) (kron z₃ X (kron z₄ Y W)) (rc z₁ (rc z₂ s t) u) ≡ kron z₁ (kron z₂ X Y) W (rc z₁ (rc z₂ s t) u)
+  at s t u = trans (act-sel pf _ _)
+             (trans (cong (maybe′ (kron z₃ X (kron z₄ Y W)) 0ℚ) (gapp-pfAsR z₂ z₁ z₄ z₃ s t u))
+                    (sym (kron-assocL z₂ z₁ z₄ z₃ X Y W s t u)))
+  wit : act (selMaps pf) (kron z₃ X (kron z₄ Y W)) ≈ᵗ kron z₁ (kron z₂ X Y) W
+  wit y = trans (cong (act (selMaps pf) _) (sym (rc-unpair z₁ y)))
+          (trans (cong (λ q → act (selMaps pf) (kron z₃ X (kron z₄ Y W)) (rc z₁ q (proj₂ (unpair z₁ y)))) (sym (rc-unpair z₂ (proj₁ (unpair z₁ y)))))
+          (trans (at (proj₁ (unpair z₂ (proj₁ (unpair z₁ y)))) (proj₂ (unpair z₂ (proj₁ (unpair z₁ y)))) (proj₂ (unpair z₁ y)))
+          (trans (cong (λ q → kron z₁ (kron z₂ X Y) W (rc z₁ q (proj₂ (unpair z₁ y)))) (rc-unpair z₂ (proj₁ (unpair z₁ y))))
+                 (cong (kron z₁ (kron z₂ X Y) W) (rc-unpair z₁ y)))))
