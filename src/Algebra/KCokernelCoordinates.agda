@@ -28,6 +28,8 @@ open import Data.Empty using (⊥; ⊥-elim)
 import Algebra.FinComplement as FC
 import Matrix.Base (CommutativeRing.semiring K) as KB
 import Matrix.Equivalence K as EK
+open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid K) using (∑-distrib-+)
+open import Algebra.Properties.Semiring.Sum (CommutativeRing.semiring K) using (*-distribˡ-sum; *-distribʳ-sum)
 open import Algebra.KCoordinateDimension K zero? inv nz1
 open CommutativeRing K using (Carrier; 0#; 1#; _+_; _*_; _≈_; refl; trans; sym; +-cong; *-cong; +-identityˡ; +-identityʳ; *-identityˡ; *-identityʳ; zeroˡ; zeroʳ; distribˡ; reflexive; -_; *-comm; *-assoc)
 open import Matrix.PartialPermutation K using (PP)
@@ -37,18 +39,13 @@ open import Ring.IntegerSolver K using (solve; _:=_; _:+_; :-_)
 -- Finite sums
 
 sumᴷ-add : ∀ s (f g : Fin s → Carrier) → sumᴷ s (λ i → f i + g i) ≈ sumᴷ s f + sumᴷ s g
-sumᴷ-add ℕ.zero f g = sym (+-identityˡ 0#)
-sumᴷ-add (suc s) f g =
-  trans (+-cong refl (sumᴷ-add s (λ i → f (Fin.suc i)) (λ i → g (Fin.suc i))))
-        (solve 4 (λ a b p q → ((a :+ b) :+ (p :+ q)) := ((a :+ p) :+ (b :+ q))) refl
-           (f Fin.zero) (g Fin.zero) (sumᴷ s (λ i → f (Fin.suc i))) (sumᴷ s (λ i → g (Fin.suc i))))
+sumᴷ-add s = ∑-distrib-+ {s}
 
 sumᴷ-scale : ∀ s a (f : Fin s → Carrier) → sumᴷ s (λ i → a * f i) ≈ a * sumᴷ s f
-sumᴷ-scale ℕ.zero a f = sym (zeroʳ a)
-sumᴷ-scale (suc s) a f = trans (+-cong refl (sumᴷ-scale s a (λ i → f (Fin.suc i)))) (sym (distribˡ a _ _))
+sumᴷ-scale s a f = sym (*-distribˡ-sum a f)
 
 sumᴷ-scaleʳ : ∀ s a (f : Fin s → Carrier) → sumᴷ s (λ i → f i * a) ≈ sumᴷ s f * a
-sumᴷ-scaleʳ s a f = trans (sumᴷ-cong s (λ i → *-comm (f i) a)) (trans (sumᴷ-scale s a f) (*-comm a _))
+sumᴷ-scaleʳ s a f = sym (*-distribʳ-sum a f)
 
 sumᴷ-comm : ∀ a b (f : Fin a → Fin b → Carrier) →
   sumᴷ a (λ i → sumᴷ b (λ j → f i j)) ≈ sumᴷ b (λ j → sumᴷ a (λ i → f i j))

@@ -26,6 +26,8 @@ import Data.Fin.Base as Fin
 import Data.Nat.Properties as NP
 import Relation.Binary.PropositionalEquality as P
 import Matrix.Base (CommutativeRing.semiring K) as KB
+open import Algebra.FinSumSupport (CommutativeRing.+-monoid K) using (sum-zeros)
+open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid K) using (sum; sum-cong-≋)
 import Matrix.ExactBound K zero? inv nz1 as EB
 open CommutativeRing K using (Carrier; 0#; 1#; _+_; _*_; _≈_; refl; trans; sym; +-cong; *-cong; +-identityˡ; +-identityʳ; *-identityʳ; zeroʳ)
 open import Ring.IntegerSolver K using (solve; _:=_; _:+_; :-_)
@@ -48,8 +50,7 @@ O : ∀ {m} → Col m
 O _ = 0#
 
 sumᴷ : ∀ s → (Fin s → Carrier) → Carrier
-sumᴷ ℕ.zero g = 0#
-sumᴷ (ℕ.suc s) g = g Fin.zero + sumᴷ s (λ t → g (Fin.suc t))
+sumᴷ s g = sum {s} g
 
 colsum : ∀ {m} t → (Fin t → Col m) → Col m
 colsum t f i = sumᴷ t (λ r → f r i)
@@ -61,12 +62,10 @@ colsum t f i = sumᴷ t (λ r → f r i)
 δ (Fin.suc s) (Fin.suc t) = δ s t
 
 sumᴷ-cong : ∀ s {f g : Fin s → Carrier} → (∀ i → f i ≈ g i) → sumᴷ s f ≈ sumᴷ s g
-sumᴷ-cong ℕ.zero e = refl
-sumᴷ-cong (ℕ.suc s) e = +-cong (e Fin.zero) (sumᴷ-cong s (λ i → e (Fin.suc i)))
+sumᴷ-cong s = sum-cong-≋ {s}
 
 sumᴷ-zero : ∀ s (f : Fin s → Carrier) → (∀ i → f i ≈ 0#) → sumᴷ s f ≈ 0#
-sumᴷ-zero ℕ.zero f z = refl
-sumᴷ-zero (ℕ.suc s) f z = trans (+-cong (z Fin.zero) (sumᴷ-zero s (λ i → f (Fin.suc i)) (λ i → z (Fin.suc i)))) (+-identityˡ 0#)
+sumᴷ-zero s = sum-zeros {s}
 
 -- Σₛ cₛ·δₛₜ = cₜ
 sumᴷ-δ : ∀ {n} (c : Fin n → Carrier) (t : Fin n) → sumᴷ n (λ s → c s * δ s t) ≈ c t
