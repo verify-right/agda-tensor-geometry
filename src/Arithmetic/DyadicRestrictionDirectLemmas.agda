@@ -21,13 +21,15 @@ open import Arithmetic.HeightBoundedRestrictionEntry
 open import Arithmetic.HeightBoundedRestriction
 open import Arithmetic.DyadicRestrictionCoc
 open import Arithmetic.DyadicRestrictionOtimes2
-open import Arithmetic.DyadicRestrictionPowerDirect using (direct-entry)
+open import Arithmetic.DyadicRestrictionPowerDirect using (direct-entry; Dist; zG; zH; zS)
 open import Arithmetic.DyadicRestrictionCopiesKron using (gL; gR; gLleg; gRleg; gLleg-↑ˡ; gLleg-↑ʳ; gRleg-↑ˡ; gRleg-↑ʳ)
 open import Matrix.BlockCat (CommutativeSemiring.semiring CS) using (fin-cases)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts)
 open import Tensor.Legwise using (Zip; end; leg; module Ops)
-open Ops CS using (direct)
+open Ops CS using (direct; kron)
+open import Arithmetic.DyadicRestrictionPowerDirect2 using (zkOf; kron-direct-sel′; direct-kron-sel′)
+open import Arithmetic.DyadicRestrictionKronComm using (SelRestricts-kron-comm)
 
 ------------------------------------------------------------------------
 -- Commutativity
@@ -89,3 +91,27 @@ SelRestricts-direct-comm z z′ S T =
     (trans (cong₂ ℚ._+_ (cong (maybe′ S 0ℚ) (gL-swp z z′ y)) (cong (maybe′ T 0ℚ) (gR-swp z z′ y)))
     (trans (QP.+-comm (maybe′ S 0ℚ (gapp (gR z′) y)) (maybe′ T 0ℚ (gapp (gL z′) y)))
            (sym (direct-entry z′ T S y))))))
+
+------------------------------------------------------------------------
+-- ⊗ distributes over ⊕ in the right factor:  X ⊗ (A ⊕ B)  ≅  (X ⊗ A) ⊕ (X ⊗ B).
+-- Commute the factors, distribute on the left (`kron-direct-sel′`), commute back inside the sum.
+-- `D` carries the leg sizes of A, B, X.
+
+SelRestricts-kron-direct-right : ∀ {ds es ps fs kx g₁ g₂ g₃} (D : Dist ds es ps) (z : Zip _+ₙ_ ds es fs)
+  (zx : Zip _×ₙ_ ps fs kx) (z₁ : Zip _×ₙ_ ps ds g₁) (z₂ : Zip _×ₙ_ ps es g₂) (z₃ : Zip _+ₙ_ g₁ g₂ g₃)
+  (X : Tensor ps) (A : Tensor ds) (B : Tensor es) →
+  SelRestricts (kron zx X (direct z A B)) (direct z₃ (kron z₁ X A) (kron z₂ X B))
+SelRestricts-kron-direct-right D z zx z₁ z₂ z₃ X A B =
+  SelRestricts-trans (SelRestricts-kron-comm zx (zkOf z D) X (direct z A B))
+  (SelRestricts-trans (kron-direct-sel′ D z (zkOf z D) A B X)
+    (SelRestricts-direct (zS D) z₃ (SelRestricts-kron-comm (zG D) z₁ A X) (SelRestricts-kron-comm (zH D) z₂ B X)))
+
+SelRestricts-direct-kron-right : ∀ {ds es ps fs kx g₁ g₂ g₃} (D : Dist ds es ps) (z : Zip _+ₙ_ ds es fs)
+  (zx : Zip _×ₙ_ ps fs kx) (z₁ : Zip _×ₙ_ ps ds g₁) (z₂ : Zip _×ₙ_ ps es g₂) (z₃ : Zip _+ₙ_ g₁ g₂ g₃)
+  (X : Tensor ps) (A : Tensor ds) (B : Tensor es) →
+  SelRestricts (direct z₃ (kron z₁ X A) (kron z₂ X B)) (kron zx X (direct z A B))
+SelRestricts-direct-kron-right D z zx z₁ z₂ z₃ X A B =
+  SelRestricts-trans
+    (SelRestricts-direct z₃ (zS D) (SelRestricts-kron-comm z₁ (zG D) X A) (SelRestricts-kron-comm z₂ (zH D) X B))
+  (SelRestricts-trans (direct-kron-sel′ D z (zkOf z D) A B X)
+    (SelRestricts-kron-comm (zkOf z D) zx (direct z A B) X))
