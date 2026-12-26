@@ -15,12 +15,12 @@ open import Arithmetic.DyadicRestrictionAssoc using (SelRestricts-assoc)
 open import Arithmetic.DyadicRestrictionDirectLemmas
   using (SelRestricts-direct-comm; SelRestricts-assoc-rev; SelRestricts-kron-direct-right; SelRestricts-direct-kron-right)
 open import Arithmetic.DyadicRestrictionPowerDirect using (Dist; end; leg; shG; shH; zG; zH; zS; shK′)
-open import Arithmetic.DyadicRestrictionPowerDirect2 using (Stage; stage; stepStage; SelRestricts-kron-right)
+open import Arithmetic.DyadicRestrictionPowerDirect2 using (Stage; stage; stepStage; tower; SelRestricts-kron-right; power-to-tower; tower-to-power)
 open Stage
 open import Arithmetic.DyadicRestrictionPascal
 open import Tensor.Finite CS
 open import Tensor.Legwise using (Zip; end; leg; module Ops)
-open Ops CS using (kron; direct)
+open Ops CS using (kron; direct; power)
 
 ------------------------------------------------------------------------
 -- Stages up to two-way selection restriction.
@@ -110,3 +110,38 @@ pascal-sum X X′ (t ∷ r@(u ∷ us)) =
   (≈ₛ-trans (⊕ₛ-cong (≈ₛ-refl _) (⊕ₛ-cong (≈ₛ-refl _) (pascal-sum X X′ r)))
   (≈ₛ-trans (shuffle (kronR X X′ t) (kronL X X′ t) (kronR X X′ (sumV r)) (kronL X X′ (sumV r)))
             (⊕ₛ-cong (≈ₛ-sym (kronR-⊕ X X′ t (sumV r))) (≈ₛ-sym (kronL-⊕ X X′ t (sumV r))))))
+
+------------------------------------------------------------------------
+-- Gₙ ≈ Tₙ.
+
+kronL-cong : ∀ {ds es} (X : Tensor ds) (X′ : Tensor es) {A B : Stage ds es} → A ≈ₛ B → kronL X X′ A ≈ₛ kronL X X′ B
+kronL-cong X X′ {stage _ D _} {stage _ E _} (f ,, g) =
+  SelRestricts-kron-right (zG D) (zG E) X f ,, SelRestricts-kron-right (zG E) (zG D) X g
+
+kronR-cong : ∀ {ds es} (X : Tensor ds) (X′ : Tensor es) {A B : Stage ds es} → A ≈ₛ B → kronR X X′ A ≈ₛ kronR X X′ B
+kronR-cong X X′ {stage _ D _} {stage _ E _} (f ,, g) =
+  SelRestricts-kron-right (zH D) (zH E) X′ f ,, SelRestricts-kron-right (zH E) (zH D) X′ g
+
+-- the word-tree step is  X ⊗ – ⊕ X′ ⊗ –
+step≈ : ∀ {ds es} (X : Tensor ds) (X′ : Tensor es) (A : Stage ds es) → stepStage X X′ A ≈ₛ kronL X X′ A ⊕ₛ kronR X X′ A
+step≈ X X′ (stage _ D S) =
+  SelRestricts-direct (zS D) (zSum (gD D) (hD D)) (SelRestricts-refl _) (SelRestricts-refl _) ,,
+  SelRestricts-direct (zSum (gD D) (hD D)) (zS D) (SelRestricts-refl _) (SelRestricts-refl _)
+
+G≈tower : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (n : ℕ) →
+  G z X X′ n ≈ₛ tower z X X′ n
+G≈tower z X X′ zero    = ≈ₛ-refl _
+G≈tower z X X′ (suc n) =
+  ≈ₛ-trans (pascal-sum X X′ (row z X X′ n))
+  (≈ₛ-trans (⊕ₛ-comm (kronR X X′ (G z X X′ n)) (kronL X X′ (G z X X′ n)))
+  (≈ₛ-trans (⊕ₛ-cong (kronL-cong X X′ (G≈tower z X X′ n)) (kronR-cong X X′ (G≈tower z X X′ n)))
+            (≈ₛ-sym (step≈ X X′ (tower z X X′ n)))))
+
+-- (X ⊕ X′)ⁿ ⪰ Gₙ ⪰ (X ⊕ X′)ⁿ
+power-to-G : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (n : ℕ) →
+  SelRestricts (power (direct z X X′) n) (tens (G z X X′ n))
+power-to-G z X X′ n = SelRestricts-trans (power-to-tower z X X′ n) (bwd (G≈tower z X X′ n))
+
+G-to-power : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (n : ℕ) →
+  SelRestricts (tens (G z X X′ n)) (power (direct z X X′) n)
+G-to-power z X X′ n = SelRestricts-trans (fwd (G≈tower z X X′ n)) (tower-to-power z X X′ n)
