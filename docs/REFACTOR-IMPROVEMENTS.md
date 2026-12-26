@@ -45,6 +45,8 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | `Algebra.RationalAMGM.qsum`, `qprod` are the standard library's sums | five inductions | `b6ecb12` | +12 −21 |
 | `Algebra.WordSum`: sums over words, laws from two computation rules; subsets, selectors, fermionic states and the determinant are instances | about 35 inductions; one new | polynomial-algebra `ba15c68`, linear-algebra `3b3ca3d`, merge `b7983f0` | +262 −157 |
 | The standard library `sum` in `CubeInfluence`, `SliceRank`, `DividedDifference`, `ExponentVectors` and `DeletionComplex` | five private sums over `Fin n` and 9 inductions | `d066ba7`, `78e6df4` | +49 −100 |
+| `Algebra.FinSum`: monotone, closed and homomorphism laws of sums, from the parametricity of `foldr` | 22 lemmas in 20 modules | polynomial-algebra `f2b0de3`, `6a3dfd1` | +84 −53 |
+| `Algebra.FinSumSupport`: sums whose terms vanish, everywhere or away from one index; polynomial sums are the standard `sum` | copies of the two lemmas in seven modules, two private polynomial sums and their laws | polynomial-algebra `aabe436`, `370cbef` | +60 −108 |
 
 The commits up to 24 December made the libraries 657 lines smaller. Of these lines, 632 come from `6c871ca`, which removed a second copy of a theory.
 The gain elsewhere is reuse, not length.
