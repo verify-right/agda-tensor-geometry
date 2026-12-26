@@ -133,18 +133,8 @@ module Independence {c ℓ} (R : CommutativeRing c ℓ) where
 
   open CommutativeRing R using (Carrier; _≈_; 0#; 1#; _*_; _+_; *-cong; +-cong; zeroˡ; zeroʳ; *-identityʳ; +-identityˡ; +-identityʳ; reflexive; +-commutativeMonoid) renaming (refl to ≈refl; trans to ≈trans; sym to ≈sym)
   open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (sum)
+  open import Algebra.FinSumSupport (CommutativeRing.+-monoid R) public using (sum-single) renaming (sum-zeros to sum-zero)
   open import Relation.Binary.Reasoning.Setoid (CommutativeRing.setoid R)
-
-  sum-zero : ∀ {m} (f : Fin m → Carrier) → (∀ j → f j ≈ 0#) → sum f ≈ 0#
-  sum-zero {zero} f e = ≈refl
-  sum-zero {suc m} f e = ≈trans (+-cong (e zero) (sum-zero (λ j → f (suc j)) (λ j → e (suc j)))) (+-identityˡ 0#)
-
-  -- A sum with at most one possibly nonzero term.
-  sum-single : ∀ {m} (f : Fin m → Carrier) (i : Fin m) → (∀ j → ¬ j ≡ i → f j ≈ 0#) → sum f ≈ f i
-  sum-single {suc m} f zero e = ≈trans (+-cong ≈refl (sum-zero (λ j → f (suc j)) (λ j → e (suc j) (λ ())))) (+-identityʳ _)
-  sum-single {suc m} f (suc i) e =
-    ≈trans (+-cong (e zero (λ ())) (sum-single (λ j → f (suc j)) i (λ j ne → e (suc j) (λ { refl → ne refl }))))
-          (+-identityˡ _)
 
   module _ (ι : ℤ → Carrier) (ι0 : ι (+ 0) ≈ 0#) (ι1 : ι (+ 1) ≈ 1#) where
     -- S-Ind. The hypothesis is only that the pivot coordinates ρ_{tⱼ} of Σᵢ cᵢ v_{tᵢ} vanish.

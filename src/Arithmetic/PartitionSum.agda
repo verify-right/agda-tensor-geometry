@@ -27,8 +27,10 @@ open import Data.Vec.Relation.Unary.All using (All; []; _∷_)
 import Data.Vec.Relation.Binary.Equality.DecPropositional as VecEq
 open import Function.Base using (_∘_)
 open import Relation.Nullary using (Dec; yes; no; ¬_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; sym; trans; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; cong; cong₂; sym; trans; subst)
 open import Algebra.Properties.Semiring.Sum ℕₚ.+-*-semiring using (sum-cong-≗; ∑-comm; *-distribˡ-sum) renaming (sum to ∑)
+open import Algebra.FinSumSupport ℕₚ.+-0-monoid public using () renaming (sum-zeros to ∑-zero)
+open import Algebra.FinSumSupport ℕₚ.+-0-monoid using (sum-single)
 open import Arithmetic.YoungDiagram using (one-if)
 
 private variable
@@ -109,20 +111,18 @@ sumVec-zero a k = sumVec-scale a k 0 (λ _ → 0)
 ------------------------------------------------------------------------
 -- The equality indicator selects one term
 
-∑-zero : ∀ {n} (f : Fin n → ℕ) → (∀ y → f y ≡ 0) → ∑ f ≡ 0
-∑-zero {zero}  f z = refl
-∑-zero {suc n} f z = trans (cong₂ _+_ (z zero) (∑-zero (f ∘ suc) (z ∘ suc))) refl
-
 private
   select : ∀ n x (T : ℕ → ℕ) → x < n → ∑ (λ (y : Fin n) → one-if (toℕ y ℕₚ.≟ x) * T (toℕ y)) ≡ T x
-  select (suc n) zero    T _ =
-    trans (cong₂ _+_ (cong (_* T 0) (one-if-yes (0 ℕₚ.≟ 0) refl) )
-                     (∑-zero (λ (y : Fin n) → one-if (suc (toℕ y) ℕₚ.≟ 0) * T (suc (toℕ y))) (λ y → cong (_* T (suc (toℕ y))) (one-if-no (suc (toℕ y) ℕₚ.≟ 0) (λ ()))))) (trans (ℕₚ.+-identityʳ _) (ℕₚ.*-identityˡ _))
-  select (suc n) (suc x) T (s≤s x<n) =
-    trans (cong₂ _+_ (cong (_* T 0) (one-if-no (0 ℕₚ.≟ suc x) (λ ()))) 
-            (trans (∑≗ (λ (y : Fin n) → one-if (suc (toℕ y) ℕₚ.≟ suc x) * T (suc (toℕ y))) (λ y → one-if (toℕ y ℕₚ.≟ x) * T (suc (toℕ y))) (λ y → cong (_* T (suc (toℕ y)))
-                      (one-if-cong (suc (toℕ y) ℕₚ.≟ suc x) (toℕ y ℕₚ.≟ x) ℕₚ.suc-injective (cong suc))))
-                   (select n x (λ j → T (suc j)) x<n))) refl
+  select n x T x<n = trans (sum-single _ i off) (trans (cong₂ _*_ (one-if-yes (toℕ i ℕₚ.≟ x) i≡x) (cong T i≡x)) (ℕₚ.*-identityˡ _))
+    where
+      i : Fin n
+      i = fromℕ< x<n
+
+      i≡x : toℕ i ≡ x
+      i≡x = Finₚ.toℕ-fromℕ< x<n
+
+      off : ∀ j → j ≢ i → one-if (toℕ j ℕₚ.≟ x) * T (toℕ j) ≡ 0
+      off j j≢i = cong (_* T (toℕ j)) (one-if-no (toℕ j ℕₚ.≟ x) (λ j≡x → j≢i (Finₚ.toℕ-injective (trans j≡x (sym i≡x)))))
 
 -- Σ_v G v · [v = r] = G r
 sumVec-delta : ∀ a k (r : Vec ℕ a) → All (_≤ k) r → (G : Vec ℕ a → ℕ) →
