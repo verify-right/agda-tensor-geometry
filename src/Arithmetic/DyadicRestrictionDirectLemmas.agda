@@ -1,0 +1,91 @@
+{-# OPTIONS --safe --without-K #-}
+-- Direct-sum laws as restrictions by selectors (height 0):
+--     direct z S T  ⪰  direct z′ T S           (commutativity)
+-- The leg map  Fin (e + d) → Fin (d + e)  swaps the two blocks.  Entries of a direct sum are
+-- `direct-entry`: the sum of the left and right partial lookups, so the proof is an index computation
+-- on each leg followed by commutativity of +.
+module Arithmetic.DyadicRestrictionDirectLemmas where
+
+open import Data.Nat.Base as ℕ using (ℕ) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
+open import Data.Maybe.Base as M using (Maybe; nothing; just; maybe′)
+open import Data.Sum.Base using ([_,_]′)
+open import Data.Product.Base using (_,_; proj₁; proj₂)
+open import Data.Unit.Base using (tt)
+open import Data.Fin.Base using (Fin; _↑ˡ_; _↑ʳ_; splitAt)
+import Data.Fin.Properties as FP
+open import Data.Rational.Base as ℚ using (ℚ; 0ℚ)
+import Data.Rational.Properties as QP
+open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym; trans; cong; cong₂)
+open import Algebra.Bundles using (CommutativeSemiring)
+open import Arithmetic.HeightBoundedRestrictionEntry
+open import Arithmetic.HeightBoundedRestriction
+open import Arithmetic.DyadicRestrictionCoc
+open import Arithmetic.DyadicRestrictionOtimes2
+open import Arithmetic.DyadicRestrictionPowerDirect using (direct-entry)
+open import Arithmetic.DyadicRestrictionCopiesKron using (gL; gR; gLleg; gRleg; gLleg-↑ˡ; gLleg-↑ʳ; gRleg-↑ˡ; gRleg-↑ʳ)
+open import Matrix.BlockCat (CommutativeSemiring.semiring CS) using (fin-cases)
+open import Tensor.Finite CS
+open import Tensor.Restriction CS using (restricts)
+open import Tensor.Legwise using (Zip; end; leg; module Ops)
+open Ops CS using (direct)
+
+------------------------------------------------------------------------
+-- Commutativity
+
+-- One leg: swap the blocks.
+swp : ∀ d e → Fin (e +ₙ d) → Fin (d +ₙ e)
+swp d e y = [ (λ j → d ↑ʳ j) , (λ i → i ↑ˡ e) ]′ (splitAt e y)
+
+swp-↑ˡ : ∀ d e (j : Fin e) → swp d e (j ↑ˡ d) ≡ d ↑ʳ j
+swp-↑ˡ d e j rewrite FP.splitAt-↑ˡ e j d = refl
+
+swp-↑ʳ : ∀ d e (i : Fin d) → swp d e (e ↑ʳ i) ≡ i ↑ˡ e
+swp-↑ʳ d e i rewrite FP.splitAt-↑ʳ e d i = refl
+
+swpL : ∀ d e (y : Fin (e +ₙ d)) → gLleg d e (swp d e y) ≡ gRleg e d y
+swpL d e = fin-cases e d (λ y → gLleg d e (swp d e y) ≡ gRleg e d y)
+  (λ j → trans (cong (gLleg d e) (swp-↑ˡ d e j)) (trans (gLleg-↑ʳ d e j) (sym (gRleg-↑ˡ e d j))))
+  (λ i → trans (cong (gLleg d e) (swp-↑ʳ d e i)) (trans (gLleg-↑ˡ d e i) (sym (gRleg-↑ʳ e d i))))
+
+swpR : ∀ d e (y : Fin (e +ₙ d)) → gRleg d e (swp d e y) ≡ gLleg e d y
+swpR d e = fin-cases e d (λ y → gRleg d e (swp d e y) ≡ gLleg e d y)
+  (λ j → trans (cong (gRleg d e) (swp-↑ˡ d e j)) (trans (gRleg-↑ʳ d e j) (sym (gLleg-↑ˡ e d j))))
+  (λ i → trans (cong (gRleg d e) (swp-↑ʳ d e i)) (trans (gRleg-↑ˡ d e i) (sym (gLleg-↑ʳ e d i))))
+
+-- All legs.
+swpI : ∀ {ds es fs fs′} → Zip _+ₙ_ ds es fs → Zip _+ₙ_ es ds fs′ → Index fs′ → Index fs
+swpI end end tt = tt
+swpI (leg {d} {e} z) (leg z′) (y , ys) = swp d e y , swpI z z′ ys
+
+pfSwp : ∀ {ds es fs fs′} → Zip _+ₙ_ ds es fs → Zip _+ₙ_ es ds fs′ → Pf fs′ fs
+pfSwp end end = []
+pfSwp (leg {d} {e} z) (leg z′) = (λ y → just (swp d e y)) ∷ pfSwp z z′
+
+gapp-pfSwp : ∀ {ds es fs fs′} (z : Zip _+ₙ_ ds es fs) (z′ : Zip _+ₙ_ es ds fs′) (y : Index fs′) →
+  gapp (pfSwp z z′) y ≡ just (swpI z z′ y)
+gapp-pfSwp end end tt = refl
+gapp-pfSwp (leg z) (leg z′) (y , ys) rewrite gapp-pfSwp z z′ ys = refl
+
+gL-swp : ∀ {ds es fs fs′} (z : Zip _+ₙ_ ds es fs) (z′ : Zip _+ₙ_ es ds fs′) (y : Index fs′) →
+  gapp (gL z) (swpI z z′ y) ≡ gapp (gR z′) y
+gL-swp end end tt = refl
+gL-swp (leg {d} {e} z) (leg z′) (y , ys) = cong₂ consM (swpL d e y) (gL-swp z z′ ys)
+
+gR-swp : ∀ {ds es fs fs′} (z : Zip _+ₙ_ ds es fs) (z′ : Zip _+ₙ_ es ds fs′) (y : Index fs′) →
+  gapp (gR z) (swpI z z′ y) ≡ gapp (gL z′) y
+gR-swp end end tt = refl
+gR-swp (leg {d} {e} z) (leg z′) (y , ys) = cong₂ consM (swpR d e y) (gR-swp z z′ ys)
+
+SelRestricts-direct-comm : ∀ {ds es fs fs′} (z : Zip _+ₙ_ ds es fs) (z′ : Zip _+ₙ_ es ds fs′)
+  (S : Tensor ds) (T : Tensor es) → SelRestricts (direct z S T) (direct z′ T S)
+SelRestricts-direct-comm z z′ S T =
+  restricts (selMaps (pfSwp z z′)) wit , SelMaps-selMaps (pfSwp z z′)
+  where
+  wit : act (selMaps (pfSwp z z′)) (direct z S T) ≈ᵗ direct z′ T S
+  wit y =
+    trans (act-sel (pfSwp z z′) (direct z S T) y)
+    (trans (cong (maybe′ (direct z S T) 0ℚ) (gapp-pfSwp z z′ y))
+    (trans (direct-entry z S T (swpI z z′ y))
+    (trans (cong₂ ℚ._+_ (cong (maybe′ S 0ℚ) (gL-swp z z′ y)) (cong (maybe′ T 0ℚ) (gR-swp z z′ y)))
+    (trans (QP.+-comm (maybe′ S 0ℚ (gapp (gR z′) y)) (maybe′ T 0ℚ (gapp (gL z′) y)))
+           (sym (direct-entry z′ T S y))))))
