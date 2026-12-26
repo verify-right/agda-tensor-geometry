@@ -25,19 +25,17 @@ open import Data.Integer.Base as ℤ using (ℤ; +_; _+_; _-_; +≤+) renaming (
 open import Relation.Nullary using (yes; no)
 import Data.Integer.Properties as ZP
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
-open import Data.Integer.Divisibility.Signed using (_∣_)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing) using (Matrix; _·_)
-open import Integer.Smith using (Smith; no-rows; no-cols; zeros; pivot; Result; normal)
-open import Integer.SmithPrefix using (prefix)
+open import Integer.Smith using (Result; normal)
 open import Arithmetic.Majorization using (P; T; T-++; split; P-++ˡ)
 open import Arithmetic.Legendre using (P-full)
 open import Arithmetic.RelativePositionTriangle using (coP; Triangle)
-open import Arithmetic.SmithProduct using (prefix-mul)
-open import Arithmetic.SmithPAdic q using (pivots; profile)
-import NumberTheory.Valuation q as NV
-import NumberTheory.IntegerValuation q as IV
+open import Arithmetic.RelativePositionSingular q pp public
+  using (prof; length-prof; prefix-pos; val-one; val-prefix)
+open import Arithmetic.RelativePositionSingular q pp using (finite-prefix-inequality)
+open import Arithmetic.SmithPAdic q using (pivots)
 
 ------------------------------------------------------------------------
 -- Lists: the k smallest entries of the reversed list
@@ -67,35 +65,6 @@ coP-reverse l k k≤n = PE.trans (PE.cong₂ _-_ (T-reverse l) tailP) (PE.trans 
     P-++ˡ′ ys zs e = P-++ˡ (length l ∸ k) ys zs (NP.≤-reflexive (PE.sym e))
 
 ------------------------------------------------------------------------
--- Matrices: valuation of the prefix product
-
-prof : ∀ {m n} {A : Matrix m n} → Smith A → List ℤ
-prof sm = map +_ (profile sm)
-
-length-prof : ∀ {m n} {A : Matrix m n} (sm : Smith A) → length (prof sm) ≡ length (pivots sm)
-length-prof sm = PE.trans (LP.length-map +_ (profile sm)) (LP.length-map _ (pivots sm))
-
-prefix-pos : ∀ {m n} {A : Matrix m n} (s : Smith A) k → k ≤ₙ length (pivots s) → 0 <ₙ prefix s k
-prefix-pos s zero _ = s≤s z≤n
-prefix-pos (no-rows _) (suc k) ()
-prefix-pos (no-cols _) (suc k) ()
-prefix-pos (zeros _ _) (suc k) ()
-prefix-pos (pivot d _ _ _ s) (suc k) (s≤s h) = NP.*-mono-< {0} {suc d} {0} {prefix s k} (s≤s z≤n) (prefix-pos s k h)
-
-val-one : NV.valuation 1 ≡ 0
-val-one = NP.+-cancelˡ-≡ (NV.valuation 1) _ 0 (PE.trans (PE.sym (NV.valuation-mul pp 1 1)) (PE.sym (NP.+-identityʳ (NV.valuation 1))))
-
-val-prefix : ∀ {m n} {A : Matrix m n} (s : Smith A) k (h : k ≤ₙ length (pivots s)) →
-  + NV.valuation (prefix s k) {{ℕ.>-nonZero (prefix-pos s k h)}} ≡ P k (prof s)
-val-prefix s zero h = PE.cong +_ val-one
-val-prefix (no-rows _) (suc k) ()
-val-prefix (no-cols _) (suc k) ()
-val-prefix (zeros _ _) (suc k) ()
-val-prefix (pivot d _ _ _ s) (suc k) (s≤s h) =
-  PE.trans (PE.cong +_ (NV.valuation-mul pp (suc d) (prefix s k) {{_}} {{ℕ.>-nonZero (prefix-pos s k h)}}))
-    (PE.trans (ZP.pos-+ (NV.valuation (suc d)) (NV.valuation (prefix s k) {{ℕ.>-nonZero (prefix-pos s k h)}})) (PE.cong (λ t → + NV.valuation (suc d) + t) (val-prefix s k h)))
-
-------------------------------------------------------------------------
 -- The co-prefix inequality and the Triangle certificate
 
 private
@@ -104,9 +73,6 @@ private
 
   coP-rev : ∀ n k l → length l ≡ n → k ≤ₙ n → coP n k (reverse l) ≡ P k l
   coP-rev n k l PE.refl k≤n = coP-reverse l k k≤n
-
-  pos-+′ : ∀ a b → + (a ℕ.+ b) ≡ + a + + b
-  pos-+′ = ZP.pos-+
 
 module _ {n} {A B : Matrix n n} (rA : Result A) (rB : Result B) (rAB : Result (A · B)) where
   private
@@ -118,31 +84,10 @@ module _ {n} {A B : Matrix n n} (rA : Result A) (rB : Result B) (rAB : Result (A
   prefix-inequality : length (pivots sA) ≡ n → length (pivots sB) ≡ n → length (pivots sC) ≡ n →
     ∀ k → k ≤ₙ n → P k (prof sA) + P k (prof sB) ≤ᶻ P k (prof sC)
   prefix-inequality hA hB hC k k≤n =
-    PE.subst₂ _≤ᶻ_ eqL vC (+≤+ ineq)
-    where
-    pA = prefix sA k
-    pB = prefix sB k
-    pC = prefix sC k
-    nzA : ℕ.NonZero pA
-    nzB : ℕ.NonZero pB
-    nzC : ℕ.NonZero pC
-    nzA = ℕ.>-nonZero (prefix-pos sA k (PE.subst (k ≤ₙ_) (PE.sym hA) k≤n))
-    nzB = ℕ.>-nonZero (prefix-pos sB k (PE.subst (k ≤ₙ_) (PE.sym hB) k≤n))
-    nzC = ℕ.>-nonZero (prefix-pos sC k (PE.subst (k ≤ₙ_) (PE.sym hC) k≤n))
-    vA : + NV.valuation pA {{nzA}} ≡ P k (prof sA)
-    vA = val-prefix sA k (PE.subst (k ≤ₙ_) (PE.sym hA) k≤n)
-    vB : + NV.valuation pB {{nzB}} ≡ P k (prof sB)
-    vB = val-prefix sB k (PE.subst (k ≤ₙ_) (PE.sym hB) k≤n)
-    vC : + NV.valuation pC {{nzC}} ≡ P k (prof sC)
-    vC = val-prefix sC k (PE.subst (k ≤ₙ_) (PE.sym hC) k≤n)
-    eqL : + (NV.valuation pA {{nzA}} ℕ.+ NV.valuation pB {{nzB}}) ≡ P k (prof sA) + P k (prof sB)
-    eqL = PE.trans (pos-+′ (NV.valuation pA {{nzA}}) (NV.valuation pB {{nzB}})) (PE.cong₂ _+_ vA vB)
-    mulv : IV.valuation (+ pA ℤ.* + pB) {{ZP.i*j≢0 (+ pA) (+ pB) {{nzA}} {{nzB}}}} ≡ NV.valuation pA {{nzA}} ℕ.+ NV.valuation pB {{nzB}}
-    mulv = IV.valuation-mul pp (+ pA) (+ pB) {{nzA}} {{nzB}}
-    dvd : IV.valuation (+ pA ℤ.* + pB) {{ZP.i*j≢0 (+ pA) (+ pB) {{nzA}} {{nzB}}}} ≤ₙ NV.valuation pC {{nzC}}
-    dvd = IV.valuation-dvd (+ pA ℤ.* + pB) (+ pC) {{ZP.i*j≢0 (+ pA) (+ pB) {{nzA}} {{nzB}}}} {{nzC}} (prefix-mul rA rB rAB k k≤n k≤n)
-    ineq : NV.valuation pA {{nzA}} ℕ.+ NV.valuation pB {{nzB}} ≤ₙ NV.valuation pC {{nzC}}
-    ineq = PE.subst (λ x → x ≤ₙ NV.valuation pC {{nzC}}) mulv dvd
+    finite-prefix-inequality rA rB rAB k k≤n k≤n
+      (PE.subst (k ≤ₙ_) (PE.sym hA) k≤n)
+      (PE.subst (k ≤ₙ_) (PE.sym hB) k≤n)
+      (PE.subst (k ≤ₙ_) (PE.sym hC) k≤n)
 
   -- The Triangle certificate: decreasing p-adic types of A, B and AB, given full rank and additive degree.
   triangle-matrices : length (pivots sA) ≡ n → length (pivots sB) ≡ n → length (pivots sC) ≡ n →
