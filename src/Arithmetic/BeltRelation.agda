@@ -13,7 +13,8 @@
 --     with more than m letters.
 --   * `belt`: hence sh p F z = 0 for every word z with more than m letters.
 --   * `belt-brackets`: for F(s, c) = ε(u ++ s) · ε(c ++ v), where ε is the sign of a word
---     (`Matrix.Determinant.Sign`),  Σ_{(s,c)} sign(s, c) ε(u ++ s) ε(c ++ v) = 0.
+--     (`Matrix.Determinant.Sign`),  Σ_{(s,c)} sign(s, c) ε(u ++ s) ε(c ++ v) = 0. `belt-labels` states this for
+--     a list z of labels that carry letters.
 -- No division is used, so the relation holds over every commutative ring, in every characteristic. The usual
 -- proof antisymmetrises over all permutations of z and divides by |s|!·|c|!.
 -- References: G. D. James, The Representation Theory of the Symmetric Groups, LNM 682, §7 (Garnir
@@ -29,6 +30,9 @@ import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin)
 open import Data.List.Base as List using (List; []; _∷_; _++_; length)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
+import Data.List.Relation.Unary.All.Properties as AllP
+open import Data.List.Properties using (map-++; length-map)
+import Data.List.Relation.Unary.All as All
 open import Data.Vec.Base as Vec using (Vec; []; _∷_; toList; fromList)
 open import Data.Vec.Properties using (toList∘fromList)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
@@ -74,6 +78,10 @@ lc-cong : ∀ {l : List (Carrier × X)} {f g} → All (λ t → f (proj₂ t) �
 lc-cong [] = refl
 lc-cong (e ∷ es) = +-cong (*-congˡ e) (lc-cong es)
 
+lc-*ʳ : ∀ (l : List (Carrier × X)) f k → lc l (λ x → f x * k) ≈ lc l f * k
+lc-*ʳ [] f k = sym (zeroˡ k)
+lc-*ʳ ((c , x) ∷ l) f k = trans (+-cong (sym (*-assoc _ _ _)) (lc-*ʳ l f k)) (sym (distribʳ k _ _))
+
 -- Substitute a combination for every point.
 bind : List (Carrier × X) → (X → List (Carrier × Y)) → List (Carrier × Y)
 bind [] h = []
@@ -83,6 +91,18 @@ lc-bind : ∀ (l : List (Carrier × X)) (h : X → List (Carrier × Y)) f → lc
 lc-bind [] h f = refl
 lc-bind ((c , x) ∷ l) h f = trans (lc-++ (List.map (relabel c (λ y → y)) (h x)) (bind l h) f)
   (+-cong (lc-relabel c (λ y → y) (h x) f) (lc-bind l h f))
+
+-- P holds at every point of the combination.
+Points : ∀ {a p} {X : Set a} → (X → Set p) → List (Carrier × X) → Set _
+Points P = All (λ t → P (proj₂ t))
+
+points-relabel : ∀ {p} {P : Y → Set p} k (g : X → Y) {l} → Points (λ x → P (g x)) l → Points P (List.map (relabel k g) l)
+points-relabel k g = AllP.map⁺
+
+points-bind : ∀ {p} {P : Y → Set p} (l : List (Carrier × X)) (h : X → List (Carrier × Y)) →
+  Points (λ x → Points P (h x)) l → Points P (bind l h)
+points-bind [] h [] = []
+points-bind ((c , x) ∷ l) h (q ∷ qs) = AllP.++⁺ (points-relabel c (λ y → y) q) (points-bind l h qs)
 
 ------------------------------------------------------------------------
 -- Signed splittings
@@ -259,3 +279,16 @@ brackets-bialt u v = bialt
 belt-brackets : ∀ {m} p (u v z : List (Fin m)) → m ℕ.< length z →
   lc (sel p z) (λ t → br (u ++ proj₁ t) * br (proj₂ t ++ v)) ≈ 0#
 belt-brackets p u v z m<z = trans (sym (sh≈lc p (λ s c → br (u ++ s) * br (c ++ v)) z)) (belt p (brackets-bialt u v) z m<z)
+
+-- The same for a word z of labels that carry the letters g(x).
+belt-labels : ∀ {a m} {X : Set a} (g : X → Fin m) p (u v z : List X) → m ℕ.< length z →
+  lc (sel p z) (λ t → br (List.map g (u ++ proj₁ t)) * br (List.map g (proj₂ t ++ v))) ≈ 0#
+belt-labels {m = m} g p u v z m<z =
+  trans (lc-cong (All.universal (λ t → reflexive (P.cong₂ (λ x y → br x * br y)
+          (map-++ g u (proj₁ (proj₂ t))) (map-++ g (proj₂ (proj₂ t)) v))) (sel p z)))
+  (trans (sym (sh≈lc p (λ s c → F (List.map g s) (List.map g c)) z))
+  (trans (sym (sh-map p g F z))
+         (belt p (brackets-bialt (List.map g u) (List.map g v)) (List.map g z) (P.subst (m ℕ.<_) (P.sym (length-map g z)) m<z))))
+  where
+  F : List (Fin m) → List (Fin m) → Carrier
+  F s c = br (List.map g u ++ s) * br (c ++ List.map g v)
