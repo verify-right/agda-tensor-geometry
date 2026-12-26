@@ -23,6 +23,7 @@ module Arithmetic.ProductCarrier where
 
 open import Algebra.Bundles using (CommutativeMonoid)
 open import Algebra.Structures using (IsCommutativeMonoid; IsMonoid; IsSemigroup; IsMagma)
+open import Arithmetic.BernoulliInequality using (bernoulli)
 open import Data.Nat.Base using (NonZero; ℕ; zero; suc; _+_; _*_; _^_; _≤_; z≤n; s≤s; s≤s⁻¹; pred; _<_)
 open import Relation.Nullary using (¬_)
 open import Data.Nat.Properties
@@ -87,18 +88,6 @@ cancel {a} {b} {d} h = s≤s⁻¹ (*-cancelʳ-≤ (suc a) (suc b) (suc d)
 ×-power : ∀ k x → suc (k × x) ≡ suc x ^ k
 ×-power zero x = refl
 ×-power (suc k) x = trans (shift x (k × x)) (cong (suc x *_) (×-power k x))
-
--- Bernoulli-type bound: B^k · (B + k) ≤ B · (B + 1)^k.
-bernoulli : ∀ B k → B ^ k * (B + k) ≤ B * suc B ^ k
-bernoulli B zero = ≤-reflexive (trans (*-identityˡ (B + 0)) (trans (+-identityʳ B) (sym (*-identityʳ B))))
-bernoulli B (suc k) = ≤-trans step (≤-trans (*-monoʳ-≤ (suc B) (bernoulli B k)) (≤-reflexive eq))
-  where
-  step : B * B ^ k * (B + suc k) ≤ suc B * (B ^ k * (B + k))
-  step = ≤-trans (m≤m+n _ (B ^ k * k)) (≤-reflexive (sym (solve 3
-    (λ b p k → (con 1 :+ b) :* (p :* (b :+ k)) := (b :* p) :* (b :+ (con 1 :+ k)) :+ p :* k)
-    refl B (B ^ k) k)))
-  eq : suc B * (B * suc B ^ k) ≡ B * (suc B * suc B ^ k)
-  eq = solve 2 (λ b q → (con 1 :+ b) :* (b :* q) := b :* ((con 1 :+ b) :* q)) refl B (suc B ^ k)
 
 -- Archimedean property: no positive gap survives arbitrarily many repetitions.
 -- Archimedean : ∀ a b d → (∀ i → suc i × a ≤ (suc i × b) ∙ d) → a ≤ b

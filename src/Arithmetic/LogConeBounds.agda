@@ -1,8 +1,7 @@
 {-# OPTIONS --safe --without-K #-}
 -- Natural-number estimates behind the integer separation lemma of the log-cone order.
 --   * `bracket`: every x ≥ 1 lies in [2^k, 2^(k+1)] for some k (the bit length k = ⌊log₂ x⌋);
---   * `bern`: Bernoulli's inequality in the form w^N (w+N) ≤ w (w+1)^N;
---   * `key`: if w < u and w·2^B < w+N then w^N·2^B < u^N;
+--   * `key`: if w < u and w·2^B < w+N then w^N·2^B < u^N, by `BernoulliInequality.bernoulli`;
 --   * `Pr-below`, `Pr-above`: with k_p = ⌊log₂ p^N⌋,  2^{Σ k_p a_p} ≤ (∏ p^{a_p})^N ≤ 2^{Σ k_p a_p + Σ a_p}.
 module Arithmetic.LogConeBounds where
 
@@ -12,6 +11,7 @@ open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
 open import Relation.Nullary using (yes; no; Dec)
 open import Relation.Binary.PropositionalEquality
+open import Arithmetic.BernoulliInequality using (bernoulli)
 open import Arithmetic.PrimeProduct using (Sm; Pr)
 
 ------------------------------------------------------------------------
@@ -47,25 +47,10 @@ kf-spec N p 1≤p = subst (λ x → 2 ^ kf N p ≤ x × x ≤ 2 ^ suc (kf N p)) 
     where instance _ = >-nonZero 1≤p
 
 ------------------------------------------------------------------------
--- Bernoulli and the key inequality
-
-bern : ∀ w N → w ^ N * (w + N) ≤ w * suc w ^ N
-bern w zero = ≤-reflexive (trans (*-identityˡ (w + 0)) (trans (+-identityʳ w) (sym (*-identityʳ w))))
-bern w (suc N) = ≤-trans (≤-trans (m≤m+n lhs (A * N)) (≤-reflexive eq)) (≤-trans (*-monoʳ-≤ (suc w) (bern w N)) (≤-reflexive eq′))
-  where
-  A = w ^ N
-  lhs = w * A * (w + suc N)
-  eq : lhs + A * N ≡ suc w * (A * (w + N))
-  eq = solve-eq A w N
-    where solve-eq : ∀ A w N → w * A * (w + suc N) + A * N ≡ suc w * (A * (w + N))
-          solve-eq = solve-∀
-  eq′ : suc w * (w * suc w ^ N) ≡ w * (suc w * suc w ^ N)
-  eq′ = solve-eq′ (suc w ^ N) w
-    where solve-eq′ : ∀ B w → suc w * (w * B) ≡ w * (suc w * B)
-          solve-eq′ = solve-∀
+-- The key inequality
 
 key : ∀ u w N B → 1 ≤ w → w < u → w * 2 ^ B < w + N → w ^ N * 2 ^ B < u ^ N
-key u w N B 1≤w w<u h = *-cancelˡ-< w _ _ (<-≤-trans lt (≤-trans (bern w N) (*-monoʳ-≤ w (^-monoˡ-≤ N w<u))))
+key u w N B 1≤w w<u h = *-cancelˡ-< w _ _ (<-≤-trans lt (≤-trans (bernoulli w N) (*-monoʳ-≤ w (^-monoˡ-≤ N w<u))))
   where
   instance _ = >-nonZero 1≤w
   instance _ = m^n≢0 w N
