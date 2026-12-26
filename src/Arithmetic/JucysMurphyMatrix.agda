@@ -14,8 +14,7 @@
 -- ρ₀, …, ρᵢ determine the coordinates 0, …, i, because the pivot matrix bₛ(ρⱼ) is unitriangular (`triangular-solve`).
 -- `J-commute` is X_μ X_ν = X_ν X_μ in ℤ[S_d] and uniqueness of coordinates.
 --
--- So the eigenvalues of X_μ on the Specht lattice, read from the diagonal, are the contents. A common eigenbasis over ℚ
--- (Young's seminormal basis) is not constructed here.
+-- `Arithmetic.JucysMurphyEigenvector` derives common eigenvectors of all X_μ with these eigenvalues.
 -- `ts` is any list of standard tableaux in which each occurs once; `Arithmetic.StandardTableauList` provides one.
 -- References: G. E. Murphy, J. Algebra 69 (1981) 287–297; A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605.
 module Arithmetic.JucysMurphyMatrix where
@@ -158,19 +157,23 @@ module JMMatrix (a k : ℕ) (ts : List (StdTab a k)) (nodup : AllPairs (λ s t �
   ----------------------------------------------------------------------
   -- Commutation
 
+  -- X_ν maps the combination with coordinates c to the one with coordinates c J_ν.
+  jm-combination : ∀ ν (c : Fin n → ℤ) w →
+    _▷_ a d (jmE (toℕ ν)) (combination c) w ≡ combination (λ l → sum (λ s → c s * J ν s l)) w
+  jm-combination ν c w = trans (▷-combination a d (jmE (toℕ ν)) c b w)
+    (trans (sum-cong-≋ {n} (λ s → trans (cong (c s *_) (jm-expansion ν s w))
+        (trans (*-distribˡ-sum (c s) (λ l → J ν s l * b l w))
+          (sum-cong-≋ {n} (λ l → sym (Z.*-assoc (c s) (J ν s l) (b l w)))))))
+      (trans (∑-comm (λ s l → c s * J ν s l * b l w))
+        (sum-cong-≋ {n} (λ l → sym (*-distribʳ-sum (b l w) (λ s → c s * J ν s l))))))
+
   private
     product : Fin d → Fin d → Fin n → Fin n → ℤ
     product μ ν i l = sum (λ s → J μ i s * J ν s l)
 
     -- X_ν (X_μ bᵢ) has the coordinates (J_μ J_ν)(i, −).
     twice : ∀ μ ν i w → _▷_ a d (jmE (toℕ ν)) (_▷_ a d (jmE (toℕ μ)) (b i)) w ≡ combination (product μ ν i) w
-    twice μ ν i w = trans (▷-ext a d (jmE (toℕ ν)) (jm-expansion μ i) w)
-      (trans (▷-combination a d (jmE (toℕ ν)) (J μ i) b w)
-        (trans (sum-cong-≋ {n} (λ s → trans (cong (J μ i s *_) (jm-expansion ν s w))
-            (trans (*-distribˡ-sum (J μ i s) (λ l → J ν s l * b l w))
-              (sum-cong-≋ {n} (λ l → sym (Z.*-assoc (J μ i s) (J ν s l) (b l w)))))))
-          (trans (∑-comm (λ s l → J μ i s * J ν s l * b l w))
-            (sum-cong-≋ {n} (λ l → sym (*-distribʳ-sum (b l w) (λ s → J μ i s * J ν s l)))))))
+    twice μ ν i w = trans (▷-ext a d (jmE (toℕ ν)) (jm-expansion μ i) w) (jm-combination ν (J μ i) w)
 
     swapped : ∀ μ ν T w → _▷_ a d (jmE (toℕ ν)) (_▷_ a d (jmE (toℕ μ)) T) w ≡ _▷_ a d (jmE (toℕ μ)) (_▷_ a d (jmE (toℕ ν)) T) w
     swapped μ ν T w = trans (sym (▷-⊛ a d {jmE (toℕ ν)} {jmE (toℕ μ)} (jm-Dp a d (toℕ<n ν)) (jm-Dp a d (toℕ<n μ)) T w))

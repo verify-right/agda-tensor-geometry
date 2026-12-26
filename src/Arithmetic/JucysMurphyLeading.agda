@@ -110,6 +110,14 @@ private
   sum-boxes a (suc k) f = trans (sum-split a (size (rect a k)) f)
     (cong (_+_ (sum {a} (λ r → f (box {a} {suc k} zero r)))) (sum-boxes a k _))
 
+-- (X_μ ▷ T)(w) = Σ_{e<μ} T(w with the letters at e and μ exchanged), for every tensor T.
+jm-sum : ∀ a d (μ : Fin d) (T : Word a d → ℤ) w →
+  _▷_ a d (jmE (toℕ μ)) T w ≡ sum {d} (λ e → below (toℕ e) (toℕ μ) * T (act (swapₚ e μ) w))
+jm-sum a d μ T w = trans (eval-jmE (λ g → T (wd a d g w)) (toℕ μ))
+  (trans (S-below {d} (toℕ μ) (λ i → T (wd a d (tr i (toℕ μ)) w)) (NP.<⇒≤ (toℕ<n μ)))
+    (sum-cong-≋ {d} (λ e → cong (λ z → below (toℕ e) (toℕ μ) * T z)
+      (trans (wd-cong a d (ext-swap e μ) w) (wd-ext a d (swapₚ e μ) w)))))
+
 module _ (a k : ℕ) (t : Perm (size (rect a k))) (μ : Fin (size (rect a k))) (w : Word a (size (rect a k))) where
   private
     d = size (rect a k)
@@ -120,17 +128,13 @@ module _ (a k : ℕ) (t : Perm (size (rect a k))) (μ : Fin (size (rect a k))) (
 
   jm-boxes : _▷_ a d (jmE (toℕ μ)) (v a k t) w ≡
     sum {k} (λ c → sum {a} (λ r → below (toℕ (entry {a} {k} t c r)) (toℕ μ) * exchanged (entry {a} {k} t c r)))
-  jm-boxes = trans (eval-jmE (λ g → v a k t (wd a d g w)) (toℕ μ))
-    (trans (S-below {d} (toℕ μ) (λ i → v a k t (wd a d (tr i (toℕ μ)) w)) (NP.<⇒≤ (toℕ<n μ)))
-      (trans (sum-cong-≋ {d} (λ e → cong (below (toℕ e) (toℕ μ) *_) (term e)))
-        (trans (sum-permute {d} {d} summand (perm↔ t))
-          (sum-boxes a k (λ b → summand (Perm.π t b))))))
+  jm-boxes = trans (jm-sum a d μ (v a k t) w)
+    (trans (sum-cong-≋ {d} (λ e → cong (below (toℕ e) (toℕ μ) *_) (act-polytabloid a k (swapₚ e μ) t w)))
+      (trans (sum-permute {d} {d} summand (perm↔ t))
+        (sum-boxes a k (λ b → summand (Perm.π t b)))))
     where
     summand : Fin d → ℤ
     summand e = below (toℕ e) (toℕ μ) * exchanged e
-    term : ∀ e → v a k t (wd a d (tr (toℕ e) (toℕ μ)) w) ≡ exchanged e
-    term e = trans (cong (v a k t) (trans (wd-cong a d (ext-swap e μ) w) (wd-ext a d (swapₚ e μ) w)))
-      (act-polytabloid a k (swapₚ e μ) t w)
 
 ------------------------------------------------------------------------
 -- The leading word after an exchange
