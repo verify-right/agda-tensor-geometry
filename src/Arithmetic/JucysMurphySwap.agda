@@ -46,7 +46,7 @@ open import Arithmetic.FinPermExtension using (ext; ext-Dp)
 open import Arithmetic.PolytabloidAction using (swapₚ; toℕ-transpose; ext-swap)
 import Arithmetic.PermWordAction as PW
 
-module _ (a : ℕ) {d : ℕ} {x y : Fin d} (xy : toℕ y ≡ suc (toℕ x)) where
+module Exchange (a : ℕ) {d : ℕ} {x y : Fin d} (xy : toℕ y ≡ suc (toℕ x)) where
   open PW a d using (Tensor; _▷_; wd; wd-cong; wd-ext; ▷-≃; ▷-++; ▷-⊛; ▷-ext; ▷-add; ▷-scale; ▷-gen; jm-Dp; jm-commutes; DpE)
 
   -- The exchange of x and y.
