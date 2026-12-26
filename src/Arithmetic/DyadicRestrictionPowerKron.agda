@@ -7,8 +7,8 @@
 --     power (kron z X X′) n (gmap x) ≡ kron (powZip z n) (power X n) (power X′ n) x      (power-kron-law)
 -- by induction on n from `power-step`. The permutation is a family of total partial maps, so `act-sel` applies.
 --
--- Proved: both directions,
--- as `SelRestricts` (so `HtRestricts 0`).
+-- Proved, as `SelRestricts` (so `HtRestricts 0`): `power-kron-sel`, (X⊗X′)ⁿ ⪰ Xⁿ⊗X′ⁿ, and `kron-power-sel`,
+-- Xⁿ⊗X′ⁿ ⪰ (X⊗X′)ⁿ.
 module Arithmetic.DyadicRestrictionPowerKron where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _^_) renaming (_*_ to _×ₙ_)
