@@ -20,6 +20,10 @@ open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym
 open import Arithmetic.HeightBoundedRestrictionEntry
 open import Arithmetic.HeightBoundedRestriction
 open import Tensor.Finite CS
+open import Tensor.Restriction CS using (restricts; Restricts; restricts-trans)
+open import Tensor.Legwise using (Zip; end; leg; module Ops)
+open Ops CS using (direct; left; right)
+open import Arithmetic.DyadicRestrictionCopies using (dsum-act)
 import Matrix.Base (CommutativeSemiring.semiring CS) as MB
 open import Matrix.BlockCat (CommutativeSemiring.semiring CS) using (vcat; hcat; vcat-↑ˡ; vcat-↑ʳ; hcat-↑ˡ; hcat-↑ʳ; fin-cases)
 open import Matrix.DirectSum QP.+-*-commutativeRing using (dsum; Zm)
@@ -127,3 +131,49 @@ Sel-hcatʳ {q = q} p {B} sB i =
 
 Sel-dsum : ∀ {m n p q} {A : Matrix m n} {B : Matrix p q} → Sel A → Sel B → Sel (dsum A B)
 Sel-dsum {m} {n} {p} {q} sA sB = Sel-vcat (Sel-hcatˡ q sA) (Sel-hcatʳ n sB)
+
+------------------------------------------------------------------------
+-- Families of selectors
+
+data SelMaps : ∀ {es ds} → Maps es ds → Set where
+  []  : SelMaps []
+  _∷_ : ∀ {e d es ds} {A : Matrix e d} {As : Maps es ds} → Sel A → SelMaps As → SelMaps (A ∷ As)
+
+SelMaps-id : ∀ ds → SelMaps (idMaps ds)
+SelMaps-id []       = []
+SelMaps-id (d ∷ ds) = Sel-I ∷ SelMaps-id ds
+
+SelMaps-⊙ : ∀ {es fs ds} {As : Maps es fs} {Bs : Maps fs ds} → SelMaps As → SelMaps Bs → SelMaps (As ⊙ Bs)
+SelMaps-⊙ []         []         = []
+SelMaps-⊙ (a ∷ as) (b ∷ bs) = Sel-· a b ∷ SelMaps-⊙ as bs
+
+SelMaps-dsum : ∀ {ds es fs xs ys zs} {z : Zip _+ₙ_ ds es fs} {w : Zip _+ₙ_ xs ys zs} {As : Maps xs ds} {Bs : Maps ys es} →
+  SelMaps As → SelMaps Bs → SelMaps (dsumMaps z w As Bs)
+SelMaps-dsum {z = end} {end} [] [] = []
+SelMaps-dsum {z = leg z} {leg w} (a ∷ as) (b ∷ bs) = Sel-dsum a b ∷ SelMaps-dsum as bs
+
+SelMaps→HtMaps : ∀ {es ds} {As : Maps es ds} → SelMaps As → HtMaps 0 As
+SelMaps→HtMaps []       = []
+SelMaps→HtMaps (a ∷ as) = Sel→Ht a ∷ SelMaps→HtMaps as
+
+-- A restriction by selectors.
+SelRestricts : ∀ {ds es} → Tensor ds → Tensor es → Set
+SelRestricts S T = Σ (Restricts S T) λ r → SelMaps (Restricts.maps r)
+
+SelRestricts→Ht : ∀ {ds es} {S : Tensor ds} {T : Tensor es} → SelRestricts S T → HtRestricts 0 S T
+SelRestricts→Ht (r , s) = r , SelMaps→HtMaps s
+
+SelRestricts-refl : ∀ {ds} (T : Tensor ds) → SelRestricts T T
+SelRestricts-refl {ds} T = restricts (idMaps ds) (act-id ds T) , SelMaps-id ds
+
+SelRestricts-trans : ∀ {ds es fs} {S : Tensor ds} {T : Tensor es} {U : Tensor fs} →
+  SelRestricts S T → SelRestricts T U → SelRestricts S U
+SelRestricts-trans (r , s) (r′ , s′) = restricts-trans r r′ , SelMaps-⊙ s′ s
+
+-- Direct sums of selector restrictions.
+SelRestricts-direct : ∀ {ds es fs xs ys zs} (z : Zip _+ₙ_ ds es fs) (w : Zip _+ₙ_ xs ys zs)
+  {S : Tensor ds} {T : Tensor es} {S′ : Tensor xs} {T′ : Tensor ys} →
+  SelRestricts S S′ → SelRestricts T T′ → SelRestricts (direct z S T) (direct w S′ T′)
+SelRestricts-direct z w {S} {T} {S′} {T′} (restricts As p , sA) (restricts Bs q , sB) =
+  restricts (dsumMaps z w As Bs) (λ x → trans (dsum-act z w As Bs S T x)
+    (cong₂ ℚ._+_ (act-cong {As = left w} ≋ᵐ-refl p x) (act-cong {As = right w} ≋ᵐ-refl q x))) , SelMaps-dsum sA sB
