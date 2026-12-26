@@ -353,11 +353,11 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
 ### Rank, Specht modules and approximation (Chen–Yuan and related)
 
 * [ ] Asymptotic rank and slice rank
-  - [x] [W-power lower bound at border and exact tier](src/Tensor/WPowerMinor.agda) (AR-4); [Vandermonde supply, hitting set and integer inverse height](src/Arithmetic/VandermondeInverse.agda) (AR-8, bounded integer entries); [rate transfer and Sym^n bound](src/Tensor/RateTransferSym.agda) (AR-9, partial); [counting step](src/Tensor/SliceRankSum.agda) with [slice rank is subadditive, not submultiplicative](src/Tensor/SliceRankKronCounterexample.agda) (AR-12/14, partial)
+  - [x] [W-power lower bound at border and exact tier](src/Tensor/WPowerMinor.agda) (AR-4); [Vandermonde supply, hitting set and integer inverse height](src/Arithmetic/VandermondeInverse.agda) (AR-8, bounded integer entries); [rate transfer and Sym^n bound](src/Tensor/RateTransferSym.agda) (AR-9, partial; [factor reordering and block bound](src/Tensor/FactorPermutationBound.agda)); [counting step](src/Tensor/SliceRankSum.agda) with [slice rank is subadditive, not submultiplicative](src/Tensor/SliceRankKronCounterexample.agda) (AR-12/14, partial)
   - [x] [One-term border degeneration is an exchange](src/Tensor/BorderOneExchange.agda); [pencil specializations](src/Tensor/PencilSpecialize.agda) (diagonalizable, Jordan, singular) and the [x²+y² obstruction over ℚ](src/Tensor/PencilObstruction.agda) (AR-13, partial)
   - [ ] Open: AR-9 double blocking, AR-11 EPR extractions, AR-12 flush link, AR-13 singular reduction and discriminant chain, AR-14 Q(W)=1, AR-10, AR-15–18
 * [ ] Specht modules and Harder–Narasimhan uniqueness
-  - [x] [Euclidean slope, Stuhler/HN basis extension and saturation](src/Arithmetic/EuclideanSlope.agda); `supermodular-saturated` over ℤ (CY-01, CY-02)
+  - [x] [Euclidean slope, Stuhler/HN basis extension and saturation](src/Arithmetic/EuclideanSlope.agda); `supermodular-saturated` over ℤ (CY-01, CY-02), [`hn-unique-ℤ`](src/Arithmetic/HNIntegerLattice.agda) for saturated sublattices of ℤⁿ up to span equality (CY-07)
   - [x] Rectangular Specht modules: standard basis, Garnir straightening, Gram determinant, invariant reconstruction (S1–S5, I1–I4)
   - [x] [Irreducibility over ℚ](src/Arithmetic/SpechtRational.agda) (`specht-irreducible`, S7) from [connectivity of the standard-tableau graph over ℤ](src/Arithmetic/StandardTableauConnected.agda)
   - [ ] Open: Jucys–Murphy diagonality and general det G (S8c/d), characteristic p (I-track), unequal-height covariance (CY-03), `Merge` hypothesis (CY-07)
