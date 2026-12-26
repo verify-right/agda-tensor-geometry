@@ -9,8 +9,11 @@
 module QEC.ChainIsoDistance where
 
 open import Data.Bool.Base using (Bool; true; false; _xor_)
+import Data.Bool.Properties as B
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
+open import Relation.Binary.Definitions using (DecidableEquality)
 open import Relation.Nullary using (¬_)
+open import Relation.Nullary.Decidable using (Dec; map′; _×-dec_; ¬?; from-yes)
 open import Data.Product.Base using (_×_; _,_)
 
 record V4 : Set where
@@ -33,95 +36,34 @@ U ⟨ x0 , x1 , x2 , x3 ⟩ = ⟨ x0 , x0 xor x3 , x0 xor x2 , x0 xor x1 xor x2 
 Ui : V4 → V4
 Ui ⟨ x0 , x1 , x2 , x3 ⟩ = ⟨ x0 , x0 xor x1 xor x2 xor x3 , x0 xor x2 , x0 xor x1 ⟩
 
+-- An equation between maps on F₂⁴ holds if it holds at the sixteen vectors.
+private
+  _≟_ : DecidableEquality V4
+  ⟨ a , b , c , d ⟩ ≟ ⟨ a′ , b′ , c′ , d′ ⟩ = map′
+    (λ { (refl , refl , refl , refl) → refl }) (λ { refl → refl , refl , refl , refl })
+    (a B.≟ a′ ×-dec b B.≟ b′ ×-dec c B.≟ c′ ×-dec d B.≟ d′)
+
+  allBool? : {P : Bool → Set} → (∀ b → Dec (P b)) → Dec (∀ b → P b)
+  allBool? P? = map′ (λ { (f , t) → λ { false → f ; true → t } }) (λ h → h false , h true) (P? false ×-dec P? true)
+
+  all? : {P : V4 → Set} → (∀ x → Dec (P x)) → Dec (∀ x → P x)
+  all? P? = map′ (λ h → λ { ⟨ a , b , c , d ⟩ → h a b c d }) (λ h a b c d → h ⟨ a , b , c , d ⟩)
+    (allBool? λ a → allBool? λ b → allBool? λ c → allBool? λ d → P? ⟨ a , b , c , d ⟩)
+
 δc² : ∀ x → δc (δc x) ≡ zero4
-δc² ⟨ false , false , false , false ⟩ = refl
-δc² ⟨ false , false , false , true ⟩ = refl
-δc² ⟨ false , false , true , false ⟩ = refl
-δc² ⟨ false , false , true , true ⟩ = refl
-δc² ⟨ false , true , false , false ⟩ = refl
-δc² ⟨ false , true , false , true ⟩ = refl
-δc² ⟨ false , true , true , false ⟩ = refl
-δc² ⟨ false , true , true , true ⟩ = refl
-δc² ⟨ true , false , false , false ⟩ = refl
-δc² ⟨ true , false , false , true ⟩ = refl
-δc² ⟨ true , false , true , false ⟩ = refl
-δc² ⟨ true , false , true , true ⟩ = refl
-δc² ⟨ true , true , false , false ⟩ = refl
-δc² ⟨ true , true , false , true ⟩ = refl
-δc² ⟨ true , true , true , false ⟩ = refl
-δc² ⟨ true , true , true , true ⟩ = refl
+δc² = from-yes (all? λ x → δc (δc x) ≟ zero4)
 
 J² : ∀ x → J (J x) ≡ zero4
-J² ⟨ false , false , false , false ⟩ = refl
-J² ⟨ false , false , false , true ⟩ = refl
-J² ⟨ false , false , true , false ⟩ = refl
-J² ⟨ false , false , true , true ⟩ = refl
-J² ⟨ false , true , false , false ⟩ = refl
-J² ⟨ false , true , false , true ⟩ = refl
-J² ⟨ false , true , true , false ⟩ = refl
-J² ⟨ false , true , true , true ⟩ = refl
-J² ⟨ true , false , false , false ⟩ = refl
-J² ⟨ true , false , false , true ⟩ = refl
-J² ⟨ true , false , true , false ⟩ = refl
-J² ⟨ true , false , true , true ⟩ = refl
-J² ⟨ true , true , false , false ⟩ = refl
-J² ⟨ true , true , false , true ⟩ = refl
-J² ⟨ true , true , true , false ⟩ = refl
-J² ⟨ true , true , true , true ⟩ = refl
+J² = from-yes (all? λ x → J (J x) ≟ zero4)
 
 intertwine : ∀ x → J (U x) ≡ U (δc x)
-intertwine ⟨ false , false , false , false ⟩ = refl
-intertwine ⟨ false , false , false , true ⟩ = refl
-intertwine ⟨ false , false , true , false ⟩ = refl
-intertwine ⟨ false , false , true , true ⟩ = refl
-intertwine ⟨ false , true , false , false ⟩ = refl
-intertwine ⟨ false , true , false , true ⟩ = refl
-intertwine ⟨ false , true , true , false ⟩ = refl
-intertwine ⟨ false , true , true , true ⟩ = refl
-intertwine ⟨ true , false , false , false ⟩ = refl
-intertwine ⟨ true , false , false , true ⟩ = refl
-intertwine ⟨ true , false , true , false ⟩ = refl
-intertwine ⟨ true , false , true , true ⟩ = refl
-intertwine ⟨ true , true , false , false ⟩ = refl
-intertwine ⟨ true , true , false , true ⟩ = refl
-intertwine ⟨ true , true , true , false ⟩ = refl
-intertwine ⟨ true , true , true , true ⟩ = refl
+intertwine = from-yes (all? λ x → J (U x) ≟ U (δc x))
 
 Ui-U : ∀ x → Ui (U x) ≡ x
-Ui-U ⟨ false , false , false , false ⟩ = refl
-Ui-U ⟨ false , false , false , true ⟩ = refl
-Ui-U ⟨ false , false , true , false ⟩ = refl
-Ui-U ⟨ false , false , true , true ⟩ = refl
-Ui-U ⟨ false , true , false , false ⟩ = refl
-Ui-U ⟨ false , true , false , true ⟩ = refl
-Ui-U ⟨ false , true , true , false ⟩ = refl
-Ui-U ⟨ false , true , true , true ⟩ = refl
-Ui-U ⟨ true , false , false , false ⟩ = refl
-Ui-U ⟨ true , false , false , true ⟩ = refl
-Ui-U ⟨ true , false , true , false ⟩ = refl
-Ui-U ⟨ true , false , true , true ⟩ = refl
-Ui-U ⟨ true , true , false , false ⟩ = refl
-Ui-U ⟨ true , true , false , true ⟩ = refl
-Ui-U ⟨ true , true , true , false ⟩ = refl
-Ui-U ⟨ true , true , true , true ⟩ = refl
+Ui-U = from-yes (all? λ x → Ui (U x) ≟ x)
 
 U-Ui : ∀ x → U (Ui x) ≡ x
-U-Ui ⟨ false , false , false , false ⟩ = refl
-U-Ui ⟨ false , false , false , true ⟩ = refl
-U-Ui ⟨ false , false , true , false ⟩ = refl
-U-Ui ⟨ false , false , true , true ⟩ = refl
-U-Ui ⟨ false , true , false , false ⟩ = refl
-U-Ui ⟨ false , true , false , true ⟩ = refl
-U-Ui ⟨ false , true , true , false ⟩ = refl
-U-Ui ⟨ false , true , true , true ⟩ = refl
-U-Ui ⟨ true , false , false , false ⟩ = refl
-U-Ui ⟨ true , false , false , true ⟩ = refl
-U-Ui ⟨ true , false , true , false ⟩ = refl
-U-Ui ⟨ true , false , true , true ⟩ = refl
-U-Ui ⟨ true , true , false , false ⟩ = refl
-U-Ui ⟨ true , true , false , true ⟩ = refl
-U-Ui ⟨ true , true , true , false ⟩ = refl
-U-Ui ⟨ true , true , true , true ⟩ = refl
+U-Ui = from-yes (all? λ x → U (Ui x) ≟ x)
 
 -- δ_c has a nontrivial cycle of weight one.
 δc-cycle : δc ⟨ false , false , true , false ⟩ ≡ zero4
@@ -139,19 +81,4 @@ J-cycle : J ⟨ true , true , false , false ⟩ ≡ zero4
 J-cycle = refl
 
 J-not-boundary : ∀ y → ¬ (J y ≡ ⟨ true , true , false , false ⟩)
-J-not-boundary ⟨ false , false , false , false ⟩ ()
-J-not-boundary ⟨ false , false , false , true ⟩ ()
-J-not-boundary ⟨ false , false , true , false ⟩ ()
-J-not-boundary ⟨ false , false , true , true ⟩ ()
-J-not-boundary ⟨ false , true , false , false ⟩ ()
-J-not-boundary ⟨ false , true , false , true ⟩ ()
-J-not-boundary ⟨ false , true , true , false ⟩ ()
-J-not-boundary ⟨ false , true , true , true ⟩ ()
-J-not-boundary ⟨ true , false , false , false ⟩ ()
-J-not-boundary ⟨ true , false , false , true ⟩ ()
-J-not-boundary ⟨ true , false , true , false ⟩ ()
-J-not-boundary ⟨ true , false , true , true ⟩ ()
-J-not-boundary ⟨ true , true , false , false ⟩ ()
-J-not-boundary ⟨ true , true , false , true ⟩ ()
-J-not-boundary ⟨ true , true , true , false ⟩ ()
-J-not-boundary ⟨ true , true , true , true ⟩ ()
+J-not-boundary = from-yes (all? λ y → ¬? (J y ≟ ⟨ true , true , false , false ⟩))
