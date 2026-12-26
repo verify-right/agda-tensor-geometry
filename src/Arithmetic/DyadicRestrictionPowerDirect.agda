@@ -176,3 +176,79 @@ distrib-law D X X′ P a b =
            (trans (cong (maybe′ (kron (zH D) X′ P) 0ℚ) (gapp-gR-τ D a b))
                   (maybe-map-mul (kron (zH D) X′ P) (λ s → rc (zH D) s b) X′ (P b) (λ s → kron-rc (zH D) X′ P s b) (gapp (gR (zF D)) a))))
          (sym (trans (cong (ℚ._* P b) (direct-entry (zF D) X X′ a)) (QP.*-distribʳ-+ (P b) (maybe′ X 0ℚ (gapp (gL (zF D)) a)) (maybe′ X′ 0ℚ (gapp (gR (zF D)) a))))))
+
+------------------------------------------------------------------------
+-- The inverse index map
+
+υ : ∀ {ds es ps} (D : Dist ds es ps) → Index (shK′ D) → Index (shK D)
+υ end       tt       = tt
+υ (leg {d} {e} {p} D) (y , ys) = υleg d e p y , υ D ys
+
+υleg-↑ˡ : ∀ d e p (u : Fin (d ×ₙ p)) →
+  υleg d e p (u ↑ˡ (e ×ₙ p)) ≡ combine (proj₁ (remQuot {d} p u) ↑ˡ e) (proj₂ (remQuot {d} p u))
+υleg-↑ˡ d e p u rewrite FP.splitAt-↑ˡ (d ×ₙ p) u (e ×ₙ p) = refl
+
+υleg-↑ʳ : ∀ d e p (v : Fin (e ×ₙ p)) →
+  υleg d e p ((d ×ₙ p) ↑ʳ v) ≡ combine (d ↑ʳ proj₁ (remQuot {e} p v)) (proj₂ (remQuot {e} p v))
+υleg-↑ʳ d e p v rewrite FP.splitAt-↑ʳ (d ×ₙ p) (e ×ₙ p) v = refl
+
+τυ-leg : ∀ d e p (y : Fin ((d ×ₙ p) +ₙ (e ×ₙ p))) → τleg d e p (υleg d e p y) ≡ y
+τυ-leg d e p y = fin-cases (d ×ₙ p) (e ×ₙ p) (λ y → τleg d e p (υleg d e p y) ≡ y)
+  (λ u → trans (cong (τleg d e p) (υleg-↑ˡ d e p u))
+         (trans (τleg-combine d e p (proj₁ (remQuot {d} p u) ↑ˡ e) (proj₂ (remQuot {d} p u)))
+         (trans (τ′-↑ˡ d e p (proj₁ (remQuot {d} p u)) (proj₂ (remQuot {d} p u)))
+                (cong (_↑ˡ (e ×ₙ p)) (FP.combine-remQuot {d} p u)))))
+  (λ v → trans (cong (τleg d e p) (υleg-↑ʳ d e p v))
+         (trans (τleg-combine d e p (d ↑ʳ proj₁ (remQuot {e} p v)) (proj₂ (remQuot {e} p v)))
+         (trans (τ′-↑ʳ d e p (proj₁ (remQuot {e} p v)) (proj₂ (remQuot {e} p v)))
+                (cong ((d ×ₙ p) ↑ʳ_) (FP.combine-remQuot {e} p v))))) y
+
+τυ : ∀ {ds es ps} (D : Dist ds es ps) (y : Index (shK′ D)) → τ D (υ D y) ≡ y
+τυ end       tt       = refl
+τυ (leg {d} {e} {p} D) (y , ys) = cong₂ _,_ (τυ-leg d e p y) (τυ D ys)
+
+------------------------------------------------------------------------
+-- Selector restrictions in both directions
+
+pfτ : ∀ {ds es ps} (D : Dist ds es ps) → Pf (shK D) (shK′ D)
+pfτ end = []
+pfτ (leg {d} {e} {p} D) = (λ x → just (τleg d e p x)) ∷ pfτ D
+
+gapp-pfτ : ∀ {ds es ps} (D : Dist ds es ps) (x : Index (shK D)) → gapp (pfτ D) x ≡ just (τ D x)
+gapp-pfτ end       tt       = refl
+gapp-pfτ (leg D) (x , xs) = cong (consM (just _)) (gapp-pfτ D xs)
+
+pfυ : ∀ {ds es ps} (D : Dist ds es ps) → Pf (shK′ D) (shK D)
+pfυ end = []
+pfυ (leg {d} {e} {p} D) = (λ y → just (υleg d e p y)) ∷ pfυ D
+
+gapp-pfυ : ∀ {ds es ps} (D : Dist ds es ps) (y : Index (shK′ D)) → gapp (pfυ D) y ≡ just (υ D y)
+gapp-pfυ end       tt       = refl
+gapp-pfυ (leg D) (y , ys) = cong (consM (just _)) (gapp-pfυ D ys)
+
+private
+  -- the law at an arbitrary index of the kron side
+  law-at : ∀ {ds es ps} (D : Dist ds es ps) (X : Tensor ds) (X′ : Tensor es) (P : Tensor ps) (x : Index (shK D)) →
+    direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D x) ≡ kron (zK D) (direct (zF D) X X′) P x
+  law-at D X X′ P x =
+    trans (cong (λ q → direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D q)) (sym (rc-unpair (zK D) x)))
+          (distrib-law D X X′ P (proj₁ (unpair (zK D) x)) (proj₂ (unpair (zK D) x)))
+
+-- (X ⊗ P) ⊕ (X′ ⊗ P)  ⪰  (X ⊕ X′) ⊗ P
+direct-kron-sel : ∀ {ds es ps} (D : Dist ds es ps) (X : Tensor ds) (X′ : Tensor es) (P : Tensor ps) →
+  SelRestricts (direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P)) (kron (zK D) (direct (zF D) X X′) P)
+direct-kron-sel D X X′ P =
+  restricts (selMaps (pfτ D)) wit , SelMaps-selMaps (pfτ D)
+  where
+  wit : act (selMaps (pfτ D)) (direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P)) ≈ᵗ kron (zK D) (direct (zF D) X X′) P
+  wit x = trans (act-sel (pfτ D) _ x) (trans (cong (maybe′ _ 0ℚ) (gapp-pfτ D x)) (law-at D X X′ P x))
+
+-- (X ⊕ X′) ⊗ P  ⪰  (X ⊗ P) ⊕ (X′ ⊗ P)
+kron-direct-sel : ∀ {ds es ps} (D : Dist ds es ps) (X : Tensor ds) (X′ : Tensor es) (P : Tensor ps) →
+  SelRestricts (kron (zK D) (direct (zF D) X X′) P) (direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P))
+kron-direct-sel D X X′ P =
+  restricts (selMaps (pfυ D)) wit , SelMaps-selMaps (pfυ D)
+  where
+  wit : act (selMaps (pfυ D)) (kron (zK D) (direct (zF D) X X′) P) ≈ᵗ direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P)
+  wit y = trans (act-sel (pfυ D) _ y) (trans (cong (maybe′ _ 0ℚ) (gapp-pfυ D y))
+          (trans (sym (law-at D X X′ P (υ D y))) (cong (direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P)) (τυ D y))))
