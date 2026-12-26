@@ -24,9 +24,13 @@ open import Data.List.Properties using (length-++; length-map)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-map⁺; ∈-map⁻; ∈-++⁻)
 open import Data.List.Relation.Unary.Any using (here; there)
-open import Data.List.Relation.Unary.Unique.Propositional using (Unique; [])
+open import Data.List.Relation.Unary.Unique.Propositional using (Unique)
+import Data.List.Relation.Unary.AllPairs as AP
+import Data.List.Relation.Unary.All as AllL
 import Data.List.Relation.Unary.Unique.Propositional.Properties as U
 open import Data.List.Relation.Binary.Disjoint.Propositional using (Disjoint)
+open import Axiom.UniquenessOfIdentityProofs using (UIP; module Constant⇒UIP)
+open import Data.Product.Properties using (,-injectiveʳ-UIP)
 open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Vec.Base using (Vec) renaming (_∷_ to _∷ᵛ_)
@@ -54,10 +58,13 @@ corner-irrelevant (there c) (there c′) = cong there (corner-irrelevant c c′)
 ------------------------------------------------------------------------
 -- Enumeration
 
+shift : ∀ {m} {P : Fin (suc m) → Set} → Σ (Fin m) (λ k → P (suc k)) → Σ (Fin (suc m)) P
+shift (k , x) = suc k , x
+
 -- Pairs (k , x) with x in the list of the k-th fibre, k ranging over Fin m.
 sigma-enum : ∀ m {P : Fin m → Set} → (∀ k → List (P k)) → List (Σ (Fin m) P)
 sigma-enum zero    es = []
-sigma-enum (suc m) es = map (zero ,_) (es zero) ++ map (λ { (k , x) → suc k , x }) (sigma-enum m (λ k → es (suc k)))
+sigma-enum (suc m) es = map (zero ,_) (es zero) ++ map shift (sigma-enum m (λ k → es (suc k)))
 
 -- Fibre of a branching step over k: empty unless k is a corner.
 module _ (enum : ∀ {m} (ν : Partition m) → List (SYT n ν)) where
@@ -111,7 +118,7 @@ sigma-enum-complete : ∀ m {P : Fin m → Set} (es : ∀ k → List (P k)) (k :
   x ∈ es k → (k , x) ∈ sigma-enum m es
 sigma-enum-complete (suc m) es zero    h = ∈-++⁺ˡ (∈-map⁺ (zero ,_) h)
 sigma-enum-complete (suc m) es (suc k) h =
-  ∈-++⁺ʳ _ (∈-map⁺ (λ { (j , x) → suc j , x }) (sigma-enum-complete m (λ j → es (suc j)) k h))
+  ∈-++⁺ʳ _ (∈-map⁺ shift (sigma-enum-complete m (λ j → es (suc j)) k h))
 
 term-enum-complete : ∀ n (ν : Partition a) {k} (d : Dec (Corner (rows ν) k)) (c : Corner (rows ν) k)
   (t : SYT n (remove ν c)) → (∀ {m} (μ : Partition m) (s : SYT n μ) → s ∈ enum-SYT n μ) →
@@ -127,3 +134,51 @@ enum-SYT-complete zero (ν) (nil z) with all? (λ x → x ≟ 0) (rows ν)
 enum-SYT-complete (suc n) ν (grow {k = k} c t) =
   ∈-map⁺ (syt-branch⁻¹ ν) {x = k , c , t}
     (sigma-enum-complete _ _ k (term-enum-complete n ν (corner? (rows ν) k) c t (λ μ s → enum-SYT-complete n μ s)))
+
+------------------------------------------------------------------------
+-- Uniqueness
+
+private
+  inj-zero : ∀ {m} {P : Fin (suc m) → Set} {x y : P zero} → _≡_ {A = Σ (Fin (suc m)) P} (zero , x) (zero , y) → x ≡ y
+  inj-zero refl = refl
+
+  single-unique : ∀ {A : Set} (x : A) → Unique (x ∷ [])
+  single-unique x = AP._∷_ AllL.[] AP.[]
+
+  -- Corners have at most one proof, hence at most one proof of equality (Hedberg-style, from a constant endomap on ≡).
+  corner-uip : ∀ {ν : Vec ℕ a} {k : Fin a} → UIP (Corner ν k)
+  corner-uip {ν = ν} {k} = CU.≡-irrelevant
+    where module CU = Constant⇒UIP {A = Corner ν k} (λ {x} {y} _ → corner-irrelevant x y) (λ _ _ → refl)
+
+  inj-pair : ∀ {A : Set} {B : A → Set} (c : A) {x y : B c} → UIP A → _≡_ {A = Σ A B} (c , x) (c , y) → x ≡ y
+  inj-pair c u e = ,-injectiveʳ-UIP u e
+
+sigma-enum-unique : ∀ m {P : Fin m → Set} (es : ∀ k → List (P k)) → (∀ k → Unique (es k)) →
+  Unique (sigma-enum m es)
+sigma-enum-unique zero    es u = AP.[]
+sigma-enum-unique (suc m) {P} es u =
+  U.++⁺ (U.map⁺ (λ e → inj-zero e) (u zero))
+        (U.map⁺ (λ {x} {y} e → inj-suc {x} {y} e) (sigma-enum-unique m (λ k → es (suc k)) (λ k → u (suc k))))
+        (λ {v} pq → disj {v} pq)
+  where
+    inj-suc : ∀ {x y : Σ (Fin m) (λ k → P (suc k))} → shift {P = P} x ≡ shift y → x ≡ y
+    inj-suc {_ , _} {_ , _} refl = refl
+    disj : Disjoint {A = Σ (Fin (suc m)) P} (map (zero ,_) (es zero)) (map shift (sigma-enum m (λ k → es (suc k))))
+    disj {v} (p , q) with ∈-map⁻ (zero ,_) p | ∈-map⁻ shift q
+    ... | _ , _ , e₁ | (_ , _) , _ , e₂ with trans (sym e₁) e₂
+    ... | ()
+
+term-enum-unique : ∀ n (ν : Partition a) {k} (d : Dec (Corner (rows ν) k)) →
+  (∀ {m} (μ : Partition m) → Unique (enum-SYT n μ)) → Unique (term-enum (enum-SYT n) ν k d)
+term-enum-unique n ν (yes c) ih = U.map⁺ (λ e → inj-pair c corner-uip e) (ih (remove ν c))
+term-enum-unique n ν (no _)  ih = AP.[]
+
+enum-SYT-unique : ∀ n (ν : Partition a) → Unique (enum-SYT n ν)
+enum-SYT-unique zero ν with all? (λ x → x ≟ 0) (rows ν)
+... | yes z = single-unique (nil z)
+... | no  _ = AP.[]
+enum-SYT-unique (suc n) ν =
+  U.map⁺ inj (sigma-enum-unique _ (fibres n ν) (λ k → term-enum-unique n ν (corner? (rows ν) k) (λ μ → enum-SYT-unique n μ)))
+  where
+    inj : ∀ {x y} → syt-branch⁻¹ ν x ≡ syt-branch⁻¹ ν y → x ≡ y
+    inj {x} {y} e = trans (sym (syt-branch-ε ν x)) (trans (cong (syt-branch ν) e) (syt-branch-ε ν y))
