@@ -1,5 +1,9 @@
 {-# OPTIONS --safe --without-K #-}
--- Transitivity of the dyadic comparison ⪯M (`Arithmetic.DyadicRestriction`): building blocks.
+-- Transitivity of the dyadic comparison ⪯M (`Arithmetic.DyadicRestriction`).
+--   Approx-trans   one level n: copies m₁ (copies m₂ Zⁿ) → copies m₁ P₂ → P, errors act As(copies m₁ G₂) + G₁, act As(copies m₁ L₂) + L₁
+--   ⪯[]-trans      explicit composite budget `budget₃`, rate `rate₂` for the outer comparison, ε = 1/(2k+2) in both
+--   ⪯M-trans       the composite budget is linear
+-- Uses the maps of the inner comparison on the errors of the outer one (`Err-act`), `Small-copies`, `Div2-copies`.
 module Arithmetic.DyadicRestrictionTransitive where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_; _^_) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
@@ -17,7 +21,7 @@ open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym
 open import Arithmetic.HeightBoundedRestrictionEntry
 open import Arithmetic.IntegerRational using (ι; +-homo)
 open import Arithmetic.HeightBoundedRestriction
-open import Arithmetic.DyadicRestriction using (copies; zipSuc; Div2; Small; Approx; _⪯[_]_)
+open import Arithmetic.DyadicRestriction using (copies; zipSuc; Div2; Small; Approx; _⪯[_]_; Linear; _⪯M_)
 open import Arithmetic.DyadicRestrictionTrans using (act-+; Div2-weaken; Div2-+; Err-act; act-split)
 open import Arithmetic.DyadicRestrictionCopies using (HtRestricts-copies; copies-cong; copies-bound-half)
 open import Arithmetic.DyadicRestrictionCopiesOfCopies using (HtRestricts-copies-copies; Dims-copies)
@@ -201,3 +205,29 @@ private
   N₂ = proj₁ (r₂ (k +ₙ suc k) (rate₂ (length ds) σ K k c))
   1≤n : ∀ n → suc (N₁ +ₙ N₂) ≤ n → 1 ≤ n
   1≤n n p = NP.≤-trans (ℕ.s≤s ℕ.z≤n) p
+
+-- Transitivity of ⪯M (Definition 5.1): the composite budget is again linear in n.
+⪯M-trans : ∀ {ds} {X Y Z : Tensor ds} → X ⪯M Y → Y ⪯M Z → X ⪯M Z
+⪯M-trans {ds} {X} {Y} {Z} (B₁ , lin₁ , r₁) (B₂ , lin₂ , r₂) = budget₃ B₁ B₂ (length ds) σ K , lin , ⪯[]-trans σ dσ K hK r₁ r₂
+  where
+  σ : ℕ
+  σ = proj₁ (dims-exist ds)
+  dσ : Dims σ ds
+  dσ = proj₂ (dims-exist ds)
+  K : ℕ → ℕ → ℕ
+  K k c = proj₁ (lin₁ k c)
+  hK : ∀ k c n → B₁ k c n ≤ K k c ×ₙ n
+  hK k c = proj₂ (lin₁ k c)
+  lin : Linear (budget₃ B₁ B₂ (length ds) σ K)
+  lin k c = (K₁ +ₙ ((K₂ +ₙ 0) +ₙ (1 +ₙ (1 +ₙ σ)))) +ₙ (1 +ₙ σ) , λ n →
+    NP.≤-trans (NP.+-mono-≤ (NP.+-mono-≤ (hK (k +ₙ suc k) (suc c) n)
+                               (NP.+-monoˡ-≤ (n +ₙ (n +ₙ σ ×ₙ n)) (NP.+-monoˡ-≤ 0 (proj₂ (lin₂ (k +ₙ suc k) c₂) n))))
+                             (NP.≤-refl {n +ₙ σ ×ₙ n}))
+      (NP.≤-reflexive (solve 4 (λ K₁ K₂ σ n → (K₁ :* n :+ ((K₂ :* n :+ con 0) :+ (n :+ (n :+ σ :* n)))) :+ (n :+ σ :* n)
+                                               := ((K₁ :+ ((K₂ :+ con 0) :+ (con 1 :+ (con 1 :+ σ)))) :+ (con 1 :+ σ)) :* n) refl K₁ K₂ σ n))
+    where
+    c₂ : ℕ
+    c₂ = rate₂ (length ds) σ K k c
+    K₁ K₂ : ℕ
+    K₁ = K (k +ₙ suc k) (suc c)
+    K₂ = proj₁ (lin₂ (k +ₙ suc k) c₂)
