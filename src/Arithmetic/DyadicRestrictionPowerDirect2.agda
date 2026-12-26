@@ -45,3 +45,46 @@ sel-entry : ∀ {ds es} {P : Tensor ds} {Q : Tensor es} (r : SelRestricts P Q) (
   Q y ≡ maybe′ P 0ℚ (gapp (selPf (proj₂ r)) y)
 sel-entry (restricts As p , s) y =
   trans (sym (p y)) (trans (act-cong (selPf≋ s) (λ _ → refl) y) (act-sel (selPf s) _ y))
+
+------------------------------------------------------------------------
+-- The Kronecker product with a fixed factor
+
+-- One leg: (a , b) ↦ map (combine a) (g b).
+gk : ∀ d e e′ → (Fin e′ → Maybe (Fin e)) → Fin (d ×ₙ e′) → Maybe (Fin (d ×ₙ e))
+gk d e e′ g x = M.map (combine (proj₁ (remQuot {d} e′ x))) (g (proj₂ (remQuot {d} e′ x)))
+
+pfKron : ∀ {ds es es′ fs fs′} → Zip _×ₙ_ ds es fs → Zip _×ₙ_ ds es′ fs′ → Pf es′ es → Pf fs′ fs
+pfKron end end [] = []
+pfKron (leg {d} {e} z) (leg {e = e′} z′) (g ∷ gs) = gk d e e′ g ∷ pfKron z z′ gs
+
+gapp-pfKron : ∀ {ds es es′ fs fs′} (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ ds es′ fs′) (gs : Pf es′ es)
+  (s : Index ds) (t : Index es′) → gapp (pfKron z z′ gs) (rc z′ s t) ≡ M.map (rc z s) (gapp gs t)
+gapp-pfKron end end [] tt tt = refl
+gapp-pfKron (leg {d} {e} z) (leg {e = e′} z′) (g ∷ gs) (a , ss) (b , ts) =
+  trans (cong₂ consM
+          (cong (λ r → M.map (combine (proj₁ r)) (g (proj₂ r))) (FP.remQuot-combine {d} {e′} a b))
+          (gapp-pfKron z z′ gs ss ts))
+        (consM-map (combine a) (rc z ss) (g b) (gapp gs ts))
+
+maybe-map-mul-left : ∀ {A B : Set} (F : B → ℚ) (g : A → B) (h : A → ℚ) (w : ℚ) → (∀ u → F (g u) ≡ w ℚ.* h u) →
+  (m : Maybe A) → maybe′ F 0ℚ (M.map g m) ≡ w ℚ.* maybe′ h 0ℚ m
+maybe-map-mul-left F g h w e (just u) = e u
+maybe-map-mul-left F g h w e nothing  = sym (QP.*-zeroʳ w)
+
+SelRestricts-kron-right : ∀ {ds es es′ fs fs′} (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ ds es′ fs′)
+  (X : Tensor ds) {P : Tensor es} {Q : Tensor es′} → SelRestricts P Q → SelRestricts (kron z X P) (kron z′ X Q)
+SelRestricts-kron-right z z′ X {P} {Q} r =
+  restricts (selMaps (pfKron z z′ gs)) wit , SelMaps-selMaps (pfKron z z′ gs)
+  where
+  gs = selPf (proj₂ r)
+  at : ∀ (s : Index _) (t : Index _) →
+    kron z′ X Q (rc z′ s t) ≡ maybe′ (kron z X P) 0ℚ (gapp (pfKron z z′ gs) (rc z′ s t))
+  at s t = trans (kron-rc z′ X Q s t)
+           (trans (cong (X s ℚ.*_) (sel-entry r t))
+           (trans (sym (maybe-map-mul-left (kron z X P) (rc z s) P (X s) (λ u → kron-rc z X P s u) (gapp gs t)))
+                  (cong (maybe′ (kron z X P) 0ℚ) (sym (gapp-pfKron z z′ gs s t)))))
+  wit : act (selMaps (pfKron z z′ gs)) (kron z X P) ≈ᵗ kron z′ X Q
+  wit y = trans (act-sel (pfKron z z′ gs) _ y)
+          (trans (cong (λ q → maybe′ (kron z X P) 0ℚ (gapp (pfKron z z′ gs) q)) (sym (rc-unpair z′ y)))
+          (trans (sym (at (proj₁ (unpair z′ y)) (proj₂ (unpair z′ y))))
+                 (cong (kron z′ X Q) (rc-unpair z′ y))))
