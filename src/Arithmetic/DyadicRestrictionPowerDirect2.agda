@@ -6,7 +6,7 @@
 -- and the entry of `kron z X P` at the image is `X a · P b′`.
 module Arithmetic.DyadicRestrictionPowerDirect2 where
 
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _^_) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
 open import Data.List.Base using (List; []; _∷_; map)
 open import Data.Maybe.Base as M using (Maybe; nothing; just; maybe′)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
@@ -27,8 +27,8 @@ open import Arithmetic.DyadicRestrictionPowerDirect using
 open import Arithmetic.DyadicRestrictionCopiesKron using (rc; gL; gR; gLleg; gRleg)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts; Restricts)
-open import Tensor.Legwise using (Zip; end; leg; unpair; module Ops)
-open Ops CS using (kron; direct)
+open import Tensor.Legwise using (Zip; end; leg; power-step; unpair; module Ops)
+open Ops CS using (kron; direct; power)
 import Matrix.Base (CommutativeSemiring.semiring CS) as MB
 
 ------------------------------------------------------------------------
@@ -225,3 +225,56 @@ kron-direct-sel′ D z zk X X′ P =
   wit : act (selMaps (pfυz D z zk)) (kron zk (direct z X X′) P) ≈ᵗ direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P)
   wit y = trans (act-sel (pfυz D z zk) _ y) (trans (cong (maybe′ _ 0ℚ) (gapp-pfυz D z zk y))
           (trans (sym (law-at-z D z zk X X′ P (υz D z zk y))) (cong (direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P)) (τυz D z zk y))))
+
+------------------------------------------------------------------------
+-- The word tree.  Stage n holds the leg sizes qs, their `Dist`, and the tensor Tₙ over qs:
+--     T₀ = power (X ⊕ X′) 0,     Tₙ₊₁ = (X ⊗ Tₙ) ⊕ (X′ ⊗ Tₙ).
+-- Its shape is computed from the stage, so no shape equation is needed.
+
+-- Leg sizes of the next stage: d·p + e·p.
+nextDist : ∀ {ds es ps} (D : Dist ds es ps) → Dist ds es (shK′ D)
+nextDist end     = end
+nextDist (leg D) = leg (nextDist D)
+
+-- Base stage: every leg has size (d+e)⁰ = 1.
+baseDist : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Dist ds es (map (_^ 0) fs)
+baseDist end     = end
+baseDist (leg z) = leg (baseDist z)
+
+record Stage (ds es : Shape) : Set where
+  constructor stage
+  field
+    qs   : Shape
+    dist : Dist ds es qs
+    tens : Tensor qs
+
+open Stage
+
+stepStage : ∀ {ds es} → Tensor ds → Tensor es → Stage ds es → Stage ds es
+stepStage X X′ (stage qs D T) = stage (shK′ D) (nextDist D) (direct (zS D) (kron (zG D) X T) (kron (zH D) X′ T))
+
+tower : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Tensor ds → Tensor es → ℕ → Stage ds es
+tower {fs = fs} z X X′ zero    = stage (map (_^ 0) fs) (baseDist z) (power (direct z X X′) 0)
+tower z X X′ (suc n) = stepStage X X′ (tower z X X′ n)
+
+-- The word-tree tensor Tₙ.
+T : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (n : ℕ) → Tensor (qs (tower z X X′ n))
+T z X X′ n = tens (tower z X X′ n)
+
+-- (X ⊕ X′)ⁿ ⪰ Tₙ
+power-to-tower : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (n : ℕ) →
+  SelRestricts (power (direct z X X′) n) (T z X X′ n)
+power-to-tower z X X′ zero    = SelRestricts-refl _
+power-to-tower {fs = fs} z X X′ (suc n) =
+  SelRestricts-trans
+    (SelRestricts-kron-right (power-step fs n) (zkOf z (dist (tower z X X′ n))) (direct z X X′) (power-to-tower z X X′ n))
+    (kron-direct-sel′ (dist (tower z X X′ n)) z (zkOf z (dist (tower z X X′ n))) X X′ (T z X X′ n))
+
+-- Tₙ ⪰ (X ⊕ X′)ⁿ
+tower-to-power : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (n : ℕ) →
+  SelRestricts (T z X X′ n) (power (direct z X X′) n)
+tower-to-power z X X′ zero    = SelRestricts-refl _
+tower-to-power {fs = fs} z X X′ (suc n) =
+  SelRestricts-trans
+    (direct-kron-sel′ (dist (tower z X X′ n)) z (zkOf z (dist (tower z X X′ n))) X X′ (T z X X′ n))
+    (SelRestricts-kron-right (zkOf z (dist (tower z X X′ n))) (power-step fs n) (direct z X X′) (tower-to-power z X X′ n))
