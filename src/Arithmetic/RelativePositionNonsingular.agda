@@ -155,3 +155,37 @@ degree-one {n} A nz = PE.trans (PE.cong +_ chain) (PE.sym (T-prof s))
   chain : NV.valuation ℤ.∣ det A ∣ {{nz-abs nz}} ≡ foldr _+ₙ_ 0 (map v ds)
   chain = PE.trans (PE.sym (NV.exponent-unique G (NV.factorize ℤ.∣ det A ∣ {{nz-abs nz}})))
             (PE.trans (proj₂ (proj₂ (SV.valuation-det A nz))) sum-eq)
+
+private
+  val-eq : ∀ {a b} → a ≡ b → (na : ℕ.NonZero a) (nb : ℕ.NonZero b) → NV.valuation a {{na}} ≡ NV.valuation b {{nb}}
+  val-eq refl na nb = refl
+
+-- det AB ≠ 0.
+det-mul-nz : ∀ {n} (A B : Matrix n n) → det A ≢ + 0 → det B ≢ + 0 → det (A · B) ≢ + 0
+det-mul-nz A B nzA nzB e with ZP.i*j≡0⇒i≡0∨j≡0 (det A) (PE.trans (PE.sym (det-mul A B)) e)
+... | inj₁ z = nzA z
+... | inj₂ z = nzB z
+
+-- v_p(det AB) = v_p(det A) + v_p(det B), so the profile degrees add.
+deg-mul : ∀ {n} (A B : Matrix n n) (nzA : det A ≢ + 0) (nzB : det B ≢ + 0) →
+  T (prof (normal (smith (A · B)))) ≡ T (prof (normal (smith A))) + T (prof (normal (smith B)))
+deg-mul A B nzA nzB =
+  PE.trans (PE.sym (degree-one (A · B) nzC))
+    (PE.trans (PE.cong +_ vC) (PE.trans (ZP.pos-+ (NV.valuation ℤ.∣ det A ∣ {{nz-abs nzA}}) (NV.valuation ℤ.∣ det B ∣ {{nz-abs nzB}}))
+      (PE.cong₂ _+_ (degree-one A nzA) (degree-one B nzB))))
+  where
+  nzC : det (A · B) ≢ + 0
+  nzC = det-mul-nz A B nzA nzB
+  abs≡ : ℤ.∣ det (A · B) ∣ ≡ ℤ.∣ det A ∣ ℕ.* ℤ.∣ det B ∣
+  abs≡ = PE.trans (PE.cong ℤ.∣_∣ (det-mul A B)) (ZP.abs-* (det A) (det B))
+  nzP : ℕ.NonZero (ℤ.∣ det A ∣ ℕ.* ℤ.∣ det B ∣)
+  nzP = NP.m*n≢0 ℤ.∣ det A ∣ ℤ.∣ det B ∣ {{nz-abs nzA}} {{nz-abs nzB}}
+  vC : NV.valuation ℤ.∣ det (A · B) ∣ {{nz-abs nzC}} ≡ NV.valuation ℤ.∣ det A ∣ {{nz-abs nzA}} +ₙ NV.valuation ℤ.∣ det B ∣ {{nz-abs nzB}}
+  vC = PE.trans (val-eq abs≡ (nz-abs nzC) nzP) (NV.valuation-mul pp ℤ.∣ det A ∣ ℤ.∣ det B ∣ {{nz-abs nzA}} {{nz-abs nzB}})
+
+-- Triangle certificate for nonsingular integer matrices: the decreasing p-adic types of A, B and AB.
+triangle-nonsingular : ∀ {n} (A B : Matrix n n) → det A ≢ + 0 → det B ≢ + 0 →
+  Triangle (reverse (prof (normal (smith A)))) (reverse (prof (normal (smith B)))) (reverse (prof (normal (smith (A · B)))))
+triangle-nonsingular A B nzA nzB =
+  triangle-matrices (smith A) (smith B) (smith (A · B))
+    (full-rank A nzA) (full-rank B nzB) (full-rank (A · B) (det-mul-nz A B nzA nzB)) (deg-mul A B nzA nzB)
