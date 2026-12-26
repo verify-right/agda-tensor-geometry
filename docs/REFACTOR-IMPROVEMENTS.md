@@ -12,6 +12,7 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 
 | Shared result | What it replaced | Commit | Lines |
 |---|---|---|---|
+| `Fin.Elimination`: dependent elimination of `Fin (m + n)` by blocks and `Fin (m * n)` by pairs | twelve case analyses, each with its own transport or recursion | polynomial-algebra `6bf9a06`, linear-algebra `75c0480`, `fc0e099` | +37 −51, and the shared module (+38) |
 | `Algebra.Polynomial.Base` and `Taylor` as instances of the setoid versions | a second copy of the theory | polynomial-algebra `6c871ca` | +12 −644 |
 | Laws of `Polynomial.ListRing` from one elimination rule | separate inductions | polynomial-algebra `a77bfbc` | +184 −278 |
 | Evaluation and composition as instances of substitution | separate proofs | polynomial-algebra `6f502da` | +33 −73 |
