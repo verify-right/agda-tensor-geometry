@@ -62,3 +62,18 @@ term-act {a} {d} g p w v =
   pt : ∀ i → g (lookup (act p w) i) (lookup v i) ≡ f (π i)
   pt i = cong₂ g (lookup∘tabulate (λ j → lookup w (π j)) i)
     (sym (trans (lookup∘tabulate (λ j → lookup v (π⁻¹ j)) (π i)) (cong (lookup v) (π⁻¹π i))))
+
+-- g^{⊗d}(σ·x) = (g^{⊗d} x)∘(σ·)
+act-power-act : ∀ {a d} (g : Matrix a a) (p : Perm d) (x : Word a d → ℤ) (w : Word a d) →
+  act-power g (λ v → x (act p v)) w ≡ act-power g x (act p w)
+act-power-act {a} {d} g p x w =
+  trans (box-cong {d = d} step) (box-act p (λ u → x u ⊗ term (map g (act p w)) u))
+  where
+  step : ∀ v → x (act p v) ⊗ term (map g w) v ≡ x (act p v) ⊗ term (map g (act p w)) (act p v)
+  step v = cong (x (act p v) ⊗_)
+    (sym (trans (term-act g p w (act p v)) (cong (term (map g w)) (act-inv p v))))
+
+-- σ·v_τ = v_{τ∘σ}  (σ·x = x∘(σ·), v_τ = column-vector ∘ (τ·))
+tableau-vector-act : ∀ a hs (τ σ : Perm (size hs)) (w : Word a (size hs)) →
+  tableau-vector a hs τ (act σ w) ≡ tableau-vector a hs (τ ∘ₚ σ) w
+tableau-vector-act a hs τ σ w = cong (column-vector a hs) (act-∘ τ σ w)
