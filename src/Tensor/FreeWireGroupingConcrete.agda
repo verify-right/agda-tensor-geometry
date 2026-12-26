@@ -36,7 +36,7 @@ open import Tensor.Legwise using (Zip; end; leg)
 open Tensor.Legwise.Ops R using (kron)
 open import Tensor.Restriction R using (Restricts; restricts; restricts-refl; restricts-trans; restricts-congʳ)
 open import Arithmetic.CopyRestriction R using (Family; []; _∷_; at; unit; labels; copies; copy-restricts; ⟨_⟩⊗_; unit-entry; diagonal)
-open import Arithmetic.IndexMaps R using (Fn; idx; restricts-fn)
+open import Arithmetic.IndexMaps R using (Fn; idx; restricts-fn) renaming ([] to []ᶠ; _∷_ to _∷ᶠ_)
 open import Arithmetic.LegZip using (zipV)
 open import Arithmetic.TensorKronLaws R using (K; restricts-K-comm)
 open import Arithmetic.KroneckerMaps R using (restricts-kron)
@@ -212,3 +212,110 @@ up-sum zero    (a ∷ b ∷ []) T (α , β , tt) = up-base a b T α β
 up-sum (suc k) (d ∷ v)      T (i , xs) =
   trans (sum-cong-≋ (λ c → spectator (at (Fup k v) c) (φT (grp (suc k) (d ∷ v)) (grpT (suc k) (d ∷ v) T)) i xs))
         (up-sum k v (tail-at T i) xs)
+
+------------------------------------------------------------------------
+-- The diagonal tensor of the algebra is `unit` on any shape with k+1 legs
+
+private
+  idFn : ∀ {n} m (v w : Vec ℕ n) → Fn (labels m (toList v)) (labels m (toList w))
+  idFn m []      []      = []ᶠ
+  idFn m (d ∷ v) (e ∷ w) = (λ i → i) ∷ᶠ idFn m v w
+
+  dg-id : ∀ {n} m (v w : Vec ℕ n) (i : Fin m) is →
+    value (diagonal (toList w) i) (idx (idFn m v w) is) ≈ value (diagonal (toList v) i) is
+  dg-id m []      []      i tt       = refl
+  dg-id m (d ∷ v) (e ∷ w) i (j , js) = *-cong refl (dg-id m v w i js)
+
+  unit-id : ∀ {n} m (v w : Vec ℕ (suc n)) x →
+    unit m (toList w) (idx (idFn m v w) x) ≈ unit m (toList v) x
+  unit-id m (d ∷ v) (e ∷ w) (i , is) =
+    trans (unit-entry {m} {e} {toList w} i (idx (idFn m v w) is))
+      (trans (dg-id m v w i is) (sym (unit-entry {m} {d} {toList v} i is)))
+
+-- ⟨m⟩ of the algebra restricts to `unit m` on the shape of any vector with k+1 legs.
+bridge : ∀ k m (v : Vec ℕ (suc k)) → Restricts (Δ k m) (unit m (toList v))
+bridge k m v = restricts-trans (cast← (labels-replicate (suc k) m 1) (unit m (base k)))
+  (restricts-fn (idFn m v (replicate (suc k) 1)) (unit-id m v (replicate (suc k) 1)))
+
+------------------------------------------------------------------------
+-- The sandwich
+
+down-sandwich : ∀ k (v : Vec ℕ (suc (suc k))) (T : Tensor (toList v)) →
+  Restricts (K v (replicate (suc (suc k)) (suc (lastDim k v))) T (Δ (suc k) (suc (lastDim k v))))
+            (φT (grp k v) (grpT k v T))
+down-sandwich k v T = restricts-trans (restricts-K-comm v rep T (Δ (suc k) M))
+  (restricts-trans (restricts-kron (zipV _×ₙ_ rep v) (copies M (toList v)) (bridge (suc k) M v) (restricts-refl T))
+    (restricts-congʳ (down-sum k v T) (copy-restricts (Fdown k v) T)))
+  where
+  M = suc (lastDim k v)
+  rep = replicate (suc (suc k)) M
+
+up-sandwich : ∀ k (v : Vec ℕ (suc (suc k))) (T : Tensor (toList v)) →
+  Restricts (K (snoc1 (grp k v)) (replicate (suc (suc k)) (suc (lastDim k v)))
+               (φT (grp k v) (grpT k v T)) (Δ (suc k) (suc (lastDim k v))))
+            T
+up-sandwich k v T = restricts-trans (restricts-K-comm sv rep U (Δ (suc k) M))
+  (restricts-trans (restricts-kron (zipV _×ₙ_ rep sv) (copies M (toList sv)) (bridge (suc k) M sv) (restricts-refl U))
+    (restricts-congʳ (up-sum k v T) (copy-restricts (Fup k v) U)))
+  where
+  M = suc (lastDim k v)
+  rep = replicate (suc (suc k)) M
+  sv = snoc1 (grp k v)
+  U = φT (grp k v) (grpT k v T)
+
+------------------------------------------------------------------------
+-- φ is monotone for restriction
+
+ix : ∀ {n} (v : Vec ℕ n) → Index (toList (snoc1 v)) → Index (toList v)
+ix []      (_ , tt) = tt
+ix (d ∷ v) (i , is) = i , ix v is
+
+φT-ix : ∀ {n} (v : Vec ℕ n) (U : Tensor (toList v)) x → φT v U x ≡ U (ix v x)
+φT-ix []      U (_ , tt) = E.refl
+φT-ix (d ∷ v) U (i , is) = φT-ix v (tail-at U i) is
+
+private
+  snocM : ∀ {n} (v w : Vec ℕ n) → Maps (toList w) (toList v) → Maps (toList (snoc1 w)) (toList (snoc1 v))
+  snocM []      []      []       = I {1} ∷ []
+  snocM (d ∷ v) (e ∷ w) (A ∷ As) = A ∷ snocM v w As
+
+  act-snoc : ∀ {n} (v w : Vec ℕ n) (As : Maps (toList w) (toList v)) (X : Tensor (toList v)) x →
+    act (snocM v w As) (φT v X) x ≈ act As X (ix w x)
+  act-snoc []      []      []       X (j , tt) = delta-left j (λ _ → X tt)
+  act-snoc (d ∷ v) (e ∷ w) (A ∷ As) X (j , js) =
+    sum-cong-≋ (λ i → *-cong refl (act-snoc v w As (tail-at X i) js))
+
+φ-restricts : ∀ {n} (v w : Vec ℕ n) {X : Tensor (toList v)} {Y : Tensor (toList w)} →
+  Restricts X Y → Restricts (φT v X) (φT w Y)
+φ-restricts v w {Y = Y} (restricts As p) = restricts (snocM v w As)
+  (λ x → trans (act-snoc v w As _ x) (trans (p (ix w x)) (reflexive (E.sym (φT-ix w Y x)))))
+
+------------------------------------------------------------------------
+-- Consequences for a spectrum F with F⟨2⟩ = 1 on tensors with k+2 legs
+
+module Consequences (k : ℕ) (Mon : OrderedMonoid) (S : Spectrum (tensorAlgebra (suc k)) Mon) where
+  open RestrictionAlgebra (tensorAlgebra (suc k))
+  open OrderedMonoid Mon
+  open Spectrum S
+  module G = Grouping (tensorAlgebra (suc k)) Mon S
+
+  sandwich : G.Sandwich (φ k) (γ k)
+  sandwich = record
+    { up   = λ T → lastDim k (proj₁ T) , up-sandwich k (proj₁ T) (proj₂ T)
+    ; down = λ T → lastDim k (proj₁ T) , down-sandwich k (proj₁ T) (proj₂ T)
+    }
+
+  -- Restriction preorder on grouped tensors, along which φ is monotone.
+  _≲′_ : Obj (suc k) → Obj (suc k) → Set
+  a ≲′ b = Restricts (proj₂ b) (proj₂ a)
+
+  φ-mono : ∀ {a b : Obj (suc k)} → a ≲′ b → Restricts (proj₂ (φ k b)) (proj₂ (φ k a))
+  φ-mono {a} {b} = φ-restricts (proj₁ b) (proj₁ a)
+
+  -- F T = F (φ (γ T)).
+  F-grouping : F ⟨ 2 ⟩ ≡ 𝟏 → ∀ T → F T ≡ F (φ k (γ k T))
+  F-grouping h = G.F-sandwich sandwich (lemma-3-6 h)
+
+  -- Lemma 3.7 (concrete): grouped tensors that restrict to each other have equal F.
+  grouping-invariant : F ⟨ 2 ⟩ ≡ 𝟏 → ∀ S′ T → γ k S′ ≲′ γ k T → γ k T ≲′ γ k S′ → F S′ ≡ F T
+  grouping-invariant h = G.lemma-3-7 sandwich (lemma-3-6 h) _≲′_ φ-mono
