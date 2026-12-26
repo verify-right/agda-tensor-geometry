@@ -117,3 +117,28 @@ module Lexicographic {Sub : Set} (rk D : Sub → ℕ) (D-pos : ∀ F → 0 < D F
   -- The lexicographic maximum is the first Harder–Narasimhan step.
   best⇒IsMax : ∀ {F} → Pos F → (∀ y → Pos y → y ⊑ F) → IsMax rk D F
   best⇒IsMax pF mx = pF , (λ y py → proj₁ (mx y py)) , λ y py h → proj₂ (mx y py) h
+
+------------------------------------------------------------------------
+-- The producer
+
+module Producer {Sub : Set} (rk D : Sub → ℕ) (D-pos : ∀ F → 0 < D F)
+                (enum : List Sub) (complete : ∀ F → F ∈ enum)
+                (top : Sub) (n : ℕ) (rk-top : rk top ≡ n) (n-pos : 0 < n) where
+  open Lexicographic rk D D-pos
+
+  -- A maximal-rank slope maximizer exists: `top` is a candidate of positive rank.
+  select : Σ Sub (IsMax rk D)
+  select with argmax enum
+  ... | inj₁ (b , _ , pb , mx) = b , best⇒IsMax pb (λ y py → mx y (complete y) py)
+  ... | inj₂ none = ⊥-elim (none top (complete top) (subst (0 <_) (sym rk-top) n-pos))
+
+  -- The selected F is semistable: no sublattice G has a slope above that of F.
+  maximizer-semistable : ∀ {F} → IsMax rk D F → ∀ G → D F ^ rk G ≤ D G ^ rk F
+  maximizer-semistable {F} (_ , m , _) G with Pos? G
+  ... | yes pG = m G pG
+  ... | no ¬pG = subst (λ k → D F ^ k ≤ D G ^ rk F) (sym (zero-rk (rk G) ¬pG))
+                   (NP.m^n>0 (D G) {{>-nonZero (D-pos G)}} (rk F))
+    where
+    zero-rk : ∀ m → ¬ (0 < m) → m ≡ 0
+    zero-rk zero _ = refl
+    zero-rk (suc k) ¬p = ⊥-elim (¬p (s≤s z≤n))
