@@ -87,11 +87,7 @@ assoc {n} a B g =
   (trans (sumV-swap n n (λ S T → a S * (B S T * g T)))
   (sumV-cong {n} (λ T →
     trans (sumV-cong {n} (λ S → sym (QP.*-assoc (a S) (B S T) (g T))))
-          (sumV-scale-r n (g T) (λ S → a S * B S T)))))
-  where
-  sumV-scale-r : ∀ m (k : ℚ) (f : Cube m → ℚ) → sumV (λ x → f x * k) ≡ sumV f * k
-  sumV-scale-r m k f = trans (sumV-cong {m} (λ x → QP.*-comm (f x) k))
-                        (trans (sumV-scale m k f) (QP.*-comm k (sumV f)))
+          (sumV-scaleʳ n (g T) (λ S → a S * B S T)))))
 
 ------------------------------------------------------------------------
 -- Monomials, zeta and Möbius transforms

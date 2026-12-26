@@ -34,6 +34,7 @@ open import Relation.Binary.Definitions using (DecidableEquality)
 open import Relation.Binary.PropositionalEquality as ≡ using (_≡_)
 open import Algebra.Properties.Semiring.Sum semiring using (sum)
 open import Finite.SumRing R using (sum-cong; sum-swap; sum-scale)
+open import Algebra.WordSum using (IsWordSum; module Laws)
 open import Relation.Binary.Reasoning.Setoid setoid
 
 Op : Set c
@@ -48,23 +49,23 @@ sumVec : ∀ m n → (Vec (Fin m) n → Carrier) → Carrier
 sumVec m zero G = G []
 sumVec m (suc n) G = sum (λ (a : Fin m) → sumVec m n (λ j → G (a ∷ j)))
 
+-- The laws of `sumVec`, from `Algebra.WordSum`; the letter sum is `sum`.
+private
+  sumVec-isWordSum : ∀ m → IsWordSum setoid [] _∷_ (λ _ → sum {m}) (sumVec m)
+  sumVec-isWordSum m = record { at-nil = λ _ → refl ; at-cons = λ _ _ → refl }
+
+  module Words m = Laws setoid (sumVec-isWordSum m) (λ _ → sum-cong)
+
 sumVec-cong : ∀ m n {F G : Vec (Fin m) n → Carrier} → (∀ j → F j ≈ G j) → sumVec m n F ≈ sumVec m n G
-sumVec-cong m zero e = e []
-sumVec-cong m (suc n) e = sum-cong (λ a → sumVec-cong m n (λ j → e (a ∷ j)))
+sumVec-cong = Words.cong
 
 sumVec-scale : ∀ m n x (F : Vec (Fin m) n → Carrier) →
   x * sumVec m n F ≈ sumVec m n (λ j → x * F j)
-sumVec-scale m zero x F = refl
-sumVec-scale m (suc n) x F = trans
-  (sum-scale x (λ (a : Fin m) → sumVec m n (λ j → F (a ∷ j))))
-  (sum-cong (λ a → sumVec-scale m n x (λ j → F (a ∷ j))))
+sumVec-scale m n x = Words.image m (x *_) (*-cong refl) (λ _ → sum-scale x) n
 
 sumVec-swap : ∀ m n (F : Fin m → Vec (Fin m) n → Carrier) →
   sum (λ (a : Fin m) → sumVec m n (F a)) ≈ sumVec m n (λ j → sum (λ (a : Fin m) → F a j))
-sumVec-swap m zero F = refl
-sumVec-swap m (suc n) F = trans
-  (sum-swap (λ (a : Fin m) (b : Fin m) → sumVec m n (λ j → F a (b ∷ j))))
-  (sum-cong (λ b → sumVec-swap m n (λ a j → F a (b ∷ j))))
+sumVec-swap m n F = Words.exchange m sum sum-cong (λ _ G → sum-swap (λ i a → G a i)) n (λ j a → F a j)
 
 -- Product of the slot coefficients.
 module Tensor (m : ℕ) (D : Set) (P : D → Fin m → Op) (coef : D → Carrier)
