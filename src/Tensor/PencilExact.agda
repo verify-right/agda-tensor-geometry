@@ -40,9 +40,8 @@ spectral S Sinv λs m = u E.∷ ((λ j → S j m) E.∷ ((λ k → Sinv m k) E.�
   u zero = 1#
   u (suc zero) = λs m
 
-private
-  term : ∀ (a y z : Carrier) → a * (y * (z * 1#)) ≈ y * (a * z)
-  term a y z = trans (*-cong refl (*-cong refl (*-identityʳ z))) (x∙yz≈y∙xz a y z)
+term : ∀ (a y z : Carrier) → a * (y * (z * 1#)) ≈ y * (a * z)
+term a y z = trans (*-cong refl (*-cong refl (*-identityʳ z))) (x∙yz≈y∙xz a y z)
 
 diagonalizable-exact : (S Sinv : Matrix 2 2) (λs : Fin 2 → Carrier) (B : Matrix 2 2) →
   (∀ j k → sum (λ m → S j m * Sinv m k) ≈ I j k) →
