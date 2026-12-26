@@ -177,3 +177,30 @@ HtRestricts-copies : ∀ {ds es h} m {Z : Tensor ds} {Y : Tensor es} →
   HtRestricts h Z Y → HtRestricts h (copies m Z) (copies m Y)
 HtRestricts-copies m {Z} (restricts As w , hA) =
   restricts (copiesMaps m As) (λ x → trans (copies-act m As Z x) (copies-cong m w x)) , HtMaps-copies m hA
+
+------------------------------------------------------------------------
+-- Copies of copies
+
+-- (m ×) (map (m′ ×) ds) = map ((m · m′) ×) ds.
+copies-shape : ∀ m m′ ds → map (m ×ₙ_) (map (m′ ×ₙ_) ds) ≡ map ((m ×ₙ m′) ×ₙ_) ds
+copies-shape m m′ ds = trans (sym (LP.map-∘ ds))
+  (LP.map-cong (λ d → sym (NP.*-assoc m m′ d)) ds)
+
+-- Copy counts multiply: m^(k+1) ≤ 2^n and m′^(k+1) ≤ 2^n′ give (m·m′)^(k+1) ≤ 2^(n+n′).
+copies-bound : ∀ k m m′ n n′ → m ^ suc k ≤ 2 ^ n → m′ ^ suc k ≤ 2 ^ n′ → (m ×ₙ m′) ^ suc k ≤ 2 ^ (n +ₙ n′)
+copies-bound k m m′ n n′ a b =
+  NP.≤-trans (NP.≤-reflexive (NP.^-distribʳ-* (suc k) m m′))
+  (NP.≤-trans (NP.*-mono-≤ a b) (NP.≤-reflexive (sym (NP.^-distribˡ-+-* 2 n n′))))
+
+-- Both comparisons of a composite live at the same level n, so the exponent 1/(k+1) is halved:
+-- m^(2(k+1)) ≤ 2^n and m′^(2(k+1)) ≤ 2^n give (m·m′)^(k+1) ≤ 2^n.
+copies-bound-half : ∀ k m m′ n → m ^ (suc k +ₙ suc k) ≤ 2 ^ n → m′ ^ (suc k +ₙ suc k) ≤ 2 ^ n →
+  (m ×ₙ m′) ^ suc k ≤ 2 ^ n
+copies-bound-half k m m′ n a b = NP.≮⇒≥ (λ v<u → NP.≤⇒≯ uu≤vv (NP.*-mono-< v<u v<u))
+  where
+  u v : ℕ
+  u = (m ×ₙ m′) ^ suc k
+  v = 2 ^ n
+  uu≤vv : u ×ₙ u ≤ v ×ₙ v
+  uu≤vv = NP.≤-trans (NP.≤-reflexive (trans (sym (NP.^-distribˡ-+-* (m ×ₙ m′) (suc k) (suc k))) (NP.^-distribʳ-* (suc k +ₙ suc k) m m′)))
+          (NP.*-mono-≤ a b)
