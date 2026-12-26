@@ -35,6 +35,8 @@ open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Algebra.Bundles using (CommutativeSemiring)
 import Algebra.Properties.CommutativeSemiring.Binomial NP.+-*-commutativeSemiring as B
 import Algebra.Definitions.RawSemiring (CommutativeSemiring.rawSemiring NP.+-*-commutativeSemiring) as Raw
+import Algebra.BoundedSum as Bounded
+open Bounded using (IsSum)
 open import Probability.FixedWeight using
   (Vector; weight; zeros; common; vectors; choose; choose≡C; total; upto; total-cong; weighted-overlap
   ; overlap-vandermonde; upto-suc-shift; choose-above)
@@ -43,36 +45,40 @@ open import Probability.HypergeometricMoments using (overlap-binomial-moment-gen
 open import Probability.SliceMoments using (ff; choose-factorial; ff-tail; choose-incidence)
 
 ------------------------------------------------------------------------
--- Finite sums Σ_{j≤b} (Probability.FixedWeight.upto)
+-- Finite sums Σ_{j≤b} (Probability.FixedWeight.upto).  They are the sums over j < b+1, so their laws are
+-- those of Algebra.BoundedSum.
+
+private
+  below : ℕ → (ℕ → ℕ) → ℕ
+  below zero    f = 0
+  below (suc b) f = upto f b
+
+  below-sum : IsSum NP.+-0-monoid below
+  below-sum = record { at-zero = λ _ → refl ; at-suc = λ { zero f → refl ; (suc b) f → refl } }
+
+  module Σ = Bounded.CommutativeLaws NP.+-0-commutativeMonoid below-sum
 
 upto-cong : ∀ {f g : ℕ → ℕ} b → (∀ j → j ≤ b → f j ≡ g j) → upto f b ≡ upto g b
-upto-cong zero e = e zero z≤n
-upto-cong (suc b) e = cong₂ _+_ (upto-cong b (λ j le → e j (NP.m≤n⇒m≤1+n le))) (e (suc b) NP.≤-refl)
+upto-cong b e = Σ.cong (suc b) (λ j j<1+b → e j (NP.≤-pred j<1+b))
 
 upto-mono : ∀ {f g : ℕ → ℕ} b → (∀ j → j ≤ b → f j ≤ g j) → upto f b ≤ upto g b
-upto-mono zero e = e zero z≤n
-upto-mono (suc b) e = NP.+-mono-≤ (upto-mono b (λ j le → e j (NP.m≤n⇒m≤1+n le))) (e (suc b) NP.≤-refl)
+upto-mono b e = Bounded.related NP.+-0-monoid NP.+-0-monoid below-sum below-sum _≤_
+  (λ { refl refl h → h }) z≤n NP.+-mono-≤ (suc b) (λ j j<1+b → e j (NP.≤-pred j<1+b))
 
 upto-zero : ∀ {f : ℕ → ℕ} b → (∀ j → j ≤ b → f j ≡ 0) → upto f b ≡ 0
-upto-zero zero e = e zero z≤n
-upto-zero (suc b) e = cong₂ _+_ (upto-zero b (λ j le → e j (NP.m≤n⇒m≤1+n le))) (e (suc b) NP.≤-refl)
+upto-zero b e = Σ.vanishes (suc b) (λ j j<1+b → e j (NP.≤-pred j<1+b))
 
 upto-add : ∀ (f g : ℕ → ℕ) b → upto (λ j → f j + g j) b ≡ upto f b + upto g b
-upto-add f g zero = refl
-upto-add f g (suc b) = trans (cong (_+ (f (suc b) + g (suc b))) (upto-add f g b)) (swap (upto f b) (f (suc b)) (upto g b) (g (suc b)))
-  where
-  swap : ∀ a b c d → (a + c) + (b + d) ≡ (a + b) + (c + d)
-  swap = solve-∀
+upto-add f g b = Σ.∙-homo (suc b) f g
 
 upto-scale : ∀ k (f : ℕ → ℕ) b → upto (λ j → k * f j) b ≡ k * upto f b
-upto-scale k f zero = refl
-upto-scale k f (suc b) = trans (cong (_+ k * f (suc b)) (upto-scale k f b)) (sym (NP.*-distribˡ-+ k (upto f b) (f (suc b))))
+upto-scale k f b = Bounded.related NP.+-0-monoid NP.+-0-monoid below-sum below-sum (λ x y → x ≡ k * y)
+  (λ { refl refl h → h }) (sym (NP.*-zeroʳ k)) (λ p q → trans (cong₂ _+_ p q) (sym (NP.*-distribˡ-+ k _ _)))
+  (suc b) (λ _ _ → refl)
 
 -- Σ_{j≤B} Σ_{r≤A} g j r = Σ_{r≤A} Σ_{j≤B} g j r.
 upto-swap : ∀ (g : ℕ → ℕ → ℕ) A B → upto (λ j → upto (g j) A) B ≡ upto (λ r → upto (λ j → g j r) B) A
-upto-swap g A zero = refl
-upto-swap g A (suc B) = trans (cong (_+ upto (g (suc B)) A) (upto-swap g A B))
-  (sym (upto-add (λ r → upto (λ j → g j r) B) (g (suc B)) A))
+upto-swap g A B = Σ.swap (suc B) (suc A) g
 
 ------------------------------------------------------------------------
 -- Binomial theorem in the form Σ_{r≤m} C(x,r) u^r v^(m−r)
