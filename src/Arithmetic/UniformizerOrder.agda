@@ -74,13 +74,13 @@ private
   suc-shift {k} {l} k<l with ℕP.m≤n⇒∃[o]m+o≡n k<l
   ... | o , e = o , ≡.trans (≡.sym e) (≡.sym (ℕP.+-suc k o))
 
-  -- Order k x with m ≤ k gives π^m ∣ x.
-  order-divides : ∀ {m k x} → Order k x → m ≤ k → Σ[ t ∈ Carrier ] x ≈ pow m * t
-  order-divides {m} {k} {x} (u , u′ , uu′ , ex) m≤k with ℕP.m≤n⇒∃[o]m+o≡n m≤k
-  ... | a , m+a≡k = pow a * u , calc m+a≡k
-    where
-    calc : m ℕ.+ a ≡ k → x ≈ pow m * (pow a * u)
-    calc ≡.refl = trans ex (trans (*-congʳ (pow-+ m a)) (*-assoc (pow m) (pow a) u))
+-- Order k x with m ≤ k gives π^m ∣ x.
+order-divides : ∀ {m k x} → Order k x → m ≤ k → Σ[ t ∈ Carrier ] x ≈ pow m * t
+order-divides {m} {k} {x} (u , u′ , uu′ , ex) m≤k with ℕP.m≤n⇒∃[o]m+o≡n m≤k
+... | a , m+a≡k = pow a * u , calc m+a≡k
+  where
+  calc : m ℕ.+ a ≡ k → x ≈ pow m * (pow a * u)
+  calc ≡.refl = trans ex (trans (*-congʳ (pow-+ m a)) (*-assoc (pow m) (pow a) u))
 
 order-unique : ∀ {k l x} → Order k x → Order l x → k ≡ l
 order-unique {k} {l} (u , u′ , uu′ , ex) (v , v′ , vv′ , ey) with ℕP.<-cmp k l
