@@ -32,6 +32,7 @@ open import Relation.Nullary.Decidable using (_×?_)
 open import Relation.Binary.Definitions using (Tri; tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 
+import Algebra.Properties.CommutativeMonoid.Sum Q.*-1-commutativeMonoid as ∏
 open import Algebra.RationalAMGM using (ν; ν-+; qprod)
 open import Arithmetic.IntegerRational using (ι; injective)
 open import Tensor.WordBasis using (Perm)
@@ -88,20 +89,14 @@ weight-inverse (suc (suc m)) (s≤s (s≤s z≤n)) =
 -- Finite products
 
 qprod-cong : ∀ {n} {f g : Fin n → ℚ} → (∀ i → f i ≡ g i) → qprod f ≡ qprod g
-qprod-cong {zero} e = refl
-qprod-cong {suc n} e = cong₂ _*_ (e zero) (qprod-cong (λ i → e (suc i)))
+qprod-cong = ∏.sum-cong-≗
 
 qprod-ones : ∀ {n} {f : Fin n → ℚ} → (∀ i → f i ≡ 1ℚ) → qprod f ≡ 1ℚ
 qprod-ones {zero} e = refl
 qprod-ones {suc n} e = cong₂ _*_ (e zero) (qprod-ones (λ i → e (suc i)))
 
 qprod-* : ∀ {n} (f g : Fin n → ℚ) → qprod f * qprod g ≡ qprod (λ i → f i * g i)
-qprod-* {zero} f g = refl
-qprod-* {suc n} f g = trans (medial (f zero) (qprod (λ i → f (suc i))) (g zero) (qprod (λ i → g (suc i))))
-  (cong (f zero * g zero *_) (qprod-* (λ i → f (suc i)) (λ i → g (suc i))))
-  where
-  medial : ∀ a b c d → (a * b) * (c * d) ≡ (a * c) * (b * d)
-  medial = solve-∀
+qprod-* f g = sym (∏.∑-distrib-+ f g)
 
 -- Two products that differ in one factor.
 qprod-change : ∀ {n} (f g : Fin n → ℚ) (p : Fin n) (w : ℚ) → f p ≡ w * g p → (∀ i → ¬ i ≡ p → f i ≡ g i) → qprod f ≡ w * qprod g
