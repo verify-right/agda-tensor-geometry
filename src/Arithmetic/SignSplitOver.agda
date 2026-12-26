@@ -1,9 +1,16 @@
 {-# OPTIONS --safe --without-K #-}
--- Arithmetic.SignSplit for an ordered domain K in place of ℚ.
+-- A sequence in an ordered domain K in which no negative entry precedes a positive entry
+-- is a nonnegative block followed by a nonpositive block.
 --
--- Theorem `split-noRise`: a list in which no negative entry precedes a
--- positive one is a nonnegative block followed by a nonpositive block.
--- `split-noFall` is the dual statement.
+-- `NoRise` relates x to a later y unless x < 0 < y. Theorem `split-noRise`:
+-- if every ordered pair of a list satisfies `NoRise`, the list is A ++ B
+-- with A nonnegative and B nonpositive. Dually, `NoFall` forbids
+-- 0 < x and y < 0 for x before y, and `split-noFall` gives a nonpositive
+-- block followed by a nonnegative block.
+--
+-- Proof by induction on the list. If the head is nonnegative, cons it onto
+-- the first block of the tail. If it is negative, the pairs with the head
+-- show that every later entry is nonpositive, so the list is one block B.
 open import Arithmetic.OrderedDomain using (OrderedDomain)
 open import Arithmetic.OrderedOperations using (Operations; module Laws)
 

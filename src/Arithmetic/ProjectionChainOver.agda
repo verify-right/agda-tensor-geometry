@@ -1,12 +1,33 @@
 {-# OPTIONS --safe --without-K #-}
--- Edge projections of an angle-sorted polygon over an ordered domain K.
+-- Edge projections of an angle-sorted polygon over an ordered domain K form a
+-- unimodal chain.
 --
--- The definitions, statements and proofs are those of
--- Arithmetic.ProjectionChain, with edges, vertices and directions in K².
+-- Vectors are pairs of elements of K. A polygon is a list of edge vectors
+-- eᵢ ∈ K² of sum zero, sorted by angle in a counterclockwise turn:
 --
--- `unimodal-edges`: for every direction u the projections ⟨u,eᵢ⟩ of the edges
--- form a unimodal chain. `projection-width-twice`: the width of the polygon
--- in direction u is half the sum of |⟨u,eᵢ⟩|.
+--   * `up` lists edges in the half-open upper half-plane
+--       Upper e  :  0 < e₂  or  (e₂ = 0 and 0 < e₁)
+--     in weakly increasing angle, meaning cross x y ≥ 0 for every x before y;
+--   * `lo` lists edges e with −e Upper, sorted the same way.
+--
+-- No normalization and no angle function enter: only products and signs.
+-- Collinear and repeated directions are allowed, so a point (no edges), a
+-- segment (e, −e) and degenerate triangles are polygons.
+--
+-- Cone lemma (`descent`, `ascent`). Let x, y be Upper with cross x y ≥ 0.
+-- If ⟨u,x⟩ > 0 > ⟨u,y⟩ then u₁ > 0, and if ⟨u,x⟩ < 0 < ⟨u,y⟩ then u₁ < 0.
+-- Proof: the Cramer identity cross x y · u₁ = ⟨u,x⟩ y₂ − ⟨u,y⟩ x₂ gives
+-- cross x y · u₁ ≥ 0 when ⟨u,x⟩ > 0 > ⟨u,y⟩, since x₂, y₂ ≥ 0. If u₁ ≤ 0 then
+-- both terms vanish, so x₂ = 0, hence x₁ > 0 and ⟨u,x⟩ = u₁x₁ ≤ 0, a
+-- contradiction.
+--
+-- Theorem `unimodal-edges`. For every u the list ⟨u,eᵢ⟩ over up ++ lo is
+-- Unimodal (Arithmetic.ChainSpreadOver). In the half `up`, pairs x before y
+-- with ⟨u,x⟩ < 0 < ⟨u,y⟩ force u₁ < 0 and pairs with ⟨u,x⟩ > 0 > ⟨u,y⟩ force
+-- u₁ > 0; in `lo` the roles swap because −e is Upper. So for u₁ ≥ 0 the half
+-- `up` has no negative before positive and `lo` has no positive before
+-- negative (Arithmetic.SignSplitOver), giving blocks + − − +; for u₁ ≤ 0 the
+-- blocks are − + + −.
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
 open import Arithmetic.OrderedOperations using (Operations; module Laws)
 

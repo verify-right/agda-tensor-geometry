@@ -1,11 +1,29 @@
 {-# OPTIONS --safe --without-K #-}
 -- The spread of a closed chain of increments in an ordered domain K.
 --
--- The definitions, statements and proofs are those of Arithmetic.ChainSpread,
--- with K in place of ℚ. Theorem `spread-twice`: a closed chain whose
--- increments form two blocks of one sign around a block of the other sign has
+-- A chain starts at s ∈ K and adds the increments a₀, a₁, … in turn. Its
+-- vertices are s, s + a₀, s + a₀ + a₁, … and its spread is
+--
+--   spread s as = (largest vertex) − (smallest vertex).
+--
+-- Theorem `spread-twice`. If as = X ++ Y ++ Z has sum 0, with X and Z
+-- nonnegative and Y nonpositive (or the reverse signs), then
 --
 --   spread s as + spread s as = Σ |aᵢ|.
+--
+-- Proof. Along a nonnegative block the chain rises from its first to its
+-- last vertex, and along a nonpositive block it falls (`vmax-up`, `vmin-up`,
+-- `vmax-dn`, `vmin-dn`). Extrema of a concatenation combine by ⊔ and ⊓
+-- (`vmax-++`, `vmin-++`). For X ++ Y ++ Z the maximum is s + ΣX and the
+-- minimum is s + ΣX + ΣY, so the spread is −ΣY. Since ΣX + ΣY + ΣZ = 0,
+-- Σ|aᵢ| = ΣX − ΣY + ΣZ = −2ΣY.
+--
+-- Use. For a polygon whose edges are sorted by angle and a direction u,
+-- the increments aᵢ = ⟨u, eᵢ⟩ have this sign pattern
+-- (Arithmetic.ProjectionChainOver), so the spread of the vertex projections
+-- is half the sum of the absolute edge projections. The identity is the
+-- projection formula used in the proof of Theorem 5.3 of "Euclidean
+-- geometry in the asymptotic spectrum of tensors" (OpenAI, 2026).
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
 open import Arithmetic.OrderedOperations using (Operations; module Laws)
 
