@@ -48,7 +48,7 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | `Algebra.FinSum`: monotone, closed and homomorphism laws of sums, from the parametricity of `foldr` | 22 lemmas in 20 modules | polynomial-algebra `f2b0de3`, `6a3dfd1` | +84 −53 |
 | `Algebra.FinSumSupport`: sums whose terms vanish, everywhere or away from one index; polynomial sums are the standard `sum` | copies of the two lemmas in seven modules, two private polynomial sums and their laws | polynomial-algebra `aabe436`, `370cbef` | +60 −108 |
 | `Polynomial.Multivariate.Fusion.fusion`: a ring homomorphism after an evaluation is an evaluation | five separate proofs in `Multivariate`, `WittTransport`, `WittFrobenius` | polynomial-algebra `29a475b` | +44 −35 |
-| Laws of `Algebra.BoundedSum`, `*-distribˡ-sum` and one homomorphism lemma | inductions about finite sums in 11 modules | `2cfb279`, `46a4cf8`, `8c5fdb0`, `ed09954`, `d33e0d9`, `7ffe6f3`, `96ef754`; linear-algebra `872227c` | +110 −127 |
+| Laws of `Algebra.BoundedSum`, `*-distribˡ-sum` and one homomorphism lemma | inductions about finite sums in 12 modules | `2cfb279`, `46a4cf8`, `8c5fdb0`, `ed09954`, `d33e0d9`, `7ffe6f3`, `96ef754`; linear-algebra `872227c` | +110 −131 |
 | `QEC.ChainIsoDistance`: equations on F₂⁴ decided by exhaustion | tables of 16 cases | `a6b036b` | +23 −96 |
 | `Arithmetic.PlanarModelNE` as the only planar model | `PlanarModel`, which has no instance, and the vacuous theorems over it | `41e2287` | +42 −385 |
 | `Coding.Vector.Certificate.certify`: soundness with the distance bound and the correction property as parameters | three copies of one proof | qec `9462395` | +33 −41 |
