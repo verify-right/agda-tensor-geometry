@@ -21,6 +21,7 @@ open import Algebra.Properties.CommutativeMonoid.Mult using ()
 open import Arithmetic.NoInfinitesimals using (NoInfinitesimals)
 open import Arithmetic.NoInfinitesimalsTower using (Bounded; radical-noinf; radical-bounded)
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
+import Arithmetic.RationalEmbeddingLaws as EmbeddingLaws
 open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
 open import Arithmetic.OrderedGroup using (OrderedAbelianGroup)
 open import Arithmetic.RadicalTower using (ℕ→ℚ)
@@ -39,6 +40,7 @@ module Over (K : OrderedDomain) (E : Embedding K) where
   open OrderedDomain K
   open Lemmas K
   open Embedding E
+  open EmbeddingLaws K E public using (ι-neg; ι-inj)
   open S using (solve; _:+_; _:*_; :-_; _:=_)
   G : OrderedAbelianGroup _ _
   G = Lengths.group K E
@@ -51,19 +53,6 @@ module Over (K : OrderedDomain) (E : Embedding K) where
 
   ----------------------------------------------------------------
   -- Elementary facts about ι
-
-  ι-neg : ∀ y → ι (ℚ.- y) ≡ - ι y
-  ι-neg y = +-cancelʳ (ι y) (trans (sym (ι-+ (ℚ.- y) y)) (trans (cong ι (Q.+-inverseˡ y))
-    (trans ι-0 (sym (trans (+-comm (- ι y) (ι y)) (+-inverseʳ (ι y)))))))
-
-  ι-inj : ∀ {x y} → ι x ≡ ι y → x ≡ y
-  ι-inj {x} {y} e = trans (sym (Q.+-identityʳ x)) (trans (cong (x +ℚ_) (sym (Q.+-inverseˡ y)))
-    (trans (sym (Q.+-assoc x (ℚ.- y) y)) (trans (cong (_+ℚ y) (z x y e)) (Q.+-identityˡ y))))
-    where
-    z : ∀ x y → ι x ≡ ι y → x +ℚ ℚ.- y ≡ 0ℚ
-    z x y e = ι-inj0 (trans (ι-+ x (ℚ.- y)) (trans (cong₂′ e (ι-neg y)) (+-inverseʳ (ι y))))
-      where cong₂′ : ∀ {u v s t} → u ≡ v → s ≡ t → u + s ≡ v + t
-            cong₂′ refl refl = refl
 
   ι-reflect : ∀ {x y} → ι x ≤ ι y → x ≤ℚ y
   ι-reflect {x} {y} h with Q.≤-total y x

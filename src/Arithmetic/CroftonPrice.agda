@@ -33,6 +33,7 @@ open import Arithmetic.ConvexSplit using (Point)
 open import Arithmetic.CroftonWeight using (crossℚ; weightNum; weightDen)
 open import Arithmetic.EuclidLength using (norm²)
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
+import Arithmetic.RationalEmbeddingLaws as EmbeddingLaws
 open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
 import Data.List.Base
 import Data.Nat.Base
@@ -42,7 +43,6 @@ open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.Rational.Base as ℚ using (ℚ) renaming (_+_ to _+ℚ_; _*_ to _*ℚ_; -_ to -ℚ_; _-_ to _-ℚ_)
 open import Algebra.Structures using (IsCommutativeRing)
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
-import Data.Rational.Properties as QP
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
@@ -55,6 +55,7 @@ module _ (K : OrderedDomain) (E : Embedding K) where
   open OrderedDomain K
   open Lemmas K
   open Embedding E
+  open EmbeddingLaws K E using (ι-neg)
   open S using (solve; _:+_; _:*_; :-_; _:=_; con)
   open Lengths K E using (IsLenK)
   open IsLenK
@@ -190,11 +191,6 @@ module _ (K : OrderedDomain) (E : Embedding K) where
 
   ------------------------------------------------------------------
   -- Wire: the endpoint values of φ_e at ±J e, and the half-circle weight
-
-  ι-neg : ∀ x → ι (ℚ.- x) ≡ - ι x
-  ι-neg x = trans (lem (ι x) (ι (ℚ.- x))) (trans (cong (_+ - ι x) (trans (sym (ι-+ x (ℚ.- x))) (trans (cong ι (QP.+-inverseʳ x)) ι-0))) (+-identityˡ (- ι x)))
-    where lem : ∀ a b → b ≡ (a + b) + - a
-          lem = λ a b → solve 2 (λ a b → b := ((a :+ b) :+ (:- a))) refl a b
 
   1≢0 : 1# ≢ 0#
   1≢0 h = 1≢0ℚ (ι-inj0 (trans ι-1 h))

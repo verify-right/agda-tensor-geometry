@@ -14,6 +14,7 @@
 module Arithmetic.CroftonWeightAlgebra where
 
 open import Arithmetic.CroftonRay using (isZero?; zeroP)
+import Arithmetic.RationalEmbeddingLaws as EmbeddingLaws
 import Arithmetic.CroftonPrice as CP
 import Arithmetic.CroftonRay as CR
 import Arithmetic.CroftonSum as CS
@@ -46,6 +47,7 @@ module _ (K : OrderedDomain) (E : Embedding K) where
   open Lemmas K
   open S using (solve; _:+_; _:*_; :-_; _:=_; con)
   open Embedding E
+  open EmbeddingLaws K E public using (ι-neg)
   open Lengths K E using (IsLenK)
   open CP.Frac
   private
@@ -58,19 +60,6 @@ module _ (K : OrderedDomain) (E : Embedding K) where
     _⊞F_ _⊟F_ : Frac → Frac → Frac
     _⊞F_ = CP._⊞_ K E
     _⊟F_ = CP._⊟_ K E
-
-  -- ι is a homomorphism for negation
-  ι-neg : ∀ x → ι (-ℚ x) ≡ - ι x
-  ι-neg x = trans (sym (add-cancel (ι (-ℚ x)) (ι x)))
-    (trans (cong (λ t → t + - ι x) (trans (sym (ι-+ (-ℚ x) x)) (trans (cong ι (neg-inv x)) ι-0)))
-      (zl (- ι x)))
-    where
-    neg-inv : ∀ x → -ℚ x +ℚ x ≡ ℚ.0ℚ
-    neg-inv = solve-∀
-    add-cancel : ∀ a b → a + b + - b ≡ a
-    add-cancel = λ a b → solve 2 (λ a b → ((a :+ b) :+ (:- b)) := a) refl a b
-    zl : ∀ a → 0# + a ≡ a
-    zl = λ a → solve 1 (λ a → (con (+ 0) :+ a) := a) refl a
 
   -- the negative of a fraction
   negF : Frac → Frac

@@ -14,14 +14,13 @@
 module Arithmetic.RadicalLiftInjective where
 
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
+import Arithmetic.RationalEmbeddingLaws as EmbeddingLaws
 open import Arithmetic.OrderedDomainLength using (Embedding)
 open import Arithmetic.RadicalLift using (OHom; module Step; Roots; tower-hom)
 open import Arithmetic.RadicalTowerOrder using (Level; Pos; Indep; Good; tower)
 open import Data.List.Base using (List; []; _∷_)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
-open import Data.Rational.Base as ℚ using (ℚ; 0ℚ) renaming (_+_ to _+ℚ_)
-import Data.Rational.Properties as Q
-open import Data.Rational.Tactic.RingSolver using (solve-∀)
+open import Data.Rational.Base as ℚ using (ℚ)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 
@@ -37,18 +36,7 @@ reflects K M H inj {x} {y} h with Lemmas.≤-total K x y
 
 -- ι is injective.
 ι-injective : ∀ (K : OrderedDomain) (E : Embedding K) → ∀ x y → Embedding.ι E x ≡ Embedding.ι E y → x ≡ y
-ι-injective K E x y h = trans (lem x y) (trans (cong (_+ℚ y) d≡0) (Q.+-identityˡ y))
-  where
-  open OrderedDomain K using (_+_; 0#)
-  open Embedding E
-  d = x +ℚ ℚ.- y
-  lem : ∀ x y → x ≡ (x +ℚ ℚ.- y) +ℚ y
-  lem = solve-∀
-  ιd : ι d ≡ 0#
-  ιd = trans (ι-+ x (ℚ.- y)) (trans (cong (_+ ι (ℚ.- y)) h)
-         (trans (sym (ι-+ y (ℚ.- y))) (trans (cong ι (Q.+-inverseʳ y)) ι-0)))
-  d≡0 : d ≡ 0ℚ
-  d≡0 = ι-inj0 ιd
+ι-injective K E _ _ = EmbeddingLaws.ι-inj K E
 
 module InjStep (K M : OrderedDomain) (H : OHom K M) (p : OrderedDomain.Carrier K)
   (0<p : Lemmas._<_ K (OrderedDomain.0# K) p)
