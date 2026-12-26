@@ -35,6 +35,7 @@ open import Data.Vec.Relation.Unary.All as All using (All; [])
 open import Data.Vec.Relation.Unary.All using (_∷_)
 open import Data.Vec.Relation.Unary.AllPairs as AP using (AllPairs)
 open import Data.Vec.Relation.Unary.Linked using (Linked; [-]; _∷_)
+open import Function.Base using (_∘_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; sym; trans; subst)
 open import Arithmetic.YoungDiagram
 open import Arithmetic.AitkenRecursion using (bn; Fb)
@@ -139,3 +140,30 @@ size-compl k {ν = x ∷ u} (p ∷ ps) =
   trans (cong (λ z → (x + size u) + z) (trans (cong sum (compl-∷ k x u)) (sum-∷ʳ (compl k u) (k ∸ x))))
    (trans (solveℕ 4 (λ X U W D → (X :+ℕ U) :+ℕ (W :+ℕ D) :=ℕ (X :+ℕ D) :+ℕ (U :+ℕ W)) refl x (size u) (size (compl k u)) (k ∸ x))
     (cong₂ _+_ (ℕₚ.m+[n∸m]≡n p) (size-compl k ps)))
+
+------------------------------------------------------------------------
+-- Reflection of the shifted parts
+
+-- The shifted parts of ν^c are the reflections of those of ν:
+--   1 + b'_i = (k + a) − b_{a+1−i}.
+bn-snoc : ∀ (w : Vec ℕ n) y → bn (w ∷ʳ y) ≡ map suc (bn w) ∷ʳ y
+bn-snoc []      y = cong (_∷ []) (ℕₚ.+-identityʳ y)
+bn-snoc {suc m} (x ∷ u) y = cong₂ _∷_ (ℕₚ.+-suc x m) (bn-snoc u y)
+
+bn-compl : ∀ k {ν : Vec ℕ a} → Inside k ν →
+  map suc (bn (compl k ν)) ≡ reverse (map ((k + a) ∸_) (bn ν))
+bn-compl k {ν = []}    []       = refl
+bn-compl k {ν = _∷_ {n = m} x u} (p ∷ ps) =
+  trans (cong (map suc ∘ bn) (compl-∷ k x u))
+   (trans (cong (map suc) (bn-snoc (compl k u) (k ∸ x)))
+    (trans (Vecₚ.map-∷ʳ suc (k ∸ x) (map suc (bn (compl k u))))
+     (trans (cong₂ _∷ʳ_ (cong (map suc) (bn-compl k ps)) refl)
+      (sym (trans (Vecₚ.reverse-∷ ((k + suc m) ∸ (x + m)) (map ((k + suc m) ∸_) (bn u)))
+        (cong₂ _∷ʳ_ (rev-step (bn-bound u ps)) (shift-diff m p)))))))
+  where
+    rev-step : ∀ {n} {w : Vec ℕ n} → All (_≤ k + m) w →
+      reverse (map ((k + suc m) ∸_) w) ≡ map suc (reverse (map ((k + m) ∸_) w))
+    rev-step {w = w} q =
+      trans (cong reverse (trans (map-all (All.map (λ {y} y≤ → trans (cong (_∸ y) (ℕₚ.+-suc k m)) (suc∸ y≤)) q))
+                                 (Vecₚ.map-∘ suc ((k + m) ∸_) w)))
+            (sym (Vecₚ.map-reverse suc (map ((k + m) ∸_) w)))
