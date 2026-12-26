@@ -39,7 +39,7 @@ open import Data.List.Base using (List; []; _∷_; _++_; map; concatMap)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Relation.Binary.Permutation.Propositional using (↭-sym)
 open import Data.List.Relation.Binary.Permutation.Propositional.Properties using (All-resp-↭)
-open import Data.List.Relation.Unary.All using (All; [])
+open import Data.List.Relation.Unary.All using (All)
 import Data.List.Relation.Unary.All as All
 open import Data.List.Relation.Unary.AllPairs using (AllPairs)
 import Data.List.Relation.Unary.AllPairs as AP
@@ -47,6 +47,10 @@ open import Data.Nat.Base using (ℕ)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _+_; _-_; _*_; -_; _≤_; _<_)
 import Data.Rational.Properties as Q
+import Data.Integer.Base as ℤ
+import Data.Rational.Base
+import Data.List.Relation.Unary.All.Properties as ALP
+import Data.Nat.Base as ℕ
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; subst)
@@ -124,3 +128,54 @@ wt-nonneg {A} {B} {d} hc hA hB =
   wt≈sw : CP._≈_ K E (wt d A B) sw
   wt≈sw = CP.⊟-cong K E {CR.WithTotal.φV K E tl d A} {CP.φ K E d RA} {CR.WithTotal.φV K E tl d B} {CP.φ K E d RB}
     (φV-ray d RA) (φV-ray d RB)
+
+------------------------------------------------------------------------
+-- The calibration 1/4 preserves nonnegativity
+
+quarter-nonneg : ∀ {x} → P x → P (CW.quarter K E x)
+quarter-nonneg {x} px = subst (0# KD.≤_) (sym e) (mul⁺ four≥0 px)
+  where
+  four≥0 : 0# KD.≤ CW.four K E
+  four≥0 = KL.add⁺ (KL.add⁺ one≥0 one≥0) (KL.add⁺ one≥0 one≥0)
+    where one≥0 : 0# KD.≤ 1#
+          one≥0 = KL.≤-trans (KL.≤-reflexive (sym ι-0)) (KL.≤-trans (ι-≤ (Data.Rational.Base.*≤* (ℤ.+≤+ ℕ.z≤n))) (KL.≤-reflexive ι-1))
+  e : num x KD.* (CW.four K E KD.* den x) ≡ CW.four K E KD.* (num x KD.* den x)
+  e = KL.S.solve 3 (λ n f d → n KL.S.:* (f KL.S.:* d) KL.S.:= f KL.S.:* (n KL.S.:* d)) refl (num x) (CW.four K E) (den x)
+
+------------------------------------------------------------------------
+-- Lifting through cutTerms, concatMap and calibrate
+
+cut-all : ∀ (rk : List Point → ℕ) (w : Point → Frac) (sites : List Point) (m : Vec) →
+  (∀ p q → p ∈ sites → q ∈ sites → dot m p ≤ dot m q → P (w (q ⊟ p))) →
+  ∀ pre L → All (_∈ sites) L → AllPairs (λ a b → dot m a ≤ dot m b) L →
+  All (λ t → P (proj₂ t)) (CP.cutTerms rk w _⊟_ pre L)
+cut-all rk w sites m G pre [] _ _ = All.[]
+cut-all rk w sites m G pre (p ∷ []) _ _ = All.[]
+cut-all rk w sites m G pre (p ∷ q ∷ ps) (mp All.∷ mq All.∷ ms) ((r All.∷ _) AP.∷ aps) =
+  G p q mp mq r All.∷ cut-all rk w sites m G (pre ++ p ∷ []) (q ∷ ps) (mq All.∷ ms) aps
+
+sector-all : ∀ rk sites {A B} → (A , B) ∈ sectors sites → 0ℚ < cross A B →
+  All (λ t → P (proj₂ t)) (sectorTerms rk sites (A , B))
+sector-all rk sites {A} {B} m hc =
+  cut-all rk (λ d → wt d A B) sites (A ⊞ B)
+    (λ p q mp mq h → let g = gap-dots sites m mp mq h in wt-nonneg {A} {B} hc (proj₁ g) (proj₂ g))
+    [] (orderOn (A ⊞ B) sites)
+    (All-resp-↭ (↭-sym (orderOn-↭ (A ⊞ B) sites)) (All.tabulate {xs = sites} (λ x → x)))
+    (orderOn-sorted (A ⊞ B) sites)
+
+concat-all : ∀ rk sites (ss : List (Vec × Vec)) →
+  All (λ s → s ∈ sectors sites) ss → All (λ s → 0ℚ < cross (proj₁ s) (proj₂ s)) ss →
+  All (λ t → P (proj₂ t)) (concatMap (sectorTerms rk sites) ss)
+concat-all rk sites [] _ _ = All.[]
+concat-all rk sites ((A , B) ∷ ss) (m All.∷ ms) (hc All.∷ hcs) =
+  ALP.++⁺ (sector-all rk sites m hc) (concat-all rk sites ss ms hcs)
+
+calibrate-all : ∀ {L : List (ℕ × Frac)} → All (λ t → P (proj₂ t)) L →
+  All (λ t → P (proj₂ t)) (TS.calibrate K E L)
+calibrate-all {[]} All.[] = All.[]
+calibrate-all {t ∷ L} (px All.∷ ps) = quarter-nonneg {proj₂ t} px All.∷ calibrate-all {L} ps
+
+-- Theorem. Every term of the Crofton price has a nonnegative weight.
+weightsNonneg : PR.WeightsNonneg K E tl
+weightsNonneg sites = calibrate-all
+  (concat-all (λ _ → 1) sites (sectors sites) (All.tabulate {xs = sectors sites} (λ x → x)) (sectors-strict sites))
