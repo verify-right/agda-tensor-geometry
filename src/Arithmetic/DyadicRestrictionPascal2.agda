@@ -66,3 +66,47 @@ shuffle a b c d = ≈ₛ-trans {B = a ⊕ₛ (c ⊕ₛ (b ⊕ₛ d))} inner (≈
         (≈ₛ-trans {B = (c ⊕ₛ b) ⊕ₛ d} (⊕ₛ-cong (⊕ₛ-comm b c) (≈ₛ-refl d)) (⊕ₛ-assoc c b d))
   inner : a ⊕ₛ (b ⊕ₛ (c ⊕ₛ d)) ≈ₛ a ⊕ₛ (c ⊕ₛ (b ⊕ₛ d))
   inner = ⊕ₛ-cong (≈ₛ-refl a) mid
+
+------------------------------------------------------------------------
+-- ⊗ distributes over ⊕ on stages.  Both stages have independent leg sizes of equal rank,
+-- so they carry a `Dist` over the leg sizes of X.
+
+dist3 : ∀ {ds es p q} → Dist ds es p → Dist ds es q → Dist p q ds
+dist3 end end = end
+dist3 (leg D) (leg E) = leg (dist3 D E)
+
+dist3′ : ∀ {ds es p q} → Dist ds es p → Dist ds es q → Dist p q es
+dist3′ end end = end
+dist3′ (leg D) (leg E) = leg (dist3′ D E)
+
+kronL-⊕ : ∀ {ds es} (X : Tensor ds) (X′ : Tensor es) (A B : Stage ds es) →
+  kronL X X′ (A ⊕ₛ B) ≈ₛ kronL X X′ A ⊕ₛ kronL X X′ B
+kronL-⊕ X X′ (stage _ D S) (stage _ E T) =
+  SelRestricts-kron-direct-right (dist3 D E) (zSum D E) (zG (sD D E)) (zG D) (zG E) (zSum (gD D) (gD E)) X S T ,,
+  SelRestricts-direct-kron-right (dist3 D E) (zSum D E) (zG (sD D E)) (zG D) (zG E) (zSum (gD D) (gD E)) X S T
+
+kronR-⊕ : ∀ {ds es} (X : Tensor ds) (X′ : Tensor es) (A B : Stage ds es) →
+  kronR X X′ (A ⊕ₛ B) ≈ₛ kronR X X′ A ⊕ₛ kronR X X′ B
+kronR-⊕ X X′ (stage _ D S) (stage _ E T) =
+  SelRestricts-kron-direct-right (dist3′ D E) (zSum D E) (zH (sD D E)) (zH D) (zH E) (zSum (hD D) (hD E)) X′ S T ,,
+  SelRestricts-direct-kron-right (dist3′ D E) (zSum D E) (zH (sD D E)) (zH D) (zH E) (zSum (hD D) (hD E)) X′ S T
+
+------------------------------------------------------------------------
+-- The Pascal step.
+
+sumC-⊕ : ∀ {ds es n} (a h : Stage ds es) (rest : Vec (Stage ds es) n) → sumC (a ⊕ₛ h) rest ≈ₛ a ⊕ₛ sumC h rest
+sumC-⊕ a h []       = ≈ₛ-refl _
+sumC-⊕ a h (u ∷ us) = ⊕ₛ-assoc a h (sumC u us)
+
+ins-sum : ∀ {ds es n} (X : Tensor ds) (X′ : Tensor es) (t : Stage ds es) (v : Vec (Stage ds es) (suc n)) →
+  sumV (ins X X′ t v) ≈ₛ kronR X X′ t ⊕ₛ (kronL X X′ t ⊕ₛ sumV v)
+ins-sum X X′ t (h ∷ rest) = ⊕ₛ-cong (≈ₛ-refl _) (sumC-⊕ (kronL X X′ t) h rest)
+
+pascal-sum : ∀ {ds es n} (X : Tensor ds) (X′ : Tensor es) (r : Vec (Stage ds es) (suc n)) →
+  sumV (pascal X X′ r) ≈ₛ kronR X X′ (sumV r) ⊕ₛ kronL X X′ (sumV r)
+pascal-sum X X′ (t ∷ []) = ≈ₛ-refl _
+pascal-sum X X′ (t ∷ r@(u ∷ us)) =
+  ≈ₛ-trans (ins-sum X X′ t (pascal X X′ r))
+  (≈ₛ-trans (⊕ₛ-cong (≈ₛ-refl _) (⊕ₛ-cong (≈ₛ-refl _) (pascal-sum X X′ r)))
+  (≈ₛ-trans (shuffle (kronR X X′ t) (kronL X X′ t) (kronR X X′ (sumV r)) (kronL X X′ (sumV r)))
+            (⊕ₛ-cong (≈ₛ-sym (kronR-⊕ X X′ t (sumV r))) (≈ₛ-sym (kronL-⊕ X X′ t (sumV r))))))
