@@ -16,11 +16,12 @@ open import Data.Nat.Base as ℕ using (ℕ)
 module Algebra.TripartiteCycles (a b c : ℕ) (Ω : Fin a → Fin b → Fin c → Bool) where
 
 open import Data.Integer.Base using (ℤ; +_; -_; _+_; _-_; _≤_; +≤+; -[1+_])
-open import Data.Integer.Properties using (+-identityʳ; +-inverseʳ; m-n≡0⇒m≡n)
+open import Data.Integer.Properties using (+-0-commutativeMonoid; +-identityʳ; +-inverseʳ; m-n≡0⇒m≡n)
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
 open import Data.Nat.Base using (z≤n)
 open import Data.Product.Base using (_×_; _,_; Σ-syntax; proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
+open import Algebra.Properties.CommutativeMonoid.Sum +-0-commutativeMonoid using (∑-distrib-+)
 open import Algebra.TripartiteMargins a b c
 
 Supported : Table → Set
@@ -54,22 +55,11 @@ record Difference (T : Table) : Set where
     margins : SameMargins U V
     equal : ∀ x y z → T x y z ≡ U x y z - V x y z
 
-private
-  rearr- : ∀ p q r s → (p - q) + (r - s) ≡ (p + r) - (q + s)
-  rearr- = solve-∀
-
-  rearr+ : ∀ p q r s → (p + q) + (r + s) ≡ (p + r) + (q + s)
-  rearr+ = solve-∀
+Sum-+ : ∀ n (f g : Fin n → ℤ) → Sum n (λ i → f i + g i) ≡ Sum n f + Sum n g
+Sum-+ n = ∑-distrib-+ {n}
 
 Sum-sub : ∀ n (f g : Fin n → ℤ) → Sum n (λ i → f i - g i) ≡ Sum n f - Sum n g
-Sum-sub ℕ.zero f g = refl
-Sum-sub (ℕ.suc n) f g = trans (cong (λ t → (f zero - g zero) + t) (Sum-sub n (λ i → f (suc i)) (λ i → g (suc i))))
-  (rearr- (f zero) (g zero) (Sum n (λ i → f (suc i))) (Sum n (λ i → g (suc i))))
-
-Sum-+ : ∀ n (f g : Fin n → ℤ) → Sum n (λ i → f i + g i) ≡ Sum n f + Sum n g
-Sum-+ ℕ.zero f g = refl
-Sum-+ (ℕ.suc n) f g = trans (cong (λ t → (f zero + g zero) + t) (Sum-+ n (λ i → f (suc i)) (λ i → g (suc i))))
-  (rearr+ (f zero) (g zero) (Sum n (λ i → f (suc i))) (Sum n (λ i → g (suc i))))
+Sum-sub n f g = trans (Sum-+ n f (λ i → - g i)) (cong (λ t → Sum n f + t) (Sum-neg n g))
 
 sub-zero⇒eq : ∀ {p q} → p - q ≡ + 0 → p ≡ q
 sub-zero⇒eq = m-n≡0⇒m≡n _ _

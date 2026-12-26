@@ -17,8 +17,11 @@ module Algebra.TripartiteMargins (a b c : ℕ) where
 
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Integer.Base using (ℤ; +_; -_; _+_; _*_)
-open import Data.Integer.Properties using (+-identityˡ; neg-distrib-+; *-zeroˡ; +-identityʳ; *-identityˡ; neg-involutive)
+open import Data.Integer.Properties using (+-0-monoid; +-0-commutativeMonoid; +-*-semiring; +-identityˡ; neg-distrib-+; *-zeroˡ; +-identityʳ; *-identityˡ; neg-involutive)
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
+import Algebra.FinSum as FinSum
+import Algebra.Properties.CommutativeMonoid.Sum +-0-commutativeMonoid as Σℤ
+open import Algebra.Properties.Semiring.Sum +-*-semiring using (*-distribʳ-sum)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality
   using (_≡_; refl; sym; trans; cong; cong₂)
@@ -27,8 +30,7 @@ open import Relation.Binary.PropositionalEquality
 -- Finite sums and Kronecker deltas
 
 Sum : (n : ℕ) → (Fin n → ℤ) → ℤ
-Sum ℕ.zero f = + 0
-Sum (ℕ.suc n) f = f zero + Sum n (λ i → f (suc i))
+Sum n f = Σℤ.sum {n} f
 
 δ : ∀ {n} → Fin n → Fin n → ℤ
 δ zero zero = + 1
@@ -37,16 +39,13 @@ Sum (ℕ.suc n) f = f zero + Sum n (λ i → f (suc i))
 δ (suc i) (suc j) = δ i j
 
 Sum-cong : ∀ n {f g : Fin n → ℤ} → (∀ i → f i ≡ g i) → Sum n f ≡ Sum n g
-Sum-cong ℕ.zero h = refl
-Sum-cong (ℕ.suc n) h = cong₂ _+_ (h zero) (Sum-cong n (λ i → h (suc i)))
+Sum-cong n = Σℤ.sum-cong-≋ {n}
 
 Sum-neg : ∀ n (f : Fin n → ℤ) → Sum n (λ i → - f i) ≡ - Sum n f
-Sum-neg ℕ.zero f = refl
-Sum-neg (ℕ.suc n) f = trans (cong (λ t → - f zero + t) (Sum-neg n (λ i → f (suc i)))) (sym (neg-distrib-+ (f zero) _))
+Sum-neg n f = sym (FinSum.hom +-0-monoid -_ neg-distrib-+ refl f)
 
 Sum-zero : ∀ n → Sum n (λ _ → + 0) ≡ + 0
-Sum-zero ℕ.zero = refl
-Sum-zero (ℕ.suc n) = trans (+-identityˡ _) (Sum-zero n)
+Sum-zero = Σℤ.sum-replicate-zero
 
 -- Σᵢ δᵢⱼ fᵢ = fⱼ.
 collapse : ∀ {n} (f : Fin n → ℤ) (j : Fin n) → Sum n (λ i → δ i j * f i) ≡ f j
@@ -57,10 +56,7 @@ collapse {ℕ.suc n} f (suc j) =
   trans (cong₂ _+_ (*-zeroˡ (f zero)) (collapse (λ i → f (suc i)) j)) (+-identityˡ _)
 
 Sum-mulʳ : ∀ n (f : Fin n → ℤ) k → Sum n (λ i → f i * k) ≡ Sum n f * k
-Sum-mulʳ ℕ.zero f k = refl
-Sum-mulʳ (ℕ.suc n) f k = trans (cong (λ t → f zero * k + t) (Sum-mulʳ n (λ i → f (suc i)) k)) (dist (f zero) _ k)
-  where dist : ∀ u v w → u * w + v * w ≡ (u + v) * w
-        dist = solve-∀
+Sum-mulʳ n f k = sym (*-distribʳ-sum k f)
 
 -- Σᵢ fᵢ δᵢⱼ = fⱼ.
 collapse′ : ∀ {n} (f : Fin n → ℤ) (j : Fin n) → Sum n (λ i → f i * δ i j) ≡ f j
