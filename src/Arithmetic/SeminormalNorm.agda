@@ -25,7 +25,7 @@ import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; zero; suc; toℕ; _<_; _>_)
 open import Data.Fin.Properties using (<-cmp)
 open import Data.Fin.Induction using (>-wellFounded)
-open import Data.List.Base as List using (List; []; _∷_)
+open import Data.List.Base as List using (List)
 open import Data.List.Relation.Unary.Any using (Any)
 open import Data.List.Relation.Unary.AllPairs using (AllPairs)
 open import Data.Vec.Base using (lookup)
@@ -36,7 +36,7 @@ open import Data.Empty using (⊥-elim)
 open import Data.Integer.Base as ZB using (ℤ; +_)
 import Data.Integer.Properties as Z
 open import Data.Integer.Solver using (module +-*-Solver)
-open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ; _*_; _-_)
+open import Data.Rational.Base using (ℚ; 1ℚ; _*_; _-_)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Induction.WellFounded using (Acc; acc)
@@ -160,7 +160,7 @@ module SeminormalNorms (a k : ℕ) (ts : List (StdTab a k)) (nodup : AllPairs (�
   open Eigenbasis a k ts nodup complete using (coefficients; F; F-leading; F-nonzero)
   open Gram a k ts nodup complete using (G; norm; gram-determinant)
   private module S = NormSwap a k ts nodup complete
-  open S using (c; contents; Exchanged; norm-swap)
+  open S using (c; Exchanged; norm-swap)
 
   standard : Fin n → StdTab a k
   standard = List.lookup sorted

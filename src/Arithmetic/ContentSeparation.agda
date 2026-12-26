@@ -16,14 +16,14 @@ import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; toℕ; _<_)
 open import Data.Fin.Properties using (<-cmp; toℕ-injective)
 open import Data.Fin.Induction using (<-wellFounded)
-open import Data.Integer.Base as ZB using (ℤ; +_; _+_; _-_; -_)
+open import Data.Integer.Base using (+_; _+_; _-_; -_)
 import Data.Integer.Properties as Z
 open import Data.Integer.Solver using (module +-*-Solver)
 open import Data.Empty using (⊥-elim)
 open import Induction.WellFounded using (Acc; acc)
 open import Relation.Nullary using (¬_)
 open import Relation.Binary.Definitions using (Tri; tri<; tri≈; tri>)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 
 open import Tensor.WordBasis using (Perm)
 open import Tensor.SpechtColumns using (size)

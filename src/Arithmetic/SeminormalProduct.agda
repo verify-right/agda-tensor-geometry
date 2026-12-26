@@ -18,8 +18,8 @@ module Arithmetic.SeminormalProduct where
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _∸_; z≤n; s≤s)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; zero; suc; toℕ; _<_)
-open import Data.Fin.Properties using (_≟_; _<?_; <-cmp; toℕ-↑ˡ; toℕ-↑ʳ; toℕ<n)
-open import Data.Integer.Base as ZB using (ℤ; +_)
+open import Data.Fin.Properties using (_<?_; <-cmp; toℕ-↑ˡ; toℕ-↑ʳ; toℕ<n)
+open import Data.Integer.Base using (ℤ; +_)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ; _*_; _+_; _-_; 1/_)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
