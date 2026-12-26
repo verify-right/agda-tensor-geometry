@@ -19,9 +19,9 @@
 --
 -- Hypotheses of `a10-edge′` (record `Hyp`, besides the laws `ListPrice δL`):
 --   A9    0 ≤ eL Z for nonempty Z;
---   geom  At.GeomHyp of the point cut mk-cut of Z ++ [x₁, x₂] (Arithmetic.EdgeCutGeometry), where
---         x₁, x₂ are the crossings of the line of (p, q) with conv Z
---         (Arithmetic.EdgeCutCrossings.crossings-of-polygon).
+--   geom  the line of (p, q) has crossings x₁, x₂ with conv Z for which the point cut mk-cut of
+--         Z ++ [x₁, x₂] (Arithmetic.EdgeCutGeometry) satisfies At.GeomHyp.
+-- Any choice of crossings will do; Arithmetic.EdgeCutListsOrdered supplies the ordered ones.
 -- There is no universe condition: Ok = λ _ → ⊤.
 open import Arithmetic.OrderedGroup using (OrderedAbelianGroup; Scaling)
 open import Level using () renaming (zero to lzero)
@@ -30,7 +30,6 @@ module Arithmetic.EdgeCutLists where
 open import Arithmetic.ConvexCalculus using (module Calc)
 open import Arithmetic.ConvexSplit using (Point; diff)
 open import Arithmetic.EdgeCutGeometry
-open import Arithmetic.EdgeCutCrossings using (crossings-of-polygon)
 open import Arithmetic.EdgeCutPositive using (positive-point)
 import Arithmetic.EdgeCutChain as ECC
 open import Arithmetic.HullHalfPlane using (hull-left)
@@ -76,7 +75,7 @@ open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Membership.Propositional.Properties using (∈-++⁻; ∈-++⁺ʳ)
 open import Data.List.Relation.Unary.Any using (here; there)
-open import Data.Product.Base using (_×_; _,_; proj₁; proj₂; ∃)
+open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂; ∃)
 open import Data.Rational.Base using (ℚ; 0ℚ)
 import Data.Rational.Properties as Q
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
@@ -217,17 +216,16 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
 
   -- The hypotheses of Lemma A.10 for lists.
   --   A9    Lemma A.9: 0 ≤ eL Z for a nonempty list Z;
-  --   geom  NodeGeomHyp of the cut `mk-cut` of Z′ = Z ++ [x₁, x₂] (the sites of the
-  --         deduplicated universe of Z′), for the crossings x₁, x₂ of the line of (p, q)
-  --         with conv Z (Arithmetic.EdgeCutCrossings.crossings-of-polygon).
+  --   geom  some crossings x₁, x₂ of the line of (p, q) with conv Z satisfy NodeGeomHyp for the cut
+  --         `mk-cut` of Z ++ [x₁, x₂] (the sites of the deduplicated universe of that list).
   record Hyp : Set where
     field
       A9 : ∀ {Z x} → x ∈ Z → 0# ≤ eL Z
       geom : ∀ (p q : Point) {Z a b} (a∈ : a ∈ Z) (a⁺ : 0ℚ < orient p q a)
         (b∈ : b ∈ Z) (b⁻ : orient p q b < 0ℚ) (ip : InHull Z p) (iq : InHull Z q) (p≢q : p ≡ q → ⊥) →
-        let cr = crossings-of-polygon p q Z a∈ a⁺ b∈ b⁻ ip iq p≢q in
-        At.GeomHyp (Z ++ Crossings.E cr) (mk-cut cr a∈ a⁺ b∈ b⁻) (Crossings.x₁ cr) (Crossings.x₂ cr) refl
-          (λ {x} m → ∈-++⁺ʳ Z m)
+        Σ (Crossings p q Z) λ cr →
+          At.GeomHyp (Z ++ Crossings.E cr) (mk-cut cr a∈ a⁺ b∈ b⁻) (Crossings.x₁ cr) (Crossings.x₂ cr) refl
+            (λ {x} m → ∈-++⁺ʳ Z m)
 
   eL-hull-invariant : EC.HullInvariant eL Ok
   eL-hull-invariant _ _ = eL-hull
@@ -266,7 +264,8 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
           where
           ip = SZ (hull-point p∈S)
           iq = SZ (hull-point q∈S)
-          cr = crossings-of-polygon p q Z a∈ a⁺ b∈ b⁻ ip iq p≢q
+          crossing = geom p q a∈ a⁺ b∈ b⁻ ip iq p≢q
+          cr = proj₁ crossing
           open Crossings cr using (x₁; x₂; on₁; on₂; in₁; in₂; half) renaming (E to E′)
           c = mk-cut cr a∈ a⁺ b∈ b⁻
           sideE : ∀ {y} → y ∈ E′ → 0ℚ ≤ℚ orient p q y
@@ -290,7 +289,7 @@ module Over (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Scalin
             ; inside = Cut.inside-⁺ p q {Z} {Z ++ E′} {E′} hullL hullE
             ; side = Cut.side-⁺ p q {Z ++ E′} {E′} sideE
             ; split = ≤-trans (At.split (Z ++ E′) c x₁ x₂ refl (λ {x} m → ∈-++⁺ʳ Z m)
-                (geom p q a∈ a⁺ b∈ b⁻ ip iq p≢q)) (≤-reflexive eq)
+                (proj₂ crossing)) (≤-reflexive eq)
             ; nonneg = A9 (∈-++⁺ˡ (∈-part (PCut.b∈ c) (PCut.b⁻ c)))
             ; ok⁺ = tt
             }

@@ -30,7 +30,7 @@ open import Arithmetic.ConvexSplit using (Point)
 open import Arithmetic.EdgeCutCrossingsOrdered using (crossings-ordered)
 open import Arithmetic.EdgeCutGeometry
 open import Arithmetic.EdgeCutListsOrdered using (module Over″)
-open import Arithmetic.EdgeCutNodeHyp using (CrossingEdge; module Node)
+open import Arithmetic.EdgeCutNodeHyp using (module Node)
 open import Arithmetic.EdgeCutLists using (module Over)
 open import Arithmetic.Halving using (DistribOverSum)
 open import Arithmetic.LengthHomogeneity using (Homogeneous)
@@ -65,7 +65,7 @@ module Over‴ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Sca
 
   open Arithmetic.ListPrice.ListPrice P
   open Over G L S D H ℓ isℓ total δL P using (eL; _⊑_; module At; eL-hull; eL-point; eL-hull-invariant)
-  open Node G L S D H ℓ isℓ total δL P using (PriceConverseLaws; module PL; module Build)
+  open Node G L S D H ℓ isℓ total δL P using (PriceConverseLaws; module PL)
   module F = Flat G L S D H ℓ isℓ total δL P
   module O″ = Over″ G L S D H ℓ isℓ total δL P
 
@@ -80,9 +80,7 @@ module Over‴ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Sca
       leaf : LeafLaws
       prices : ∀ W → PL.EuclideanPriceLaws W
       converse : ∀ W → PriceConverseLaws W
-      edges : ∀ (p q : Point) {Z a b} (a∈ : a ∈ Z) (a⁺ : 0ℚ <ℚ orient p q a)
-        (b∈ : b ∈ Z) (b⁻ : orient p q b <ℚ 0ℚ) (ip : InHull Z p) (iq : InHull Z q) (p≢q : p ≡ q → ⊥) →
-        CrossingEdge Z (Crossings.E (crossings-ordered p q Z a∈ a⁺ b∈ b⁻ ip iq p≢q))
+      edges : O″.Edges
 
   module _ (h : Hyp‴) where
     open Hyp‴ h
@@ -124,16 +122,6 @@ module Over‴ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Sca
         back₂ (here refl) = here refl
         back₂ (there (here refl)) = there (here refl)
 
-    -- NodeGeomHyp of the edge cut (as Over″.geomH).
-    geomH : ∀ (p q : Point) {Z a b} (a∈ : a ∈ Z) (a⁺ : 0ℚ <ℚ orient p q a)
-      (b∈ : b ∈ Z) (b⁻ : orient p q b <ℚ 0ℚ) (ip : InHull Z p) (iq : InHull Z q) (p≢q : p ≡ q → ⊥) →
-      let cr = crossings-ordered p q Z a∈ a⁺ b∈ b⁻ ip iq p≢q in
-      At.GeomHyp (Z ++ Crossings.E cr) (mk-cut cr a∈ a⁺ b∈ b⁻) (Crossings.x₁ cr) (Crossings.x₂ cr) refl
-        (λ {x} m → ∈-++⁺ʳ Z m)
-    geomH p q {Z} a∈ a⁺ b∈ b⁻ ip iq p≢q = Build.Fields.nodeGeomHyp p q Z a∈ a⁺ b∈ b⁻ ip iq p≢q
-      (converse W) (edges p q a∈ a⁺ b∈ b⁻ ip iq p≢q) (prices W)
-      where W = Z ++ Crossings.E (crossings-ordered p q Z a∈ a⁺ b∈ b⁻ ip iq p≢q)
-
     -- One node: 0 ≤ e(Y⁺), 0 ≤ e(Y⁻) give 0 ≤ e(Z).
     node-nonneg : ∀ {Z p q a b} (p∈ : p ∈ Z) (q∈ : q ∈ Z) (a∈ : a ∈ Z) (b∈ : b ∈ Z) (p≢q : p ≡ q → ⊥)
       (a⁺ : 0ℚ <ℚ orient p q a) (b⁻ : orient p q b <ℚ 0ℚ) →
@@ -146,7 +134,7 @@ module Over‴ (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) (S : Sca
           (≤-trans (≤-reflexive (cong₂ _+_ (cong eL (sym (Y⁺-++ (edgeSign p q) Z E′ (PCut.E-line c))))
                                            (cong eL (sym (Y⁻-++ (edgeSign p q) Z E′ (PCut.E-line c))))))
             (≤-trans (At.split (Z ++ E′) c x₁ x₂ refl (λ {x} m → ∈-++⁺ʳ Z m)
-                       (geomH p q a∈ a⁺ b∈ b⁻ ip iq p≢q))
+                       (O″.geomH prices converse edges p q a∈ a⁺ b∈ b⁻ ip iq p≢q))
                      (≤-reflexive eq))))
       where
       ip = hull-point p∈
