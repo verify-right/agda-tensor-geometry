@@ -4,7 +4,7 @@
 -- (the converse of `SelRestricts-copies-kron-right`), and selector restrictions under `copies`.
 module Arithmetic.DyadicRestrictionPascalCopies where
 
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_*_ to _×ₙ_)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _^_) renaming (_*_ to _×ₙ_; _+_ to _+ₙ_)
 open import Data.List.Base using (List; []; _∷_; map)
 open import Data.Maybe.Base as M using (Maybe; nothing; just; maybe′)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
@@ -20,11 +20,17 @@ open import Arithmetic.DyadicRestrictionOtimes2
 open import Arithmetic.DyadicRestrictionPowerDirect using (kron-rc; rc-unpair)
 open import Arithmetic.DyadicRestrictionCopiesKron using (rc; Qv; nf; dgv; eqQ; copies-nf)
 open import Arithmetic.DyadicRestriction using (copies)
-open import Arithmetic.DyadicRestrictionKronComm using (qy; ty; nf-eta; qz; dgv-qz)
+open import Arithmetic.DyadicRestrictionKronComm using (qy; ty; nf-eta; qz; dgv-qz; SelRestricts-kron-comm; SelRestricts-kron-assocL; SelRestricts-kron-assocR)
+open import Arithmetic.DyadicRestrictionPowerDirect using (Dist; end; leg; zG; zH)
+open import Arithmetic.DyadicRestrictionPowerDirect2 using (Stage; stage; SelRestricts-kron-left)
+open import Arithmetic.DyadicRestrictionCopies using (copiesMaps; copies-act; copies-cong)
+open import Arithmetic.DyadicRestrictionCopiesOfCopies using (SelMaps-copies0)
+open import Arithmetic.DyadicRestrictionDirectLemmas using (copies-add-rev)
+open import Arithmetic.DyadicRestrictionCopiesOfCopies using (copies-add)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts; Restricts)
-open import Tensor.Legwise using (Zip; end; leg; unpair; module Ops)
-open Ops CS using (kron)
+open import Tensor.Legwise using (Zip; end; leg; unpair; power-step; module Ops)
+open Ops CS using (kron; direct; power)
 
 ------------------------------------------------------------------------
 -- Index map on one leg:  combine a (combine s t) ↦ combine s (combine a t).
@@ -90,3 +96,17 @@ SelRestricts-kron-copies-right m {ds} {es} {fs} z z′ X Y =
     (trans (at (qy m fs y) (proj₁ (unpair z (ty m fs y))) (proj₂ (unpair z (ty m fs y))))
     (trans (cong (copies m (kron z X Y)) (cong (nf m fs (qy m fs y)) (rc-unpair z (ty m fs y))))
            (cong (copies m (kron z X Y)) (sym (nf-eta m fs y))))))
+
+------------------------------------------------------------------------
+-- Selector restrictions under `copies`.
+
+SelMaps-copies : ∀ {es ds} m {As : Maps es ds} → SelMaps As → SelMaps (copiesMaps m As)
+SelMaps-copies zero    {As} s = SelMaps-copies0 As
+SelMaps-copies (suc m) s      = SelMaps-dsum s (SelMaps-copies m s)
+
+SelRestricts-copies : ∀ {ds es} m {Z : Tensor ds} {Y : Tensor es} → SelRestricts Z Y → SelRestricts (copies m Z) (copies m Y)
+SelRestricts-copies m {Z} (restricts As w , s) =
+  restricts (copiesMaps m As) (λ x → trans (copies-act m As Z x) (copies-cong m w x)) , SelMaps-copies m s
+
+copies-≡ : ∀ {ds} {a b : ℕ} → a ≡ b → (Z : Tensor ds) → SelRestricts (copies a Z) (copies b Z)
+copies-≡ refl Z = SelRestricts-refl _
