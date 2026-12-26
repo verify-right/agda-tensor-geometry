@@ -93,3 +93,52 @@ col-at ((q , w , P) ∷ T) (cons b qw cross) = head ∷ shift-col {q} {w} {P} T 
     head = Am.≈ᴹ-trans (Am.+ᴹ-cong (Am.≈ᴹ-trans (Am.*ₗ-cong qw Am.≈ᴹ-refl) (Am.*ₗ-identityˡ P))
                                     (sumR-vanish T (All.map proj₂ cross′)))
                        (Am.+ᴹ-identityʳ P)
+
+-- Spans over A: bind and sums.
+span-bind : ∀ {g h} {G : Am.Carrierᴹ → Set g} {H : Am.Carrierᴹ → Set h} →
+            (∀ {x} → G x → FA.Span H x) → ∀ {x} → FA.Span G x → FA.Span H x
+span-bind f (FA.gen g) = f g
+span-bind f FA.span0 = FA.span0
+span-bind f (FA.span+ a b) = FA.span+ (span-bind f a) (span-bind f b)
+span-bind f (FA.span* a x) = FA.span* a (span-bind f x)
+span-bind f (FA.span≈ e x) = FA.span≈ e (span-bind f x)
+
+sumR-span : ∀ {h} {H : Am.Carrierᴹ → Set h} v T → All (λ t → FA.Span H (proj₂ (proj₂ t))) T → FA.Span H (sumR T v)
+sumR-span v [] [] = FA.span0
+sumR-span v ((q , _ , P) ∷ T) (h ∷ hs) = FA.span+ (FA.span* (q v) h) (sumR-span v T hs)
+
+-- From x = p + e recover p = x − e.
+sub-back : ∀ {x p e} → x Am.≈ᴹ p Am.+ᴹ e → p Am.≈ᴹ x Am.+ᴹ (- 1#) Am.*ₗ e
+sub-back {x} {p} {e} h = Am.≈ᴹ-sym (let open AR in begin
+  x Am.+ᴹ (- 1#) Am.*ₗ e ≈⟨ Am.+ᴹ-congʳ h ⟩
+  (p Am.+ᴹ e) Am.+ᴹ (- 1#) Am.*ₗ e ≈⟨ Am.+ᴹ-assoc p e _ ⟩
+  p Am.+ᴹ (e Am.+ᴹ (- 1#) Am.*ₗ e) ≈⟨ Am.+ᴹ-congˡ cancel ⟩
+  p Am.+ᴹ Am.0ᴹ ≈⟨ Am.+ᴹ-identityʳ p ⟩
+  p ∎)
+  where
+    import Relation.Binary.Reasoning.Setoid Am.≈ᴹ-setoid as AR
+    cancel : e Am.+ᴹ (- 1#) Am.*ₗ e Am.≈ᴹ Am.0ᴹ
+    cancel = let open AR in begin
+      e Am.+ᴹ (- 1#) Am.*ₗ e ≈⟨ Am.+ᴹ-congʳ (Am.≈ᴹ-sym (Am.*ₗ-identityˡ e)) ⟩
+      1# Am.*ₗ e Am.+ᴹ (- 1#) Am.*ₗ e ≈⟨ Am.≈ᴹ-sym (Am.*ₗ-distribʳ e 1# (- 1#)) ⟩
+      (1# + - 1#) Am.*ₗ e ≈⟨ Am.*ₗ-cong (-‿inverseʳ 1#) Am.≈ᴹ-refl ⟩
+      0# Am.*ₗ e ≈⟨ Am.*ₗ-zeroˡ e ⟩
+      Am.0ᴹ ∎
+
+-- Linear maps V → A.
+record LinMap (M : Vec → Am.Carrierᴹ) : Set (c ⊔ ℓm ⊔ ℓa) where
+  field
+    m-cong : ∀ {x y} → x ≈ᴹ y → M x Am.≈ᴹ M y
+    m-add : ∀ x y → M (x +ᴹ y) Am.≈ᴹ M x Am.+ᴹ M y
+    m-smul : ∀ a x → M (a *ₗ x) Am.≈ᴹ a Am.*ₗ M x
+
+  m-zero : M 0ᴹ Am.≈ᴹ Am.0ᴹ
+  m-zero = Am.≈ᴹ-trans (m-cong (≈ᴹ-sym (*ₗ-zeroʳ 0#))) (Am.≈ᴹ-trans (m-smul 0# 0ᴹ) (Am.*ₗ-zeroˡ _))
+
+-- The image of a span of generators is spanned by the images.
+span-map : ∀ {M} → LinMap M → ∀ {g} {G : Vec → Set g} {x} → FV.Span G x → FA.Span (λ y → Σ Vec λ x′ → G x′ × y Am.≈ᴹ M x′) (M x)
+span-map lm (FV.gen g) = FA.gen (_ , g , Am.≈ᴹ-refl)
+span-map lm FV.span0 = FA.span≈ (Am.≈ᴹ-sym (LinMap.m-zero lm)) FA.span0
+span-map lm (FV.span+ a b) = FA.span≈ (Am.≈ᴹ-sym (LinMap.m-add lm _ _)) (FA.span+ (span-map lm a) (span-map lm b))
+span-map lm (FV.span* a x) = FA.span≈ (Am.≈ᴹ-sym (LinMap.m-smul lm a _)) (FA.span* a (span-map lm x))
+span-map lm (FV.span≈ e x) = FA.span≈ (LinMap.m-cong lm e) (span-map lm x)
