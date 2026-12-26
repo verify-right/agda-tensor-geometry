@@ -38,26 +38,28 @@ open import Tensor.RestrictionSpectrum using (RestrictionAlgebra)
 Obj : ℕ → Set
 Obj n = Σ (Vec ℕ n) (λ v → Tensor (toList v))
 
+-- The shape (m,…,m) and the diagonal tensor ⟨m⟩ on k+1 legs.
+labels-replicate : ∀ n m x → labels m (toList (replicate n x)) ≡ toList (replicate n m)
+labels-replicate zero    m x = refl
+labels-replicate (suc n) m x = cong (m ∷_) (labels-replicate n m x)
+
+-- Shape (1,…,1) with n = suc k legs, on which `unit` is defined.
+base : ∀ k → Shape
+base k = toList (replicate (suc k) 1)
+
+Δ : ∀ k m → Tensor (toList (replicate (suc k) m))
+Δ k m = subst Tensor (labels-replicate (suc k) m 1) (unit m (base k))
+
+
+-- Restriction is invariant under transport along an equality of shapes.
+cast→ : ∀ {es fs} (p : es ≡ fs) (X : Tensor es) → Restricts X (subst Tensor p X)
+cast→ refl X = restricts-refl X
+
+cast← : ∀ {es fs} (p : es ≡ fs) (X : Tensor es) → Restricts (subst Tensor p X) X
+cast← refl X = restricts-refl X
+
+
 private
-  -- Restriction is invariant under transport along an equality of shapes.
-  cast→ : ∀ {es fs} (p : es ≡ fs) (X : Tensor es) → Restricts X (subst Tensor p X)
-  cast→ refl X = restricts-refl X
-
-  cast← : ∀ {es fs} (p : es ≡ fs) (X : Tensor es) → Restricts (subst Tensor p X) X
-  cast← refl X = restricts-refl X
-
-  -- The legs of ⟨m⟩ on n legs: all of dimension m.
-  labels-replicate : ∀ n m x → labels m (toList (replicate n x)) ≡ toList (replicate n m)
-  labels-replicate zero    m x = refl
-  labels-replicate (suc n) m x = cong (m ∷_) (labels-replicate n m x)
-
-  -- Shape (1,…,1) with n = suc k legs, on which `unit` is defined.
-  base : ∀ k → Shape
-  base k = toList (replicate (suc k) 1)
-
-  Δ : ∀ k m → Tensor (toList (replicate (suc k) m))
-  Δ k m = subst Tensor (labels-replicate (suc k) m 1) (unit m (base k))
-
   -- Zip of two alphabet-labelled shapes: every leg has dimension m·n.
   zL : ∀ m n ds → Zip _×ₙ_ (labels m ds) (labels n ds) (labels (m ×ₙ n) ds)
   zL m n []       = end
