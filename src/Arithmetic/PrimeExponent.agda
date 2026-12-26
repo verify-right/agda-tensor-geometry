@@ -1,7 +1,7 @@
 {-# OPTIONS --safe --without-K #-}
 -- The prime exponent vector λ(n) : ℕ → ℕ, λ(n)(p) = v_p(n) for prime p and 0 otherwise; λ(0) = 0.
 -- Laws (for n, m ≥ 1): λ(1) = 0, λ(m·n) = λ(m) + λ(n), and for primes p, r: λ(r)(p) = [p = r].
--- Euclid's lemma (Elements VII.30) enters through `Arithmetic.PrimeValuation.valuation-mul`.
+-- Euclid's lemma (Elements VII.30) enters through `NumberTheory.Valuation.valuation-mul`.
 module Arithmetic.PrimeExponent where
 
 open import Data.Nat.Base
@@ -12,7 +12,7 @@ open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Nullary using (yes; no; ¬_; Dec)
 open import Relation.Binary.PropositionalEquality
-import Arithmetic.PrimeValuation as V
+import NumberTheory.Valuation as V
 
 vq : ℕ → ℕ → ℕ
 vq q zero = 0

@@ -8,7 +8,7 @@ open import Arithmetic.OrderedAbGroup
 module Arithmetic.PrimeVecSupport (G : OrderedAbGroup) where
 
 open import Arithmetic.PrimeExponent using (pv)
-open import Arithmetic.PrimeValuation using (factorization; exponent-unique; factorize)
+open import NumberTheory.Valuation using (factorization; exponent-unique; factorize)
 open import Arithmetic.PrimeVec G
 open import Arithmetic.PrimeVecEv G using (ev)
 open import Data.List.Base using ([]; _∷_)
