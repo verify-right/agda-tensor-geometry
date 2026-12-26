@@ -213,6 +213,8 @@ module _ (B : Blocks) where
                ∀ i → toℕ i ≡ k → ∀ v → FA.Span Flushed (M i v)
         step k ih i ≡.refl v = block-span fac i (λ { y (j , j<i , x , yM) → FA.span≈ (Am.≈ᴹ-sym yM) (ih j<i j ≡.refl x) }) v
 
+  module _ (bf : ∀ i → GI.Blk B i (r i)) where
+
     -- Completeness. If the functionals of block i separate points, the columns it used span V.
     columns-complete : ∀ i → (∀ x y → All (λ p → proj₁ p x ≈ proj₁ p y) (canon B i (r i)) → x ≈ᴹ y) →
                        ∀ v → FV.Span (Mem B (Bl.ls (bf i))) v
