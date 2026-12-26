@@ -25,6 +25,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_) renaming (refl t
 import Relation.Binary.Reasoning.Setoid as Reasoning
 open Semiring R renaming (Carrier to C)
 open Reasoning setoid
+open import Algebra.Properties.Semiring.Sum R using (sum; *-distribˡ-sum)
 
 Tensor : ℕ → ℕ → ℕ → Set c
 Tensor nx ny nz = Fin nx → Fin ny → Fin nz → C
@@ -91,12 +92,8 @@ restrict-slice α β γ (ss , e) =
 ------------------------------------------------------------------------
 -- Slice rank is at most each dimension
 
-sumF : ∀ {n} → (Fin n → C) → C
-sumF {zero} g = 0#
-sumF {suc n} g = g fz + sumF (λ i → g (fs i))
-
 total-tab : ∀ {nx ny nz n} (h : Fin n → Slice nx ny nz) x y z
-  → total (tabulate h) x y z ≈ sumF (λ i → val (h i) x y z)
+  → total (tabulate h) x y z ≈ sum (λ i → val (h i) x y z)
 total-tab {n = zero} h x y z = refl
 total-tab {n = suc n} h x y z = +-cong refl (total-tab (λ i → h (fs i)) x y z)
 
@@ -107,27 +104,23 @@ total-tab {n = suc n} h x y z = +-cong refl (total-tab (λ i → h (fs i)) x y z
 δ (fs _) fz = 0#
 δ (fs i) (fs j) = δ i j
 
-sumF-zero : ∀ {n} (g : Fin n → C) → sumF (λ i → 0# * g i) ≈ 0#
-sumF-zero {zero} g = refl
-sumF-zero {suc n} g = trans (+-cong (zeroˡ (g fz)) (sumF-zero (λ i → g (fs i)))) (+-identityˡ 0#)
-
-sumF-δ : ∀ {n} (j : Fin n) (g : Fin n → C) → sumF (λ i → δ i j * g i) ≈ g j
-sumF-δ {suc n} fz g =
-  trans (+-cong (*-identityˡ (g fz)) (sumF-zero (λ i → g (fs i)))) (+-identityʳ (g fz))
-sumF-δ {suc n} (fs j) g =
-  trans (+-cong (zeroˡ (g fz)) (sumF-δ j (λ i → g (fs i)))) (+-identityˡ (g (fs j)))
+sum-δ : ∀ {n} (j : Fin n) (g : Fin n → C) → sum (λ i → δ i j * g i) ≈ g j
+sum-δ {suc n} fz g =
+  trans (+-cong (*-identityˡ (g fz)) (trans (sym (*-distribˡ-sum 0# (λ i → g (fs i)))) (zeroˡ _))) (+-identityʳ (g fz))
+sum-δ {suc n} (fs j) g =
+  trans (+-cong (zeroˡ (g fz)) (sum-δ j (λ i → g (fs i)))) (+-identityˡ (g (fs j)))
 
 slice≤ˣ : ∀ {nx ny nz} (T : Tensor nx ny nz) → SliceRank≤ T nx
 slice≤ˣ {nx} T = tabulate (λ i → sx (δ i) (λ y z → T i y z)) , λ x y z →
-  sym (trans (total-tab (λ i → sx (δ i) (λ y z → T i y z)) x y z) (sumF-δ x (λ i → T i y z)))
+  sym (trans (total-tab (λ i → sx (δ i) (λ y z → T i y z)) x y z) (sum-δ x (λ i → T i y z)))
 
 slice≤ʸ : ∀ {nx ny nz} (T : Tensor nx ny nz) → SliceRank≤ T ny
 slice≤ʸ T = tabulate (λ i → sy (δ i) (λ x z → T x i z)) , λ x y z →
-  sym (trans (total-tab (λ i → sy (δ i) (λ x z → T x i z)) x y z) (sumF-δ y (λ i → T x i z)))
+  sym (trans (total-tab (λ i → sy (δ i) (λ x z → T x i z)) x y z) (sum-δ y (λ i → T x i z)))
 
 slice≤ᶻ : ∀ {nx ny nz} (T : Tensor nx ny nz) → SliceRank≤ T nz
 slice≤ᶻ T = tabulate (λ i → sz (δ i) (λ x y → T x y i)) , λ x y z →
-  sym (trans (total-tab (λ i → sz (δ i) (λ x y → T x y i)) x y z) (sumF-δ z (λ i → T x y i)))
+  sym (trans (total-tab (λ i → sz (δ i) (λ x y → T x y i)) x y z) (sum-δ z (λ i → T x y i)))
 
 ------------------------------------------------------------------------
 -- The diagonal tensor

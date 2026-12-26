@@ -24,7 +24,7 @@ open import Arithmetic.CubeBasics using (Cube)
 open import Arithmetic.CubeSums
 open import Arithmetic.CubeWalsh
 open import Arithmetic.CubeMultilinear
-open import Arithmetic.CubeInfluence using (Fdeg≤; sumFin; natQ; Δ; total-influence-bound; four)
+open import Arithmetic.CubeInfluence using (Fdeg≤; sum; natQ; Δ; total-influence-bound; four)
 
 -- Walsh coefficients of the monomial x^T: ρ(T,S) = [S ⊆ T]·2^{−|T|}(−1)^{|S|}.
 ρk : Bool → Bool → ℚ
@@ -103,7 +103,7 @@ eval-Fdeg {n} k c deg S k<S =
 -- WA-4 for a multilinear polynomial of degree ≤ k:
 -- Σᵢ Σₓ (P(x)−P(x⊕eᵢ))² ≤ 4k Σₓ P(x)².
 total-influence-degree : ∀ {n} k (c : Cube n → ℚ) → Deg≤ k c →
-  sumFin (λ i → sumV (λ x → Δ i (eval c) x * Δ i (eval c) x))
+  sum (λ i → sumV (λ x → Δ i (eval c) x * Δ i (eval c) x))
   ≤ (four * natQ k) * sumV (λ x → eval c x * eval c x)
 total-influence-degree k c deg = total-influence-bound k (eval c) (eval-Fdeg k c deg)
 

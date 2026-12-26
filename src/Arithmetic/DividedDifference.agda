@@ -26,27 +26,11 @@ open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_)
 import Relation.Binary.PropositionalEquality as ≡
 open import Relation.Binary.Reasoning.Setoid setoid
+open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋; ∑-distrib-+; *-distribˡ-sum)
 open import Polynomial.IntegerSolver R using (solve; _:+_; _:*_; _:=_; :-_; con)
 
 ------------------------------------------------------------------------
 -- Finite sums and the sign (−1)^{h−l}
-
-sumF : ∀ {n} → (Fin n → Carrier) → Carrier
-sumF {ℕ.zero} a = 0#
-sumF {suc n} a = a Fin.zero + sumF (λ i → a (Fin.suc i))
-
-sumF-cong : ∀ {n} {a b : Fin n → Carrier} → (∀ i → a i ≈ b i) → sumF a ≈ sumF b
-sumF-cong {ℕ.zero} e = refl
-sumF-cong {suc n} e = +-cong (e Fin.zero) (sumF-cong (λ i → e (Fin.suc i)))
-
-sumF-+ : ∀ {n} (a b : Fin n → Carrier) → sumF (λ i → a i + b i) ≈ sumF a + sumF b
-sumF-+ {ℕ.zero} a b = sym (+-identityˡ 0#)
-sumF-+ {suc n} a b = trans (+-cong refl (sumF-+ (λ i → a (Fin.suc i)) (λ i → b (Fin.suc i))))
-  (solve 4 (λ p q r s → (p :+ r) :+ (q :+ s) := (p :+ q) :+ (r :+ s)) refl (a Fin.zero) (sumF (λ i → a (Fin.suc i))) (b Fin.zero) (sumF (λ i → b (Fin.suc i))))
-
-sumF-scale : ∀ {n} (x : Carrier) (a : Fin n → Carrier) → sumF (λ i → x * a i) ≈ x * sumF a
-sumF-scale {ℕ.zero} x a = sym (zeroʳ x)
-sumF-scale {suc n} x a = trans (+-cong refl (sumF-scale x (λ i → a (Fin.suc i)))) (sym (distribˡ x _ _))
 
 -- sgn h l = (−1)^{h − l}.
 sgn : ∀ h → Fin (suc h) → Carrier
@@ -144,7 +128,7 @@ V (a ∷ u) = V u * prodV (map (_- a) u)
 
 -- E t f = Σ_l (−1)^{h−l} f(t_l)·V(t ∖ t_l).
 E : ∀ {h} → Vec Carrier (suc h) → (Carrier → Carrier) → Carrier
-E {h} t f = sumF (λ l → sgn h l * (f (lookup t l) * V (removeAt t l)))
+E {h} t f = sum (λ l → sgn h l * (f (lookup t l) * V (removeAt t l)))
 
 -- Π_{m≠l}(w_m − a).
 delD : ∀ {n} → Carrier → Vec Carrier n → Fin n → Carrier
@@ -230,11 +214,11 @@ cleared-divided-difference ℕ.zero (a ∷ []) (c₀ ∷ []) =
   solve 2 (λ c₀ a → con (+ 1) :* ((c₀ :+ a :* con (+ 0)) :* con (+ 1)) :+ con (+ 0) := (con (+ 1) :* con (+ 1)) :* c₀) refl c₀ a
 cleared-divided-difference (suc h) (a ∷ u@(y ∷ ys)) c = begin
   E (a ∷ u) f
-    ≈⟨ +-cong refl (sumF-cong {a = λ i → S i * (f (F i) * V (a ∷ removeAt u i))} {b = λ i → Rr * A i + fa * B i} termEq) ⟩
-  head + sumF (λ i → Rr * A i + fa * B i)
-    ≈⟨ +-cong refl (sumF-+ (λ i → Rr * A i) (λ i → fa * B i)) ⟩
-  head + (sumF (λ i → Rr * A i) + sumF (λ i → fa * B i))
-    ≈⟨ +-cong refl (+-cong (sumF-scale Rr A) (sumF-scale fa B)) ⟩
+    ≈⟨ +-cong refl (sum-cong-≋ {x = λ i → S i * (f (F i) * V (a ∷ removeAt u i))} {y = λ i → Rr * A i + fa * B i} termEq) ⟩
+  head + sum (λ i → Rr * A i + fa * B i)
+    ≈⟨ +-cong refl (∑-distrib-+ (λ i → Rr * A i) (λ i → fa * B i)) ⟩
+  head + (sum (λ i → Rr * A i) + sum (λ i → fa * B i))
+    ≈⟨ +-cong refl (+-cong (sym (*-distribˡ-sum Rr A)) (sym (*-distribˡ-sum fa B))) ⟩
   head + (Rr * E u (evalV g) + fa * T)
     ≈⟨ +-cong refl (+-cong (*-cong refl (cleared-divided-difference h u g)) (*-cong refl Tk)) ⟩
   head + (Rr * (V u * top g) + fa * (V u * s₀))
@@ -267,9 +251,9 @@ cleared-divided-difference (suc h) (a ∷ u@(y ∷ ys)) c = begin
   A B : Fin (suc h) → Carrier
   A i = S i * (evalV g (F i) * W i)
   B i = S i * (W i * D i)
-  T = sumF B
+  T = sum B
   Tk : T ≈ V u * s₀
-  Tk = trans (sumF-cong {a = B} {b = λ i → S i * (evalV k (F i) * W i)} (λ i → *-cong refl (trans (*-comm (W i) (D i)) (*-cong (sym (P3 i)) refl))))
+  Tk = trans (sum-cong-≋ {x = B} {y = λ i → S i * (evalV k (F i) * W i)} (λ i → *-cong refl (trans (*-comm (W i) (D i)) (*-cong (sym (P3 i)) refl))))
        (trans (cleared-divided-difference h u k)
               (*-cong refl (trans (≡-≈ (≡.sym (lastD-top 0# k))) (P5 0#))))
   termEq : ∀ i → S i * (f (F i) * V (a ∷ removeAt u i)) ≈ Rr * A i + fa * B i
@@ -316,7 +300,7 @@ top-unit (suc h) zero = ≡-≈ (lastD-zeros h 1#)
 top-unit (suc h) (suc k) = trans (≡-≈ (top-cons 0# (unitV h k))) (top-unit h k)
 
 E-cong : ∀ {h} (t : Vec Carrier (suc h)) {f g} → (∀ y → f y ≈ g y) → E t f ≈ E t g
-E-cong {h} t {f} {g} e = sumF-cong {a = λ l → sgn h l * (f (lookup t l) * V (removeAt t l))} {b = λ l → sgn h l * (g (lookup t l) * V (removeAt t l))} (λ l → *-cong refl (*-cong (e _) refl))
+E-cong {h} t {f} {g} e = sum-cong-≋ {x = λ l → sgn h l * (f (lookup t l) * V (removeAt t l))} {y = λ l → sgn h l * (g (lookup t l) * V (removeAt t l))} (λ l → *-cong refl (*-cong (e _) refl))
 
 monomial-identity : ∀ h (t : Vec Carrier (suc h)) (k : Fin (suc h)) → E t (λ y → powF y k) ≈ V t * δlast h k
 monomial-identity h t k = trans (E-cong t (λ y → sym (evalV-unit h k y)))

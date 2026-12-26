@@ -23,6 +23,10 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans
 open import Algebra.RationalOrder using (square-nonneg)
 open import Arithmetic.CubeBasics using (Cube; flip; flip-flip)
 open import Arithmetic.CubeSums
+open import Presentation.DeletionMatrix QP.+-*-commutativeRing using (module SumV)
+open import Algebra.Bundles using (module Ring)
+open import Algebra.Properties.Semiring.Sum (Ring.semiring QP.+-*-ring) public
+  using (sum; sum-cong-≗; ∑-distrib-+; *-distribˡ-sum; *-distribʳ-sum)
 open import Arithmetic.CubeWalsh
 open import Arithmetic.CubeMultilinear using (weight)
 open import Arithmetic.QOrder using (pos-mul)
@@ -113,55 +117,38 @@ influence-identity {n} i f =
 ------------------------------------------------------------------------
 -- Total influence and degree
 
-sumFin : ∀ {n} → (Fin n → ℚ) → ℚ
-sumFin {zero}  g = 0ℚ
-sumFin {suc n} g = g zero + sumFin (λ i → g (suc i))
-
 natQ : ℕ → ℚ
 natQ zero    = 0ℚ
 natQ (suc k) = 1ℚ + natQ k
 
-sumFin-cong : ∀ {n} {g h : Fin n → ℚ} → (∀ i → g i ≡ h i) → sumFin g ≡ sumFin h
-sumFin-cong {zero}  e = refl
-sumFin-cong {suc n} e = cong₂ _+_ (e zero) (sumFin-cong (λ i → e (suc i)))
-
-sumFin-scale : ∀ {n} (k : ℚ) (g : Fin n → ℚ) → sumFin (λ i → k * g i) ≡ k * sumFin g
-sumFin-scale {zero}  k g = sym (QP.*-zeroʳ k)
-sumFin-scale {suc n} k g = trans (cong (k * g zero +_) (sumFin-scale k (λ i → g (suc i)))) (sym (QP.*-distribˡ-+ k (g zero) _))
-
-sumFin-scaleʳ : ∀ {n} (k : ℚ) (g : Fin n → ℚ) → sumFin (λ i → g i * k) ≡ sumFin g * k
-sumFin-scaleʳ k g = trans (sumFin-cong (λ i → QP.*-comm (g i) k)) (trans (sumFin-scale k g) (QP.*-comm k _))
-
 -- Σᵢ Σₓ = Σₓ Σᵢ
-sumFin-sumV : ∀ {n m} (h : Fin n → Cube m → ℚ) →
-  sumFin (λ i → sumV (h i)) ≡ sumV (λ x → sumFin (λ i → h i x))
-sumFin-sumV {zero}  {m} h = sym (sumV-0 {m})
-sumFin-sumV {suc n} {m} h =
-  trans (cong (sumV (h zero) +_) (sumFin-sumV (λ i → h (suc i))))
-        (sym (sumV-add m (h zero) (λ x → sumFin (λ i → h (suc i) x))))
+sum-sumV : ∀ {n m} (h : Fin n → Cube m → ℚ) →
+  sum (λ i → sumV (h i)) ≡ sumV (λ x → sum (λ i → h i x))
+sum-sumV {m = m} h =
+  SumV.exchange sum sum-cong-≗ (λ _ F → ∑-distrib-+ (F false) (F true)) m (λ x i → h i x)
 
 -- Σᵢ [i ∈ S] = |S|
-sumFin-incl : ∀ {n} (S : Cube n) → sumFin (λ i → incl i S) ≡ natQ (weight S)
-sumFin-incl []           = refl
-sumFin-incl (false ∷ S) = trans (QP.+-identityˡ _) (sumFin-incl S)
-sumFin-incl (true ∷ S)  = cong (1ℚ +_) (sumFin-incl S)
+sum-incl : ∀ {n} (S : Cube n) → sum (λ i → incl i S) ≡ natQ (weight S)
+sum-incl []           = refl
+sum-incl (false ∷ S) = trans (QP.+-identityˡ _) (sum-incl S)
+sum-incl (true ∷ S)  = cong (1ℚ +_) (sum-incl S)
 
 -- Total influence in terms of the Fourier weight |S|·(Wf S)².
 total-influence : ∀ {n} (f : Cube n → ℚ) →
-  pow2 n * sumFin (λ i → sumV (λ x → Δ i f x * Δ i f x))
+  pow2 n * sum (λ i → sumV (λ x → Δ i f x * Δ i f x))
   ≡ four * sumV (λ S → natQ (weight S) * (W f S * W f S))
 total-influence {n} f =
-  trans (sym (sumFin-scale (pow2 n) (λ i → sumV (λ x → Δ i f x * Δ i f x))))
-  (trans (sumFin-cong {n} (λ i → influence-identity i f))
-  (trans (sumFin-scale four (λ i → sumV (λ S → incl i S * (W f S * W f S))))
+  trans (*-distribˡ-sum (pow2 n) (λ i → sumV (λ x → Δ i f x * Δ i f x)))
+  (trans (sum-cong-≗ {n} (λ i → influence-identity i f))
+  (trans (sym (*-distribˡ-sum four (λ i → sumV (λ S → incl i S * (W f S * W f S)))))
          (cong (four *_) swap)))
   where
   w2 : Cube n → ℚ
   w2 S = W f S * W f S
-  swap : sumFin (λ i → sumV (λ S → incl i S * w2 S)) ≡ sumV (λ S → natQ (weight S) * w2 S)
-  swap = trans (sumFin-sumV {n} {n} (λ i S → incl i S * w2 S))
-               (sumV-cong {n} (λ S → trans (sumFin-scaleʳ (w2 S) (λ i → incl i S))
-                                           (cong (_* w2 S) (sumFin-incl S))))
+  swap : sum (λ i → sumV (λ S → incl i S * w2 S)) ≡ sumV (λ S → natQ (weight S) * w2 S)
+  swap = trans (sum-sumV {n} {n} (λ i S → incl i S * w2 S))
+               (sumV-cong {n} (λ S → trans (sym (*-distribʳ-sum (w2 S) (λ i → incl i S)))
+                                           (cong (_* w2 S) (sum-incl S))))
 
 -- The Fourier degree is at most k.
 Fdeg≤ : ∀ {n} → ℕ → (Cube n → ℚ) → Set
@@ -191,7 +178,7 @@ private
 
 -- Σᵢ Σₓ (f(x) − f(x⊕eᵢ))² ≤ 4k Σₓ f(x)² when the Fourier degree is ≤ k.
 total-influence-bound : ∀ {n} k (f : Cube n → ℚ) → Fdeg≤ k f →
-  sumFin (λ i → sumV (λ x → Δ i f x * Δ i f x)) ≤ (four * natQ k) * sumV (λ x → f x * f x)
+  sum (λ i → sumV (λ x → Δ i f x * Δ i f x)) ≤ (four * natQ k) * sumV (λ x → f x * f x)
 total-influence-bound {n} k f deg =
   QP.*-cancelˡ-≤-pos (pow2 n) {{positive (pow2-pos n)}}
     (QP.≤-trans (QP.≤-reflexive (total-influence f)) (QP.≤-trans step2 (QP.≤-reflexive step3)))
