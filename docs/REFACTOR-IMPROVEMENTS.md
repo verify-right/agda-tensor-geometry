@@ -12,6 +12,7 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 
 | Shared result | What it replaced | Commit | Lines |
 |---|---|---|---|
+| `Matrix.Determinant.Multilinear`: det is the only alternating multilinear function with value 1 at I | separate proofs of det(AB), of the block-diagonal determinant and of Cauchy–Binet before grouping | linear-algebra `e6ff677` | +566 −418, with new general theorems |
 | `Fin.Elimination`: dependent elimination of `Fin (m + n)` by blocks and `Fin (m * n)` by pairs | twelve case analyses, each with its own transport or recursion | polynomial-algebra `6bf9a06`, linear-algebra `75c0480`, `fc0e099` | +37 −51, and the shared module (+38) |
 | `Algebra.Polynomial.Base` and `Taylor` as instances of the setoid versions | a second copy of the theory | polynomial-algebra `6c871ca` | +12 −644 |
 | Laws of `Polynomial.ListRing` from one elimination rule | separate inductions | polynomial-algebra `a77bfbc` | +184 −278 |
