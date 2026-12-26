@@ -26,10 +26,10 @@ open import Arithmetic.DyadicRestrictionPowerDirect2 using (Stage; stage; SelRes
 open import Arithmetic.DyadicRestrictionCopies using (copiesMaps; copies-act; copies-cong)
 open import Arithmetic.DyadicRestrictionCopiesOfCopies using (SelMaps-copies0)
 open import Arithmetic.DyadicRestrictionDirectLemmas using (copies-add-rev)
-open import Arithmetic.DyadicRestrictionCopiesOfCopies using (copies-add)
+open import Arithmetic.DyadicRestrictionCopiesOfCopies using (copies-add; zipAB)
 open import Arithmetic.DyadicRestrictionKronComm using (SelRestricts-copies-kron-right)
-open import Arithmetic.DyadicRestrictionPascal using (kronL; kronR)
-open import Arithmetic.DyadicRestrictionPascal2 using (_≈ₛ_; _,,_)
+open import Arithmetic.DyadicRestrictionPascal using (kronL; kronR; _⊕ₛ_; zSum; sD)
+open import Arithmetic.DyadicRestrictionPascal2 using (_≈ₛ_; _,,_; ⊕ₛ-cong; ≈ₛ-trans)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts; Restricts)
 open import Tensor.Legwise using (Zip; end; leg; unpair; power-step; module Ops)
@@ -205,3 +205,28 @@ kronR-tgt {ds} {es} z X X′ c j k =
   bwd = SelRestricts-trans (SelRestricts-kron-assocL zAB zABk (power-step es k) zF A X′ B)
         (SelRestricts-trans (SelRestricts-kron-left zABk zBAk B (SelRestricts-kron-comm zAB zBA A X′))
                             (SelRestricts-kron-assocR zBA zBAk zPjk zE X′ A B))
+
+------------------------------------------------------------------------
+-- Binomial coefficients by Pascal's rule, so that the Pascal step is definitional.
+
+choose : ℕ → ℕ → ℕ
+choose n        zero    = 1
+choose zero     (suc k) = 0
+choose (suc n)  (suc k) = choose n k +ₙ choose n (suc k)
+
+tgt-add : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (a b j k : ℕ) →
+  tgt z X X′ a j k ⊕ₛ tgt z X X′ b j k ≈ₛ tgt z X X′ (a +ₙ b) j k
+tgt-add {ds} z X X′ a b j k =
+  SelRestricts-trans (SelRestricts-direct (zSum Da Db) (zipAB (a ×ₙ_) (b ×ₙ_) _) (SelRestricts-refl _) (SelRestricts-refl _))
+                     (copies-add-rev a b (Pjk z X X′ j k)) ,,
+  SelRestricts-trans (copies-add a b (Pjk z X X′ j k))
+    (SelRestricts-direct (zipAB (a ×ₙ_) (b ×ₙ_) _) (zSum Da Db) (SelRestricts-refl _) (SelRestricts-refl _))
+  where
+  Da = dscale a (pdist (dpx z j) (dpy z k))
+  Db = dscale b (pdist (dpx z j) (dpy z k))
+
+-- M.  X ⊗ (a · X^j ⊗ X′^{k+1})  ⊕  X′ ⊗ (b · X^{j+1} ⊗ X′^k)  ≈  (a+b) · X^{j+1} ⊗ X′^{k+1}.
+kron-merge : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (a b j k : ℕ) →
+  kronL X X′ (tgt z X X′ a j (suc k)) ⊕ₛ kronR X X′ (tgt z X X′ b (suc j) k) ≈ₛ tgt z X X′ (a +ₙ b) (suc j) (suc k)
+kron-merge z X X′ a b j k =
+  ≈ₛ-trans (⊕ₛ-cong (kronL-tgt z X X′ a j (suc k)) (kronR-tgt z X X′ b (suc j) k)) (tgt-add z X X′ a b (suc j) (suc k))
