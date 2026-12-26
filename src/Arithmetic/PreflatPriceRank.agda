@@ -115,3 +115,10 @@ ev-mono (_∷_ {a} {b} {w = w} {L} {M} (1≤a , a≤b) t) (pw All.∷ ps) =
 Tri-weights : ∀ {R L M N} → Tri R L M N → All (λ t → P (proj₂ t)) L → All (λ t → P (proj₂ t)) M
 Tri-weights [] _ = All.[]
 Tri-weights (_ ∷ t) (pw All.∷ ps) = pw All.∷ Tri-weights t ps
+
+-- Every term of the price has a nonnegative weight. This is the geometric input of
+-- monotonicity: the weight of a gap in a sector is nonnegative for the sorted sites
+-- (`CroftonWeight.weight-nonneg`). Its use for the sectors of arbitrary site lists
+-- is not proved in this library.
+WeightsNonneg : Set
+WeightsNonneg = ∀ sites → All (λ t → P (proj₂ t)) (price (λ _ → 1) sites)
