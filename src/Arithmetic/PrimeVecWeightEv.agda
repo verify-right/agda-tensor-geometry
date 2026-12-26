@@ -76,29 +76,7 @@ module _ (K : OrderedDomain) (E : Embedding K) (T : OrderedDomain) where
 
   ----------------------------------------------------------------
   -- bounded sums in T
-  spread : ℕ → (ℕ → R) → R
-  spread zero f = 0#
-  spread (suc M) f = spread M f + f M
-
-  spread-cong : ∀ M {f g} → (∀ n → f n ≡ g n) → spread M f ≡ spread M g
-  spread-cong zero h = refl
-  spread-cong (suc M) {f} {g} h = cong₂ _+_ (spread-cong M h) (h M)
-
-  spread-+ : ∀ M f g → spread M (λ n → f n + g n) ≡ spread M f + spread M g
-  spread-+ zero f g = sym (+-identityˡ 0#)
-  spread-+ (suc M) f g = trans (cong (_+ (f M + g M)) (spread-+ M f g))
-    (solve 4 (λ a b c d → ((a :+ b) :+ (c :+ d)) := ((a :+ c) :+ (b :+ d))) refl (spread M f) (spread M g) (f M) (g M))
-
-  spread-0 : ∀ M {f} → (∀ n → n ℕ.< M → f n ≡ 0#) → spread M f ≡ 0#
-  spread-0 zero h = refl
-  spread-0 (suc M) {f} h = trans (cong₂ _+_ (spread-0 M (λ n n<M → h n (NP.m<n⇒m<1+n n<M))) (h M (NP.n<1+n M))) (+-identityˡ 0#)
-
-  -- a sum with a single nonzero term
-  delta : ∀ r M (f : ℕ → R) → r ℕ.< M → (∀ n → n ≢ r → f n ≡ 0#) → spread M f ≡ f r
-  delta r zero f ()
-  delta r (suc M) f r<sM off with NP.m<1+n⇒m<n∨m≡n r<sM
-  ... | inj₁ r<M = trans (cong₂ _+_ (delta r M f r<M off) (off M (λ M≡r → NP.<-irrefl (sym M≡r) r<M))) (+-identityʳ (f r))
-  ... | inj₂ refl = trans (cong (_+ f r) (spread-0 M (λ n n<M → off n (λ n≡r → NP.<-irrefl n≡r n<M)))) (+-identityˡ (f r))
+  open import Arithmetic.OrderedDomainSum T
 
   module _ (D : DivMap) (Λ : ℕ → R) where
     open DivMap D
@@ -133,13 +111,13 @@ module _ (K : OrderedDomain) (E : Embedding K) (T : OrderedDomain) where
     qpick-yes (no ne) w e = contradiction e ne
 
     ev-spread : ∀ L M → All (λ t → proj₁ t ℕ.< M) L →
-      ev L ≡ spread M (λ n → q (TS.coeff K E n L) * Λ n)
-    ev-spread [] M [] = sym (spread-0 M (λ n _ → trans (cong (_* Λ n) q-0) (*-zeroˡ (Λ n))))
+      ev L ≡ sum M (λ n → q (TS.coeff K E n L) * Λ n)
+    ev-spread [] M [] = sym (sum-zero M (λ n _ → trans (cong (_* Λ n) q-0) (*-zeroˡ (Λ n))))
     ev-spread ((r , w) ∷ L) M (r<M ∷ rs) = trans
-      (cong₂ _+_ (sym (trans (delta r M (λ n → qpick (r NP.≟ n) w * Λ n) r<M off)
+      (cong₂ _+_ (sym (trans (sum-single M (λ n → qpick (r NP.≟ n) w * Λ n) r r<M (λ n _ → off n))
                              (cong (_* Λ r) (qpick-yes (r NP.≟ r) w refl))))
                  (ev-spread L M rs))
-      (trans (sym (spread-+ M _ _)) (spread-cong M term))
+      (trans (sym (sum-+ M _ _)) (sum-cong M (λ n _ → term n)))
       where
       off : ∀ n → n ≢ r → qpick (r NP.≟ n) w * Λ n ≡ 0#
       off n n≢r = trans (cong (_* Λ n) (qpick-no (r NP.≟ n) w (λ r≡n → n≢r (sym r≡n)))) (*-zeroˡ (Λ n))
@@ -159,7 +137,7 @@ module _ (K : OrderedDomain) (E : Embedding K) (T : OrderedDomain) where
     -- ev respects ≋
     ev-≋ : ∀ {L L′} → TS._≋_ K E L L′ → ev L ≡ ev L′
     ev-≋ {L} {L′} h = trans (ev-spread L M (rank< L (bdr L ℕ.+ bdr L′) (NP.m≤m+n (bdr L) (bdr L′))))
-      (trans (spread-cong M (λ n → cong (_* Λ n) (q-cong (h n))))
+      (trans (sum-cong M (λ n _ → cong (_* Λ n) (q-cong (h n))))
              (sym (ev-spread L′ M (rank< L′ (bdr L ℕ.+ bdr L′) (NP.m≤n+m (bdr L′) (bdr L))))))
       where M = suc (bdr L ℕ.+ bdr L′)
 

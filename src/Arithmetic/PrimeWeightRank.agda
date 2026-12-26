@@ -54,37 +54,7 @@ module _ (T : OrderedDomain) where
   nsmul-≥ zero 0≤x ()
   nsmul-≥ (suc k) {x} 0≤x _ = ≤-trans (≤-reflexive (sym (+-identityʳ x))) (OrderedDomain.+-mono-≤ T (≤-refl {x}) (nsmul-nonneg k 0≤x))
 
-  spread : ℕ → (ℕ → Carrier) → Carrier
-  spread zero f = 0#
-  spread (suc M) f = spread M f + f M
-
-  spread-cong : ∀ M {f g} → (∀ n → f n ≡ g n) → spread M f ≡ spread M g
-  spread-cong zero h = refl
-  spread-cong (suc M) h = cong₂ _+_ (spread-cong M h) (h M)
-
-  spread-+ : ∀ M f g → spread M (λ n → f n + g n) ≡ spread M f + spread M g
-  spread-+ zero f g = sym (+-identityˡ 0#)
-  spread-+ (suc M) f g = trans (cong (_+ (f M + g M)) (spread-+ M f g))
-    (solve 4 (λ a b c d → ((a :+ b) :+ (c :+ d)) := ((a :+ c) :+ (b :+ d))) refl (spread M f) (spread M g) (f M) (g M))
-
-  -- terms beyond M vanish
-  spread-tail : ∀ M k f → (∀ n → M N.≤ n → f n ≡ 0#) → spread (M N.+ k) f ≡ spread M f
-  spread-tail M zero f h = cong (λ t → spread t f) (NP.+-identityʳ M)
-  spread-tail M (suc k) f h = trans (cong (λ t → spread t f) (NP.+-suc M k))
-    (trans (cong (_+ f (M N.+ k)) (spread-tail M k f h))
-      (trans (cong (spread M f +_) (h (M N.+ k) (NP.m≤m+n M k))) (+-identityʳ _)))
-
-  spread-nonneg : ∀ M f → (∀ n → 0# ≤ f n) → 0# ≤ spread M f
-  spread-nonneg zero f h = ≤-refl
-  spread-nonneg (suc M) f h = ≤-trans (≤-reflexive (sym (+-identityˡ 0#))) (OrderedDomain.+-mono-≤ T (spread-nonneg M f h) (h M))
-
-  -- one nonnegative term is at most the sum
-  spread-≥ : ∀ M f → (∀ n → 0# ≤ f n) → ∀ i → i N.< M → f i ≤ spread M f
-  spread-≥ zero f h i ()
-  spread-≥ (suc M) f h i i<sM with NP.m<1+n⇒m<n∨m≡n i<sM
-  ... | inj₁ i<M = ≤-trans (spread-≥ M f h i i<M)
-        (≤-trans (≤-reflexive (sym (+-identityʳ _))) (OrderedDomain.+-mono-≤ T (≤-refl {spread M f}) (h M)))
-  ... | inj₂ refl = ≤-trans (≤-reflexive (sym (+-identityˡ _))) (OrderedDomain.+-mono-≤ T (spread-nonneg M f h) (≤-refl {f M}))
+  open import Arithmetic.OrderedDomainSum T
 
   ----------------------------------------------------------------
   -- the weight
@@ -93,14 +63,14 @@ module _ (T : OrderedDomain) where
     term n p = nsmul (pv p n) (lam p)
 
     LamB : ℕ → ℕ → Carrier
-    LamB M n = spread M (term n)
+    LamB M n = sum M (term n)
 
     Lam : ℕ → Carrier
     Lam n = LamB (suc n) n
 
     LamB-mul : ∀ M a b → LamB M (suc a * suc b) ≡ LamB M (suc a) + LamB M (suc b)
-    LamB-mul M a b = trans (spread-cong M {term (suc a * suc b)} {λ p → term (suc a) p + term (suc b) p} (λ p → trans (cong (λ k → nsmul k (lam p)) (pv-mul p a b)) (nsmul-+ (pv p (suc a)) (pv p (suc b)) (lam p))))
-      (spread-+ M (term (suc a)) (term (suc b)))
+    LamB-mul M a b = trans (sum-cong M {term (suc a * suc b)} {λ p → term (suc a) p + term (suc b) p} (λ p _ → trans (cong (λ k → nsmul k (lam p)) (pv-mul p a b)) (nsmul-+ (pv p (suc a)) (pv p (suc b)) (lam p))))
+      (sum-+ M (term (suc a)) (term (suc b)))
 
     LamB-1 : ∀ M → LamB M 1 ≡ 0#
     LamB-1 zero = refl
@@ -108,7 +78,7 @@ module _ (T : OrderedDomain) where
 
     LamB-indep : ∀ a M M′ → suc a N.< M → M N.≤ M′ → LamB M′ (suc a) ≡ LamB M (suc a)
     LamB-indep a M M′ a<M M≤M′ with NP.m≤n⇒∃[o]m+o≡n M≤M′
-    ... | k , refl = spread-tail M k (term (suc a)) (λ p M≤p →
+    ... | k , refl = sum-extend M (M N.+ k) (term (suc a)) (NP.m≤m+n M k) (λ p M≤p _ →
         cong (λ e → nsmul e (lam p)) (pv-big p a (NP.<-≤-trans a<M M≤p)))
 
     Lam-mul : ∀ a b → Lam (suc a * suc b) ≡ Lam (suc a) + Lam (suc b)
@@ -132,7 +102,7 @@ module _ (T : OrderedDomain) where
       Lam-≥1 : ∀ a → 1# ≤ Lam (suc (suc a))
       Lam-≥1 a with prime-divisor a
       ... | p , pp , d = ≤-trans (λ≥1 p pp) (≤-trans (nsmul-≥ (pv p (suc (suc a))) (λ≥0 p) (pv-pos p (suc a) pp d))
-        (spread-≥ (suc (suc (suc a))) (term (suc (suc a))) (term-nonneg _) p (N.s≤s (∣⇒≤ d))))
+        (term≤sum (suc (suc (suc a))) (λ n _ → term-nonneg _ n) p (N.s≤s (∣⇒≤ d))))
 
     -- monotonicity from successive integers
     module _ (step : ∀ m → Lam (suc m) ≤ Lam (suc (suc m))) where
