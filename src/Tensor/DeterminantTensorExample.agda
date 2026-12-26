@@ -11,7 +11,8 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 open import Matrix.Determinant Z.+-*-commutativeRing using (det)
 open import Matrix.Determinant.Sign Z.+-*-commutativeRing using (ε)
 open import Tensor.WordBasis using (Word; inner)
-open import Tensor.DeterminantTensor using (Δ; act-power; norm-Δ)
+open import Tensor.DeterminantTensor using (Δ; act-power)
+open import Tensor.DeterminantTensorPower using (Δpow)
 
 -- a = 2: g = (1 2; 3 4), det g = −2.
 g₂ : Fin 2 → Fin 2 → _
@@ -61,3 +62,10 @@ cov₃-102 : act-power g₃ (Δ 3) (suc zero ∷ zero ∷ suc (suc zero) ∷ [])
 cov₃-102 = refl
 cov₃-001 : act-power g₃ (Δ 3) (zero ∷ zero ∷ suc zero ∷ []) ≡ + 0
 cov₃-001 = refl
+
+-- Δ₂^{⊗2} on words of length 4: ‖·‖² = (2!)² = 4, and g₂^{⊗4} Δ₂^{⊗2} = (det g₂)² Δ₂^{⊗2} = 4 Δ₂^{⊗2} at 0101.
+norm-pow₂ : inner (Δpow 2 2) (Δpow 2 2) ≡ + 4
+norm-pow₂ = refl
+
+cov-pow₂ : act-power g₂ (Δpow 2 2) (zero ∷ suc zero ∷ zero ∷ suc zero ∷ []) ≡ + 4
+cov-pow₂ = refl
