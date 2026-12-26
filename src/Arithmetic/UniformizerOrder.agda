@@ -37,14 +37,14 @@ open import Tensor.PowerWeightedDiagonal R π using (pow; pow-+; OrderLe)
 Order : ℕ → Carrier → Set (c ⊔ ℓ)
 Order k x = Σ[ u ∈ Carrier ] Σ[ u′ ∈ Carrier ] (u * u′ ≈ 1# × x ≈ pow k * u)
 
-private
-  -- π^k is not zero.
-  pow≉0 : ∀ k → pow k ≈ 0# → ⊥
-  pow≉0 zero e = nonunit 0# (trans (zeroʳ π) (trans (sym e) refl))
-  pow≉0 (suc k) e with domain π (pow k) e
-  ... | inj₁ p0 = π≉0 p0
-  ... | inj₂ pk0 = pow≉0 k pk0
+-- π^k is not zero.
+pow≉0 : ∀ k → pow k ≈ 0# → ⊥
+pow≉0 zero e = nonunit 0# (trans (zeroʳ π) (trans (sym e) refl))
+pow≉0 (suc k) e with domain π (pow k) e
+... | inj₁ p0 = π≉0 p0
+... | inj₂ pk0 = pow≉0 k pk0
 
+private
   -- Cancellation of π^k.
   cancel : ∀ k {x y} → pow k * x ≈ pow k * y → x ≈ y
   cancel k {x} {y} e with domain (pow k) (x + - y) (begin
