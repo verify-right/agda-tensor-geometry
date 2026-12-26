@@ -18,6 +18,7 @@ open import Algebra.Bundles using (CommutativeRing)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_; subst; trans; cong)
 open import Matrix.Base (CommutativeRing.semiring Z.+-*-commutativeRing) using (Matrix; _·_)
 open import Arithmetic.Saturation using (Split)
+open import Arithmetic.DefectExactLawCore using (ExactLaw)
 open import Arithmetic.MatrixIndex using (matrix-index)
 import Arithmetic.MatrixCorrection as Correction
 import Arithmetic.IndexCorrection
@@ -39,5 +40,8 @@ module Exact {l m n r t} {A : Matrix m n} (v : Matrix l m)
   exact : target + corr ≡ outer + source
   exact = L.length-law
 
+  law : ExactLaw target corr outer source
+  law = record { exact = exact }
+
   zero-correction⇒additive : corr ≡ 0 → target ≡ outer + source
-  zero-correction⇒additive z = trans (PE.sym (N.+-identityʳ target)) (trans (cong (target +_) (PE.sym z)) exact)
+  zero-correction⇒additive = ExactLaw.zero⇒additive law
