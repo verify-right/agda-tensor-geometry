@@ -6,6 +6,7 @@ open import Data.Integer.Base using (ℤ; +_; _+_; _*_; -_)
 module Arithmetic.FibreComposition (Q : ℤ) where
 
 open import Data.Nat.Base as N using (ℕ; _≤_)
+import Data.Nat.Properties as N
 open import Data.Fin.Base using (Fin; combine)
 open import Data.Fin.Properties using (combine-injective; injective⇒≤; _≟_; any?)
 open import Data.Product.Base using (∃; _,_; _×_; proj₁; proj₂)
@@ -94,3 +95,30 @@ module Count {m n l ra rb r} (A : Matrix m n) (B : Matrix n l) (X : Matrix l 1)
   -- The A·B-fibre has at most ra·rb classes.
   count-≤ : r ≤ ra N.* rb
   count-≤ = injective⇒≤ ψ-inj
+
+-- Comparing two systems of class representatives.
+module Compare {n r r′} {P P′ : Matrix n 1 → Set} (C : Classes P r) (C′ : Classes P′ r′) (⊆ : ∀ Y → P Y → P′ Y) where
+  private
+    module C = Classes C
+    module C′ = Classes C′
+
+    pos : Fin r → Fin r′
+    pos i = proj₁ (C′.covers (C.input i) (⊆ _ (C.sound i)))
+
+    pos-inj : ∀ {i j} → pos i ≡ pos j → i ≡ j
+    pos-inj {i} {j} h = C.unique i j
+      (≈-trans {X = C.input i} {Y = C′.input (pos i)} {W = C.input j}
+        (proj₂ (C′.covers (C.input i) (⊆ _ (C.sound i))))
+        (≈-trans {X = C′.input (pos i)} {Y = C′.input (pos j)} {W = C.input j}
+          (≡⇒≈ (cong C′.input h)) (≈-sym (proj₂ (C′.covers (C.input j) (⊆ _ (C.sound j)))))))
+
+  -- Fewer solutions, fewer classes.
+  classes-≤ : r ≤ r′
+  classes-≤ = injective⇒≤ pos-inj
+
+-- The number of classes of a fibre is determined by the fibre.
+fibre-count-unique : ∀ {m n r r′} {A A′ : Matrix m n} (X : Matrix n 1) → A ≋ A′ →
+  Fibre A X r → Fibre A′ X r′ → r ≡ r′
+fibre-count-unique {A = A} {A′} X e F F′ = N.≤-antisym
+  (Compare.classes-≤ F F′ λ Y → replace (·-cong e ≋-refl) (·-cong e ≋-refl))
+  (Compare.classes-≤ F′ F λ Y → replace (·-cong (≋-sym e) ≋-refl) (·-cong (≋-sym e) ≋-refl))
