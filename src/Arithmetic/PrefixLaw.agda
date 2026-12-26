@@ -204,3 +204,28 @@ V-complement k {ν = ν} d ins =
   trans (sym (Vℕ-shift 1 (bn (compl k ν))))
    (trans (cong Vℕ (bn-compl k ins))
           (V-reflect _ (bn-bound ν ins) (bn-pairs ν d)))
+
+------------------------------------------------------------------------
+-- The complement law
+
+-- |ν^c|! · (#SYT(ν) · Π b_i!)  =  |ν|! · (#SYT(ν^c) · Π b_i'!)  for ν ⊆ k^a.
+complement-law : ∀ k (ν : Partition a) → Inside k (rows ν) →
+  (size (rows (complement k ν)) !) * (#SYT ν * Fb (rows ν))
+    ≡ (size (rows ν) !) * (#SYT (complement k ν) * Fb (rows (complement k ν)))
+complement-law k ν ins =
+  trans (cong (sm ! *_) (aitken ν))
+   (trans (solveℕ 3 (λ M N V → M :*ℕ (N :*ℕ V) :=ℕ N :*ℕ (M :*ℕ V)) refl (sm !) (sn !) (Vℕ (bn (rows ν))))
+    (trans (cong (λ v → sn ! * (sm ! * v)) (sym (V-complement k (decr ν) ins)))
+           (cong (sn ! *_) (sym (aitken (complement k ν))))))
+  where
+    sn = size (rows ν)
+    sm = size (rows (complement k ν))
+
+-- |ν| + |ν^c| = a·k.
+complement-size : ∀ k (ν : Partition a) → Inside k (rows ν) →
+  size (rows ν) + size (rows (complement k ν)) ≡ a * k
+complement-size k ν = size-compl k
+
+-- (ν^c)^c = ν.
+complement-involutive : ∀ k (ν : Partition a) → Inside k (rows ν) → rows (complement k (complement k ν)) ≡ rows ν
+complement-involutive k ν = compl-compl k
