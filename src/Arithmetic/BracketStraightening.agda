@@ -384,6 +384,13 @@ module _ {n : ℕ} where
   sort-Φ [] = refl
   sort-Φ (A ∷ T) = cong₂ _+_ (cong₂ (λ l s → suc l * s) (heights-length T (sortArray T) (proj₁ (sort-reach T))) (total-↭ (sortCol-↭ A))) (sort-Φ T)
 
+  unique-↭ : ∀ {A B : Col} → A ↭ B → Unique A → Unique B
+  unique-↭ p u = Unique-resp-↭ (↭⇒↭ₛ p) u
+    where
+    open import Data.List.Relation.Binary.Permutation.Propositional using (↭⇒↭ₛ)
+    open import Relation.Binary.PropositionalEquality using (setoid)
+    open import Data.List.Relation.Binary.Permutation.Setoid.Properties (setoid (Fin n)) using (Unique-resp-↭)
+
   private
     -- A sorted word without repeated letters increases strictly.
     strict : ∀ {d} (v : Vec (Fin n) d) → Sorted v → Unique (toList v) → AllPairs _<_ (toList v)
@@ -394,13 +401,6 @@ module _ {n : ℕ} where
       where
       x<y : x < y
       x<y = NP.≤∧≢⇒< x≤y (λ e → x≢y (toℕ-injective e))
-
-    unique-↭ : ∀ {A B : Col} → A ↭ B → Unique A → Unique B
-    unique-↭ p u = Unique-resp-↭ (↭⇒↭ₛ p) u
-      where
-      open import Data.List.Relation.Binary.Permutation.Propositional using (↭⇒↭ₛ)
-      open import Relation.Binary.PropositionalEquality using (setoid)
-      open import Data.List.Relation.Binary.Permutation.Setoid.Properties (setoid (Fin n)) using (Unique-resp-↭)
 
     unique-left : ∀ (xs : Col) {ys} → Unique (xs ++ ys) → Unique xs
     unique-left [] _ = []
