@@ -7,6 +7,7 @@
 module Arithmetic.DyadicRestrictionDirectLemmas where
 
 open import Data.Nat.Base as ℕ using (ℕ) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
+open import Data.List.Base using (List; []; _∷_)
 open import Data.Maybe.Base as M using (Maybe; nothing; just; maybe′)
 open import Data.Sum.Base using ([_,_]′)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
@@ -30,6 +31,7 @@ open import Tensor.Legwise using (Zip; end; leg; module Ops)
 open Ops CS using (direct; kron)
 open import Arithmetic.DyadicRestrictionPowerDirect2 using (zkOf; kron-direct-sel′; direct-kron-sel′)
 open import Arithmetic.DyadicRestrictionKronComm using (SelRestricts-kron-comm)
+open import Arithmetic.DyadicRestrictionAssoc using (SelRestricts-assoc)
 
 ------------------------------------------------------------------------
 -- Commutativity
@@ -115,3 +117,53 @@ SelRestricts-direct-kron-right D z zx z₁ z₂ z₃ X A B =
     (SelRestricts-direct z₃ (zS D) (SelRestricts-kron-comm z₁ (zG D) X A) (SelRestricts-kron-comm z₂ (zH D) X B))
   (SelRestricts-trans (direct-kron-sel′ D z (zkOf z D) A B X)
     (SelRestricts-kron-comm (zkOf z D) zx (direct z A B) X))
+
+------------------------------------------------------------------------
+-- Associativity, left bracketing to right bracketing (the converse of `SelRestricts-assoc`).
+-- Derived from the forward law by commutativity:
+--     (S ⊕ T) ⊕ U ≅ U ⊕ (S ⊕ T) ≅ U ⊕ (T ⊕ S) ⪰ (U ⊕ T) ⊕ S ≅ S ⊕ (U ⊕ T) ≅ S ⊕ (T ⊕ U).
+-- The intermediate leg sizes are computed from the zips of the source.
+
+swSh : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Shape
+swSh end = []
+swSh (leg {d} {e} z) = (e +ₙ d) ∷ swSh z
+
+swZ : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) → Zip _+ₙ_ es ds (swSh z)
+swZ end = end
+swZ (leg z) = leg (swZ z)
+
+-- U ⊕ (T ⊕ S):  gs with (e + d)
+sh3 : ∀ {ds es fs gs hs} → Zip _+ₙ_ fs gs hs → Zip _+ₙ_ ds es fs → Shape
+sh3 end end = []
+sh3 (leg {_} {g} z₂) (leg {d} {e} z₁) = (g +ₙ (e +ₙ d)) ∷ sh3 z₂ z₁
+
+z3 : ∀ {ds es fs gs hs} (z₂ : Zip _+ₙ_ fs gs hs) (z₁ : Zip _+ₙ_ ds es fs) → Zip _+ₙ_ gs (swSh z₁) (sh3 z₂ z₁)
+z3 end end = end
+z3 (leg z₂) (leg z₁) = leg (z3 z₂ z₁)
+
+-- U ⊕ T, then (U ⊕ T) ⊕ S
+sh4 : ∀ {ds es fs gs hs} → Zip _+ₙ_ fs gs hs → Zip _+ₙ_ ds es fs → Shape
+sh4 end end = []
+sh4 (leg {_} {g} z₂) (leg {d} {e} z₁) = (g +ₙ e) ∷ sh4 z₂ z₁
+
+z4 : ∀ {ds es fs gs hs} (z₂ : Zip _+ₙ_ fs gs hs) (z₁ : Zip _+ₙ_ ds es fs) → Zip _+ₙ_ gs es (sh4 z₂ z₁)
+z4 end end = end
+z4 (leg z₂) (leg z₁) = leg (z4 z₂ z₁)
+
+sh5 : ∀ {ds es fs gs hs} → Zip _+ₙ_ fs gs hs → Zip _+ₙ_ ds es fs → Shape
+sh5 end end = []
+sh5 (leg {_} {g} z₂) (leg {d} {e} z₁) = ((g +ₙ e) +ₙ d) ∷ sh5 z₂ z₁
+
+z5 : ∀ {ds es fs gs hs} (z₂ : Zip _+ₙ_ fs gs hs) (z₁ : Zip _+ₙ_ ds es fs) → Zip _+ₙ_ (sh4 z₂ z₁) ds (sh5 z₂ z₁)
+z5 end end = end
+z5 (leg z₂) (leg z₁) = leg (z5 z₂ z₁)
+
+SelRestricts-assoc-rev : ∀ {ds es gs fs hs is js} (z₁ : Zip _+ₙ_ ds es fs) (z₂ : Zip _+ₙ_ fs gs hs)
+  (w₁ : Zip _+ₙ_ es gs is) (w₂ : Zip _+ₙ_ ds is js) (S : Tensor ds) (T : Tensor es) (U : Tensor gs) →
+  SelRestricts (direct z₂ (direct z₁ S T) U) (direct w₂ S (direct w₁ T U))
+SelRestricts-assoc-rev z₁ z₂ w₁ w₂ S T U =
+  SelRestricts-trans (SelRestricts-direct-comm z₂ (swZ z₂) (direct z₁ S T) U)
+  (SelRestricts-trans (SelRestricts-direct (swZ z₂) (z3 z₂ z₁) (SelRestricts-refl U) (SelRestricts-direct-comm z₁ (swZ z₁) S T))
+  (SelRestricts-trans (SelRestricts-assoc (z4 z₂ z₁) (z5 z₂ z₁) (swZ z₁) (z3 z₂ z₁) U T S)
+  (SelRestricts-trans (SelRestricts-direct-comm (z5 z₂ z₁) (swZ (z5 z₂ z₁)) (direct (z4 z₂ z₁) U T) S)
+    (SelRestricts-direct (swZ (z5 z₂ z₁)) w₂ (SelRestricts-refl S) (SelRestricts-direct-comm (z4 z₂ z₁) w₁ U T)))))
