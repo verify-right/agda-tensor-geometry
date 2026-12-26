@@ -67,6 +67,10 @@ fn-All : ∀ {a} {Q : Fun → Vec → Set a} T → All (λ p → Q (proj₁ p) (
 fn-All [] [] = []
 fn-All (_ ∷ T) (e ∷ es) = e ∷ fn-All T es
 
+fn⇒shape : ∀ {a} {Q : Fun → Set a} T → All (λ p → Q (proj₁ p)) (fn T) → All (λ p → Q (proj₁ p)) (shape T)
+fn⇒shape [] [] = []
+fn⇒shape (_ ∷ T) (e ∷ es) = e ∷ fn⇒shape T es
+
 sumR-vanish : ∀ {w} T → All (λ t → proj₁ t w ≈ 0#) T → sumR T w Am.≈ᴹ Am.0ᴹ
 sumR-vanish [] [] = Am.≈ᴹ-refl
 sumR-vanish ((q , _ , P) ∷ T) (e ∷ es) =
@@ -142,3 +146,75 @@ span-map lm FV.span0 = FA.span≈ (Am.≈ᴹ-sym (LinMap.m-zero lm)) FA.span0
 span-map lm (FV.span+ a b) = FA.span≈ (Am.≈ᴹ-sym (LinMap.m-add lm _ _)) (FA.span+ (span-map lm a) (span-map lm b))
 span-map lm (FV.span* a x) = FA.span≈ (Am.≈ᴹ-sym (LinMap.m-smul lm a _)) (FA.span* a (span-map lm x))
 span-map lm (FV.span≈ e x) = FA.span≈ (LinMap.m-cong lm e) (span-map lm x)
+
+open import Data.Nat.Induction using (<-rec)
+
+module _ (B : Blocks) where
+  open Blocks B
+  private module Bl = GI.Blk
+
+  module _ (bf : ∀ i → GI.Blk B i (r i)) (M : Fin n → Vec → Am.Carrierᴹ) (LM : ∀ i → LinMap (M i)) where
+
+    -- Flushed columns of block i: M i u for the columns u it used.
+    Fl : Fin n → Am.Carrierᴹ → Set _
+    Fl i y = Σ Vec λ x → Mem B (Bl.ls (bf i)) x × y Am.≈ᴹ M i x
+
+    Flushed : Am.Carrierᴹ → Set _
+    Flushed y = Σ (Fin n) λ i → Fl i y
+
+    -- The span of the images of earlier blocks.
+    Below : Fin n → Am.Carrierᴹ → Set _
+    Below i y = Σ (Fin n) λ j → toℕ j < toℕ i × Σ Vec λ x → y Am.≈ᴹ M j x
+
+    -- Relative factorization: Mᵢ v = Σₛ qᵢₛ(v) Pᵢₛ + e, with e in the span of the earlier images.
+    Factorization : Set _
+    Factorization = ∀ i v → Σ Am.Carrierᴹ λ e →
+      FA.Span (Below i) e × (M i v Am.≈ᴹ sumC (canon B i (r i)) v Am.+ᴹ e)
+
+    canon-sum : ∀ i v → sumC (canon B i (r i)) v ≡ sumR (Bl.T (bf i)) v
+    canon-sum i v = ≡.sym (≡.trans (sumR-shape (Bl.T (bf i)) v) (≡.cong (λ L → sumC L v) (Bl.sh (bf i))))
+
+    -- Block step: the images of block i lie in the span of the flushed columns, given the earlier blocks.
+    block-span : Factorization → ∀ i → (∀ y → Below i y → FA.Span Flushed y) → ∀ v → FA.Span Flushed (M i v)
+    block-span fac i IH v = FA.span≈ (Am.≈ᴹ-sym (proj₂ (proj₂ (fac i v)))) (FA.span+ sum-span (IH′ (proj₁ (fac i v)) (proj₁ (proj₂ (fac i v)))))
+      where
+        b = bf i
+        IH′ : ∀ e → FA.Span (Below i) e → FA.Span Flushed e
+        IH′ e = span-bind (λ {y} → IH y) {e}
+
+        spanM : ∀ x → FV.Span (Mem B (Bl.ls b)) x → FA.Span Flushed (M i x)
+        spanM x sx = span-bind (λ {y} f → FA.gen (i , f)) (span-map (LM i) sx)
+
+        row-span : ∀ w P → sumR (Bl.T b) w Am.≈ᴹ P → FV.Span (Mem B (Bl.ls b)) w → FA.Span Flushed P
+        row-span w P eq sw with fac i w
+        ... | e , se , eqM = FA.span≈ (Am.≈ᴹ-sym (sub-back sub)) (FA.span+ (spanM w sw) (FA.span* (- 1#) (IH′ e se)))
+          where
+            sub : M i w Am.≈ᴹ P Am.+ᴹ e
+            sub = Am.≈ᴹ-trans eqM (Am.+ᴹ-congʳ (Am.≈ᴹ-trans (Am.≈ᴹ-reflexive (canon-sum i w)) eq))
+
+        rows-go : ∀ T′ → All (λ t → sumR (Bl.T b) (proj₁ (proj₂ t)) Am.≈ᴹ proj₂ (proj₂ t)) T′ →
+                  All (λ t → FV.Span (Mem B (Bl.ls b)) (proj₁ (proj₂ t))) T′ →
+                  All (λ t → FA.Span Flushed (proj₂ (proj₂ t))) T′
+        rows-go [] [] [] = []
+        rows-go ((_ , w , P) ∷ T′) (e ∷ es) (s ∷ ss) = row-span w P e s ∷ rows-go T′ es ss
+
+        rows : All (λ t → FA.Span Flushed (proj₂ (proj₂ t))) (Bl.T b)
+        rows = rows-go (Bl.T b) (col-at (Bl.T b) (Bl.bio b))
+                 (fn-All {Q = λ f x → FV.Span (Mem B (Bl.ls b)) x} (Bl.T b) (Bl.spans b))
+
+        sum-span : FA.Span Flushed (sumC (canon B i (r i)) v)
+        sum-span = FA.span≈ (Am.≈ᴹ-reflexive (≡.sym (canon-sum i v))) (sumR-span v (Bl.T b) rows)
+
+    -- Every image Mᵢ v lies in the span of the flushed columns { Mⱼ u : u among the first rⱼ columns }.
+    flushed-spans : Factorization → ∀ i v → FA.Span Flushed (M i v)
+    flushed-spans fac i v = <-rec (λ k → ∀ i → toℕ i ≡ k → ∀ v → FA.Span Flushed (M i v)) step (toℕ i) i ≡.refl v
+      where
+        step : ∀ k → (∀ {m} → m < k → ∀ i → toℕ i ≡ m → ∀ v → FA.Span Flushed (M i v)) →
+               ∀ i → toℕ i ≡ k → ∀ v → FA.Span Flushed (M i v)
+        step k ih i ≡.refl v = block-span fac i (λ { y (j , j<i , x , yM) → FA.span≈ (Am.≈ᴹ-sym yM) (ih j<i j ≡.refl x) }) v
+
+    -- Completeness. If the functionals of block i separate points, the columns it used span V.
+    columns-complete : ∀ i → (∀ x y → All (λ p → proj₁ p x ≈ proj₁ p y) (canon B i (r i)) → x ≈ᴹ y) →
+                       ∀ v → FV.Span (Mem B (Bl.ls (bf i))) v
+    columns-complete i sep v = FS.columns-span (Mem B (Bl.ls (bf i))) (Bl.bio (bf i)) (Bl.lins (bf i)) (Bl.spans (bf i))
+      (λ x y h → sep x y (≡.subst (All (λ p → proj₁ p x ≈ proj₁ p y)) (Bl.sh (bf i)) (fn⇒shape {Q = λ f → f x ≈ f y} (Bl.T (bf i)) h))) v
