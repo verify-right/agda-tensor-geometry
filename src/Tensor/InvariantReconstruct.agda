@@ -18,9 +18,9 @@
 -- `leading-prefix` with μ = 0 gives the lattice condition. `Arithmetic.LatticeWord` turns the word into a tableau.
 -- `reconstruct` applies `pivots-detect` to x − Σᵢ cᵢ b_i, which vanishes at every pivot word.
 --
--- Everything is over ℤ. The proof uses positivity of the inner product, and the passage from transvections to e_ij uses
--- infinitely many t; neither is available in characteristic p, for which nothing is claimed here.
--- The list of all standard tableaux is a parameter.
+-- Everything is over ℤ. The proof uses positivity of the inner product, which has no counterpart in characteristic p;
+-- nothing is claimed there.
+-- The list of all standard tableaux is a parameter; `Arithmetic.StandardTableauList` provides it.
 -- Reference: W. Fulton, Young Tableaux, §8.1; the statement for d = k·a is the multilinear first fundamental theorem for SL_a.
 -- Setting: Chen–Yuan, arXiv:2611.28474v2 (theorem numbers not checked here).
 module Tensor.InvariantReconstruct where
@@ -37,7 +37,6 @@ open import Data.Vec.Properties using (tabulate-cong)
 open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
 open import Data.Integer.Base as ZB using (ℤ; +_; -[1+_]; _+_; _-_)
 import Data.Integer.Properties as Z
-open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (¬_; Dec; yes; no)
 open import Relation.Nullary.Decidable using (map′)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
@@ -54,10 +53,10 @@ open import Tensor.WordBasis using (Word; Perm; wix; wenum; wenum-wix)
 open import Tensor.SpechtColumns using (size)
 open import Tensor.SLAction using (Tensor)
 open import Tensor.DeterminantTensor using (act-power)
-open import Tensor.InvariantWeight using (E; cnt; E-cong; E-lin; weight-balanced)
+open import Tensor.InvariantWeight using (cnt; E-lin; weight-balanced)
 open import Tensor.InvariantLeadingWord using (HasWeight; leading-prefix; letter-I)
 open import Tensor.PolytabloidInvariant
-open import Arithmetic.LatticeWord using (letter; pre; Lattice; Balanced; tableau; rho-tableau)
+open import Arithmetic.LatticeWord using (pre; Lattice; Balanced; tableau; rho-tableau)
 open import Arithmetic.SpechtVector using (rect; rowword; rho)
 open import Arithmetic.SpechtStandard using (StdTab; tab; _≈π_)
 open import Arithmetic.SpechtLeading using (_<ˡ_; rank; <ˡ⇒rank<)

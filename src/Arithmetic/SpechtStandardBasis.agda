@@ -18,7 +18,7 @@
 -- For every tensor x, in L or not, the combination with the coefficients `coordinates x` agrees with x at the pivot
 -- words (`pivot-agreement`).
 --
--- The list of all standard tableaux is a parameter. The equality of m with the number of growth paths enumerated in
+-- `Arithmetic.StandardTableauList` provides a list `ts` with these properties. The equality of m with the number of growth paths enumerated in
 -- `Arithmetic.SYTEnumeration` is not proved here.
 -- References: G. D. James, LNM 682, Theorem 8.4 and Corollary 8.5; W. Fulton, Young Tableaux, §7.4.
 -- Setting: Chen–Yuan, arXiv:2611.28474v2 (theorem numbers not checked here).

@@ -19,14 +19,13 @@ module Tensor.InvariantLeadingWord where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin; zero; suc; _<_)
-open import Data.Fin.Properties using (_≟_; <-irrefl)
-open import Data.Vec.Base using (Vec; []; _∷_)
+open import Data.Fin.Properties using (_≟_)
+open import Data.Vec.Base using ([]; _∷_)
 open import Data.Integer.Base as ZB using (ℤ; +_; _+_; _-_; _≤_)
 import Data.Integer.Properties as Z
 open import Data.Sum.Base using (inj₁; inj₂)
-open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (¬_; yes; no)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Algebra.Bundles using (CommutativeRing)
 
 private module R = CommutativeRing Z.+-*-commutativeRing
@@ -34,7 +33,7 @@ private module R = CommutativeRing Z.+-*-commutativeRing
 open import Matrix.Base R.semiring using (I; delta-right)
 open import Matrix.Determinant Z.+-*-commutativeRing using (box; box-cong; box-scale)
 open import Algebra.Properties.CommutativeMonoid.Sum R.+-commutativeMonoid using (sum; sum-cong-≋; ∑-distrib-+)
-open import Ring.IntegerSolver Z.+-*-commutativeRing using (solve; _:=_; _:+_; _:*_; :-_; con)
+open import Ring.IntegerSolver Z.+-*-commutativeRing using (solve; _:=_; _:+_; _:*_; :-_)
 open import Algebra.SelectedSum using (sum-nonneg; selected-sum)
 open import Arithmetic.KaramataEquality using (0≤i*i)
 open import Arithmetic.LatticeWord using (letter; pre; pre-zero)

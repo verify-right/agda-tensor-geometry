@@ -16,22 +16,22 @@ module Tensor.PolytabloidInvariant where
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin; _<_)
 open import Data.Fin.Properties using (_≟_; <-cmp; <-irrefl; <-asym)
-open import Data.List.Base using (List; []; _∷_)
-open import Data.Vec.Base using (Vec; []; _++_; map; take; drop)
+open import Data.List.Base using ([]; _∷_)
+open import Data.Vec.Base using ([]; _++_; map; take; drop)
 open import Data.Vec.Properties using (map-++)
-open import Data.Product.Base using (_×_; _,_; proj₂)
+open import Data.Product.Base using (_×_; _,_)
 open import Data.Integer.Base as ZB using (ℤ; +_; _+_)
 import Data.Integer.Properties as Z
 open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (¬_; yes; no)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Algebra.Bundles using (CommutativeRing)
 
 private module R = CommutativeRing Z.+-*-commutativeRing
 
 open import Matrix.Base R.semiring using (Matrix; I)
-open import Matrix.Determinant Z.+-*-commutativeRing using (box; box-cong; box-scale; box-vanishes; term; det)
+open import Matrix.Determinant Z.+-*-commutativeRing using (box-cong; box-scale; box-vanishes; term; det)
 open import Matrix.Determinant.Triangular Z.+-*-commutativeRing using (unitriangular; lower; prod-one)
 open import Matrix.Determinant.Sign Z.+-*-commutativeRing using (ε)
 open import Ring.IntegerSolver Z.+-*-commutativeRing using (solve; _:=_; _:+_; _:*_)

@@ -19,14 +19,14 @@ module Arithmetic.LatticeWord where
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _+_)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; zero; suc; toℕ; fromℕ<; _<_)
-open import Data.Fin.Properties using (_≟_; toℕ<n; toℕ-injective; toℕ-fromℕ<; <-cmp; <-irrefl)
-open import Data.Vec.Base using (Vec; []; _∷_; lookup; tabulate)
+open import Data.Fin.Properties using (_≟_; toℕ<n; toℕ-fromℕ<; <-cmp; <-irrefl)
+open import Data.Vec.Base using (Vec; []; _∷_; lookup)
 open import Data.Vec.Properties using (tabulate-cong; tabulate∘lookup)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (¬_; yes; no)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst; subst₂)
 
 open import Finite.Injection using (injective-surjective)
 open import Tensor.WordBasis using (Word; Perm)
