@@ -51,6 +51,8 @@ import Data.Fin.Base as F
 open import Relation.Binary.PropositionalEquality as P using (_≡_)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Membership.Propositional.Properties using (∈-map⁺; ∈-++⁺ˡ; ∈-++⁺ʳ; ∈-concatMap⁺)
+import Data.List.Relation.Unary.All as All
+open import Algebra.FoldMap as FoldMap using (IsFoldMap; rules)
 open import Data.List.Relation.Unary.Any as Any using (here; there)
 
 record CentralEmbedding {c ℓ d m} (K : CommutativeRing c ℓ) (E : Ring d m)
@@ -236,33 +238,37 @@ module Algebra {c ℓ d m} (K : CommutativeRing c ℓ) (E : Ring d m)
 
   module _ {a} {X : Set a} where
 
+    sumBy-fold : ∀ (f : X → Carrier) → IsFoldMap +-monoid f (sumBy f)
+    sumBy-fold f = rules refl (λ _ _ → refl)
+
+    -- The image under an additive map.
+    sumBy-hom : ∀ (φ : Carrier → Carrier) → (∀ {x y} → x ≈ y → φ x ≈ φ y) → φ 0# ≈ 0# →
+      (∀ x y → φ (x + y) ≈ φ x + φ y) → ∀ (f : X → Carrier) xs → sumBy (λ x → φ (f x)) xs ≈ φ (sumBy f xs)
+    sumBy-hom φ φ-cong φ-0 φ-+ f = FoldMap.Laws.unique +-monoid (sumBy-fold (λ x → φ (f x)))
+      (FoldMap.hom +-monoid +-monoid (sumBy-fold f) record
+        { isMagmaHomomorphism = record { isRelHomomorphism = record { cong = φ-cong } ; homo = φ-+ } ; ε-homo = φ-0 })
+
     sumBy-cong : ∀ {f g : X → Carrier} → (∀ x → f x ≈ g x) → ∀ xs → sumBy f xs ≈ sumBy g xs
-    sumBy-cong h []       = refl
-    sumBy-cong h (x ∷ xs) = +-cong (h x) (sumBy-cong h xs)
+    sumBy-cong {f} {g} h xs = FoldMap.Laws.cong +-monoid (sumBy-fold f) (sumBy-fold g) (All.universal h xs)
 
     sumBy-+ : ∀ (f g : X → Carrier) xs → sumBy (λ x → f x + g x) xs ≈ sumBy f xs + sumBy g xs
     sumBy-+ f g []       = sym (+-identityˡ 0#)
     sumBy-+ f g (x ∷ xs) = trans (+-congˡ (sumBy-+ f g xs)) (CSE.interchange (f x) (g x) (sumBy f xs) (sumBy g xs))
 
     sumBy-++ : ∀ (f : X → Carrier) xs ys → sumBy f (xs ++ ys) ≈ sumBy f xs + sumBy f ys
-    sumBy-++ f []       ys = sym (+-identityˡ _)
-    sumBy-++ f (x ∷ xs) ys = trans (+-congˡ (sumBy-++ f xs ys)) (sym (+-assoc (f x) _ _))
+    sumBy-++ f = FoldMap.Laws.++-homo +-monoid (sumBy-fold f)
 
     sumBy-neg : ∀ (f : X → Carrier) xs → sumBy (λ x → - f x) xs ≈ - sumBy f xs
-    sumBy-neg f []       = sym -0#≈0#
-    sumBy-neg f (x ∷ xs) = trans (+-congˡ (sumBy-neg f xs)) (⁻¹-∙-comm (f x) (sumBy f xs))
+    sumBy-neg = sumBy-hom -_ -‿cong -0#≈0# (λ x y → sym (⁻¹-∙-comm x y))
 
     sumBy-• : ∀ s (f : X → Carrier) xs → sumBy (λ x → s • f x) xs ≈ s • sumBy f xs
-    sumBy-• s f []       = sym (zeroʳ (ι s))
-    sumBy-• s f (x ∷ xs) = trans (+-congˡ (sumBy-• s f xs)) (sym (•-+ʳ s (f x) _))
+    sumBy-• s = sumBy-hom (s •_) *-congˡ (zeroʳ (ι s)) (•-+ʳ s)
 
     sumBy-*ˡ : ∀ e (f : X → Carrier) xs → sumBy (λ x → e * f x) xs ≈ e * sumBy f xs
-    sumBy-*ˡ e f []       = sym (zeroʳ e)
-    sumBy-*ˡ e f (x ∷ xs) = trans (+-congˡ (sumBy-*ˡ e f xs)) (sym (distribˡ e (f x) _))
+    sumBy-*ˡ e = sumBy-hom (e *_) *-congˡ (zeroʳ e) (distribˡ e)
 
     sumBy-*ʳ : ∀ e (f : X → Carrier) xs → sumBy (λ x → f x * e) xs ≈ sumBy f xs * e
-    sumBy-*ʳ e f []       = sym (zeroˡ e)
-    sumBy-*ʳ e f (x ∷ xs) = trans (+-congˡ (sumBy-*ʳ e f xs)) (sym (distribʳ e (f x) _))
+    sumBy-*ʳ e = sumBy-hom (_* e) *-congʳ (zeroˡ e) (distribʳ e)
 
   module _ {a b} {X : Set a} {Y : Set b} where
 
