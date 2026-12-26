@@ -142,3 +142,35 @@ module Producer {Sub : Set} (rk D : Sub → ℕ) (D-pos : ∀ F → 0 < D F)
     zero-rk : ∀ m → ¬ (0 < m) → m ≡ 0
     zero-rk zero _ = refl
     zero-rk (suc k) ¬p = ⊥-elim (¬p (s≤s z≤n))
+
+  -- Uniqueness from the seesaw (mediant) law, as data. For two first steps F, G of equal slope the sum F + G
+  -- is a candidate J with F ≼ J, G ≼ J (seesaw-left/right of `Arithmetic.EuclideanSlope`, using
+  -- D(F+G)·D(F∩G) ≤ D(F)·D(G) and rank additivity), and J = F whenever rk J ≤ rk F because F ⊆ J are saturated of
+  -- equal rank. The sum is not constructed here: `Merge` records exactly these facts.
+  Merge : Set
+  Merge = ∀ {F G} → IsMax rk D F → IsMax rk D G →
+    Σ Sub λ J → 0 < rk J × _≼_ rk D F J × _≼_ rk D G J
+      × (rk J ≤ rk F → J ≡ F) × (rk J ≤ rk G → J ≡ G)
+
+  hn-unique : Merge → HNUnique rk D
+  hn-unique merge {F} {G} mF mG with merge mF mG
+  ... | J , pJ , FJ , GJ , eF , eG =
+    trans (sym (eF (r F mF J pJ FJ))) (eG (r G mG J pJ GJ))
+    where
+    r : ∀ X → IsMax rk D X → ∀ J → 0 < rk J → _≼_ rk D X J → rk J ≤ rk X
+    r X (_ , _ , rmax) = rmax
+
+-- Quotient metric data of E/F, in cleared form: rank n − r and covolume² D(E)/D(F), recorded as
+-- D(E) = D(F)·D(E/F) (the Gram determinant of a saturated sublattice times that of the quotient lattice).
+-- Proving this relation from Gram matrices is not done here; it is a hypothesis of the recursion.
+record QuotientData (rkE DE rkF DF : ℕ) : Set where
+  field
+    rkQ DQ : ℕ
+    rk-split : rkF + rkQ ≡ rkE
+    D-split : DF * DQ ≡ DE
+
+-- Rank decreases strictly on passing to the quotient by a first step of positive rank.
+quotient-rank< : ∀ {rkE DE rkF DF} → 0 < rkF → (Q : QuotientData rkE DE rkF DF) → QuotientData.rkQ Q < rkE
+quotient-rank< {rkE} {rkF = rkF} pos Q =
+  subst (QuotientData.rkQ Q <_) (QuotientData.rk-split Q)
+    (NP.<-≤-trans (NP.n<1+n (QuotientData.rkQ Q)) (NP.+-monoˡ-≤ (QuotientData.rkQ Q) pos))
