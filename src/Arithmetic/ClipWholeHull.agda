@@ -2,8 +2,8 @@
 -- The hull of the sites of Y is the hull of the vertices of any rotation of
 -- the boundary walk of a polygon model of Y.
 --
--- Data. A polygon model (Arithmetic.ClipWidthCut.PlanarModel) gives, for each
--- site set Y, a polygon `poly Y` with start `base Y` whose vertex hull is the
+-- Data. A polygon model (Arithmetic.PlanarModelNE) gives, for each
+-- nonempty site set Y, a polygon `poly Y` with start `base Y` whose vertex hull is the
 -- hull of the sites. A rotation R of its edges (Arithmetic.ClipRotate.Rotation)
 -- is the closed walk D ++ U from `base Y + Σ c`, where edges = c ++ d and
 -- d ++ c = D ++ U.
@@ -17,7 +17,8 @@ module Arithmetic.ClipWholeHull where
 
 open import Arithmetic.PointGroup using (add-assoc; add-comm; add-identityʳ)
 open import Arithmetic.ClipRotate using (Rotation)
-open import Arithmetic.ClipWidthCut using (PlanarModel; sites)
+open import Arithmetic.ClipWidthCut using (sites)
+open import Arithmetic.PlanarModelNE using (PlanarModelNE)
 open import Arithmetic.ConvexCalculus using (module Calc)
 open import Arithmetic.ConvexSplit using (Point; add)
 open import Arithmetic.PolygonPerimeter using (sumV; sumV-++)
@@ -26,7 +27,7 @@ open import Arithmetic.ProjectionChain using (Vec; Polygon; edges; closed; vecSu
 open import Arithmetic.WalkTelescope using (QPlane)
 open import Arithmetic.Zonogon using (∈L)
 open import Data.Fin.Base using (Fin)
-open import Data.Fin.Subset using (Subset)
+open import Data.Fin.Subset using (Subset; Nonempty)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Membership.Propositional using () renaming (_∈_ to _∈ₗ_)
 open import Data.Nat.Base using (ℕ)
@@ -72,13 +73,13 @@ module _ {P : Polygon} {u : Vec} (R : Rotation P u) where
       (rotate-closed (rot-start R p) (Rotation.d R) (Rotation.c R) cl′
         (subst (λ l → x ∈ₗ vertices (rot-start R p) l) (sym (Rotation.rot R)) m)))
 
-module _ {n : ℕ} {pts : Fin n → Point} (M : PlanarModel pts) (Y : Subset n)
-  {u : Vec} (R : Rotation (PlanarModel.poly M Y) u) where
+module _ {n : ℕ} {pts : Fin n → Point} (M : PlanarModelNE pts) {Y : Subset n} (ne : Nonempty Y)
+  {u : Vec} (R : Rotation (PlanarModelNE.poly M Y) u) where
 
   whole-⊆ : ∀ {x} → Conv (sites pts Y) x →
-    Conv (∈L (vertices (rot-start R (PlanarModel.base M Y)) (Rotation.D R ++ Rotation.U R))) x
-  whole-⊆ c = conv-mono (rot-in R (PlanarModel.base M Y)) (PlanarModel.to M c)
+    Conv (∈L (vertices (rot-start R (PlanarModelNE.base M Y)) (Rotation.D R ++ Rotation.U R))) x
+  whole-⊆ c = conv-mono (rot-in R (PlanarModelNE.base M Y)) (PlanarModelNE.to M ne c)
 
-  whole-⊇ : ∀ {p} → p ∈ₗ vertices (rot-start R (PlanarModel.base M Y)) (Rotation.D R ++ Rotation.U R) →
+  whole-⊇ : ∀ {p} → p ∈ₗ vertices (rot-start R (PlanarModelNE.base M Y)) (Rotation.D R ++ Rotation.U R) →
     Conv (sites pts Y) p
-  whole-⊇ m = PlanarModel.from M (gen (rot-out R (PlanarModel.base M Y) m))
+  whole-⊇ m = PlanarModelNE.from M ne (gen (rot-out R (PlanarModelNE.base M Y) m))

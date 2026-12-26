@@ -1,22 +1,19 @@
 {-# OPTIONS --safe --without-K #-}
 -- The planar width model on nonempty site masks.
 --
--- Arithmetic.ClipWidthCut.PlanarModel asks for a polygon whose vertex hull is
--- the hull of the sites of every mask, the empty mask included. That cannot
--- hold: a polygon walk has a start vertex, so its vertex hull is nonempty,
--- while the convex hull of no points is empty (`conv-empty`). `PlanarModel→⊥`
--- records this: no model exists over any point family.
---
--- `PlanarModelNE` asks for the hull equality of nonempty masks only.
+-- `PlanarModelNE` gives each site mask a polygon whose vertex hull is the hull
+-- of the sites when the mask is nonempty. The empty mask must be excluded: a
+-- polygon walk has a start vertex, so its vertex hull is nonempty, while the
+-- hull of no points is empty (`no-empty-hull`).
 --
 --   hullModel-vertices the vertices of hullModel X are the points of X (X nonempty);
---   hullModel          the instance, from Arithmetic.HullPolygon.hullPolygon on
+--   hullModel          the model, from Arithmetic.HullPolygon.hullPolygon on
 --                      the list of points of the mask (nullP for the empty mask);
 --   w-poly-NE          w X = width Q for every polygon Q with the hull of the
 --                      sites of X; for X = ∅ the hypothesis is contradictory;
 --   w-hull-NE          equal hulls of nonempty masks give equal widths;
 --   hull-w-planar-NE   CutWitness.hull-w for Z ≠ ∅;
---   widths-clip-NE     w Z⁺ + w Z⁻ ≡ w (Z ∪ C) + w K, as widths-clip.
+--   widths-clip-NE     w Z⁺ + w Z⁻ ≡ w (Z ∪ C) + w K, for a cut of the walk of Z ∪ C with seam K.
 module Arithmetic.PlanarModelNE where
 
 open import Arithmetic.ClipDecomp using (Cut)
@@ -80,11 +77,6 @@ module _ {n : ℕ} (pts : Fin n → Point) where
   no-empty-hull : ∀ (Q : Polygon) (q : Vec) →
     (∀ {x} → Conv (∈L (vertices q (edges Q))) x → Conv (sites pts ∅) x) → Void
   no-empty-hull Q q g = conv-empty (conv-mono (λ { (i , m , _) → Void-elim (∉⊥ m) }) (g (gen (start-in q (edges Q)))))
-
-  -- The old model, which demands the equality for the empty mask, has no instance.
-  PlanarModel→⊥ : (poly : Mask → Polygon) (base : Mask → Vec) →
-    (∀ {X x} → Conv (∈L (vertices (base X) (edges (poly X)))) x → Conv (sites pts X) x) → Void
-  PlanarModel→⊥ poly base from = no-empty-hull (poly ∅) (base ∅) from
 
   -- A mask that is not nonempty has no sites.
   not-ne : ∀ {X} → (Nonempty X → Void) → ∀ {x} → sites pts X x → Void

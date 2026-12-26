@@ -14,7 +14,7 @@
 --   ne⁺, ne⁻ the open sides contain the points a, b of the point cut.
 -- The fields that remain are geometric and are collected in `NodeGeom`:
 --   cert, line, widths, hull-w, flat-w   the fields of FiniteHullBound.CutWitness
---                                        (Arithmetic.ClipWidthWitness.planar-witness-cut-seam),
+--                                        (Arithmetic.ClipWidthWitnessNE.planar-witness-cut-seam-NE),
 --   hull⁺, hull⁻, w⁺, w⁻                 every site of a closed side lies in the hull
 --                                        of Y±, and the widths agree.
 -- `valid-flat` turns a tree of such facts, with nonnegative leaves, into a

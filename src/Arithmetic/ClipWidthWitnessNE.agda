@@ -1,13 +1,18 @@
 {-# OPTIONS --safe --without-K #-}
--- `planar-witness-cut-seam` over `PlanarModelNE` (Arithmetic.PlanarModelNE).
+-- The planar cutting witness: `CutWitness` (Arithmetic.FiniteHullBound) for the
+-- width model w X = width (poly X) of Arithmetic.PlanarModelNE.
 --
--- Arithmetic.ClipWidthWitness.planar-witness-cut-seam is stated for
--- `PlanarModel`, which has no instance (the hull equality is demanded for the
--- empty mask). The statement here is the same, with the model required to
--- satisfy the hull equality for nonempty masks only, and is inhabited by
--- Arithmetic.PlanarModelNE.hullModel. The polygon constructions
--- (`clipped-polygon-hull`, `cut-polygon-hull`) are those of
--- ClipWidthWitness; only `widths` and `hull-w` use the NE lemmas.
+--   planar-witness-NE           from polygons Q⁺, Q⁻ with the edges of the clipped and
+--                               the cut-off walk and the hulls of the two closed sides;
+--   planar-witness-cut-gen-NE   Q⁺ and Q⁻ are constructed (`clipped-polygon-hull`,
+--                               `cut-polygon-hull`); the hulls of the closed sides are
+--                               the hulls of the generators `Gen X`, `GenCut X`;
+--   planar-witness-cut-seam-NE  the hull equalities follow from the sign link, the
+--                               sites on the seam, and the hull of the walk of Z ∪ C
+--                               (Arithmetic.ClipSideHulls).
+--
+-- `hull-geom` says that an abstract hull certificate Hull Z z gives pts z ∈ conv Z,
+-- `chord-d` that the chord has length d p q.
 open import Data.Nat.Base using (ℕ)
 module Arithmetic.ClipWidthWitnessNE {n : ℕ} where
 open import Arithmetic.ClipDecomp using (Cut)

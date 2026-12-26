@@ -5,7 +5,6 @@
 -- the width of the corners is half the taxicab perimeter, 2. The centre lies in the
 -- hull of the corners, so `hull-w-planar-NE` gives w (corners ∪ {centre}) ≡ w corners;
 -- both widths are also computed by `refl`.
--- The empty mask is the obstruction of the old model: `PlanarModel→⊥`.
 module Arithmetic.PlanarModelNEExample where
 
 open import Arithmetic.ConvexCalculus
