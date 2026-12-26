@@ -49,9 +49,8 @@ isLattice = record
 L : Lattice _ _ _
 L = record { Carrier = Exp ; _≈_ = _≈_ ; _≤_ = _⊑_ ; _∨_ = _∨ᵉ_ ; _∧_ = _∧ᵉ_ ; isLattice = isLattice }
 
-total : ∀ {n} → (Fin n → ℕ) → ℕ
-total {zero}  f = 0
-total {suc n} f = f fz + total (λ i → f (fs i))
+open import Algebra.Properties.CommutativeMonoid.Sum +-0-commutativeMonoid public using () renaming (sum to total)
+open import Algebra.Properties.CommutativeMonoid.Sum +-0-commutativeMonoid using (sum-cong-≗; ∑-distrib-+)
 
 total-mono : ∀ {n} {f g : Fin n → ℕ} → (∀ i → f i ≤ g i) → total f ≤ total g
 total-mono {zero}  h = z≤n where open import Data.Nat.Base using (z≤n)
@@ -64,17 +63,9 @@ max+min (suc a) (suc b) = P.trans (P.cong suc (P.trans (+-suc (a ⊔ b) (a ⊓ b
   where open import Data.Nat.Base using (suc)
 
 total-modular : ∀ {n} (f g : Fin n → ℕ) → total (λ i → f i ⊔ g i) + total (λ i → f i ⊓ g i) ≡ total f + total g
-total-modular {zero} f g = P.refl
-total-modular {suc n} f g =
-  P.trans (regroup (f fz ⊔ g fz) (T (λ i → f (fs i) ⊔ g (fs i))) (f fz ⊓ g fz) (T (λ i → f (fs i) ⊓ g (fs i))))
-  (P.trans (P.cong₂ _+_ (max+min (f fz) (g fz)) (total-modular (λ i → f (fs i)) (λ i → g (fs i))))
-           (P.sym (regroup (f fz) (T (λ i → f (fs i))) (g fz) (T (λ i → g (fs i))))))
-  where
-  T = total {n}
-  open import Data.Nat.Solver using (module +-*-Solver)
-  regroup : ∀ p P q Q → (p + P) + (q + Q) ≡ (p + q) + (P + Q)
-  regroup = +-*-Solver.solve 4 (λ p P q Q → (p :+ P) :+ (q :+ Q) := (p :+ q) :+ (P :+ Q)) P.refl
-    where open +-*-Solver
+total-modular f g =
+  P.trans (P.sym (∑-distrib-+ (λ i → f i ⊔ g i) (λ i → f i ⊓ g i)))
+  (P.trans (sum-cong-≗ (λ i → max+min (f i) (g i))) (∑-distrib-+ f g))
 
 open import Lattice.Valued L
 

@@ -152,9 +152,7 @@ single : ∀ {n} → Fin n → Vec Bool n
 single zero = true ∷ none
 single (suc i) = false ∷ single i
 
-Σ : ∀ {n} → (Fin n → A) → A
-Σ {zero} a = ε
-Σ {suc n} a = a zero ∙ Σ (λ i → a (suc i))
+open import Algebra.Properties.CommutativeMonoid.Sum commutativeMonoid public using () renaming (sum to Σ; sum-cong-≋ to Σ-cong)
 
 bottom : ∀ {n} (f : Chain n) → ∂ f none ≈ Σ (λ i → f (single i))
 bottom {zero} f = refl
@@ -182,10 +180,6 @@ private
 singletons-single : ∀ {n} (a : Fin n → A) i → singletons a (single i) ≈ a i
 singletons-single {suc n} a zero = if-true (isNone-none n)
 singletons-single {suc n} a (suc i) = singletons-single (λ j → a (suc j)) i
-
-Σ-cong : ∀ {n} {x y : Fin n → A} → (∀ i → x i ≈ y i) → Σ x ≈ Σ y
-Σ-cong {zero} e = refl
-Σ-cong {suc n} e = ∙-cong (e zero) (Σ-cong (λ i → e (suc i)))
 
 hit : ∀ {n} (a : Fin n → A) → ∂ (singletons a) none ≈ Σ a
 hit a = trans (bottom (singletons a)) (Σ-cong (singletons-single a))
