@@ -20,7 +20,7 @@ open import Algebra.Bundles using (CommutativeRing)
 open import Algebra.Properties.Ring (CommutativeRing.ring +-*-commutativeRing) using ([-x][-y]≈xy)
 open import Algebra.Properties.Semiring.Sum (CommutativeRing.semiring +-*-commutativeRing) using (sum; sum-cong-≋)
 open import Matrix.Base (CommutativeRing.semiring +-*-commutativeRing) using (Matrix)
-open import Stuhler.GramSchmidt +-*-commutativeRing public
+open import Lattice.GramSchmidt +-*-commutativeRing public
 
 division : Division
 division = record

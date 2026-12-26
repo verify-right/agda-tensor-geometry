@@ -21,7 +21,7 @@ open import Stuhler.Shrink {3} using (V)
 open import Stuhler.Inequality {3} using (G) renaming (ext to cat)
 open import Stuhler.CovolumeTransfer {3} using (supermodular-ℕ; ι)
 open import Stuhler.Rational using (division; dot)
-open import Stuhler.GramTransform +-*-commutativeRing division (dot 3) using (comb)
+open import Lattice.GramTransform +-*-commutativeRing division (dot 3) using (comb)
 open import Stuhler.InequalityExample using (vec; w; u; v)
 
 b′ : Fin 3 → V

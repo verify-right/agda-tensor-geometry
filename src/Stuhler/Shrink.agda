@@ -21,7 +21,7 @@ import Data.Rational.Properties as QP
 open QP using (+-*-commutativeRing)
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong; subst)
-open import Stuhler.GramSchmidt +-*-commutativeRing
+open import Lattice.GramSchmidt +-*-commutativeRing
 open import Stuhler.Rational using (division; anisotropic; self-nonneg)
 
 V : Set

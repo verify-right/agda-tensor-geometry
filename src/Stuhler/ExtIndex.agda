@@ -13,7 +13,7 @@ open import Data.Fin.Base using (Fin; inject₁; fromℕ; toℕ; cast; _↑ˡ_; 
 import Data.Fin.Properties as FP
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 import Data.Rational.Properties as QP
-open import Stuhler.GramSchmidt QP.+-*-commutativeRing using (snoc; snoc-old; snoc-new; View; view; old; new)
+open import Lattice.GramSchmidt QP.+-*-commutativeRing using (snoc; snoc-old; snoc-new; View; view; old; new)
 open import Stuhler.Shrink {n} using (V)
 open import Stuhler.Inequality {n} using (ext)
 

@@ -9,7 +9,7 @@
 -- of index s one has D(U+V) = s²·D(sat); `stuhler-saturated` records the consequence.
 -- Proof, by induction on the length of v, appending one vector x at a time.
 --   * `gram-snoc`: G(a, x) = G(a)·d(a, x), where d(a, x) = ‖x − projection of x on span a‖² is the Gram–Schmidt
---     residual (Lenstra–Lenstra–Lovász, Math. Ann. 261 (1982), §1; `Stuhler.GramDeterminantProduct`).
+--     residual (Lenstra–Lenstra–Lovász, Math. Ann. 261 (1982), §1; `Lattice.GramDeterminantProduct`).
 --   * `Stuhler.Shrink.shrink`: d((w,u,v′), x) ≤ d((w,v′), x), since (w,v′) is a subfamily of (w,u,v′).
 --   * Multiply the induction hypothesis by the nonnegative residuals; Gram determinants are nonnegative.
 -- No principal angles, square roots or block-matrix inequalities are used.
@@ -25,10 +25,10 @@ open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _≤_; _*_; NonNegative; 
 import Data.Rational.Properties as QP
 open QP using (+-*-commutativeRing)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong; subst)
-open import Stuhler.GramSchmidt +-*-commutativeRing
+open import Lattice.GramSchmidt +-*-commutativeRing
 open import Stuhler.Rational using (division; anisotropic; self-nonneg)
 open import Stuhler.Shrink {n}
-open import Stuhler.GramDeterminantProduct +-*-commutativeRing division (dot n) using (gram; gram-product)
+open import Lattice.GramDeterminantProduct +-*-commutativeRing division (dot n) using (gram; gram-product)
 open import Matrix.Determinant +-*-commutativeRing using (det)
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Matrix.Determinant.Triangular +-*-commutativeRing using (prod; prod-cong)

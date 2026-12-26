@@ -7,7 +7,7 @@
 -- index). Let c, a, b, e ∈ ℕ be the covolumes² G(w), G(w,u), G(w,v), G(b′). Then
 --     e · c ≤ a · b                                                       (`supermodular-ℕ`),
 -- i.e. D(sat(U+V))·D(U∩V) ≤ D(U)·D(V) as natural numbers. Steps:
---     G(w,u,v) = q·e     (`Stuhler.GramTransform.det-gram-comb`),
+--     G(w,u,v) = q·e     (`Lattice.GramTransform.det-gram-comb`),
 --     e ≤ q·e            (q ≥ 1; G ≥ 0),
 --     G(w,u,v)·G(w) ≤ G(w,u)·G(w,v)          (`Stuhler.Inequality.stuhler`),
 --     transfer ℕ → ℚ    (`ι` is a strictly monotone semiring homomorphism).
@@ -22,12 +22,12 @@ open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _≤_; _<_; _+_; _*_; Non
 import Data.Rational.Properties as QP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open QP using (+-*-commutativeRing)
-open import Stuhler.GramSchmidt +-*-commutativeRing using (module Form)
+open import Lattice.GramSchmidt +-*-commutativeRing using (module Form)
 open import Stuhler.Rational using (division; dot)
 open import Stuhler.Shrink {n} using (V)
 open import Stuhler.Inequality {n} using (G; G-nonneg; ext; stuhler)
-open import Stuhler.GramDeterminantProduct +-*-commutativeRing division (dot n) using (gram)
-open import Stuhler.GramTransform +-*-commutativeRing division (dot n) using (comb; det-gram-comb)
+open import Lattice.GramDeterminantProduct +-*-commutativeRing division (dot n) using (gram)
+open import Lattice.GramTransform +-*-commutativeRing division (dot n) using (comb; det-gram-comb)
 open import Matrix.Determinant +-*-commutativeRing using (det; det-cong)
 open import Data.Nat.Base using (z≤n; s≤s)
 open import Data.Sum.Base using (_⊎_)
