@@ -27,6 +27,7 @@ open import Arithmetic.DyadicRestrictionOtimes2
 open import Arithmetic.DyadicRestrictionCopies using (leftMat; rightMat; leftMat-↑ˡ; leftMat-↑ʳ; rightMat-↑ˡ; rightMat-↑ʳ)
 open import Matrix.BlockCat (CommutativeSemiring.semiring CS) using (fin-cases)
 open import Tensor.Finite CS
+open import Tensor.Restriction CS using (restricts)
 open import Tensor.Legwise using (Zip; end; leg; unpair; module Ops)
 open Ops CS using (direct; left; right; kron)
 
@@ -193,3 +194,32 @@ R-sum m (d ∷ ds) (Fin.suc a₀ , as) (s₀ , ss) with R-sum m ds as ss
 ... | inj₁ (p , q) = inj₁ (cong₂ consM (gRleg-↑ʳ d (m ×ₙ d) (combine a₀ s₀)) p , cong (consQ d ds a₀) q)
 ... | inj₂ (a′ , p , q) =
   inj₂ ((a₀ , a′) , cong₂ consM (gRleg-↑ʳ d (m ×ₙ d) (combine a₀ s₀)) p , cong (consQ d ds a₀) q)
+
+------------------------------------------------------------------------
+-- Entries of direct copies
+
+copies-nf : ∀ m ds (T : Tensor ds) (a : Qv m ds) (s : Index ds) →
+  copies m T (nf m ds a s) ≡ dgv m ds a ℚ.* T s
+copies-nf zero    []       T tt tt = sym (QP.*-zeroˡ (T tt))
+copies-nf zero    (d ∷ ds) T () s
+copies-nf (suc m) ds       T a  s =
+  trans (cong₂ ℚ._+_ eL eR)
+    (trans (sym (QP.*-distribʳ-+ (T s) (allZ ds a) (maybe′ (dgv m ds) 0ℚ (preQ ds a))))
+           (cong (ℚ._* T s) (sym (dgv-suc m ds a))))
+  where
+  z = zipSuc ds m
+  x = nf (suc m) ds a s
+  eL : act (left z) T x ≡ allZ ds a ℚ.* T s
+  eL = trans (act-cong (left-sel z) (λ _ → refl) x) (trans (act-sel (gL z) T x) (sumL (L-sum m ds a s)))
+    where
+    sumL : _ → _
+    sumL (inj₁ (p , q)) = trans (cong (maybe′ T 0ℚ) p) (sym (trans (cong (ℚ._* T s) q) (QP.*-zeroˡ (T s))))
+    sumL (inj₂ (p , q)) = trans (cong (maybe′ T 0ℚ) p) (sym (trans (cong (ℚ._* T s) q) (QP.*-identityˡ (T s))))
+  eR : act (right z) (copies m T) x ≡ maybe′ (dgv m ds) 0ℚ (preQ ds a) ℚ.* T s
+  eR = trans (act-cong (right-sel z) (λ _ → refl) x) (trans (act-sel (gR z) (copies m T) x) (sumR (R-sum m ds a s)))
+    where
+    sumR : _ → _
+    sumR (inj₁ (p , q)) = trans (cong (maybe′ (copies m T) 0ℚ) p)
+      (sym (trans (cong (λ u → maybe′ (dgv m ds) 0ℚ u ℚ.* T s) q) (QP.*-zeroˡ (T s))))
+    sumR (inj₂ (a′ , p , q)) = trans (cong (maybe′ (copies m T) 0ℚ) p)
+      (trans (copies-nf m ds T a′ s) (sym (cong (λ u → maybe′ (dgv m ds) 0ℚ u ℚ.* T s) q)))
