@@ -16,6 +16,7 @@
 open import Algebra.Bundles using (CommutativeSemiring)
 module Tensor.KroneckerPerm {c ℓ} (R : CommutativeSemiring c ℓ) where
 
+open import Level using (_⊔_)
 open import Data.Nat.Base as ℕ using (ℕ; _*_)
 open import Data.Fin.Base using (Fin; zero; combine; remQuot)
 open import Data.Fin.Properties using (remQuot-combine; combine-remQuot)
@@ -81,34 +82,37 @@ prodB {m} {m′} {p} {p′} σ ρ = record
 ------------------------------------------------------------------------
 -- Permutation equivalence
 
-Perm : ∀ {m n m′ n′} → Matrix m n → Matrix m′ n′ → Set _
-Perm {m} {n} {m′} {n′} A B =
-  Σ (Bij m m′) λ σ → Σ (Bij n n′) λ τ → ∀ i j → A i j ≈ B (Bij.to σ i) (Bij.to τ j)
+record Perm {m n m′ n′} (A : Matrix m n) (B : Matrix m′ n′) : Set (c ⊔ ℓ) where
+  constructor perm
+  field
+    rows  : Bij m m′
+    cols  : Bij n n′
+    entry : ∀ i j → A i j ≈ B (Bij.to rows i) (Bij.to cols j)
 
 Perm-refl : ∀ {m n} {A : Matrix m n} → Perm A A
-Perm-refl = idB , idB , λ _ _ → ≈-refl
+Perm-refl = perm idB idB (λ _ _ → ≈-refl)
 
 Perm-sym : ∀ {m n m′ n′} {A : Matrix m n} {B : Matrix m′ n′} → Perm A B → Perm B A
-Perm-sym {A = A} {B} (σ , τ , e) = symB σ , symB τ , λ i j →
+Perm-sym {A = A} {B} (perm σ τ e) = perm (symB σ) (symB τ) λ i j →
   ≈-trans (≈-reflexive (cong₂ B (sym (Bij.to∘from σ i)) (sym (Bij.to∘from τ j))))
           (≈-sym (e (Bij.from σ i) (Bij.from τ j)))
 
 Perm-trans : ∀ {m n m′ n′ m″ n″} {A : Matrix m n} {B : Matrix m′ n′} {C : Matrix m″ n″} →
   Perm A B → Perm B C → Perm A C
-Perm-trans (σ , τ , e) (σ′ , τ′ , f) = transB σ σ′ , transB τ τ′ , λ i j →
+Perm-trans (perm σ τ e) (perm σ′ τ′ f) = perm (transB σ σ′) (transB τ τ′) λ i j →
   ≈-trans (e i j) (f (Bij.to σ i) (Bij.to τ j))
 
 -- Re-indexing along equalities of dimensions is a permutation equivalence.
 Perm-cast : ∀ {m m′ n n′} (e : m ≡ m′) (e′ : n ≡ n′) (A : Matrix m n) (B : Matrix m′ n′) →
   (∀ i j → A i j ≈ B (Bij.to (castB e) i) (Bij.to (castB e′) j)) → Perm A B
-Perm-cast e e′ A B h = castB e , castB e′ , h
+Perm-cast e e′ A B h = perm (castB e) (castB e′) h
 
 ------------------------------------------------------------------------
 -- Congruence of ⊗
 
 Perm-⊗ : ∀ {m n p s m′ n′ p′ s′} {S : Matrix m n} {S′ : Matrix m′ n′} {U : Matrix p s} {U′ : Matrix p′ s′} →
   Perm S S′ → Perm U U′ → Perm (S KR.⊗ U) (S′ KR.⊗ U′)
-Perm-⊗ {m} {n} {p} {s} {S′ = S′} {U′ = U′} (σ , τ , e) (ρ , υ , f) = prodB σ ρ , prodB τ υ , λ i j →
+Perm-⊗ {m} {n} {p} {s} {S′ = S′} {U′ = U′} (perm σ τ e) (perm ρ υ f) = perm (prodB σ ρ) (prodB τ υ) λ i j →
   ≈-trans (*-cong (e (q m p i) (q n s j)) (f (r m p i) (r n s j)))
           (≈-sym (≈-reflexive (KR.entry S′ U′ (Bij.to σ (q m p i)) (Bij.to τ (q n s j))
                                               (Bij.to ρ (r m p i)) (Bij.to υ (r n s j)))))
@@ -118,7 +122,7 @@ Perm-⊗ {m} {n} {p} {s} {S′ = S′} {U′ = U′} (σ , τ , e) (ρ , υ , f)
 
 -- A ⊗ B ∼ B ⊗ A
 shufflePerm : ∀ {m n p s} (A : Matrix m n) (B : Matrix p s) → Perm (A KR.⊗ B) (B KR.⊗ A)
-shufflePerm {m} {n} {p} {s} A B = shuffle m p , shuffle n s , kron-shuffle A B
+shufflePerm {m} {n} {p} {s} A B = perm (shuffle m p) (shuffle n s) (kron-shuffle A B)
 
 -- [1] ⊗ P ∼ P
 unitB : ∀ m → Bij (1 * m) m
@@ -133,7 +137,7 @@ unitB m = record
   fin1 zero = refl
 
 unitPerm : ∀ {m n} (P : Matrix m n) → Perm (KR._⊗_ {1} {1} (λ _ _ → 1#) P) P
-unitPerm P = unitB _ , unitB _ , λ i j → *-identityˡ _
+unitPerm P = perm (unitB _) (unitB _) λ i j → *-identityˡ _
 
 -- (A ⊗ B) ⊗ C ∼ A ⊗ (B ⊗ C)
 assocB : ∀ m p s → Bij ((m * p) * s) (m * (p * s))
@@ -160,7 +164,7 @@ assocB m p s = record
 
 assocPerm : ∀ {m n p t u v} (A : Matrix m n) (B : Matrix p t) (C : Matrix u v) →
   Perm ((A KR.⊗ B) KR.⊗ C) (A KR.⊗ (B KR.⊗ C))
-assocPerm {m} {n} {p} {t} {u} {v} A B C = assocB m p u , assocB n t v , λ i j →
+assocPerm {m} {n} {p} {t} {u} {v} A B C = perm (assocB m p u) (assocB n t v) λ i j →
   ≈-trans (*-assoc _ _ _)
     (≈-sym (≈-trans (≈-reflexive (KR.entry A (B KR.⊗ C) _ _ _ _))
                     (*-cong ≈-refl (≈-reflexive (KR.entry B C _ _ _ _)))))
