@@ -12,7 +12,7 @@ open import Data.Nat.Base using (ℕ; suc)
 open import Data.Nat.Primality using (Prime)
 module Arithmetic.RelativePositionNonsingular (q : ℕ) (pp : Prime (suc (suc q))) where
 
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc; z≤n; s≤s) renaming (_≤_ to _≤ₙ_; _<_ to _<ₙ_)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; z≤n; s≤s) renaming (_≤_ to _≤ₙ_; _<_ to _<ₙ_; _+_ to _+ₙ_)
 import Data.Nat.Properties as NP
 open import Data.List.Base using (List; []; _∷_; length; map; foldr; reverse)
 open import Data.Fin.Base as Fin using (Fin; toℕ; fromℕ<)
@@ -34,6 +34,7 @@ open import Arithmetic.RelativePositionTriangle using (Triangle)
 open import Arithmetic.SmithPAdic q using (pivots; profile; v)
 open import Arithmetic.SmithDeterminant using (diag; det-smith)
 open import Arithmetic.DeterminantBudget using (sumN)
+open import Algebra.Properties.CommutativeMonoid.Sum NP.+-0-commutativeMonoid using (sum-cong-≋)
 import Arithmetic.SmithValuation q pp as SV
 open import Arithmetic.RelativePositionMatrixBridge q pp using (prof; triangle-matrices)
 import NumberTheory.Valuation q as NV
@@ -106,3 +107,51 @@ full-rank {n} A nz with NP.<-cmp (length (pivots (normal (smith A)))) n
 ... | Relation.Binary.tri< lt _ _ = ⊥-elim (nz (rank-from A lt))
 ... | Relation.Binary.tri≈ _ e _ = e
 ... | Relation.Binary.tri> _ _ gt = ⊥-elim (NP.<⇒≱ gt (length-≤ (normal (smith A))))
+
+------------------------------------------------------------------------
+-- Degree
+
+private
+  nz-abs : ∀ {x} → x ≢ + 0 → ℕ.NonZero ℤ.∣ x ∣
+  nz-abs x≢0 = ℕ.≢-nonZero (λ e → x≢0 (ZP.∣i∣≡0⇒i≡0 e))
+
+  -- Factorization exponents depend only on the number.
+  exp-eq : ∀ {a b} → a ≡ b → (F : NV.Factorization a) {{nb : ℕ.NonZero b}} → NV.exponent F ≡ NV.valuation b
+  exp-eq refl F = NV.exponent-unique F (NV.factorize _)
+
+  sumE : ∀ ds → sumN {length ds} (λ i → v (E ds (toℕ i))) ≡ foldr _+ₙ_ 0 (map v ds)
+  sumE [] = refl
+  sumE (d ∷ ds) = PE.cong (v d ℕ.+_) (sumE ds)
+
+  sumE′ : ∀ ds m → length ds ≡ m → sumN {m} (λ i → v (E ds (toℕ i))) ≡ foldr _+ₙ_ 0 (map v ds)
+  sumE′ ds m refl = sumE ds
+
+  T-map : ∀ ps → T (map +_ ps) ≡ + foldr _+ₙ_ 0 ps
+  T-map [] = refl
+  T-map (p ∷ ps) = PE.trans (PE.cong (λ z → (+ p) + z) (T-map ps)) (PE.sym (ZP.pos-+ p _))
+
+  T-prof : ∀ {m n} {A : Matrix m n} (s : Smith A) → T (prof s) ≡ + foldr _+ₙ_ 0 (map v (pivots s))
+  T-prof s = T-map (map v (pivots s))
+
+-- v_p(det A) is the sum of the p-adic profile of the Smith form of A.
+degree-one : ∀ {n} (A : Matrix n n) (nz : det A ≢ + 0) →
+  + NV.valuation ℤ.∣ det A ∣ {{nz-abs nz}} ≡ T (prof (normal (smith A)))
+degree-one {n} A nz = PE.trans (PE.cong +_ chain) (PE.sym (T-prof s))
+  where
+  s = normal (smith A)
+  ds = pivots s
+  F : ∀ i → NV.Factorization ℤ.∣ diag A i ∣
+  F = proj₁ (SV.valuation-det A nz)
+  G : NV.Factorization ℤ.∣ det A ∣
+  G = proj₁ (proj₂ (SV.valuation-det A nz))
+  hn : length ds ≡ n
+  hn = full-rank A nz
+  entry : ∀ (i : Fin n) → ℤ.∣ diag A i ∣ ≡ suc (E ds (toℕ i))
+  entry i = PE.trans (PE.cong ℤ.∣_∣ (PE.trans (diag-entry s i i refl) (ent-within ds (toℕ i) (PE.subst (toℕ i <ₙ_) (PE.sym hn) (FP.toℕ<n i))))) refl
+  pointwise : ∀ i → NV.exponent (F i) ≡ v (E ds (toℕ i))
+  pointwise i = exp-eq (entry i) (F i)
+  sum-eq : sumN (λ i → NV.exponent (F i)) ≡ foldr _+ₙ_ 0 (map v ds)
+  sum-eq = PE.trans (sum-cong-≋ {n} pointwise) (sumE′ ds n hn)
+  chain : NV.valuation ℤ.∣ det A ∣ {{nz-abs nz}} ≡ foldr _+ₙ_ 0 (map v ds)
+  chain = PE.trans (PE.sym (NV.exponent-unique G (NV.factorize ℤ.∣ det A ∣ {{nz-abs nz}})))
+            (PE.trans (proj₂ (proj₂ (SV.valuation-det A nz))) sum-eq)
