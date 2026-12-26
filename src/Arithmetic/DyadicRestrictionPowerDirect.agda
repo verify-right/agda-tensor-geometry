@@ -1,0 +1,139 @@
+{-# OPTIONS --safe --without-K #-}
+-- One step of the block structure of (X ⊕ X′)ⁿ: the tensor product distributes over the direct sum,
+--     (X ⊕ X′) ⊗ P  ≅  (X ⊗ P) ⊕ (X′ ⊗ P),
+-- by selector restrictions in both directions (hence of height 0).
+--
+-- On one leg of sizes d, e, p the index map is cast-free:
+--     τ : Fin ((d+e)·p) → Fin (d·p + e·p),   combine (i ↑ˡ e) b ↦ combine i b ↑ˡ (e·p),  combine (d ↑ʳ j) b ↦ (d·p) ↑ʳ combine j b.
+-- `Dist ds es ps` carries the leg sizes d, e, p and computes all shapes and Zips involved.
+module Arithmetic.DyadicRestrictionPowerDirect where
+
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
+open import Data.List.Base using (List; []; _∷_; map)
+open import Data.Maybe.Base as M using (Maybe; nothing; just; maybe′)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_]′)
+open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
+open import Data.Unit.Base using (tt)
+open import Data.Fin.Base using (Fin; _↑ˡ_; _↑ʳ_; splitAt; combine; remQuot)
+import Data.Fin.Properties as FP
+open import Data.Rational.Base as ℚ using (ℚ; 0ℚ)
+import Data.Rational.Properties as QP
+open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym; trans; cong; cong₂)
+open import Algebra.Bundles using (CommutativeSemiring)
+open import Arithmetic.HeightBoundedRestrictionEntry
+open import Arithmetic.HeightBoundedRestriction
+open import Arithmetic.DyadicRestrictionCoc
+open import Arithmetic.DyadicRestrictionOtimes2
+open import Arithmetic.DyadicRestrictionCopiesKron using (gL; gR; gLleg; gRleg; gLleg-↑ˡ; gLleg-↑ʳ; gRleg-↑ˡ; gRleg-↑ʳ; left-sel; right-sel; rc; rc-fst; rc-snd)
+open import Matrix.BlockCat (CommutativeSemiring.semiring CS) using (fin-cases)
+open import Tensor.Finite CS
+open import Tensor.Restriction CS using (restricts)
+open import Tensor.Legwise using (Zip; end; leg; unpair; module Ops)
+open Ops CS using (direct; kron)
+
+------------------------------------------------------------------------
+-- Leg sizes and the shapes computed from them
+
+data Dist : Shape → Shape → Shape → Set where
+  end : Dist [] [] []
+  leg : ∀ {d e p ds es ps} → Dist ds es ps → Dist (d ∷ ds) (e ∷ es) (p ∷ ps)
+
+shF shG shH shK shK′ : ∀ {ds es ps} → Dist ds es ps → Shape
+shF  end = []
+shF  (leg {d} {e} D) = (d +ₙ e) ∷ shF D
+shG  end = []
+shG  (leg {d} {p = p} D) = (d ×ₙ p) ∷ shG D
+shH  end = []
+shH  (leg {e = e} {p} D) = (e ×ₙ p) ∷ shH D
+shK  end = []
+shK  (leg {d} {e} {p} D) = ((d +ₙ e) ×ₙ p) ∷ shK D
+shK′ end = []
+shK′ (leg {d} {e} {p} D) = ((d ×ₙ p) +ₙ (e ×ₙ p)) ∷ shK′ D
+
+zF : ∀ {ds es ps} (D : Dist ds es ps) → Zip _+ₙ_ ds es (shF D)
+zF end = end
+zF (leg D) = leg (zF D)
+
+zG : ∀ {ds es ps} (D : Dist ds es ps) → Zip _×ₙ_ ds ps (shG D)
+zG end = end
+zG (leg D) = leg (zG D)
+
+zH : ∀ {ds es ps} (D : Dist ds es ps) → Zip _×ₙ_ es ps (shH D)
+zH end = end
+zH (leg D) = leg (zH D)
+
+zK : ∀ {ds es ps} (D : Dist ds es ps) → Zip _×ₙ_ (shF D) ps (shK D)
+zK end = end
+zK (leg D) = leg (zK D)
+
+zS : ∀ {ds es ps} (D : Dist ds es ps) → Zip _+ₙ_ (shG D) (shH D) (shK′ D)
+zS end = end
+zS (leg D) = leg (zS D)
+
+------------------------------------------------------------------------
+-- One leg
+
+τ′ : ∀ d e p → Fin (d +ₙ e) → Fin p → Fin ((d ×ₙ p) +ₙ (e ×ₙ p))
+τ′ d e p a b = [ (λ i → combine i b ↑ˡ (e ×ₙ p)) , (λ j → (d ×ₙ p) ↑ʳ combine j b) ]′ (splitAt d a)
+
+τleg : ∀ d e p → Fin ((d +ₙ e) ×ₙ p) → Fin ((d ×ₙ p) +ₙ (e ×ₙ p))
+τleg d e p x = τ′ d e p (proj₁ (remQuot {d +ₙ e} p x)) (proj₂ (remQuot {d +ₙ e} p x))
+
+υleg : ∀ d e p → Fin ((d ×ₙ p) +ₙ (e ×ₙ p)) → Fin ((d +ₙ e) ×ₙ p)
+υleg d e p y = [ (λ u → combine (proj₁ (remQuot {d} p u) ↑ˡ e) (proj₂ (remQuot {d} p u)))
+               , (λ v → combine (d ↑ʳ proj₁ (remQuot {e} p v)) (proj₂ (remQuot {e} p v))) ]′ (splitAt (d ×ₙ p) y)
+
+τ′-↑ˡ : ∀ d e p (i : Fin d) (b : Fin p) → τ′ d e p (i ↑ˡ e) b ≡ combine i b ↑ˡ (e ×ₙ p)
+τ′-↑ˡ d e p i b rewrite FP.splitAt-↑ˡ d i e = refl
+
+τ′-↑ʳ : ∀ d e p (j : Fin e) (b : Fin p) → τ′ d e p (d ↑ʳ j) b ≡ (d ×ₙ p) ↑ʳ combine j b
+τ′-↑ʳ d e p j b rewrite FP.splitAt-↑ʳ d e j = refl
+
+τleg-combine : ∀ d e p (a : Fin (d +ₙ e)) (b : Fin p) → τleg d e p (combine a b) ≡ τ′ d e p a b
+τleg-combine d e p a b = cong (λ r → τ′ d e p (proj₁ r) (proj₂ r)) (FP.remQuot-combine {k = p} a b)
+
+gL-τ′ : ∀ d e p (a : Fin (d +ₙ e)) (b : Fin p) →
+  gLleg (d ×ₙ p) (e ×ₙ p) (τ′ d e p a b) ≡ M.map (λ i → combine i b) (gLleg d e a)
+gL-τ′ d e p a b = fin-cases d e (λ a → gLleg (d ×ₙ p) (e ×ₙ p) (τ′ d e p a b) ≡ M.map (λ i → combine i b) (gLleg d e a))
+  (λ i → trans (cong (gLleg (d ×ₙ p) (e ×ₙ p)) (τ′-↑ˡ d e p i b))
+         (trans (gLleg-↑ˡ (d ×ₙ p) (e ×ₙ p) (combine i b)) (cong (M.map (λ i → combine i b)) (sym (gLleg-↑ˡ d e i)))))
+  (λ j → trans (cong (gLleg (d ×ₙ p) (e ×ₙ p)) (τ′-↑ʳ d e p j b))
+         (trans (gLleg-↑ʳ (d ×ₙ p) (e ×ₙ p) (combine j b)) (cong (M.map (λ i → combine i b)) (sym (gLleg-↑ʳ d e j))))) a
+
+gR-τ′ : ∀ d e p (a : Fin (d +ₙ e)) (b : Fin p) →
+  gRleg (d ×ₙ p) (e ×ₙ p) (τ′ d e p a b) ≡ M.map (λ j → combine j b) (gRleg d e a)
+gR-τ′ d e p a b = fin-cases d e (λ a → gRleg (d ×ₙ p) (e ×ₙ p) (τ′ d e p a b) ≡ M.map (λ j → combine j b) (gRleg d e a))
+  (λ i → trans (cong (gRleg (d ×ₙ p) (e ×ₙ p)) (τ′-↑ˡ d e p i b))
+         (trans (gRleg-↑ˡ (d ×ₙ p) (e ×ₙ p) (combine i b)) (cong (M.map (λ j → combine j b)) (sym (gRleg-↑ˡ d e i)))))
+  (λ j → trans (cong (gRleg (d ×ₙ p) (e ×ₙ p)) (τ′-↑ʳ d e p j b))
+         (trans (gRleg-↑ʳ (d ×ₙ p) (e ×ₙ p) (combine j b)) (cong (M.map (λ j → combine j b)) (sym (gRleg-↑ʳ d e j))))) a
+
+------------------------------------------------------------------------
+-- All legs
+
+τ : ∀ {ds es ps} (D : Dist ds es ps) → Index (shK D) → Index (shK′ D)
+τ end       tt       = tt
+τ (leg {d} {e} {p} D) (x , xs) = τleg d e p x , τ D xs
+
+consM-map : ∀ {d d′ ds ds′} (f : Fin d → Fin d′) (g : Index ds → Index ds′) (m : Maybe (Fin d)) (n : Maybe (Index ds)) →
+  consM (M.map f m) (M.map g n) ≡ M.map (λ q → f (proj₁ q) , g (proj₂ q)) (consM m n)
+consM-map f g (just i) (just is) = refl
+consM-map f g (just i) nothing   = refl
+consM-map f g nothing  (just is) = refl
+consM-map f g nothing  nothing   = refl
+
+gapp-gL-τ : ∀ {ds es ps} (D : Dist ds es ps) (a : Index (shF D)) (b : Index ps) →
+  gapp (gL (zS D)) (τ D (rc (zK D) a b)) ≡ M.map (λ s → rc (zG D) s b) (gapp (gL (zF D)) a)
+gapp-gL-τ end tt tt = refl
+gapp-gL-τ (leg {d} {e} {p} D) (a₀ , as) (b₀ , bs) =
+  trans (cong₂ consM (trans (cong (gLleg (d ×ₙ p) (e ×ₙ p)) (τleg-combine d e p a₀ b₀)) (gL-τ′ d e p a₀ b₀))
+                     (gapp-gL-τ D as bs))
+        (consM-map (λ i → combine i b₀) (λ s → rc (zG D) s bs) (gLleg d e a₀) (gapp (gL (zF D)) as))
+
+gapp-gR-τ : ∀ {ds es ps} (D : Dist ds es ps) (a : Index (shF D)) (b : Index ps) →
+  gapp (gR (zS D)) (τ D (rc (zK D) a b)) ≡ M.map (λ s → rc (zH D) s b) (gapp (gR (zF D)) a)
+gapp-gR-τ end tt tt = refl
+gapp-gR-τ (leg {d} {e} {p} D) (a₀ , as) (b₀ , bs) =
+  trans (cong₂ consM (trans (cong (gRleg (d ×ₙ p) (e ×ₙ p)) (τleg-combine d e p a₀ b₀)) (gR-τ′ d e p a₀ b₀))
+                     (gapp-gR-τ D as bs))
+        (consM-map (λ j → combine j b₀) (λ s → rc (zH D) s bs) (gRleg d e a₀) (gapp (gR (zF D)) as))
