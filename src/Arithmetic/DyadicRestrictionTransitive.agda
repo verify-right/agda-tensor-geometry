@@ -4,9 +4,11 @@ module Arithmetic.DyadicRestrictionTransitive where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_; _^_) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
 import Data.Nat.Properties as NP
+open import Data.Nat.Solver using (module +-*-Solver)
+open +-*-Solver using (solve; _:+_; _:*_; _:=_; con)
 open import Data.Integer.Base as ℤ using (ℤ)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
-open import Data.List.Base using (List; map; length)
+open import Data.List.Base using (List; []; _∷_; map; length)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 import Data.List.Properties as LP
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ)
@@ -15,7 +17,7 @@ open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym
 open import Arithmetic.HeightBoundedRestrictionEntry
 open import Arithmetic.IntegerRational using (ι; +-homo)
 open import Arithmetic.HeightBoundedRestriction
-open import Arithmetic.DyadicRestriction using (copies; zipSuc; Div2; Small; Approx)
+open import Arithmetic.DyadicRestriction using (copies; zipSuc; Div2; Small; Approx; _⪯[_]_)
 open import Arithmetic.DyadicRestrictionTrans using (act-+; Div2-weaken; Div2-+; Err-act; act-split)
 open import Arithmetic.DyadicRestrictionCopies using (HtRestricts-copies; copies-cong; copies-bound-half)
 open import Arithmetic.DyadicRestrictionCopiesOfCopies using (HtRestricts-copies-copies; Dims-copies)
@@ -142,3 +144,60 @@ Approx-trans {ds} {h₁} {h₂} {k} {c} {c₁} {c₂} {n} {σ} {X} {Y} {Z} dσ h
     (trans (cong (ℚ._+ (A₁.Gₙ x ℚ.+ A₁.Lₙ x)) (trans (sym (Restricts.witness (proj₁ A₁.restr) x)) (act-split As splitCopies x)))
            (AddS.solve 5 (λ p g l g′ l′ → ((p AddS.⊕ (g AddS.⊕ l)) AddS.⊕ (g′ AddS.⊕ l′)) , (p AddS.⊕ ((g AddS.⊕ g′) AddS.⊕ (l AddS.⊕ l′))))
               refl (Pn x) (act As (copies m₁ A₂.Gₙ) x) (act As (copies m₁ A₂.Lₙ) x) (A₁.Gₙ x) (A₁.Lₙ x)))
+
+------------------------------------------------------------------------
+-- Transitivity of ⪯[ B ]
+
+-- Some power of two bounds every leg dimension.
+Dims-mono : ∀ {a b ds} → a ≤ b → Dims a ds → Dims b ds
+Dims-mono le []         = []
+Dims-mono {a} {b} le (_∷_ {x = e} p ps) = NP.≤-trans p (NP.^-monoʳ-≤ 2 le) ∷ Dims-mono le ps
+
+≤2^ : ∀ d → d ≤ 2 ^ d
+≤2^ zero    = ℕ.z≤n
+≤2^ (suc d) = NP.≤-trans (NP.+-mono-≤ (NP.m^n>0 2 d) (≤2^ d))
+                (NP.≤-reflexive (cong (2 ^ d +ₙ_) (sym (NP.+-identityʳ (2 ^ d)))))
+
+dims-exist : ∀ ds → Σ ℕ λ σ → Dims σ ds
+dims-exist []       = 0 , []
+dims-exist (d ∷ ds) with dims-exist ds
+... | σ , dσ = (d +ₙ σ) , NP.≤-trans (≤2^ d) (NP.^-monoʳ-≤ 2 (NP.m≤m+n d σ))
+                          ∷ Dims-mono (NP.m≤n+m σ d) dσ
+
+-- The explicit rate and budget of the composite. σ bounds the leg dimensions (`Dims σ ds`),
+-- r = length ds, and K k c is a linear coefficient for the inner budget: B₁ k c n ≤ K k c · n.
+rate₂ : ℕ → ℕ → (ℕ → ℕ → ℕ) → ℕ → ℕ → ℕ
+rate₂ r σ K k c = r ×ₙ (suc σ +ₙ K (k +ₙ suc k) (suc c)) +ₙ c +ₙ 2
+
+budget₃ : (B₁ B₂ : ℕ → ℕ → ℕ → ℕ) → ℕ → ℕ → (ℕ → ℕ → ℕ) → ℕ → ℕ → ℕ → ℕ
+budget₃ B₁ B₂ r σ K k c n =
+  (B₁ (k +ₙ suc k) (suc c) n +ₙ ((B₂ (k +ₙ suc k) (rate₂ r σ K k c) n +ₙ 0) +ₙ (n +ₙ (n +ₙ σ ×ₙ n)))) +ₙ (n +ₙ σ ×ₙ n)
+
+private
+  suc≤ : ∀ {n t} → 1 ≤ n → suc t ≤ n +ₙ t
+  suc≤ {n} {t} p = NP.+-monoˡ-≤ t p
+
+  rate-ineq : ∀ r σ K c n h₁ → 1 ≤ n → h₁ ≤ K ×ₙ n →
+    n +ₙ (r ×ₙ ((n +ₙ σ ×ₙ n) +ₙ h₁) +ₙ suc (suc c ×ₙ n)) ≤ suc (r ×ₙ (suc σ +ₙ K) +ₙ c +ₙ 2) ×ₙ n
+  rate-ineq r σ K c n h₁ 1≤n hK =
+    NP.≤-trans (NP.+-monoʳ-≤ n (NP.+-mono-≤ (NP.*-monoʳ-≤ r (NP.+-monoʳ-≤ (n +ₙ σ ×ₙ n) hK)) (suc≤ {n} {suc c ×ₙ n} 1≤n)))
+      (NP.≤-reflexive (solve 5 (λ r σ K c n → n :+ (r :* ((n :+ σ :* n) :+ K :* n) :+ (n :+ (con 1 :+ c) :* n))
+                                              := (con 1 :+ (r :* (con 1 :+ σ :+ K) :+ c :+ con 2)) :* n) refl r σ K c n))
+
+-- Transitivity with explicit budgets. Every leg dimension is ≤ 2^σ and the inner budget satisfies B₁ k c n ≤ K k c · n.
+-- Inner comparison at rate suc c and outer at rate₂, both with ε = 1/(2k+2); the composite has ε = 1/(k+1).
+⪯[]-trans : ∀ {ds} {B₁ B₂} {X Y Z : Tensor ds} σ → Dims σ ds → (K : ℕ → ℕ → ℕ) →
+  (∀ k c n → B₁ k c n ≤ K k c ×ₙ n) → X ⪯[ B₁ ] Y → Y ⪯[ B₂ ] Z → X ⪯[ budget₃ B₁ B₂ (length ds) σ K ] Z
+⪯[]-trans {ds} {B₁} {B₂} σ dσ K hK r₁ r₂ k c =
+  suc (N₁ +ₙ N₂) , λ n N≤n →
+    Approx-trans {c = suc c} {c₁ = suc (suc c)} {c₂ = suc (rate₂ (length ds) σ K k c)} {σ = σ} dσ
+      (suc≤ {n} {suc c ×ₙ n} (1≤n n N≤n))
+      (rate-ineq (length ds) σ (K (k +ₙ suc k) (suc c)) c n (B₁ (k +ₙ suc k) (suc c) n) (1≤n n N≤n) (hK _ _ n))
+      (proj₂ (r₁ (k +ₙ suc k) (suc c)) n (NP.≤-trans (NP.≤-trans (NP.m≤m+n N₁ N₂) (NP.n≤1+n _)) N≤n))
+      (proj₂ (r₂ (k +ₙ suc k) (rate₂ (length ds) σ K k c)) n (NP.≤-trans (NP.≤-trans (NP.m≤n+m N₂ N₁) (NP.n≤1+n _)) N≤n))
+  where
+  N₁ N₂ : ℕ
+  N₁ = proj₁ (r₁ (k +ₙ suc k) (suc c))
+  N₂ = proj₁ (r₂ (k +ₙ suc k) (rate₂ (length ds) σ K k c))
+  1≤n : ∀ n → suc (N₁ +ₙ N₂) ≤ n → 1 ≤ n
+  1≤n n p = NP.≤-trans (ℕ.s≤s ℕ.z≤n) p
