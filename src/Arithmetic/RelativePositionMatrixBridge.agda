@@ -6,7 +6,7 @@
 --   `val-prefix`        v_p(gₖ) = the sum of the first k entries of `SmithPAdic.profile`   (k ≤ number of factors);
 --   `coP-reverse`       for a list l of length n, the sum of the k smallest entries of the decreasing list
 --                       `reverse l` is the sum of the first k entries of the increasing list l;
---   `co-from-prefix`    gₖ(A)·gₖ(B) ∣ gₖ(AB) (`Arithmetic.SmithProduct.prefix-mul`) gives, in valuations,
+--   `prefix-inequality` gₖ(A)·gₖ(B) ∣ gₖ(AB) (`Arithmetic.SmithProduct.prefix-mul`) gives, in valuations,
 --                       the co-prefix inequality of `Arithmetic.RelativePositionTriangle.Triangle`;
 --   `triangle-matrices` the `Triangle` certificate for the decreasing p-adic types of A, B and AB.
 -- Assumptions: A, B, AB have full rank (as many invariant factors as rows; for A square this is det A ≠ 0)
@@ -18,9 +18,11 @@ module Arithmetic.RelativePositionMatrixBridge (q : ℕ) (pp : Prime (suc (suc q
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; z≤n; s≤s; _∸_) renaming (_≤_ to _≤ₙ_; _<_ to _<ₙ_)
 import Data.Nat.Properties as NP
+open import Data.Nat.Properties using () renaming (_≤?_ to _≤?ₙ_)
 open import Data.List.Base using (List; []; _∷_; _++_; length; map; drop; take; reverse)
 import Data.List.Properties as LP
-open import Data.Integer.Base as ℤ using (ℤ; +_; _+_; _-_; +≤+)
+open import Data.Integer.Base as ℤ using (ℤ; +_; _+_; _-_; +≤+) renaming (_≤_ to _≤ᶻ_)
+open import Relation.Nullary using (yes; no)
 import Data.Integer.Properties as ZP
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
 open import Data.Integer.Divisibility.Signed using (_∣_)
@@ -92,3 +94,81 @@ val-prefix (zeros _ _) (suc k) ()
 val-prefix (pivot d _ _ _ s) (suc k) (s≤s h) =
   PE.trans (PE.cong +_ (NV.valuation-mul pp (suc d) (prefix s k) {{_}} {{ℕ.>-nonZero (prefix-pos s k h)}}))
     (PE.trans (ZP.pos-+ (NV.valuation (suc d)) (NV.valuation (prefix s k) {{ℕ.>-nonZero (prefix-pos s k h)}})) (PE.cong (λ t → + NV.valuation (suc d) + t) (val-prefix s k h)))
+
+------------------------------------------------------------------------
+-- The co-prefix inequality and the Triangle certificate
+
+private
+  coP-≥ : ∀ n k l → n ≤ₙ k → coP n k l ≡ T l
+  coP-≥ n k l n≤k = PE.trans (PE.cong (λ j → T l - P j l) (NP.m≤n⇒m∸n≡0 n≤k)) (ZP.+-identityʳ (T l))
+
+  coP-rev : ∀ n k l → length l ≡ n → k ≤ₙ n → coP n k (reverse l) ≡ P k l
+  coP-rev n k l PE.refl k≤n = coP-reverse l k k≤n
+
+  pos-+′ : ∀ a b → + (a ℕ.+ b) ≡ + a + + b
+  pos-+′ = ZP.pos-+
+
+module _ {n} {A B : Matrix n n} (rA : Result A) (rB : Result B) (rAB : Result (A · B)) where
+  private
+    sA = normal rA
+    sB = normal rB
+    sC = normal rAB
+
+  -- gₖ(A)·gₖ(B) ∣ gₖ(AB) in valuations: sums of the first k profile entries.
+  prefix-inequality : length (pivots sA) ≡ n → length (pivots sB) ≡ n → length (pivots sC) ≡ n →
+    ∀ k → k ≤ₙ n → P k (prof sA) + P k (prof sB) ≤ᶻ P k (prof sC)
+  prefix-inequality hA hB hC k k≤n =
+    PE.subst₂ _≤ᶻ_ eqL vC (+≤+ ineq)
+    where
+    pA = prefix sA k
+    pB = prefix sB k
+    pC = prefix sC k
+    nzA : ℕ.NonZero pA
+    nzB : ℕ.NonZero pB
+    nzC : ℕ.NonZero pC
+    nzA = ℕ.>-nonZero (prefix-pos sA k (PE.subst (k ≤ₙ_) (PE.sym hA) k≤n))
+    nzB = ℕ.>-nonZero (prefix-pos sB k (PE.subst (k ≤ₙ_) (PE.sym hB) k≤n))
+    nzC = ℕ.>-nonZero (prefix-pos sC k (PE.subst (k ≤ₙ_) (PE.sym hC) k≤n))
+    vA : + NV.valuation pA {{nzA}} ≡ P k (prof sA)
+    vA = val-prefix sA k (PE.subst (k ≤ₙ_) (PE.sym hA) k≤n)
+    vB : + NV.valuation pB {{nzB}} ≡ P k (prof sB)
+    vB = val-prefix sB k (PE.subst (k ≤ₙ_) (PE.sym hB) k≤n)
+    vC : + NV.valuation pC {{nzC}} ≡ P k (prof sC)
+    vC = val-prefix sC k (PE.subst (k ≤ₙ_) (PE.sym hC) k≤n)
+    eqL : + (NV.valuation pA {{nzA}} ℕ.+ NV.valuation pB {{nzB}}) ≡ P k (prof sA) + P k (prof sB)
+    eqL = PE.trans (pos-+′ (NV.valuation pA {{nzA}}) (NV.valuation pB {{nzB}})) (PE.cong₂ _+_ vA vB)
+    mulv : IV.valuation (+ pA ℤ.* + pB) {{ZP.i*j≢0 (+ pA) (+ pB) {{nzA}} {{nzB}}}} ≡ NV.valuation pA {{nzA}} ℕ.+ NV.valuation pB {{nzB}}
+    mulv = IV.valuation-mul pp (+ pA) (+ pB) {{nzA}} {{nzB}}
+    dvd : IV.valuation (+ pA ℤ.* + pB) {{ZP.i*j≢0 (+ pA) (+ pB) {{nzA}} {{nzB}}}} ≤ₙ NV.valuation pC {{nzC}}
+    dvd = IV.valuation-dvd (+ pA ℤ.* + pB) (+ pC) {{ZP.i*j≢0 (+ pA) (+ pB) {{nzA}} {{nzB}}}} {{nzC}} (prefix-mul rA rB rAB k k≤n k≤n)
+    ineq : NV.valuation pA {{nzA}} ℕ.+ NV.valuation pB {{nzB}} ≤ₙ NV.valuation pC {{nzC}}
+    ineq = PE.subst (λ x → x ≤ₙ NV.valuation pC {{nzC}}) mulv dvd
+
+  -- The Triangle certificate: decreasing p-adic types of A, B and AB, given full rank and additive degree.
+  triangle-matrices : length (pivots sA) ≡ n → length (pivots sB) ≡ n → length (pivots sC) ≡ n →
+    T (prof sC) ≡ T (prof sA) + T (prof sB) →
+    Triangle (reverse (prof sA)) (reverse (prof sB)) (reverse (prof sC))
+  triangle-matrices hA hB hC deg = record
+    { n = n
+    ; lenx = PE.trans (LP.length-reverse (prof sA)) (PE.trans (length-prof sA) hA)
+    ; leny = PE.trans (LP.length-reverse (prof sB)) (PE.trans (length-prof sB) hB)
+    ; lenz = PE.trans (LP.length-reverse (prof sC)) (PE.trans (length-prof sC) hC)
+    ; degree = PE.trans (T-reverse (prof sC)) (PE.trans deg (PE.sym (PE.cong₂ _+_ (T-reverse (prof sA)) (T-reverse (prof sB)))))
+    ; co = co
+    }
+    where
+    lA : length (prof sA) ≡ n
+    lA = PE.trans (length-prof sA) hA
+    lB : length (prof sB) ≡ n
+    lB = PE.trans (length-prof sB) hB
+    lC : length (prof sC) ≡ n
+    lC = PE.trans (length-prof sC) hC
+    co : ∀ k → coP n k (reverse (prof sA)) + coP n k (reverse (prof sB)) ≤ᶻ coP n k (reverse (prof sC))
+    co k with k ≤?ₙ n
+    ... | yes k≤n = PE.subst₂ _≤ᶻ_ (PE.sym (PE.cong₂ _+_ (coP-rev n k (prof sA) lA k≤n) (coP-rev n k (prof sB) lB k≤n)))
+                      (PE.sym (coP-rev n k (prof sC) lC k≤n)) (prefix-inequality hA hB hC k k≤n)
+    ... | no k>n = PE.subst₂ _≤ᶻ_ (PE.sym (PE.cong₂ _+_ (coP-≥ n k (reverse (prof sA)) n≤k) (coP-≥ n k (reverse (prof sB)) n≤k)))
+                      (PE.sym (coP-≥ n k (reverse (prof sC)) n≤k))
+                      (PE.subst₂ _≤ᶻ_ (PE.cong₂ _+_ (PE.sym (T-reverse (prof sA))) (PE.sym (T-reverse (prof sB)))) (PE.sym (T-reverse (prof sC)))
+                         (ZP.≤-reflexive (PE.sym deg)))
+      where n≤k = NP.<⇒≤ (NP.≰⇒> k>n)
