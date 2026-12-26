@@ -6,8 +6,8 @@
 -- on each leg followed by commutativity of +.
 module Arithmetic.DyadicRestrictionDirectLemmas where
 
-open import Data.Nat.Base as ℕ using (ℕ) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
-open import Data.List.Base using (List; []; _∷_)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
+open import Data.List.Base using (List; []; _∷_; map)
 open import Data.Maybe.Base as M using (Maybe; nothing; just; maybe′)
 open import Data.Sum.Base using ([_,_]′)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
@@ -28,10 +28,12 @@ open import Matrix.BlockCat (CommutativeSemiring.semiring CS) using (fin-cases)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts)
 open import Tensor.Legwise using (Zip; end; leg; module Ops)
-open Ops CS using (direct; kron)
+open Ops CS using (direct; kron; left; right)
 open import Arithmetic.DyadicRestrictionPowerDirect2 using (zkOf; kron-direct-sel′; direct-kron-sel′)
 open import Arithmetic.DyadicRestrictionKronComm using (SelRestricts-kron-comm)
 open import Arithmetic.DyadicRestrictionAssoc using (SelRestricts-assoc)
+open import Arithmetic.DyadicRestriction using (copies; zipSuc)
+open import Arithmetic.DyadicRestrictionCopiesOfCopies using (zipAB; zipPre; left-0; right-0)
 
 ------------------------------------------------------------------------
 -- Commutativity
@@ -167,3 +169,28 @@ SelRestricts-assoc-rev z₁ z₂ w₁ w₂ S T U =
   (SelRestricts-trans (SelRestricts-assoc (z4 z₂ z₁) (z5 z₂ z₁) (swZ z₁) (z3 z₂ z₁) U T S)
   (SelRestricts-trans (SelRestricts-direct-comm (z5 z₂ z₁) (swZ (z5 z₂ z₁)) (direct (z4 z₂ z₁) U T) S)
     (SelRestricts-direct (swZ (z5 z₂ z₁)) w₂ (SelRestricts-refl S) (SelRestricts-direct-comm (z4 z₂ z₁) w₁ U T)))))
+
+------------------------------------------------------------------------
+-- The converse of `copies-add`:  direct (copies a Z) (copies b Z) ⪰ copies (a + b) Z.
+
+private variable
+  ds : Shape
+
+copies-unit-rev : ∀ b (Z : Tensor ds) →
+  SelRestricts (direct (zipAB (0 ×ₙ_) (b ×ₙ_) ds) (copies 0 Z) (copies b Z)) (copies b Z)
+copies-unit-rev {ds} b Z = restricts (idMaps _) eq , SelMaps-id _
+  where
+  eq : ∀ x → act (idMaps _) (direct (zipAB (0 ×ₙ_) (b ×ₙ_) ds) (copies 0 Z) (copies b Z)) x ≡ copies b Z x
+  eq x = trans (act-id _ _ x)
+    (trans (cong₂ ℚ._+_ (left-0 b ds (copies 0 Z) (λ _ → refl) x)
+             (trans (act-cong {As = right (zipAB (0 ×ₙ_) (b ×ₙ_) ds)} (right-0 b ds) (λ _ → refl) x) (act-id _ (copies b Z) x)))
+           (QP.+-identityˡ _))
+
+copies-add-rev : ∀ a b (Z : Tensor ds) →
+  SelRestricts (direct (zipAB (a ×ₙ_) (b ×ₙ_) _) (copies a Z) (copies b Z)) (copies (a +ₙ b) Z)
+copies-add-rev zero    b Z = copies-unit-rev b Z
+copies-add-rev {ds} (suc a) b Z =
+  SelRestricts-trans
+    (SelRestricts-assoc-rev (zipSuc ds a) (zipAB (suc a ×ₙ_) (b ×ₙ_) ds) (zipAB (a ×ₙ_) (b ×ₙ_) ds)
+      (zipPre (λ d → a ×ₙ d +ₙ b ×ₙ d) ds) Z (copies a Z) (copies b Z))
+    (SelRestricts-direct (zipPre (λ d → a ×ₙ d +ₙ b ×ₙ d) ds) (zipSuc ds (a +ₙ b)) (SelRestricts-refl Z) (copies-add-rev a b Z))
