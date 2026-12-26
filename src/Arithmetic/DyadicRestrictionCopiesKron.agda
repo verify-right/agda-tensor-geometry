@@ -298,3 +298,50 @@ dgv-comb : ∀ (z : Zip _×ₙ_ ds es fs) {m m′} (as : Qv m ds) (bs : Qv m′ 
   dgv (m ×ₙ m′) fs (cq z as bs) ≡ dgv m ds as ℚ.* dgv m′ es bs
 dgv-comb end {m} {m′} tt tt = cnt-* m m′
 dgv-comb (leg z) (a , as) (b , bs) = eqQ-comb z a b as bs
+
+------------------------------------------------------------------------
+-- The restriction
+
+kleg : ∀ m m′ d e → Fin ((m ×ₙ d) ×ₙ (m′ ×ₙ e)) → Maybe (Fin ((m ×ₙ m′) ×ₙ (d ×ₙ e)))
+kleg m m′ d e i =
+  just (combine (combine (proj₁ (remQuot {m} d (proj₁ (remQuot {m ×ₙ d} (m′ ×ₙ e) i))))
+                         (proj₁ (remQuot {m′} e (proj₂ (remQuot {m ×ₙ d} (m′ ×ₙ e) i)))))
+                (combine (proj₂ (remQuot {m} d (proj₁ (remQuot {m ×ₙ d} (m′ ×ₙ e) i))))
+                         (proj₂ (remQuot {m′} e (proj₂ (remQuot {m ×ₙ d} (m′ ×ₙ e) i))))))
+
+kronPf : ∀ m m′ → Zip _×ₙ_ ds es fs → Zip _×ₙ_ (map (m ×ₙ_) ds) (map (m′ ×ₙ_) es) fs′ →
+  Pf fs′ (map ((m ×ₙ m′) ×ₙ_) fs)
+kronPf m m′ end end = []
+kronPf m m′ (leg {d} {e} z) (leg z′) = kleg m m′ d e ∷ kronPf m m′ z z′
+
+kronPf-gapp : ∀ m m′ (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ (map (m ×ₙ_) ds) (map (m′ ×ₙ_) es) fs′) (x : Index fs′) →
+  gapp (kronPf m m′ z z′) x ≡
+  just (nf (m ×ₙ m′) fs (cq z (qa m m′ z z′ x) (qb m m′ z z′ x)) (rc z (sa m m′ z z′ x) (tb m m′ z z′ x)))
+kronPf-gapp m m′ end end tt = refl
+kronPf-gapp m m′ (leg {d} {e} z) (leg z′) (i , is) rewrite kronPf-gapp m m′ z z′ is = refl
+
+medialℚ : ∀ a b c d → (a ℚ.* b) ℚ.* (c ℚ.* d) ≡ (a ℚ.* c) ℚ.* (b ℚ.* d)
+medialℚ = medial
+  where open import Algebra.Properties.CommutativeSemigroup Q.*-commutativeSemigroup using (medial)
+
+-- m·m′ copies of a Kronecker product restrict, by selectors, to the Kronecker product of m copies and m′ copies.
+copies-kron : ∀ {ds es fs fs′} m m′ (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ (map (m ×ₙ_) ds) (map (m′ ×ₙ_) es) fs′)
+  (T : Tensor ds) (T′ : Tensor es) →
+  SelRestricts (copies (m ×ₙ m′) (kron z T T′)) (kron z′ (copies m T) (copies m′ T′))
+copies-kron {ds} {es} {fs} m m′ z z′ T T′ =
+  restricts (selMaps (kronPf m m′ z z′)) eq , SelMaps-selMaps (kronPf m m′ z z′)
+  where
+  eq : act (selMaps (kronPf m m′ z z′)) (copies (m ×ₙ m′) (kron z T T′)) ≈ᵗ kron z′ (copies m T) (copies m′ T′)
+  eq x =
+    trans (act-sel (kronPf m m′ z z′) (copies (m ×ₙ m′) (kron z T T′)) x)
+    (trans (cong (maybe′ (copies (m ×ₙ m′) (kron z T T′)) 0ℚ) (kronPf-gapp m m′ z z′ x))
+    (trans (copies-nf (m ×ₙ m′) fs (kron z T T′) (cq z qA qB) (rc z sA tB))
+    (trans (cong₂ ℚ._*_ (dgv-comb z qA qB) (cong₂ ℚ._*_ (cong T (rc-fst z sA tB)) (cong T′ (rc-snd z sA tB))))
+    (trans (medialℚ (dgv m ds qA) (dgv m′ es qB) (T sA) (T′ tB))
+    (sym (cong₂ ℚ._*_ (trans (cong (copies m T) (xa-eta m m′ z z′ x)) (copies-nf m ds T qA sA))
+                      (trans (cong (copies m′ T′) (xb-eta m m′ z z′ x)) (copies-nf m′ es T′ qB tB))))))))
+    where
+    qA = qa m m′ z z′ x
+    sA = sa m m′ z z′ x
+    qB = qb m m′ z z′ x
+    tB = tb m m′ z z′ x
