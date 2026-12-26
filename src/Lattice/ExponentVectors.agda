@@ -13,6 +13,7 @@
 open import Data.Nat.Base using (ℕ)
 module Lattice.ExponentVectors (k : ℕ) where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _⊔_; _⊓_; _≤_)
 open import Data.Nat.Properties
 open import Data.Fin.Base using (Fin) renaming (zero to fz; suc to fs)
@@ -53,8 +54,7 @@ open import Algebra.Properties.CommutativeMonoid.Sum +-0-commutativeMonoid publi
 open import Algebra.Properties.CommutativeMonoid.Sum +-0-commutativeMonoid using (sum-cong-≗; ∑-distrib-+)
 
 total-mono : ∀ {n} {f g : Fin n → ℕ} → (∀ i → f i ≤ g i) → total f ≤ total g
-total-mono {zero}  h = z≤n where open import Data.Nat.Base using (z≤n)
-total-mono {suc n} h = +-mono-≤ (h fz) (total-mono (λ i → h (fs i)))
+total-mono = FinSum.related _≤_ +-mono-≤ ≤-refl
 
 max+min : ∀ a b → a ⊔ b + a ⊓ b ≡ a + b
 max+min zero b = +-identityʳ b

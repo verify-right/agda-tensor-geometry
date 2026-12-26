@@ -20,11 +20,8 @@ open import Data.Product.Base using (_,_)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst; subst₂)
 
-sum prod : ∀ {r} → (Fin r → ℕ) → ℕ
-sum {zero} _ = 0
-sum {suc r} x = x zero + sum (λ i → x (suc i))
-prod {zero} _ = 1
-prod {suc r} x = x zero * prod (λ i → x (suc i))
+open import Algebra.Properties.CommutativeMonoid.Sum Data.Nat.Properties.+-0-commutativeMonoid public using (sum)
+open import Algebra.Properties.CommutativeMonoid.Sum Data.Nat.Properties.*-1-commutativeMonoid public using () renaming (sum to prod)
 
 private
   sq-shift : ∀ u d → 2 * u * (u + d) + d * d ≡ u * u + (u + d) * (u + d)

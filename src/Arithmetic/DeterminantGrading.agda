@@ -18,6 +18,7 @@ open import Algebra.Bundles using (CommutativeRing)
 module Arithmetic.DeterminantGrading {c ℓ} (R : CommutativeRing c ℓ) where
 
 open CommutativeRing R hiding (zero; suc)
+import Algebra.FinSum as FinSum
 open import Level using (Level; _⊔_) renaming (suc to lsuc)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_)
 import Data.Nat.Properties as NP
@@ -98,8 +99,7 @@ module _ {f} (Fl : Filtration f) where
   open Filtration Fl
 
   F-sum : ∀ {k n} (g : Fin n → Carrier) → (∀ i → F k (g i)) → F k (sum g)
-  F-sum {n = zero} g h = F-0 _
-  F-sum {n = suc n} g h = F-+ (h Fin.zero) (F-sum (λ i → g (Fin.suc i)) (λ i → h (Fin.suc i)))
+  F-sum {k} g = FinSum.closed (F k) F-+ (F-0 _)
 
   F-box : ∀ {k} (G : Vec (Fin m) d → Carrier) → (∀ v → F k (G v)) → F k (box G)
   F-box {d = zero} G h = h []

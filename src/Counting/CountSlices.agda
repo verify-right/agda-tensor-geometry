@@ -6,6 +6,7 @@
 -- `count-slices` is `Counting.CountConvolution.count-pairs` with the two sums exchanged.
 module Counting.CountSlices where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _≤_)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin)
@@ -27,6 +28,4 @@ count-cong : ∀ {A : Set} (E : Finite A) {p q} {P : A → Set p} {Q : A → Set
 count-cong E P? Q? e = sum-cong-≋ {n = size E} (λ i → cong indicator (e (to E i)))
 
 sum-mono : ∀ n {f g : Fin n → ℕ} → (∀ i → f i ≤ g i) → sum {n} f ≤ sum {n} g
-sum-mono zero    e = NP.≤-refl
-sum-mono (suc n) e = NP.+-mono-≤ (e Fin.zero) (sum-mono n (λ i → e (Fin.suc i)))
-  where import Data.Fin.Base as Fin
+sum-mono n = FinSum.related _≤_ NP.+-mono-≤ NP.≤-refl

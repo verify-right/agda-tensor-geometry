@@ -5,6 +5,7 @@
 -- (still injective) and recurse; the r = 0 case is nonnegativity of the full sum.
 module Algebra.SelectedSum where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Integer.Base using (ℤ; +_; _+_; _≤_)
 import Data.Integer.Properties as Z
@@ -19,8 +20,7 @@ Injective : ∀ {r n} → (Fin r → Fin n) → Set
 Injective j = ∀ {a b} → j a ≡ j b → a ≡ b
 
 sum-nonneg : ∀ {n} (w : Fin n → ℤ) → (∀ c → + 0 ≤ w c) → + 0 ≤ sum w
-sum-nonneg {zero} w nn = Z.≤-refl
-sum-nonneg {suc n} w nn = Z.+-mono-≤ (nn zero) (sum-nonneg (w ∘ suc) (nn ∘ suc))
+sum-nonneg w = FinSum.closed (+ 0 ≤_) Z.+-mono-≤ Z.≤-refl
 
 selected-sum : ∀ {r n} (j : Fin r → Fin n) → Injective j → (w : Fin n → ℤ) → (∀ c → + 0 ≤ w c) →
   sum (w ∘ j) ≤ sum w

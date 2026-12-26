@@ -17,6 +17,7 @@ open import Algebra.Bundles using (CommutativeSemiring)
 open import Level using (_⊔_)
 module Tensor.PartitionRankExtension {c ℓ c′ ℓ′} (RF : CommutativeSemiring c ℓ) (RE : CommutativeSemiring c′ ℓ′) where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base using (ℕ; _*_; _+_) renaming (suc to nsuc; zero to nzero)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Product.Base using (_,_)
@@ -60,8 +61,7 @@ module _ {n} (S : Setup n) where
   λ-0 = F.trans (λ-cong (E.sym (E.zeroʳ (ι F.0#)))) (F.trans (λ-scale F.0# E.0#) (F.zeroˡ _))
 
   λ-sum : ∀ m (f : Fin m → E.Carrier) → λ′ (sumE {m} f) F.≈ sumF {m} (λ l → λ′ (f l))
-  λ-sum nzero    f = λ-0
-  λ-sum (nsuc m) f = F.trans (λ-+ (f zero) (sumE {m} (λ l → f (suc l)))) (F.+-cong F.refl (λ-sum m (λ l → f (suc l))))
+  λ-sum m = FinSum.hom F.+-monoid λ′ λ-+ λ-0
 
   -- λ(x·y) = Σ_l x_l · λ(β_l y), where x_l are the coordinates of x.
   λ-product : ∀ x y → λ′ (x E.* y) F.≈ sumF {n} (λ l → coord x l F.* λ′ (β l E.* y))

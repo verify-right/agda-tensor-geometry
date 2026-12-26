@@ -5,6 +5,7 @@
 -- natural-number inequality `Algebra.AMGM.amgm` to N, and cancel the positive factor D^s.
 module Algebra.RationalAMGM where
 
+import Algebra.FinSum as FinSum
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Integer.Base as ℤ using (ℤ; +_)
 import Data.Integer.Properties as ℤP
@@ -68,12 +69,10 @@ qpow x zero = 1ℚ
 qpow x (suc n) = x ℚ.* qpow x n
 
 ν-sum : ∀ {s} (N : Fin s → ℕ) → ν (AM.sum N) ≡ qsum (ν ∘ N)
-ν-sum {zero} N = refl
-ν-sum {suc s} N = trans (ν-+ (N zero) (AM.sum (N ∘ suc))) (cong (ν (N zero) ℚ.+_) (ν-sum (N ∘ suc)))
+ν-sum = FinSum.hom QP.+-0-monoid ν ν-+ refl
 
 ν-prod : ∀ {s} (N : Fin s → ℕ) → ν (AM.prod N) ≡ qprod (ν ∘ N)
-ν-prod {zero} N = refl
-ν-prod {suc s} N = trans (ν-* (N zero) (AM.prod (N ∘ suc))) (cong (ν (N zero) ℚ.*_) (ν-prod (N ∘ suc)))
+ν-prod = FinSum.hom QP.*-1-monoid ν ν-* refl
 
 ν-pow : ∀ m k → ν (m ℕ.^ k) ≡ qpow (ν m) k
 ν-pow m zero = refl

@@ -10,6 +10,7 @@ open import Algebra.Bundles using (AbelianGroup)
 module Algebra.ProjectiveDist {c ℓ} (G : AbelianGroup c ℓ) where
 
 open AbelianGroup G renaming (Carrier to A)
+import Algebra.FinSum as FinSum
 open import Algebra.DeletionComplex G
 open import Algebra.DistributiveAcyclic G using (_∩_; Dist; Decomp)
 open import Data.Nat.Base using (ℕ; zero; suc)
@@ -36,8 +37,7 @@ module _ {p : Level} where
 
   private
     P-Σ : ∀ {m} (f : A → A) → f ε ≈ ε → (∀ x y → f (x ∙ y) ≈ f x ∙ f y) → (b : Fin m → A) → f (Σ b) ≈ Σ (λ i → f (b i))
-    P-Σ {zero} f fε f∙ b = fε
-    P-Σ {suc m} f fε f∙ b = trans (f∙ _ _) (∙-congˡ (P-Σ f fε f∙ (λ i → b (suc i))))
+    P-Σ f fε f∙ = FinSum.hom monoid f f∙ fε
 
   proj-dist : ∀ {n} (X : Subgroup p) (As : Fin n → Subgroup p) → Proj X As → Dist X As
   proj-dist {zero} X As pr = tt
