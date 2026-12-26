@@ -1,7 +1,7 @@
 {-# OPTIONS --safe --without-K #-}
 -- Vertices of a concatenated edge walk: x lies on c ++ d from p iff it lies
--- on c from p or on d from p + Σc. (The same lemmas as in
--- Arithmetic.PolygonRotate, without its zero-edge normalisation.)
+-- on c from p or on d from p + Σc. Arithmetic.PolygonRotate adds rotation and the
+-- removal of zero edges.
 module Arithmetic.WalkVertices where
 
 open import Arithmetic.PointGroup using (add-comm)
@@ -17,19 +17,17 @@ import Data.Rational.Properties as Q
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 
-private
-  _⊞_ : Vec → Vec → Vec
-  p ⊞ e = proj₁ p + proj₁ e , proj₂ p + proj₂ e
+_⊞_ : Vec → Vec → Vec
+p ⊞ e = proj₁ p + proj₁ e , proj₂ p + proj₂ e
 
+⊞-assoc′ : ∀ p u v → (p ⊞ u) ⊞ v ≡ p ⊞ add u v
+⊞-assoc′ (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
 
-  ⊞-assoc′ : ∀ p u v → (p ⊞ u) ⊞ v ≡ p ⊞ add u v
-  ⊞-assoc′ (a , b) (c , d) (e , f) = cong₂ _,_ (Q.+-assoc a c e) (Q.+-assoc b d f)
+⊞-zero : ∀ p → p ⊞ (0ℚ , 0ℚ) ≡ p
+⊞-zero (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
 
-  ⊞-zero : ∀ p → p ⊞ (0ℚ , 0ℚ) ≡ p
-  ⊞-zero (a , b) = cong₂ _,_ (Q.+-identityʳ a) (Q.+-identityʳ b)
-
-  ⊞-cancel : ∀ p u v → add u v ≡ (0ℚ , 0ℚ) → (p ⊞ u) ⊞ v ≡ p
-  ⊞-cancel p u v h = trans (⊞-assoc′ p u v) (trans (cong (p ⊞_) h) (⊞-zero p))
+⊞-cancel : ∀ p u v → add u v ≡ (0ℚ , 0ℚ) → (p ⊞ u) ⊞ v ≡ p
+⊞-cancel p u v h = trans (⊞-assoc′ p u v) (trans (cong (p ⊞_) h) (⊞-zero p))
 
 vertices-split : ∀ p c d {x} → x ∈ vertices p (c ++ d) →
   x ∈ vertices p c ⊎ x ∈ vertices (p ⊞ sumV c) d
