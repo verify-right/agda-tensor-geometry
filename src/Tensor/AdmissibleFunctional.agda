@@ -17,7 +17,7 @@
 --   (iv)  `scale`  F (α • T) = F T          for α ≠ 0
 --   (v)   `bdd`    F T ≤ B for all T : Pow 1
 -- plus the normalisation F unit ≤ 1 and invariance under ≈.  These are the axioms of
--- Definition 2.1 of Chen–Yuan, arXiv:2411.15789v2 ("Asymptotic tensor rank is
+-- the admissibility definition (Definition 2.1 as cited in the review report, not re-read) of Christandl–Hoeberechts–Nieuwboer–Vrana–Zuiddam, arXiv:2411.15789v2 ("Asymptotic tensor rank is
 -- characterized by polynomials"), which abstract Strassen's spectral points
 -- [Strassen, J. reine angew. Math. 384 (1988), https://doi.org/10.1515/crll.1988.384.102].
 -- Here values are in ℕ; ℚ≥0-valued functionals (such as p-adic absolute values) need an
