@@ -48,10 +48,43 @@ ip d e n x = remQuot {d} (d ^ n) (proj₁ (uv d e n x))
 jq : ∀ d e n → Fin (d ^ suc n ×ₙ e ^ suc n) → Fin e × Fin (e ^ n)
 jq d e n x = remQuot {e} (e ^ n) (proj₂ (uv d e n x))
 
+ψ′ : ∀ d e n → Fin d × Fin (d ^ n) → Fin e × Fin (e ^ n) → (Fin (d ^ n ×ₙ e ^ n) → Fin ((d ×ₙ e) ^ n)) → Fin ((d ×ₙ e) ^ suc n)
+ψ′ d e n (i , p) (j , q) ψₙ = combine (combine i j) (ψₙ (combine p q))
+
 ψ : ∀ d e n → Fin (d ^ n ×ₙ e ^ n) → Fin ((d ×ₙ e) ^ n)
 ψ d e zero    x = F.zero
-ψ d e (suc n) x = combine (combine (proj₁ (ip d e n x)) (proj₁ (jq d e n x)))
-                          (ψ d e n (combine (proj₂ (ip d e n x)) (proj₂ (jq d e n x))))
+ψ d e (suc n) x = ψ′ d e n (ip d e n x) (jq d e n x) (ψ d e n)
+
+-- The inverse.
+ψ⁻¹ : ∀ d e n → Fin ((d ×ₙ e) ^ n) → Fin (d ^ n ×ₙ e ^ n)
+ψ⁻¹ d e zero    y = F.zero
+ψ⁻¹ d e (suc n) y = combine (combine (proj₁ ie) (proj₁ pq)) (combine (proj₂ ie) (proj₂ pq))
+  where
+  rq = remQuot {d ×ₙ e} ((d ×ₙ e) ^ n) y
+  ie = remQuot {d} e (proj₁ rq)
+  pq = remQuot {d ^ n} (e ^ n) (ψ⁻¹ d e n (proj₂ rq))
+
+ψ-combine : ∀ d e n (i : Fin d) (p : Fin (d ^ n)) (j : Fin e) (q : Fin (e ^ n)) →
+  ψ d e (suc n) (combine (combine i p) (combine j q)) ≡ combine (combine i j) (ψ d e n (combine p q))
+ψ-combine d e n i p j q = cong₂ (λ s t → ψ′ d e n s t (ψ d e n)) ip≡ jq≡
+  where
+  uv≡ = remQuot-combine {k = e ^ suc n} (combine i p) (combine j q)
+  ip≡ : ip d e n (combine (combine i p) (combine j q)) ≡ (i , p)
+  ip≡ = trans (cong (λ t → remQuot {d} (d ^ n) (proj₁ t)) uv≡) (remQuot-combine {k = d ^ n} i p)
+  jq≡ : jq d e n (combine (combine i p) (combine j q)) ≡ (j , q)
+  jq≡ = trans (cong (λ t → remQuot {e} (e ^ n) (proj₂ t)) uv≡) (remQuot-combine {k = e ^ n} j q)
+
+ψ-ψ⁻¹ : ∀ d e n (y : Fin ((d ×ₙ e) ^ n)) → ψ d e n (ψ⁻¹ d e n y) ≡ y
+ψ-ψ⁻¹ d e zero    F.zero = refl
+ψ-ψ⁻¹ d e (suc n) y =
+  trans (ψ-combine d e n (proj₁ ie) (proj₁ pq) (proj₂ ie) (proj₂ pq))
+  (trans (cong₂ combine (combine-remQuot {d} e (proj₁ rq))
+            (trans (cong (ψ d e n) (combine-remQuot {d ^ n} (e ^ n) (ψ⁻¹ d e n (proj₂ rq)))) (ψ-ψ⁻¹ d e n (proj₂ rq))))
+         (combine-remQuot {d ×ₙ e} ((d ×ₙ e) ^ n) y))
+  where
+  rq = remQuot {d ×ₙ e} ((d ×ₙ e) ^ n) y
+  ie = remQuot {d} e (proj₁ rq)
+  pq = remQuot {d ^ n} (e ^ n) (ψ⁻¹ d e n (proj₂ rq))
 
 -- Shapes
 mulShape : Zip _×ₙ_ ds es fs → ℕ → Shape
