@@ -43,6 +43,7 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | Standard library `sum` in `Algebra.Polynomial.TabulateTaylor` | a private sum and five inductions | polynomial-algebra `6a797df` | +13 −18 |
 | `Fin.InjectiveSum.Σ` is the standard library's sum; constant sums | 25 inductions; one new | linear-algebra `050603a`, `9945685`; merge `c62d110` | +55 −113 |
 | `Algebra.RationalAMGM.qsum`, `qprod` are the standard library's sums | five inductions | `b6ecb12` | +12 −21 |
+| `Algebra.WordSum`: sums over words, laws from two computation rules; subsets, selectors, fermionic states and the determinant are instances | about 35 inductions; one new | polynomial-algebra `ba15c68`, linear-algebra `3b3ca3d`, merge `b7983f0` | +262 −157 |
 
 The commits up to 24 December made the libraries 657 lines smaller. Of these lines, 632 come from `6c871ca`, which removed a second copy of a theory.
 The gain elsewhere is reuse, not length.
