@@ -13,22 +13,26 @@ open import Data.Nat.Properties
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; trans; sym)
 open import Data.Sum.Base using (inj₁; inj₂)
 
+import Algebra.BoundedSum as Bounded
+open Bounded using (IsSum)
+
 ssum : ℕ → (ℕ → ℕ) → ℕ
 ssum zero f = 0
 ssum (suc n) f = f n + ssum n f
 
-open import Data.Nat.Tactic.RingSolver using (solve-∀)
+ssum-sum : IsSum +-0-monoid ssum
+ssum-sum = record { at-zero = λ _ → refl ; at-suc = λ n f → +-comm (f n) (ssum n f) }
 
-+-+-shuffle : ∀ a b c d → a + b + (c + d) ≡ a + c + (b + d)
-+-+-shuffle = solve-∀
+private module Σ = Bounded.CommutativeLaws +-0-commutativeMonoid ssum-sum
 
 ssum-+ : ∀ n f g → ssum n (λ i → f i + g i) ≡ ssum n f + ssum n g
-ssum-+ zero f g = refl
-ssum-+ (suc n) f g = trans (cong (f n + g n +_) (ssum-+ n f g)) (+-+-shuffle (f n) (g n) (ssum n f) (ssum n g))
+ssum-+ = Σ.∙-homo
+
+ssum-cong : ∀ n {f g} → (∀ i → f i ≡ g i) → ssum n f ≡ ssum n g
+ssum-cong n h = Σ.cong n (λ i _ → h i)
 
 ssum-mono : ∀ n {f g} → (∀ i → f i ≤ g i) → ssum n f ≤ ssum n g
-ssum-mono zero h = z≤n
-ssum-mono (suc n) h = +-mono-≤ (h n) (ssum-mono n h)
+ssum-mono n h = Bounded.related +-0-monoid +-0-monoid ssum-sum ssum-sum _≤_ (λ { refl refl le → le }) z≤n +-mono-≤ n (λ i _ → h i)
 
 ssum-+-≤ : ∀ n f g h → (∀ i → h i ≤ f i + g i) → ssum n h ≤ ssum n f + ssum n g
 ssum-+-≤ n f g h le = ≤-trans (ssum-mono n le) (≤-reflexive (ssum-+ n f g))

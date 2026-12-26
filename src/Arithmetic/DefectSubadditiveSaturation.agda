@@ -16,10 +16,6 @@ Seq = ℕ → ℕ
 _⊕_ : Seq → Seq → Seq
 a ⊕ b = λ i → a i + b i
 
-ssum-cong : ∀ n {f g} → (∀ i → f i ≡ g i) → ssum n f ≡ ssum n g
-ssum-cong zero e = PE.refl
-ssum-cong (suc n) e = PE.cong₂ _+_ (e n) (ssum-cong n e)
-
 module Residue (n : ℕ) where
   sub : Subadditive _⊕_ (residue-defect n)
   sub a b = residue-subadditive n a b
