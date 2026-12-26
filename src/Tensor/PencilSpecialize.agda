@@ -7,8 +7,8 @@
 --   * a restriction of W (the pencil (I, E₁₂)), whose border decomposition `W-border`
 --     has order 1; restriction preserves order and number of terms.
 -- `specialize` turns either into an `Approx T h 2`.  The remaining modules of this family
--- produce the evidence for the classical normal forms of a pencil
--- (Landsberg, Tensors: Geometry and Applications, AMS 2012, §10.3, Kronecker normal form).
+-- supply the evidence for the normal forms of a pencil
+-- (Gantmacher, The Theory of Matrices, vol. 2, Chapter XII).
 open import Algebra.Bundles using (CommutativeRing)
 import Tensor.Coefficients
 open import Relation.Nullary using (¬_)
