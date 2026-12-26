@@ -15,6 +15,7 @@ open import Data.Maybe.Base using (Maybe; just; nothing; is-just)
 open import Relation.Nullary using (yes; no; does)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 import Data.Nat.Properties as ℕP
+open import Algebra.Properties.Semiring.Sum ℕP.+-*-semiring using (*-distribˡ-sum; *-distribʳ-sum)
 open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid
   using (sum; sum-cong-≋; ∑-comm; ∑-distrib-+) renaming (sum-replicate-zero to zeros)
 
@@ -46,10 +47,8 @@ partition {a} {n} π = trans (sym (sum-cong-≋ {a} (λ x → label-sum (π x)))
 
 -- Σ_x Σ_y f x · g y = (Σ f)(Σ g)
 sum-scale : ∀ {m} (c : ℕ) (f : Fin m → ℕ) → sum {m} (λ i → c * f i) ≡ c * sum {m} f
-sum-scale {zero} c f = sym (ℕP.*-zeroʳ c)
-sum-scale {suc m} c f = trans (cong (c * f fz +_) (sum-scale c (λ i → f (fs i)))) (sym (ℕP.*-distribˡ-+ c (f fz) _))
+sum-scale c f = sym (*-distribˡ-sum c f)
 
 sum-product : ∀ {a b} (f : Fin a → ℕ) (g : Fin b → ℕ) →
   sum {a} (λ x → sum {b} (λ y → f x * g y)) ≡ sum {a} f * sum {b} g
-sum-product {zero} f g = refl
-sum-product {suc a} f g = trans (cong₂ _+_ (sum-scale (f fz) g) (sum-product (λ i → f (fs i)) g)) (sym (ℕP.*-distribʳ-+ (sum g) (f fz) _))
+sum-product {a} f g = trans (sum-cong-≋ {a} (λ x → sum-scale (f x) g)) (sym (*-distribʳ-sum (sum g) f))

@@ -37,6 +37,7 @@ open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; sym; trans)
 open import Relation.Binary.PropositionalEquality.Properties using (module ≡-Reasoning)
 open import Algebra.Bundles using (CommutativeRing)
+open import Algebra.Properties.Semiring.Sum ℕₚ.+-*-semiring using () renaming (*-distribʳ-sum to ∑-distribʳ)
 open import Algebra.Properties.CommutativeMonoid.Sum ℕₚ.+-0-commutativeMonoid using () renaming (sum to ∑)
 open import Algebra.Properties.Semiring.Sum (CommutativeRing.semiring ℤₚ.+-*-commutativeRing)
   using (sum; sum-cong-≋; *-distribˡ-sum)
@@ -152,8 +153,7 @@ pos-sum {zero}  f = refl
 pos-sum {suc n} f = trans (ℤₚ.pos-+ (f zero) (∑ (λ k → f (suc k)))) (cong (+ f zero +ᶻ_) (pos-sum (λ k → f (suc k))))
 
 ∑-* : ∀ {n} (f : Fin n → ℕ) c → ∑ f * c ≡ ∑ (λ k → f k * c)
-∑-* {zero}  f c = refl
-∑-* {suc n} f c = trans (ℕₚ.*-distribʳ-+ c (f zero) (∑ (λ k → f (suc k)))) (cong (λ z → f zero * c + z) (∑-* (λ k → f (suc k)) c))
+∑-* f c = ∑-distribʳ c f
 
 -- Each position contributes  n! · b_k V(b − e_k)  (to the right) or the
 -- count of the shape with the corner removed (to the left).
