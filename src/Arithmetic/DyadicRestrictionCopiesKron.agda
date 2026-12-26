@@ -1,0 +1,195 @@
+{-# OPTIONS --safe --without-K #-}
+-- Entries of direct copies.  Write an index of `copies m T` as `nf a s`, with `a` the leg-wise block numbers (< m)
+-- and `s` the leg-wise position in a block.  Then
+--     copies-nf   copies m T (nf a s) ≡ dgv a * T s
+-- where `dgv a` is 1 when all blocks agree, 0 otherwise (and m when there are no legs).
+module Arithmetic.DyadicRestrictionCopiesKron where
+
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
+open import Data.List.Base using (List; []; _∷_; map)
+open import Data.Maybe.Base using (Maybe; nothing; just; maybe′)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_]′)
+open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
+open import Data.Unit.Base using (⊤; tt)
+open import Data.Empty using (⊥-elim)
+open import Algebra.Bundles using (CommutativeSemiring)
+open import Data.Fin.Base as Fin using (Fin; _↑ˡ_; _↑ʳ_; splitAt; combine; remQuot)
+import Data.Fin.Properties as FP
+open import Relation.Nullary.Decidable.Core using (Dec; yes; no)
+open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ)
+import Data.Rational.Properties as QP
+open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym; trans; cong; cong₂)
+open import Arithmetic.HeightBoundedRestrictionEntry
+open import Arithmetic.HeightBoundedRestriction
+open import Arithmetic.DyadicRestriction using (copies; zipSuc)
+open import Arithmetic.DyadicRestrictionCoc
+open import Arithmetic.DyadicRestrictionOtimes2
+open import Arithmetic.DyadicRestrictionCopies using (leftMat; rightMat; leftMat-↑ˡ; leftMat-↑ʳ; rightMat-↑ˡ; rightMat-↑ʳ)
+open import Matrix.BlockCat (CommutativeSemiring.semiring CS) using (fin-cases)
+open import Tensor.Finite CS
+open import Tensor.Legwise using (Zip; end; leg; unpair; module Ops)
+open Ops CS using (direct; left; right; kron)
+
+------------------------------------------------------------------------
+-- Counting
+
+cnt : ℕ → ℚ
+cnt zero    = 0ℚ
+cnt (suc n) = 1ℚ ℚ.+ cnt n
+
+cnt-+ : ∀ a b → cnt (a +ₙ b) ≡ cnt a ℚ.+ cnt b
+cnt-+ zero    b = sym (QP.+-identityˡ _)
+cnt-+ (suc a) b = trans (cong (1ℚ ℚ.+_) (cnt-+ a b)) (sym (QP.+-assoc 1ℚ (cnt a) (cnt b)))
+
+cnt-* : ∀ a b → cnt (a ×ₙ b) ≡ cnt a ℚ.* cnt b
+cnt-* zero    b = sym (QP.*-zeroˡ (cnt b))
+cnt-* (suc a) b =
+  trans (cnt-+ b (a ×ₙ b))
+    (trans (cong (cnt b ℚ.+_) (cnt-* a b))
+      (sym (trans (QP.*-distribʳ-+ (cnt b) 1ℚ (cnt a)) (cong (ℚ._+ (cnt a ℚ.* cnt b)) (QP.*-identityˡ (cnt b))))))
+
+------------------------------------------------------------------------
+-- Block numbers
+
+ite : ∀ {P : Set} → Dec P → ℚ → ℚ → ℚ
+ite (yes _) x y = x
+ite (no _)  x y = y
+
+-- one block number per leg
+Qv : ℕ → List ℕ → Set
+Qv m []       = ⊤
+Qv m (d ∷ ds) = Fin m × Qv m ds
+
+-- 1 when every block number equals a
+eqQ : ∀ {m} (a : Fin m) ds → Qv m ds → ℚ
+eqQ a []       tt       = 1ℚ
+eqQ a (d ∷ ds) (b , bs) = ite (a FP.≟ b) (eqQ a ds bs) 0ℚ
+
+dgv : ∀ m ds → Qv m ds → ℚ
+dgv m []       tt       = cnt m
+dgv m (d ∷ ds) (a , as) = eqQ a ds as
+
+-- index of copies m from block numbers and positions
+nf : ∀ m ds → Qv m ds → Index ds → Index (map (m ×ₙ_) ds)
+nf m []       tt       tt       = tt
+nf m (d ∷ ds) (a , as) (s , ss) = combine a s , nf m ds as ss
+
+consQ : ∀ {m} d ds → Fin m → Maybe (Qv m ds) → Maybe (Qv m (d ∷ ds))
+consQ d ds a (just v) = just (a , v)
+consQ d ds a nothing  = nothing
+
+allZ : ∀ {m} ds → Qv (suc m) ds → ℚ
+allZ []       tt             = 1ℚ
+allZ (d ∷ ds) (Fin.zero  , as)   = allZ ds as
+allZ (d ∷ ds) (Fin.suc a , as)   = 0ℚ
+
+-- the block numbers lowered by one, when none is zero
+preQ : ∀ {m} ds → Qv (suc m) ds → Maybe (Qv m ds)
+preQ []       tt             = just tt
+preQ (d ∷ ds) (Fin.zero  , as)   = nothing
+preQ (d ∷ ds) (Fin.suc a , as)   = consQ d ds a (preQ ds as)
+
+eqQ-zero : ∀ {m} ds (as : Qv (suc m) ds) → eqQ Fin.zero ds as ≡ allZ ds as
+eqQ-zero []       tt            = refl
+eqQ-zero (d ∷ ds) (Fin.zero  , as)  = eqQ-zero ds as
+eqQ-zero (d ∷ ds) (Fin.suc a , as)  = refl
+
+ite-suc : ∀ {n} (P Q : Fin n) (r u : ℚ) → r ≡ u → ite (Fin.suc P FP.≟ Fin.suc Q) r 0ℚ ≡ ite (P FP.≟ Q) u 0ℚ
+ite-suc P Q r u e with P FP.≟ Q
+... | yes _ = e
+... | no _  = refl
+
+eqQ-suc : ∀ {m} (a₀ : Fin m) ds (as : Qv (suc m) ds) →
+  eqQ (Fin.suc a₀) ds as ≡ maybe′ (eqQ a₀ ds) 0ℚ (preQ ds as)
+eqQ-suc a₀ []       tt            = refl
+eqQ-suc a₀ (d ∷ ds) (Fin.zero  , as)  = refl
+eqQ-suc a₀ (d ∷ ds) (Fin.suc b , as)  = step (preQ ds as) (eqQ-suc a₀ ds as)
+  where
+  step : ∀ u → eqQ (Fin.suc a₀) ds as ≡ maybe′ (eqQ a₀ ds) 0ℚ u →
+    ite (Fin.suc a₀ FP.≟ Fin.suc b) (eqQ (Fin.suc a₀) ds as) 0ℚ ≡ maybe′ (eqQ a₀ (d ∷ ds)) 0ℚ (consQ d ds b u)
+  step (just v) e = ite-suc a₀ b _ _ e
+  step nothing  e with Fin.suc a₀ FP.≟ Fin.suc b
+  ... | yes _ = e
+  ... | no _  = refl
+
+maybe-consQ : ∀ {m} d ds (a : Fin m) (u : Maybe (Qv m ds)) →
+  maybe′ (dgv m (d ∷ ds)) 0ℚ (consQ d ds a u) ≡ maybe′ (eqQ a ds) 0ℚ u
+maybe-consQ d ds a (just v) = refl
+maybe-consQ d ds a nothing  = refl
+
+-- Copies m+1 split into the first block and the other m.
+dgv-suc : ∀ m ds (a : Qv (suc m) ds) → dgv (suc m) ds a ≡ allZ ds a ℚ.+ maybe′ (dgv m ds) 0ℚ (preQ ds a)
+dgv-suc m []       tt = refl
+dgv-suc m (d ∷ ds) (Fin.zero , as) = trans (eqQ-zero ds as) (sym (QP.+-identityʳ _))
+dgv-suc m (d ∷ ds) (Fin.suc a₀ , as) =
+  trans (eqQ-suc a₀ ds as) (sym (trans (QP.+-identityˡ _) (maybe-consQ d ds a₀ (preQ ds as))))
+
+------------------------------------------------------------------------
+-- The two injections of `copies (suc m)` as partial index maps
+
+gLleg : ∀ d e → Fin (d +ₙ e) → Maybe (Fin d)
+gLleg d e i = [ just , (λ _ → nothing) ]′ (splitAt d i)
+
+gRleg : ∀ d e → Fin (d +ₙ e) → Maybe (Fin e)
+gRleg d e i = [ (λ _ → nothing) , just ]′ (splitAt d i)
+
+gL : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Pf fs ds
+gL end       = []
+gL (leg {d} {e} z) = gLleg d _ ∷ gL z
+
+gR : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Pf fs es
+gR end       = []
+gR (leg {d} {e} z) = gRleg d _ ∷ gR z
+
+gLleg-↑ˡ : ∀ d e (a : Fin d) → gLleg d e (a ↑ˡ e) ≡ just a
+gLleg-↑ˡ d e a rewrite FP.splitAt-↑ˡ d a e = refl
+
+gLleg-↑ʳ : ∀ d e (b : Fin e) → gLleg d e (d ↑ʳ b) ≡ nothing
+gLleg-↑ʳ d e b rewrite FP.splitAt-↑ʳ d e b = refl
+
+gRleg-↑ˡ : ∀ d e (a : Fin d) → gRleg d e (a ↑ˡ e) ≡ nothing
+gRleg-↑ˡ d e a rewrite FP.splitAt-↑ˡ d a e = refl
+
+gRleg-↑ʳ : ∀ d e (b : Fin e) → gRleg d e (d ↑ʳ b) ≡ just b
+gRleg-↑ʳ d e b rewrite FP.splitAt-↑ʳ d e b = refl
+
+leftSel : ∀ d e (i : Fin (d +ₙ e)) (k : Fin d) → leftMat d e i k ≡ rowOf (gLleg d e i) k
+leftSel d e i k = fin-cases d e (λ i → leftMat d e i k ≡ rowOf (gLleg d e i) k)
+  (λ a → trans (leftMat-↑ˡ d e a k) (cong (λ o → rowOf o k) (sym (gLleg-↑ˡ d e a))))
+  (λ b → trans (leftMat-↑ʳ d e b k) (cong (λ o → rowOf o k) (sym (gLleg-↑ʳ d e b)))) i
+
+rightSel : ∀ d e (i : Fin (d +ₙ e)) (k : Fin e) → rightMat d e i k ≡ rowOf (gRleg d e i) k
+rightSel d e i k = fin-cases d e (λ i → rightMat d e i k ≡ rowOf (gRleg d e i) k)
+  (λ a → trans (rightMat-↑ˡ d e a k) (cong (λ o → rowOf o k) (sym (gRleg-↑ˡ d e a))))
+  (λ b → trans (rightMat-↑ʳ d e b k) (cong (λ o → rowOf o k) (sym (gRleg-↑ʳ d e b)))) i
+
+left-sel : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) → left z ≋ᵐ selMaps (gL z)
+left-sel end       = []
+left-sel (leg {d} {e} z) = (λ i k → leftSel d _ i k) ∷ left-sel z
+
+right-sel : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) → right z ≋ᵐ selMaps (gR z)
+right-sel end       = []
+right-sel (leg {d} {e} z) = (λ i k → rightSel d _ i k) ∷ right-sel z
+
+------------------------------------------------------------------------
+-- Where the injections send an index in normal form
+
+L-sum : ∀ m ds (a : Qv (suc m) ds) (s : Index ds) →
+  (gapp (gL (zipSuc ds m)) (nf (suc m) ds a s) ≡ nothing × allZ ds a ≡ 0ℚ) ⊎
+  (gapp (gL (zipSuc ds m)) (nf (suc m) ds a s) ≡ just s × allZ ds a ≡ 1ℚ)
+L-sum m []       tt tt = inj₂ (refl , refl)
+L-sum m (d ∷ ds) (Fin.zero , as) (s₀ , ss) with L-sum m ds as ss
+... | inj₁ (p , q) = inj₁ (cong₂ consM (gLleg-↑ˡ d (m ×ₙ d) s₀) p , q)
+... | inj₂ (p , q) = inj₂ (cong₂ consM (gLleg-↑ˡ d (m ×ₙ d) s₀) p , q)
+L-sum m (d ∷ ds) (Fin.suc a₀ , as) (s₀ , ss) =
+  inj₁ (cong₂ consM (gLleg-↑ʳ d (m ×ₙ d) (combine a₀ s₀)) refl , refl)
+
+R-sum : ∀ m ds (a : Qv (suc m) ds) (s : Index ds) →
+  (gapp (gR (zipSuc ds m)) (nf (suc m) ds a s) ≡ nothing × preQ ds a ≡ nothing) ⊎
+  Σ (Qv m ds) λ a′ → gapp (gR (zipSuc ds m)) (nf (suc m) ds a s) ≡ just (nf m ds a′ s) × preQ ds a ≡ just a′
+R-sum m []       tt tt = inj₂ (tt , refl , refl)
+R-sum m (d ∷ ds) (Fin.zero , as) (s₀ , ss) = inj₁ (cong₂ consM (gRleg-↑ˡ d (m ×ₙ d) s₀) refl , refl)
+R-sum m (d ∷ ds) (Fin.suc a₀ , as) (s₀ , ss) with R-sum m ds as ss
+... | inj₁ (p , q) = inj₁ (cong₂ consM (gRleg-↑ʳ d (m ×ₙ d) (combine a₀ s₀)) p , cong (consQ d ds a₀) q)
+... | inj₂ (a′ , p , q) =
+  inj₂ ((a₀ , a′) , cong₂ consM (gRleg-↑ʳ d (m ×ₙ d) (combine a₀ s₀)) p , cong (consQ d ds a₀) q)
