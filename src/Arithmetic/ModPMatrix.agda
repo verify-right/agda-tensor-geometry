@@ -10,7 +10,7 @@ open import Modular.Base using (modulus)
 module Arithmetic.ModPMatrix (k : ℕ) (prime : Prime (modulus k)) where
 
 open import Data.Nat.Base using (suc; zero)
-open import Data.Fin.Base using (Fin; toℕ) renaming (zero to fzero; suc to fsuc)
+open import Data.Fin.Base using (Fin; toℕ)
 open import Data.Fin.Properties using (_≟_)
 import Data.Integer.Properties as ZP
 open import Data.Integer.Base as Z using (ℤ; +_)
@@ -25,14 +25,13 @@ open import LinearAlgebra.Elimination isCommutativeRing _≟_ inverse using (Mat
 open import LinearAlgebra.ImageCount isCommutativeRing inverse nontrivial using (_∙_)
 open import LinearAlgebra.RankTranspose isCommutativeRing inverse nontrivial using (Id)
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid (record { isCommutativeRing = isCommutativeRing })) using (sum)
+import Algebra.FinSum as FinSum
 
 private
   module ZS = ZM
 
 modp-sum : ∀ n (f : Fin n → ℤ) → modp (ZM.sum f) ≡ sum (λ i → modp (f i))
-modp-sum zero f = refl
-modp-sum (suc n) f = trans (modp-+ (f fzero) (ZM.sum (λ i → f (fsuc i))))
-  (cong (modp (f fzero) ⊕_) (modp-sum n (λ i → f (fsuc i))))
+modp-sum _ = FinSum.hom (CommutativeRing.+-monoid (record { isCommutativeRing = isCommutativeRing })) modp modp-+ refl
 
 -- Entrywise reduction.
 reduce-matrix : ∀ {m n} → ZM.Matrix m n → Matrix m n

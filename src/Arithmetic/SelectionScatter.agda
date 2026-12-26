@@ -15,10 +15,11 @@ module Arithmetic.SelectionScatter {c ℓ} (R : CommutativeSemiring c ℓ) where
 
 open CommutativeSemiring R hiding (zero)
 open import Data.Fin.Base using (Fin; zero; suc)
-open import Data.Fin.Properties using (_≟_; suc-injective)
+open import Data.Fin.Properties using (_≟_)
 open import Relation.Nullary using (Dec; yes; no)
 open import Relation.Binary.PropositionalEquality as P using (_≡_; _≢_)
 open import Matrix.Base semiring using (Matrix; _·_; _≋_; I; sum; sum-cong-≋; sum-zero; delta-left)
+import Algebra.FinSumSupport +-monoid as Support
 import Matrix.IdentityBlocks semiring as Identity
 
 I-diag : ∀ {n} (a : Fin n) → I a a ≈ 1#
@@ -29,15 +30,7 @@ I-off = Identity.I-off _ _
 
 -- One nonzero summand. The zero-index tail is a sum of zeros.
 sum-single : ∀ {m} (t : Fin m) (f : Fin m → Carrier) → (∀ s → s ≢ t → f s ≈ 0#) → sum f ≈ f t
-sum-single zero f z = trans (+-cong refl (zeros (λ i → z (suc i) (λ ())))) (+-identityʳ _)
-  where
-  zeros : ∀ {n} {g : Fin n → Carrier} → (∀ i → g i ≈ 0#) → sum g ≈ 0#
-  zeros {n} zg = trans (sum-cong-≋ {n} zg) (sum-zero n)
-sum-single (suc t) f z =
-  trans (+-cong (z zero (λ ()))
-                (sum-single t (λ i → f (suc i))
-                  (λ s ne → z (suc s) (λ eq → ne (suc-injective eq)))))
-        (+-identityˡ _)
+sum-single t f = Support.sum-single f t
 
 module Injective {m n} (e : Fin m → Fin n) (inj : ∀ {i j} → e i ≡ e j → i ≡ j) where
 

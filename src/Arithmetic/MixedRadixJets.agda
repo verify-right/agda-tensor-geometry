@@ -22,8 +22,9 @@ open import LinearAlgebra.LevelTriangular R using (Triangular; DiagonalInjective
 open import LinearAlgebra.LevelTriangularTensor R using (tensor-injective-below)
 open import LinearAlgebra.LevelTriangularPower R using (powerLevel; power-injective-below)
 open CommutativeRing R using (Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans; semiring; commutativeSemiring; zeroˡ; zeroʳ; *-assoc)
-  renaming (*-cong to *ᴿ-cong; +-cong to +ᴿ-cong; +-identityˡ to +ᴿ-identityˡ; *-comm to *ᴿ-comm)
+  renaming (*-cong to *ᴿ-cong; *-comm to *ᴿ-comm)
 open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋; *-distribˡ-sum)
+open import Algebra.FinSumSupport (CommutativeRing.+-monoid R) using (sum-single) renaming (sum-zeros to sum-zero′)
 open import Matrix.Kronecker commutativeSemiring using (sum-combine; power)
 import Data.Fin.Properties as FP
 open import Relation.Nullary using (Dec; yes; no)
@@ -47,15 +48,6 @@ eval-X a = PS.solve 1 (λ a → PS.con (+ 0) PS.:+ a PS.:* (PS.con (+ 1) PS.:+ a
 eval-X-pow : ∀ a v → eval (pow X v) a ≈ VI.pw a v
 eval-X-pow a zero = eval-const 1# a
 eval-X-pow a (suc v) = trans (eval-* X (pow X v) a) (*ᴿ-cong (eval-X a) (eval-X-pow a v))
-
-sum-zero′ : ∀ {n} (f : Fin n → Carrier) → (∀ p → f p ≈ 0#) → sum f ≈ 0#
-sum-zero′ {zero} f z = refl
-sum-zero′ {suc n} f z = trans (+ᴿ-cong (z Fin.zero) (sum-zero′ (λ p → f (Fin.suc p)) (λ p → z (Fin.suc p)))) (+ᴿ-identityˡ 0#)
-
--- A sum of terms vanishing off one index is the term at that index.
-sum-single : ∀ {n} (f : Fin n → Carrier) (q : Fin n) → (∀ p → p ≡.≢ q → f p ≈ 0#) → sum f ≈ f q
-sum-single {suc n} f Fin.zero off = trans (+ᴿ-cong refl (sum-zero′ (λ p → f (Fin.suc p)) (λ p → off (Fin.suc p) (λ ())))) (CommutativeRing.+-identityʳ R _)
-sum-single {suc n} f (Fin.suc q) off = trans (+ᴿ-cong (off Fin.zero (λ ())) (sum-single (λ p → f (Fin.suc p)) q (λ p ne → off (Fin.suc p) (λ e → ne (FP.suc-injective e))))) (+ᴿ-identityˡ _)
 
 member : ∀ (as : List Carrier) (i : Fin (length as)) → Any (lookup as i ≈_) as
 member (a ∷ as) Fin.zero = here refl

@@ -23,6 +23,7 @@ open import Function.Base using (_∘_)
 open import Relation.Nullary.Decidable.Core using (Dec; yes; no)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Algebra.Properties.Semiring.Sum R using (sum; sum-cong-≋)
+open import Algebra.FinSumSupport +-monoid using () renaming (sum-zeros to sum-zero)
 
 private
   transport : ∀ {x y} → x ≡ y → x ≈ y
@@ -45,11 +46,6 @@ private
     sum f ≈ sum {m} (λ i → f (i ↑ˡ n)) + sum {n} (λ j → f (m ↑ʳ j))
   sum-↑ ℕ.zero f = sym (+-identityˡ _)
   sum-↑ (ℕ.suc m) f = trans (+-cong refl (sum-↑ m (f ∘ fsuc))) (sym (+-assoc _ _ _))
-
-  sum-zero : ∀ {n} (f : Fin n → Carrier) → (∀ i → f i ≈ 0#) → sum f ≈ 0#
-  sum-zero {ℕ.zero} f _ = refl
-  sum-zero {ℕ.suc n} f z =
-    trans (+-cong (z fzero) (sum-zero (f ∘ fsuc) (z ∘ fsuc))) (+-identityˡ 0#)
 
 -- Embed the prefix 0, …, t and the complementary tail into Fin (cap + 1).
 prefix-at : ∀ cap t (le : t ≤ cap) → Fin (ℕ.suc t) → Fin (ℕ.suc cap)

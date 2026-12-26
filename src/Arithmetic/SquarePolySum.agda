@@ -7,21 +7,17 @@
 open import Algebra.Bundles using (CommutativeRing)
 module Arithmetic.SquarePolySum {c ℓ} (R : CommutativeRing c ℓ) where
 
-open import Data.Fin.Base using (Fin) renaming (zero to fzero; suc to fsuc)
-open import Data.Nat.Base using (zero; suc)
+open import Data.Fin.Base using (Fin)
 open import Polynomial.ListRing R
-  using (Poly; _*ₚ_; _≈ₚ_; ≈-refl; ≈-trans; +-cong; *-distribˡ; *-zeroʳ)
+  using (Poly; _*ₚ_; _≈ₚ_; ≈-trans; polyRing)
+import Algebra.Properties.Semiring.Sum (CommutativeRing.semiring polyRing) as PolySum
 open import Arithmetic.CoefficientSum R using (psum)
 
 psum-cong : ∀ {n} {f g : Fin n → Poly} → (∀ k → f k ≈ₚ g k) → psum f ≈ₚ psum g
-psum-cong {zero} _ = ≈-refl
-psum-cong {suc n} e = +-cong (e fzero) (psum-cong (λ k → e (fsuc k)))
+psum-cong = PolySum.sum-cong-≋
 
 psum-mul : ∀ {n} V (f : Fin n → Poly) → V *ₚ psum f ≈ₚ psum (λ k → V *ₚ f k)
-psum-mul {zero} V _ = *-zeroʳ V
-psum-mul {suc n} V f =
-  ≈-trans (*-distribˡ V (f fzero) (psum (λ k → f (fsuc k))))
-          (+-cong ≈-refl (psum-mul V (λ k → f (fsuc k))))
+psum-mul = PolySum.*-distribˡ-sum
 
 psum-mul₂ : ∀ {m n} V (f : Fin m → Fin n → Poly) →
   V *ₚ psum (λ i → psum (f i)) ≈ₚ psum (λ i → psum (λ j → V *ₚ f i j))

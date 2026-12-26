@@ -7,8 +7,9 @@
 open import Algebra.Bundles using (CommutativeSemiring)
 module Arithmetic.SelectorCount {c ℓ} (R : CommutativeSemiring c ℓ) where
 
-open CommutativeSemiring R using (Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans; setoid; semiring; *-identityˡ; zeroˡ; zeroʳ; +-identityʳ; +-identityˡ; +-cong; *-cong)
+open CommutativeSemiring R using (Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans; setoid; semiring; *-identityˡ; zeroˡ; zeroʳ; +-identityˡ; *-cong)
 open import Matrix.Base semiring using (sum; sum-cong-≋)
+open import Algebra.FinSumSupport (CommutativeSemiring.+-monoid R) using (sum-zeros; sum-single)
 open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Fin.Base as Fin using (Fin)
 import Data.Fin.Properties as FP
@@ -23,10 +24,6 @@ svec : ∀ {a} n → (Vec (Fin a) n → Carrier) → Carrier
 svec zero F = F []
 svec {a} (suc n) F = sum {a} (λ x → svec n (λ t → F (x ∷ t)))
 
-sum-zeros : ∀ {k} (g : Fin k → Carrier) → (∀ i → g i ≈ 0#) → sum g ≈ 0#
-sum-zeros {zero} g z = refl
-sum-zeros {suc k} g z = trans (+-cong (z Fin.zero) (sum-zeros (λ i → g (Fin.suc i)) (λ i → z (Fin.suc i)))) (+-identityʳ 0#)
-
 -- The laws of `svec`, from `Algebra.WordSum`; the letter sum is `sum`.
 svec-isWordSum : ∀ {a} → IsWordSum setoid [] _∷_ (λ _ → sum {a}) (svec {a})
 svec-isWordSum = record { at-nil = λ _ → refl ; at-cons = λ _ _ → refl }
@@ -35,11 +32,6 @@ module Svec {a} = Laws setoid (svec-isWordSum {a}) (λ _ → sum-cong-≋ {a})
 
 svec-cong : ∀ {a} n {F G : Vec (Fin a) n → Carrier} → (∀ t → F t ≈ G t) → svec n F ≈ svec n G
 svec-cong = Svec.cong
-
-sum-single : ∀ {n} (f : Fin n → Carrier) q → (∀ q′ → q′ ≡.≢ q → f q′ ≈ 0#) → sum f ≈ f q
-sum-single {suc n} f Fin.zero off = trans (+-cong refl (sum-zeros (λ i → f (Fin.suc i)) (λ i → off (Fin.suc i) (λ ())))) (+-identityʳ _)
-sum-single {suc n} f (Fin.suc q) off = trans (+-cong (off Fin.zero (λ ())) (sum-single (λ i → f (Fin.suc i)) q (λ q′ ne → off (Fin.suc q′) (λ eq → ne (FP.suc-injective eq)))))
-  (+-identityˡ _)
 
 svec-zero : ∀ {a} n → svec {a} n (λ _ → 0#) ≈ 0#
 svec-zero {a} n = Svec.closed (_≈ 0#) trans (λ _ → sum-zeros {a} _) n (λ _ → refl)

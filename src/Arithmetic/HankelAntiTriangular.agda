@@ -7,9 +7,10 @@
 open import Algebra.Bundles using (CommutativeRing)
 module Arithmetic.HankelAntiTriangular {c ℓ} (R : CommutativeRing c ℓ) where
 
-open CommutativeRing R using (Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans; semiring; zeroˡ; zeroʳ; *-identityˡ; +-identityʳ; *-comm)
-  renaming (*-cong to *-cong; +-cong to +-cong′)
+open CommutativeRing R using (Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans; semiring; zeroˡ; zeroʳ; *-identityˡ; *-comm)
+  renaming (*-cong to *-cong)
 open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋; _·_; _≋_; I; ≋-refl; ≋-sym; ≋-trans; ·-cong; ·-assoc; ·-identityʳ; delta-right)
+open import Algebra.FinSumSupport (CommutativeRing.+-monoid R) using (sum-zeros; sum-single)
 open import Matrix.IdentityBlocks semiring using (I-same; I-off)
 open import LinearAlgebra.UnitTriangularInverse R using (lower-inverse)
 open import Polynomial.MonomialExpansion R using (kron; kron-refl; kron-neq)
@@ -24,16 +25,6 @@ import Data.Fin.Properties as FP
 open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
 open import Relation.Nullary using (Dec; yes; no)
 import Relation.Binary.PropositionalEquality as ≡
-
-sum-zeros : ∀ {k} (g : Fin k → Carrier) → (∀ i → g i ≈ 0#) → sum g ≈ 0#
-sum-zeros {zero} g z = refl
-sum-zeros {suc k} g z = trans (+-cong′ (z Fin.zero) (sum-zeros (λ i → g (Fin.suc i)) (λ i → z (Fin.suc i)))) (+-identityʳ 0#)
-
--- Σ over Fin with a single non-zero term.
-sum-single : ∀ {n} (f : Fin n → Carrier) q → (∀ q′ → q′ ≡.≢ q → f q′ ≈ 0#) → sum f ≈ f q
-sum-single {suc n} f Fin.zero off = trans (+-cong′ refl (sum-zeros (λ i → f (Fin.suc i)) (λ i → off (Fin.suc i) (λ ())))) (+-identityʳ _)
-sum-single {suc n} f (Fin.suc q) off = trans (+-cong′ (off Fin.zero (λ ())) (sum-single (λ i → f (Fin.suc i)) q (λ q′ ne → off (Fin.suc q′) (λ eq → ne (FP.suc-injective eq)))))
-  (CommutativeRing.+-identityˡ R _)
 
 I-kron : ∀ {n} (j e : Fin n) → I j e ≈ kron (toℕ j) (toℕ e)
 I-kron j e with j FP.≟ e

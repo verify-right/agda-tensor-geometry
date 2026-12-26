@@ -17,6 +17,8 @@ import Algebra.Properties.CommutativeMonoid.Sum as SumP
 import Matrix.Determinant as Det
 open CommutativeRing S
 open SumP +-commutativeMonoid using (sum; sum-cong-≋)
+open import Algebra.FinSumSupport +-monoid public using (sum-single) renaming (sum-zeros to sum-zero)
+import Algebra.FinSum as FinSum
 open Det S using (box; box-cong; box-const-zero)
 
 private variable m d n : ℕ
@@ -30,25 +32,12 @@ module Additive {c′ ℓ′} (T : CommutativeRing c′ ℓ′) (φ : Carrier �
     module TB = Det T
 
   sum-add : (f : Fin n → Carrier) → φ (sum f) T.≈ TS.sum (λ i → φ (f i))
-  sum-add {zero} f = φ0
-  sum-add {suc n} f = T.trans (φ+ _ _) (T.+-cong T.refl (sum-add (λ i → f (fs i))))
+  sum-add = FinSum.hom T.+-monoid φ φ+ φ0
 
   box-add : (F : Vec (Fin m) d → Carrier) → φ (box F) T.≈ TB.box (λ σ → φ (F σ))
   box-add {d = zero} F = T.refl
   box-add {m = m} {d = suc d} F = T.trans (sum-add (λ a → box (λ v → F (a ∷ v))))
     (TS.sum-cong-≋ {m} (λ a → box-add (λ σ → F (a ∷ σ))))
-
-sum-zero : (f : Fin n → Carrier) → (∀ j → f j ≈ 0#) → sum f ≈ 0#
-sum-zero {zero} f h = refl
-sum-zero {suc n} f h = trans (+-cong (h fz) (sum-zero (λ j → f (fs j)) (λ j → h (fs j)))) (+-identityˡ 0#)
-
-sum-single : (f : Fin n → Carrier) (i : Fin n) → (∀ j → ¬ (j ≡ i) → f j ≈ 0#) → sum f ≈ f i
-sum-single f fz h = trans (+-cong refl (sum-zero (λ j → f (fs j)) (λ j → h (fs j) (λ ())))) (+-identityʳ _)
-sum-single {suc n} f (fs i) h = trans (+-cong (h fz (λ ())) (sum-single (λ j → f (fs j)) i (λ j ne → h (fs j) (λ e → ne (fs-inj e)))))
-  (+-identityˡ _)
-  where
-  fs-inj : ∀ {j k : Fin n} → fs j ≡ fs k → j ≡ k
-  fs-inj P.refl = P.refl
 
 box-zero : (F : Vec (Fin m) d → Carrier) → (∀ σ → F σ ≈ 0#) → box F ≈ 0#
 box-zero {d = d} F h = trans (box-cong {d = d} {F = F} {G = λ _ → 0#} h) (box-const-zero {d = d})

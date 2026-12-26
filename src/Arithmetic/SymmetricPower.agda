@@ -24,6 +24,8 @@ open import Arithmetic.PolynomialBounds Ring
 open CommutativeRing Ring using (Carrier; _+_; _*_; 0#; 1#; _≈_; refl; trans)
   renaming (+-cong to +ᴿ-cong)
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; sum; sum-cong-≋; _≋_; I) renaming (_·_ to _⊙_)
+open import Arithmetic.CoefficientSum Ring public using (psum) renaming (coeff-sum to coeff-psum)
+open import Arithmetic.SquarePolySum Ring public using (psum-cong; psum-mul)
 import Ring.IntegerSolver Ring as S
 import Ring.IntegerSolver polyRing as P
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; s≤s; z≤n; _≤_) renaming (_+_ to _+ₙ_; _∸_ to _∸ₙ_)
@@ -53,22 +55,6 @@ sym n M i j = coeff (column n M (toℕ j)) (toℕ i)
 
 ------------------------------------------------------------------------
 -- Finite sums of polynomials, and the coefficient formula for the substitution.
-
-psum : ∀ {n} → (Fin n → Poly) → Poly
-psum {zero} f = []
-psum {suc n} f = f fz +ₚ psum (λ k → f (fs k))
-
-psum-cong : ∀ {n} {f g : Fin n → Poly} → (∀ k → f k ≈ₚ g k) → psum f ≈ₚ psum g
-psum-cong {zero} e = ≈-refl
-psum-cong {suc n} e = +-cong (e fz) (psum-cong (λ k → e (fs k)))
-
-psum-mul : ∀ {n} V (f : Fin n → Poly) → V *ₚ psum f ≈ₚ psum (λ k → V *ₚ f k)
-psum-mul {zero} V f = *-zeroʳ V
-psum-mul {suc n} V f = ≈-trans (*-distribˡ V (f fz) (psum (λ k → f (fs k)))) (+-cong ≈-refl (psum-mul V (λ k → f (fs k))))
-
-coeff-psum : ∀ {n} (f : Fin n → Poly) i → coeff (psum f) i ≈ sum (λ k → coeff (f k) i)
-coeff-psum {zero} f i = refl
-coeff-psum {suc n} f i = trans (coeff-+ (f fz) (psum (λ k → f (fs k))) i) (+ᴿ-cong refl (coeff-psum {n} (λ k → f (fs k)) i))
 
 coeff-const* : ∀ x F i → coeff (const x *ₚ F) i ≈ x * coeff F i
 coeff-const* x F i = trans (at (*-comm (const x) F) i) (trans (at (*-const F x) i) (coeff-· x F i))

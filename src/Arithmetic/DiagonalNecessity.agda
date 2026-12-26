@@ -31,6 +31,7 @@ open import Relation.Nullary using (yes; no; does)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; _≢_; refl; sym; trans; cong; subst)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing)
+import Algebra.FinSumSupport ZP.+-0-monoid as Support
 open import Integer.Smith using (∣-sum)
 open import Data.Integer.Divisibility.Signed using (∣n⇒∣m*n; ∣m⇒∣m*n)
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
@@ -39,13 +40,7 @@ open import Arithmetic.PrimitiveKernel
 
 -- A sum with one possibly nonzero term.
 sum-single : ∀ {n} (v : Fin n) (f : Fin n → ℤ) → (∀ w → w ≢ v → f w ≡ + 0) → sum f ≡ f v
-sum-single {suc n} zero f h = trans (cong (λ z → f zero ℤ.+ z) (sum-zero′ (λ w → h (suc w) (λ ())))) (ZP.+-identityʳ _)
-  where sum-zero′ : ∀ {k} {g : Fin k → ℤ} → (∀ w → g w ≡ + 0) → sum g ≡ + 0
-        sum-zero′ {k} e = trans (sum-cong-≋ {k} e) (sum-zero k)
-sum-single {suc n} (suc v) f h = trans (cong (λ z → z ℤ.+ sum (λ w → f (suc w))) (h zero (λ ()))) (trans (ZP.+-identityˡ _) (sum-single v (λ w → f (suc w)) (λ w ne → h (suc w) (λ e → ne (suc-inj e)))))
-  where suc-inj : ∀ {k} {a b : Fin k} → suc a ≡ suc b → a ≡ b
-        suc-inj refl = refl
-sum-single {zero} () f h
+sum-single v f = Support.sum-single f v
 
 ------------------------------------------------------------------------
 -- The theorem
