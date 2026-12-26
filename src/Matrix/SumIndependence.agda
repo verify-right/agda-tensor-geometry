@@ -34,6 +34,12 @@ open import Freyd.SplitExact R using (negM-·ʳ)
 Independent : ∀ {m n} → Matrix m n → Set (c ⊔ ℓ)
 Independent {n = n} A = ∀ (X : Matrix n 1) → A · X ≋ O → X ≋ O
 
+-- A matrix with a left inverse has independent columns.
+left-inverse-independent : ∀ {m n} {A : Matrix m n} (M : Matrix n m) → M · A ≋ I → Independent A
+left-inverse-independent {A = A} M e X z = ≋-trans (≋-sym (·-identityˡ X))
+  (≋-trans (·-cong {B = X} (≋-sym e) ≋-refl)
+    (≋-trans (·-assoc M A X) (≋-trans (·-cong {A = M} ≋-refl z) (·-zeroʳ M))))
+
 -- y lies in the column span of A.
 InSpan : ∀ {m n} → Matrix m n → Matrix m 1 → Set (c ⊔ ℓ)
 InSpan {n = n} A y = ∃ λ (X : Matrix n 1) → A · X ≋ y
