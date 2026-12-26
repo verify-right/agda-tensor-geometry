@@ -109,11 +109,11 @@ sumVec-zero a k = sumVec-scale a k 0 (λ _ → 0)
 ------------------------------------------------------------------------
 -- The equality indicator selects one term
 
-private
-  ∑-zero : ∀ {n} (f : Fin n → ℕ) → (∀ y → f y ≡ 0) → ∑ f ≡ 0
-  ∑-zero {zero}  f z = refl
-  ∑-zero {suc n} f z = trans (cong₂ _+_ (z zero) (∑-zero (f ∘ suc) (z ∘ suc))) refl
+∑-zero : ∀ {n} (f : Fin n → ℕ) → (∀ y → f y ≡ 0) → ∑ f ≡ 0
+∑-zero {zero}  f z = refl
+∑-zero {suc n} f z = trans (cong₂ _+_ (z zero) (∑-zero (f ∘ suc) (z ∘ suc))) refl
 
+private
   select : ∀ n x (T : ℕ → ℕ) → x < n → ∑ (λ (y : Fin n) → one-if (toℕ y ℕₚ.≟ x) * T (toℕ y)) ≡ T x
   select (suc n) zero    T _ =
     trans (cong₂ _+_ (cong (_* T 0) (one-if-yes (0 ℕₚ.≟ 0) refl) )
