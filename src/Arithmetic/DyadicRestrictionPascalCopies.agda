@@ -27,6 +27,9 @@ open import Arithmetic.DyadicRestrictionCopies using (copiesMaps; copies-act; co
 open import Arithmetic.DyadicRestrictionCopiesOfCopies using (SelMaps-copies0)
 open import Arithmetic.DyadicRestrictionDirectLemmas using (copies-add-rev)
 open import Arithmetic.DyadicRestrictionCopiesOfCopies using (copies-add)
+open import Arithmetic.DyadicRestrictionKronComm using (SelRestricts-copies-kron-right)
+open import Arithmetic.DyadicRestrictionPascal using (kronL; kronR)
+open import Arithmetic.DyadicRestrictionPascal2 using (_≈ₛ_; _,,_)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts; Restricts)
 open import Tensor.Legwise using (Zip; end; leg; unpair; power-step; module Ops)
@@ -110,3 +113,95 @@ SelRestricts-copies m {Z} (restricts As w , s) =
 
 copies-≡ : ∀ {ds} {a b : ℕ} → a ≡ b → (Z : Tensor ds) → SelRestricts (copies a Z) (copies b Z)
 copies-≡ refl Z = SelRestricts-refl _
+
+------------------------------------------------------------------------
+-- Leg sizes of powers, products and copies, all of the rank of a zip.
+-- `Dist ds es p` witnesses that ds, es, p have equal rank; `pz` is the product zip of two such shapes.
+
+pq : ∀ {ds es p q} → Dist ds es p → Dist ds es q → Shape
+pq end end = []
+pq (leg {p = p} D) (leg {p = q} E) = (p ×ₙ q) ∷ pq D E
+
+pdist : ∀ {ds es p q} (D : Dist ds es p) (E : Dist ds es q) → Dist ds es (pq D E)
+pdist end end = end
+pdist (leg D) (leg E) = leg (pdist D E)
+
+-- Dist p p q from Dist ds es p, Dist ds es q
+dpp : ∀ {ds es p q} → Dist ds es p → Dist ds es q → Dist p p q
+dpp end end = end
+dpp (leg D) (leg E) = leg (dpp D E)
+
+pz : ∀ {ds es p q} (D : Dist ds es p) (E : Dist ds es q) → Zip _×ₙ_ p q (pq D E)
+pz D E = go (dpp D E) D E
+  where
+  go : ∀ {ds es p q} → Dist p p q → (D : Dist ds es p) (E : Dist ds es q) → Zip _×ₙ_ p q (pq D E)
+  go end end end = end
+  go (leg R) (leg D) (leg E) = leg (go R D E)
+
+dX : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Dist ds es ds
+dX end = end
+dX (leg z) = leg (dX z)
+
+dX′ : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Dist ds es es
+dX′ end = end
+dX′ (leg z) = leg (dX′ z)
+
+-- powers of the legs of X, resp. X′
+dpx : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → ∀ j → Dist ds es (map (_^ j) ds)
+dpx end j = end
+dpx (leg z) j = leg (dpx z j)
+
+dpy : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → ∀ k → Dist ds es (map (_^ k) es)
+dpy end k = end
+dpy (leg z) k = leg (dpy z k)
+
+dscale : ∀ {ds es p} (c : ℕ) → Dist ds es p → Dist ds es (map (c ×ₙ_) p)
+dscale c end = end
+dscale c (leg D) = leg (dscale c D)
+
+-- X^j ⊗ X′^k
+Pjk : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (j k : ℕ) → Tensor (pq (dpx z j) (dpy z k))
+Pjk z X X′ j k = kron (pz (dpx z j) (dpy z k)) (power X j) (power X′ k)
+
+-- the word-tree stage  c · (X^j ⊗ X′^k)
+tgt : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (c j k : ℕ) → Stage ds es
+tgt z X X′ c j k = stage _ (dscale c (pdist (dpx z j) (dpy z k))) (copies c (Pjk z X X′ j k))
+
+------------------------------------------------------------------------
+-- A.  X ⊗ (c · X^j ⊗ X′^k)  ≈  c · X^{j+1} ⊗ X′^k.
+
+kronL-tgt : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (c j k : ℕ) →
+  kronL X X′ (tgt z X X′ c j k) ≈ₛ tgt z X X′ c (suc j) k
+kronL-tgt {ds} z X X′ c j k =
+  SelRestricts-trans (SelRestricts-kron-copies-right c zL (zG (dscale c (pdist (dpx z j) (dpy z k)))) X (Pjk z X X′ j k))
+    (SelRestricts-copies c (SelRestricts-kron-assocL (power-step ds j) (pz (dpx z (suc j)) (dpy z k)) (pz (dpx z j) (dpy z k)) zL X (power X j) (power X′ k))) ,,
+  SelRestricts-trans (SelRestricts-copies c (SelRestricts-kron-assocR (power-step ds j) (pz (dpx z (suc j)) (dpy z k)) (pz (dpx z j) (dpy z k)) zL X (power X j) (power X′ k)))
+    (SelRestricts-copies-kron-right c zL (zG (dscale c (pdist (dpx z j) (dpy z k)))) X (Pjk z X X′ j k))
+  where zL = pz (dX z) (pdist (dpx z j) (dpy z k))
+
+------------------------------------------------------------------------
+-- B.  X′ ⊗ (c · X^j ⊗ X′^k)  ≈  c · X^j ⊗ X′^{k+1}.
+
+kronR-tgt : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) (X : Tensor ds) (X′ : Tensor es) (c j k : ℕ) →
+  kronR X X′ (tgt z X X′ c j k) ≈ₛ tgt z X X′ c j (suc k)
+kronR-tgt {ds} {es} z X X′ c j k =
+  SelRestricts-trans (SelRestricts-kron-copies-right c zE zH′ X′ Pt) (SelRestricts-copies c fwd) ,,
+  SelRestricts-trans (SelRestricts-copies c bwd) (SelRestricts-copies-kron-right c zE zH′ X′ Pt)
+  where
+  Pt = Pjk z X X′ j k
+  zH′ = zH (dscale c (pdist (dpx z j) (dpy z k)))
+  zE   = pz (dX′ z) (pdist (dpx z j) (dpy z k))
+  zPjk = pz (dpx z j) (dpy z k)
+  zBA  = pz (dX′ z) (dpx z j)
+  zBAk = pz (pdist (dX′ z) (dpx z j)) (dpy z k)
+  zAB  = pz (dpx z j) (dX′ z)
+  zABk = pz (pdist (dpx z j) (dX′ z)) (dpy z k)
+  zF   = pz (dpx z j) (dpy z (suc k))
+  A = power X j
+  B = power X′ k
+  fwd = SelRestricts-trans (SelRestricts-kron-assocL zBA zBAk zPjk zE X′ A B)
+        (SelRestricts-trans (SelRestricts-kron-left zBAk zABk B (SelRestricts-kron-comm zBA zAB X′ A))
+                            (SelRestricts-kron-assocR zAB zABk (power-step es k) zF A X′ B))
+  bwd = SelRestricts-trans (SelRestricts-kron-assocL zAB zABk (power-step es k) zF A X′ B)
+        (SelRestricts-trans (SelRestricts-kron-left zABk zBAk B (SelRestricts-kron-comm zAB zBA A X′))
+                            (SelRestricts-kron-assocR zBA zBAk zPjk zE X′ A B))
