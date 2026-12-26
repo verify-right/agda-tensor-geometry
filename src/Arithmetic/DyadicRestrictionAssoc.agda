@@ -126,3 +126,58 @@ assoc-iii d e g i k = trans (asc-ʳ {d} {e} {g} (rightMat e g) i k) (sym (go i))
            (sym (trans (cong S (asc-3 d e g c))
              (trans (row-I (e ↑ʳ c) (λ l → rightMat e g l k) (rightMat-↑ʳ d (e +ₙ g) (e ↑ʳ c)))
                     (rightMat-↑ʳ e g c k)))))
+
+------------------------------------------------------------------------
+-- All legs
+
+assocMaps : ∀ {ds es gs fs hs is js} → Zip _+ₙ_ ds es fs → Zip _+ₙ_ fs gs hs → Zip _+ₙ_ es gs is → Zip _+ₙ_ ds is js →
+  Maps hs js
+assocMaps end       end       end       end       = []
+assocMaps (leg {d} {e} z₁) (leg z₂) (leg {e = g} w₁) (leg w₂) = assocMat d e g ∷ assocMaps z₁ z₂ w₁ w₂
+
+SelMaps-assoc : ∀ {ds es gs fs hs is js} (z₁ : Zip _+ₙ_ ds es fs) (z₂ : Zip _+ₙ_ fs gs hs) (w₁ : Zip _+ₙ_ es gs is)
+  (w₂ : Zip _+ₙ_ ds is js) → SelMaps (assocMaps z₁ z₂ w₁ w₂)
+SelMaps-assoc end       end       end       end       = []
+SelMaps-assoc (leg {d} {e} z₁) (leg z₂) (leg {e = g} w₁) (leg w₂) = Sel-assocMat d e g ∷ SelMaps-assoc z₁ z₂ w₁ w₂
+
+assoc-i-maps : ∀ {ds es gs fs hs is js} (z₁ : Zip _+ₙ_ ds es fs) (z₂ : Zip _+ₙ_ fs gs hs) (w₁ : Zip _+ₙ_ es gs is)
+  (w₂ : Zip _+ₙ_ ds is js) → (assocMaps z₁ z₂ w₁ w₂ ⊙ left w₂) ≋ᵐ (left z₂ ⊙ left z₁)
+assoc-i-maps end       end       end       end       = []
+assoc-i-maps (leg {d} {e} z₁) (leg z₂) (leg {e = g} w₁) (leg w₂) = (λ i k → assoc-i d e g i k) ∷ assoc-i-maps z₁ z₂ w₁ w₂
+
+assoc-ii-maps : ∀ {ds es gs fs hs is js} (z₁ : Zip _+ₙ_ ds es fs) (z₂ : Zip _+ₙ_ fs gs hs) (w₁ : Zip _+ₙ_ es gs is)
+  (w₂ : Zip _+ₙ_ ds is js) → ((assocMaps z₁ z₂ w₁ w₂ ⊙ right w₂) ⊙ left w₁) ≋ᵐ (left z₂ ⊙ right z₁)
+assoc-ii-maps end       end       end       end       = []
+assoc-ii-maps (leg {d} {e} z₁) (leg z₂) (leg {e = g} w₁) (leg w₂) = (λ i k → assoc-ii d e g i k) ∷ assoc-ii-maps z₁ z₂ w₁ w₂
+
+assoc-iii-maps : ∀ {ds es gs fs hs is js} (z₁ : Zip _+ₙ_ ds es fs) (z₂ : Zip _+ₙ_ fs gs hs) (w₁ : Zip _+ₙ_ es gs is)
+  (w₂ : Zip _+ₙ_ ds is js) → ((assocMaps z₁ z₂ w₁ w₂ ⊙ right w₂) ⊙ right w₁) ≋ᵐ right z₂
+assoc-iii-maps end       end       end       end       = []
+assoc-iii-maps (leg {d} {e} z₁) (leg z₂) (leg {e = g} w₁) (leg w₂) = (λ i k → assoc-iii d e g i k) ∷ assoc-iii-maps z₁ z₂ w₁ w₂
+
+-- direct w₂ S (direct w₁ T U) ⪰ direct z₂ (direct z₁ S T) U
+SelRestricts-assoc : ∀ {ds es gs fs hs is js} (z₁ : Zip _+ₙ_ ds es fs) (z₂ : Zip _+ₙ_ fs gs hs) (w₁ : Zip _+ₙ_ es gs is)
+  (w₂ : Zip _+ₙ_ ds is js) (S : Tensor ds) (T : Tensor es) (U : Tensor gs) →
+  SelRestricts (direct w₂ S (direct w₁ T U)) (direct z₂ (direct z₁ S T) U)
+SelRestricts-assoc z₁ z₂ w₁ w₂ S T U = restricts A eq , SelMaps-assoc z₁ z₂ w₁ w₂
+  where
+  A = assocMaps z₁ z₂ w₁ w₂
+  V = direct w₁ T U
+  eq : act A (direct w₂ S V) ≈ᵗ direct z₂ (direct z₁ S T) U
+  eq x = trans E1 (trans E2 (trans (sym (QP.+-assoc (act (left z₂ ⊙ left z₁) S x) (act (left z₂ ⊙ right z₁) T x) (act (right z₂) U x))) (cong (ℚ._+ act (right z₂) U x) (sym E3))))
+    where
+    E1 : act A (direct w₂ S V) x ≡
+         act (A ⊙ left w₂) S x ℚ.+ (act ((A ⊙ right w₂) ⊙ left w₁) T x ℚ.+ act ((A ⊙ right w₂) ⊙ right w₁) U x)
+    E1 = trans (act-+ A (act (left w₂) S) (act (right w₂) V) x)
+      (cong₂ ℚ._+_ (sym (act-comp A (left w₂) S x))
+        (trans (sym (act-comp A (right w₂) V x))
+          (trans (act-+ (A ⊙ right w₂) (act (left w₁) T) (act (right w₁) U) x)
+            (cong₂ ℚ._+_ (sym (act-comp (A ⊙ right w₂) (left w₁) T x)) (sym (act-comp (A ⊙ right w₂) (right w₁) U x))))))
+    E2 : act (A ⊙ left w₂) S x ℚ.+ (act ((A ⊙ right w₂) ⊙ left w₁) T x ℚ.+ act ((A ⊙ right w₂) ⊙ right w₁) U x) ≡
+         act (left z₂ ⊙ left z₁) S x ℚ.+ (act (left z₂ ⊙ right z₁) T x ℚ.+ act (right z₂) U x)
+    E2 = cong₂ ℚ._+_ (act-cong {As = A ⊙ left w₂} (assoc-i-maps z₁ z₂ w₁ w₂) (λ _ → refl) x)
+      (cong₂ ℚ._+_ (act-cong {As = (A ⊙ right w₂) ⊙ left w₁} (assoc-ii-maps z₁ z₂ w₁ w₂) (λ _ → refl) x)
+                   (act-cong {As = (A ⊙ right w₂) ⊙ right w₁} (assoc-iii-maps z₁ z₂ w₁ w₂) (λ _ → refl) x))
+    E3 : act (left z₂) (direct z₁ S T) x ≡ act (left z₂ ⊙ left z₁) S x ℚ.+ act (left z₂ ⊙ right z₁) T x
+    E3 = trans (act-+ (left z₂) (act (left z₁) S) (act (right z₁) T) x)
+      (cong₂ ℚ._+_ (sym (act-comp (left z₂) (left z₁) S x)) (sym (act-comp (left z₂) (right z₁) T x)))
