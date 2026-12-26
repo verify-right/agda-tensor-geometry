@@ -25,7 +25,7 @@ import Data.Integer.Properties as ℤP
 import Data.Integer.Divisibility.Signed as ℤD
 open import Data.Rational.Base as ℚ using (ℚ)
 open import Data.Rational.Properties as ℚP using (+-*-commutativeRing)
-open import Relation.Nullary using (¬_; yes; no)
+open import Relation.Nullary using (¬_; yes; no; Dec)
 open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym; trans; cong; cong₂)
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Algebra.Bundles using (CommutativeRing)
@@ -114,3 +114,12 @@ classify b x with val x ℚP.≟ ℚ.0ℚ
 ...   | k , ord@(u , u′ , uu′ , ex) with k ℕP.≤? b
 ...     | yes k≤b = inj₁ (k , u , u′ , k≤b , uu′ , ex)
 ...     | no k≰b = inj₂ (order-divides {suc b} {k} {x} ord (ℕP.≰⇒> k≰b))
+
+-- The data of the uniformizer p in ℤ₍ₚ₎, for clients that apply the generic theory.
+uniformizer = π
+uniformizer≉0 = π≉0′
+uniformizer-nonunit = nonunit′
+uniformizer-domain = domain′
+
+zero? : ∀ x → Dec (R._≈_ x R.0#)
+zero? x = val x ℚP.≟ ℚ.0ℚ
