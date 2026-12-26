@@ -47,6 +47,12 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | The standard library `sum` in `CubeInfluence`, `SliceRank`, `DividedDifference`, `ExponentVectors` and `DeletionComplex` | five private sums over `Fin n` and 9 inductions | `d066ba7`, `78e6df4` | +49 −100 |
 | `Algebra.FinSum`: monotone, closed and homomorphism laws of sums, from the parametricity of `foldr` | 22 lemmas in 20 modules | polynomial-algebra `f2b0de3`, `6a3dfd1` | +84 −53 |
 | `Algebra.FinSumSupport`: sums whose terms vanish, everywhere or away from one index; polynomial sums are the standard `sum` | copies of the two lemmas in seven modules, two private polynomial sums and their laws | polynomial-algebra `aabe436`, `370cbef` | +60 −108 |
+| `Polynomial.Multivariate.Fusion.fusion`: a ring homomorphism after an evaluation is an evaluation | five separate proofs in `Multivariate`, `WittTransport`, `WittFrobenius` | polynomial-algebra `29a475b` | +44 −35 |
+| Matrix column operations are row operations on the transpose | column versions proved separately | linear-algebra `785bf82` | +43 −110 |
+| Chain spread, projection chain and sign split over ℚ are instances of the ordered-domain versions | the proofs over ℚ | `346039e`, `39881e1` | +137 −839 |
+| The splice theorem takes the side as a Boolean; walks and rotations use the group of points | mirrored proofs | `b352ec3`, `84d67fc`, `a013b53`, `fead2ab` | +187 −347 |
+| Lemma A.10: ordered edge-cut lists and the collinear case, stated once; a weaker geometric hypothesis | repeated definitions and proofs | `1c5514e`, `53aaa2c` | +80 −205 |
+| Prime valuations, Bernoulli's inequality, truncated subtraction and five standard-library lemmas | second copies | `85b2e4f`, `02a3a68`, `02e5f49`, `8e8141d` | +50 −236 |
 
 The commits up to 24 December made the libraries 657 lines smaller. Of these lines, 632 come from `6c871ca`, which removed a second copy of a theory.
 The gain elsewhere is reuse, not length.
