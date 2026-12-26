@@ -57,11 +57,8 @@ private
     first nothing = refl
     first (just n) = refl
 
-  zeros : ∀ n → Vec ℤ n
-  zeros N.zero = V.[]
-  zeros (suc n) = 0ℤ V.∷ zeros n
 
-  zero-weight : ∀ n → weight (zeros n) ≡ nothing
+  zero-weight : ∀ n → weight (V.replicate n 0ℤ) ≡ nothing
   zero-weight N.zero = refl
   zero-weight (suc n) = cong up (zero-weight n)
 
@@ -74,7 +71,7 @@ difference [] = 0ℤ
 difference ((i , j) ∷ ds) = ((+ toℕ i) - (+ toℕ j)) + (+ p * difference ds)
 
 lift : Digits → Vec ℤ b
-lift [] = zeros b
+lift [] = V.replicate b 0ℤ
 lift ((i , j) ∷ ds) = step ((+ toℕ i) - (+ toℕ j)) (lift ds)
 
 lift-weight : ∀ ds → weight (lift ds) ≡ v∞ (difference ds)
