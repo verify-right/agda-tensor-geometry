@@ -18,7 +18,7 @@
 -- the positions i and j exchanged.
 -- `E-exchange` is the exchange identity for determinants (`Arithmetic.PluckerExchange.exchange`) on unit rows, with the
 -- letters exchanged in place, so that no signs occur. The direct argument avoids determinants.
--- Reference: W. Fulton, Young Tableaux, Cambridge UP, 1997, §8.1, equation (1) for p = 1 (Sylvester's lemma).
+-- Reference: W. Fulton, Young Tableaux, Cambridge UP, 1997, §8.1 (Sylvester's lemma, exchange of one letter).
 module Arithmetic.SignExchange where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)

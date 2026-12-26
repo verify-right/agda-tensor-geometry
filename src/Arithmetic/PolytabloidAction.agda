@@ -14,7 +14,7 @@
 --   * `jm-span`:         X_m ▷ v_t lies in the Specht lattice; `jm-preserves-span` is the same for every member.
 -- No straightening is needed: (j m)t is again a tableau, and the lattice is spanned by the polytabloids of all
 -- tableaux. Coordinates in the standard basis: `Arithmetic.JucysMurphyMatrix`.
--- References: G. D. James, The Representation Theory of the Symmetric Groups, LNM 682, §4 (4.3–4.5);
+-- References: G. D. James, The Representation Theory of the Symmetric Groups, LNM 682, §4;
 -- A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, §2, for X_m.
 module Arithmetic.PolytabloidAction where
 
