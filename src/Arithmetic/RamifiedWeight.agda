@@ -9,10 +9,10 @@ module Arithmetic.RamifiedWeight (q : ℕ) (prime : Prime (suc (suc q))) (k : �
 
 import Data.Nat.Properties as N
 import Data.Nat.Divisibility as D
-open import Data.Integer.Base as Z using (ℤ; +_; 0ℤ)
+open import Data.Integer.Base as Z using (ℤ; +_; -[1+_]; 0ℤ)
 import Data.Integer.Properties as P
 open import Data.Maybe.Base using (just; nothing)
-open import Data.Vec.Base using (Vec; []; _∷_; _∷ʳ_; initLast)
+open import Data.Vec.Base using (Vec; []; _∷_; _∷ʳ_; initLast; replicate)
 open import Data.Product.Base using (_,_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import NumberTheory.Valuation q using (p; factorize; factorization; exponent-unique)
@@ -89,3 +89,21 @@ weight-shift xs with initLast xs
   wrap : ∀ v → scale 0 (up v) ≡ up (scale k v)
   wrap nothing = refl
   wrap (just v) = refl
+
+zero-weight : ∀ n → weight (replicate n 0ℤ) ≡ nothing
+zero-weight zero = refl
+zero-weight (suc n) = cong up (zero-weight n)
+
+weight-zero : ∀ {n} (xs : Vec ℤ n) → weight xs ≡ nothing → xs ≡ replicate n 0ℤ
+weight-zero [] h = refl
+weight-zero ((+ zero) ∷ xs) h = cong (0ℤ ∷_) (weight-zero xs (invert (weight xs) h))
+  where
+  invert : ∀ v → up v ≡ nothing → v ≡ nothing
+  invert nothing _ = refl
+  invert (just _) ()
+weight-zero ((+ suc n) ∷ xs) h with weight xs | h
+... | nothing | ()
+... | just v | ()
+weight-zero (-[1+ n ] ∷ xs) h with weight xs | h
+... | nothing | ()
+... | just v | ()

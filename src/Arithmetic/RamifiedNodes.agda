@@ -57,11 +57,6 @@ private
     first nothing = refl
     first (just n) = refl
 
-
-  zero-weight : ∀ n → weight (V.replicate n 0ℤ) ≡ nothing
-  zero-weight N.zero = refl
-  zero-weight (suc n) = cong up (zero-weight n)
-
 -- Pairs of base-p digits, least significant first. Pad either side with zeros.
 Digits : Set
 Digits = List (Fin p × Fin p)
