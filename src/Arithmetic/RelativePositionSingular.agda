@@ -5,31 +5,62 @@
 -- With vₚ(0) = ∞ this compares sums of the k smallest Smith exponents
 -- even when a matrix is singular. No total degree is subtracted.
 -- At k within all three ranks, finite-prefix-inequality recovers the
--- ordinary integer comparison of RelativePositionMatrixBridge.
+-- ordinary integer comparison used in RelativePositionMatrixBridge.
 open import Data.Nat.Base using (ℕ; suc)
 open import Data.Nat.Primality using (Prime)
 module Arithmetic.RelativePositionSingular (q : ℕ) (pp : Prime (suc (suc q))) where
 
 open import Algebra.Bundles using (CommutativeRing)
-open import Data.Integer.Base as ℤ using (ℤ; +_; _*_; +≤+)
+open import Data.Integer.Base as ℤ using (ℤ; +_; _+_; _*_; +≤+)
 import Data.Integer.Properties as Z
 open import Data.Integer.Divisibility.Signed using (_∣_; divides)
-open import Data.List.Base using (length)
+open import Data.List.Base using (List; map; length)
 open import Data.Maybe.Base using (just; nothing)
-open import Data.Nat.Base as ℕ using (zero; _≤_; >-nonZero)
+open import Data.Nat.Base as ℕ using (zero; s≤s; z≤n; _≤_; >-nonZero)
 open import Data.Nat.Properties using (m≤n+m)
 open import Data.Product.Base using (∃; _×_; _,_)
 open import Data.Unit.Base using (tt)
-open import Integer.Smith using (Result; Smith; normal)
+open import Integer.Smith using (Result; Smith; normal; no-rows; no-cols; zeros; pivot)
 open import Integer.SmithPrefix using (prefix; product)
 open import Matrix.Base (CommutativeRing.semiring Z.+-*-commutativeRing) using (Matrix; _·_)
 open import NumberTheory.IntegerValuation q using (ℕ∞; _+∞_; _≤∞_; v∞; v∞-mul; v∞-nonzero)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 open import Arithmetic.Majorization using (P)
-open import Arithmetic.RelativePositionMatrixBridge q pp using (prof; val-one; val-prefix; prefix-pos)
+import NumberTheory.Valuation q as NV
+import Data.Nat.Properties as NP
+import Data.List.Properties as LP
+import Relation.Binary.PropositionalEquality as PE
 open import Arithmetic.SmithExtended q using (sum∞; prefix∞)
-open import Arithmetic.SmithPAdic q using (pivots)
+open import Arithmetic.SmithPAdic q using (pivots; profile)
 open import Arithmetic.SmithProduct using (prefix-mul)
+
+-- Matrices: valuation of the prefix product
+
+prof : ∀ {m n} {A : Matrix m n} → Smith A → List ℤ
+prof sm = map +_ (profile sm)
+
+length-prof : ∀ {m n} {A : Matrix m n} (sm : Smith A) → length (prof sm) ≡ length (pivots sm)
+length-prof sm = PE.trans (LP.length-map +_ (profile sm)) (LP.length-map _ (pivots sm))
+
+prefix-pos : ∀ {m n} {A : Matrix m n} (s : Smith A) k → k ≤ length (pivots s) → 0 ℕ.< prefix s k
+prefix-pos s zero _ = s≤s z≤n
+prefix-pos (no-rows _) (suc k) ()
+prefix-pos (no-cols _) (suc k) ()
+prefix-pos (zeros _ _) (suc k) ()
+prefix-pos (pivot d _ _ _ s) (suc k) (s≤s h) = NP.*-mono-< {0} {suc d} {0} {prefix s k} (s≤s z≤n) (prefix-pos s k h)
+
+val-one : NV.valuation 1 ≡ 0
+val-one = NP.+-cancelˡ-≡ (NV.valuation 1) _ 0 (PE.trans (PE.sym (NV.valuation-mul pp 1 1)) (PE.sym (NP.+-identityʳ (NV.valuation 1))))
+
+val-prefix : ∀ {m n} {A : Matrix m n} (s : Smith A) k (h : k ≤ length (pivots s)) →
+  + NV.valuation (prefix s k) {{ℕ.>-nonZero (prefix-pos s k h)}} ≡ P k (prof s)
+val-prefix s zero h = PE.cong +_ val-one
+val-prefix (no-rows _) (suc k) ()
+val-prefix (no-cols _) (suc k) ()
+val-prefix (zeros _ _) (suc k) ()
+val-prefix (pivot d _ _ _ s) (suc k) (s≤s h) =
+  PE.trans (PE.cong +_ (NV.valuation-mul pp (suc d) (prefix s k) {{_}} {{ℕ.>-nonZero (prefix-pos s k h)}}))
+    (PE.trans (Z.pos-+ (NV.valuation (suc d)) (NV.valuation (prefix s k) {{ℕ.>-nonZero (prefix-pos s k h)}})) (PE.cong (λ t → + NV.valuation (suc d) + t) (val-prefix s k h)))
 
 private
   variable
