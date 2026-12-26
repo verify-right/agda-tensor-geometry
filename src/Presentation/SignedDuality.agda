@@ -9,6 +9,7 @@
 -- (`LinearAlgebra.Factorization.alternative`) for the stacked matrix [A | B] and the vector (u, −v):
 -- either it is a combination of rows, or some (x,y) ∈ R separates it, which contradicts (u,v) ∈ D(R).
 open import Algebra.Structures using (IsCommutativeRing)
+open import Fin.Elimination using (+-elim)
 open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin)
 open import Data.Product.Base using (∃)
@@ -20,12 +21,12 @@ module Presentation.SignedDuality {q : ℕ}
   (nontrivial : 𝟙 ≢ 𝟘) where
 
 open import Data.Nat.Base as ℕ using (zero; suc)
-open import Data.Fin.Base as Fin using (splitAt; _↑ˡ_; _↑ʳ_)
-open import Data.Fin.Properties using (_≟_; splitAt-↑ˡ; splitAt-↑ʳ; join-splitAt)
-open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
+open import Data.Fin.Base as Fin using (_↑ˡ_; _↑ʳ_)
+open import Data.Fin.Properties using (_≟_; splitAt-↑ˡ; splitAt-↑ʳ)
+open import Data.Product.Base using (Σ; _×_; _,_)
 open import Data.Sum.Base using (inj₁; inj₂; [_,_])
 open import Data.Empty using (⊥-elim)
-open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; cong₂)
 open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong; Kernel; _≐_; module Solve)
 open import LinearAlgebra.EncodeLinear isField _≟_ inverse using (dot-dot)
@@ -144,11 +145,7 @@ module _ {a : ℕ} where
 -- (`Presentation.Image`) it is also a kernel: (u,v) ∈ D(R) ⇔ Nᵀ·g(u,v) = 0, where N are the kernel generators of M.
 -- So D(R) is again kernel-presented, by the stacked annihilator `dualMatrix`, of nullity rank M.
 split-fin : ∀ {a b} (P : Fin (a ℕ.+ b) → Set) → (∀ j → P (j ↑ˡ b)) → (∀ j → P (a ↑ʳ j)) → ∀ i → P i
-split-fin {a} {b} P pl pr i = subst P (join-splitAt a b i) (go (splitAt a i))
-  where
-  go : ∀ s → P (Fin.join a b s)
-  go (inj₁ j) = pl j
-  go (inj₂ j) = pr j
+split-fin {a} = +-elim a
 
 module _ {m a b : ℕ} (A : Matrix m a) (B : Matrix m b) where
   private

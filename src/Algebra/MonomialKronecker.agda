@@ -15,6 +15,7 @@ open import Algebra.UniformizerValuation R using (*-nz)
 open import Matrix.Base semiring using (Matrix; I)
 open import Matrix.Kronecker commutativeSemiring using (_⊗_; entry; by-pairs; I-combine)
 open import Level
+open import Fin.Elimination using (*-elim)
 open import Data.Nat.Base as ℕ using (ℕ)
 open import Data.Fin.Base as Fin using (Fin; combine; remQuot)
 import Data.Fin.Properties as FP
@@ -57,7 +58,7 @@ module _ {m n p q RA RB} {A : Matrix m n} {B : Matrix p q} (MA : Monomial A RA) 
     }
     where
     cases : ∀ {k l lv} (P′ : Fin (k ℕ.* l) → Set lv) → (∀ a b → P′ (combine a b)) → ∀ x → P′ x
-    cases {k} {l} P′ h x = P.subst P′ (FP.combine-remQuot {k} l x) (h (proj₁ (remQuot {k} l x)) (proj₂ (remQuot {k} l x)))
+    cases {k} {l} = *-elim k l
 
     at-index : ∀ a b (Q : Fin RA × Fin RB → Set ℓ) → Q (a , b) → Q (index (combine a b))
     at-index a b Q = P.subst Q (P.sym (FP.remQuot-combine {RA} {RB} a b))

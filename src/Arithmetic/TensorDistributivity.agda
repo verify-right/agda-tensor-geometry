@@ -16,13 +16,14 @@ open import Algebra.Bundles using (CommutativeSemiring)
 module Arithmetic.TensorDistributivity {c ℓ} (R : CommutativeSemiring c ℓ) where
 
 open CommutativeSemiring R hiding (zero)
+open import Fin.Elimination using (*-elim)
 open import Data.Nat.Base using (ℕ) renaming (_*_ to _×ₙ_; _+_ to _+ₙ_)
 open import Data.Fin.Base using (Fin; combine; remQuot; splitAt; _↑ˡ_; _↑ʳ_)
 open import Data.Fin.Properties using (remQuot-combine; combine-remQuot; splitAt-↑ˡ; splitAt-↑ʳ; splitAt⁻¹-↑ˡ; splitAt⁻¹-↑ʳ)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.List.Base using (List; []; _∷_)
 open import Data.Product.Base using (_,_; proj₁; proj₂; uncurry; ∃)
-open import Relation.Binary.PropositionalEquality as PE using (_≡_; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality as PE using (_≡_; cong; cong₂)
 open import Tensor.Legwise using (Zip; end; leg)
 open import Tensor.Finite R
 open Tensor.Legwise.Ops R using (kron; direct; left; right)
@@ -220,12 +221,10 @@ module Facts (d e f : ℕ) where
     Q (combine a (e ↑ʳ c)) j ∎
 
   ←L : ∀ x i → L₃ (σ← d e f x) i ≈ P x i
-  ←L x i = subst (λ x′ → L₃ (σ← d e f x′) i ≈ P x′ i) (combine-remQuot {d} (e +ₙ f) x)
-    (←L′ (proj₁ (remQuot {d} (e +ₙ f) x)) (proj₂ (remQuot {d} (e +ₙ f) x)) i)
+  ←L = *-elim d (e +ₙ f) _ ←L′
 
   ←R : ∀ x j → R₃ (σ← d e f x) j ≈ Q x j
-  ←R x j = subst (λ x′ → R₃ (σ← d e f x′) j ≈ Q x′ j) (combine-remQuot {d} (e +ₙ f) x)
-    (←R′ (proj₁ (remQuot {d} (e +ₙ f) x)) (proj₂ (remQuot {d} (e +ₙ f) x)) j)
+  ←R = *-elim d (e +ₙ f) _ ←R′
 
 ------------------------------------------------------------------------
 -- Lifting to all legs

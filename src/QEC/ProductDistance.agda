@@ -10,6 +10,7 @@
 -- with the dual witness built from the Künneth contraction. Upper bound (`Upper.product-upper`): for nontrivial cycles
 -- x, y of the factors, x ⊗ y is a nontrivial product cycle of weight wt x · wt y, so d ≤ d₁ d₂.
 open import Algebra.Bundles using (CommutativeRing)
+open import Fin.Elimination using (*-elim)
 open import Relation.Nullary using (Dec; yes; no; ¬_; ¬?)
 open import Data.Product.Base using (Σ-syntax; _×_; _,_; proj₁; proj₂)
 open import Data.Nat.Base using (ℕ)
@@ -211,7 +212,7 @@ module Upper (d₁ : AddMap (V a) (V a)) (l₁ : Linear d₁) (dd₁ : ∀ x i �
 
   -- x ⊗ y is a cycle of ∂.
   outer-cycle : ∀ x y → (∀ i → (d₁ ⟨$⟩ x) i ≈ 0#) → (∀ k → (d₂ ⟨$⟩ y) k ≈ 0#) → ∀ z → (act dT ⟨$⟩ outer x y) z ≈ 0#
-  outer-cycle x y cx cy z = P.subst (λ w → (act dT ⟨$⟩ outer x y) w ≈ 0#) (combine-remQuot {a} b z) (at (quotient {a} b z) (remainder {a} b z))
+  outer-cycle x y cx cy = *-elim a b _ at
     where
     at : ∀ i k → (act dT ⟨$⟩ outer x y) (combine {a} {b} i k) ≈ 0#
     at i k = trans (act-⊞ (C₁.D ⊗ I {b}) (I {a} ⊗ C₂.D) (outer x y) (combine {a} {b} i k))

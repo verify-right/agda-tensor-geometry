@@ -11,6 +11,7 @@
 -- `Matrix.PartialPermutationSum.pp-dsum` finish the step.
 -- Reference: F. R. Gantmacher, The Theory of Matrices, Vol. 1, Ch. VI §3 (rank is invariant under equivalence).
 open import Algebra.Structures using (IsCommutativeRing)
+open import Fin.Elimination using (*-elim)
 open import Data.Product.Base using (∃)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_)
 open import Relation.Binary.Definitions using (DecidableEquality)
@@ -49,7 +50,7 @@ open import Matrix.PartialPermutationSum Ring using (pp-dsum; dsum-ll; dsum-lr; 
 open import Data.Nat.Base as ℕ using (ℕ; suc)
 open import Data.Fin.Base using (Fin; combine; remQuot; toℕ)
 import Data.Fin.Base as Fin
-open import Data.Fin.Properties using (combine-remQuot; toℕ<n)
+open import Data.Fin.Properties using (toℕ<n)
 open import Data.Product.Base using (_,_; _×_; proj₁; proj₂; Σ)
 open import Relation.Binary.PropositionalEquality as P using (refl)
 
@@ -58,9 +59,7 @@ private
 
 -- The jet matrix of a corner matrix is the direct sum of the jet matrices of its blocks.
 corner-split : ∀ L d (D : MP.Matrix m n) → J.T L (corner d D) MK.≋ dsum (Tp L d) (J.T L D)
-corner-split {m} {n} L d D p q =
-  P.subst₂ (λ x y → J.T L (corner d D) x y ≡ dsum (Tp L d) (J.T L D) x y) (combine-remQuot {suc m} L p) (combine-remQuot {suc n} L q)
-    (core (proj₁ (remQuot {suc m} L p)) (proj₂ (remQuot {suc m} L p)) (proj₁ (remQuot {suc n} L q)) (proj₂ (remQuot {suc n} L q)))
+corner-split {m} {n} L d D = *-elim (suc m) L _ λ i a → *-elim (suc n) L _ λ j b → core i a j b
   where
   core : ∀ i a j b → J.T L (corner d D) (combine i a) (combine j b) ≡ dsum (Tp L d) (J.T L D) (combine i a) (combine j b)
   core Fin.zero a Fin.zero b = P.trans (expand-combine L (corner d D) Fin.zero a Fin.zero b) (P.sym (dsum-ll (Tp L d) (J.T L D) a b))
