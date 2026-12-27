@@ -1,0 +1,12 @@
+format 2x2x2 over F2, 256 tensors
+  cut I={leg 0}: holds 256/256; with |F|>R (R<=1): 46/46; counterexamples (T bitmask,R,Q,Q): []
+  cut I={leg 1}: holds 256/256; with |F|>R (R<=1): 46/46; counterexamples (T bitmask,R,Q,Q): []
+  cut I={leg 2}: holds 256/256; with |F|>R (R<=1): 46/46; counterexamples (T bitmask,R,Q,Q): []
+format 2x2x3 over F2, 4096 tensors
+  cut I={leg 0}: holds 4096/4096; with |F|>R (R<=1): 190/190; counterexamples (T bitmask,R,Q,Q): []
+  cut I={leg 1}: holds 4096/4096; with |F|>R (R<=1): 190/190; counterexamples (T bitmask,R,Q,Q): []
+  cut I={leg 2}: holds 4096/4096; with |F|>R (R<=1): 106/106; counterexamples (T bitmask,R,Q,Q): []
+format 2x3x3 over F2, 262144 tensors
+  cut I={leg 0}: holds 262144/262144; with |F|>R (R<=1): 1534/1534; counterexamples (T bitmask,R,Q,Q): []
+  cut I={leg 1}: holds 262144/262144; with |F|>R (R<=1): 442/442; counterexamples (T bitmask,R,Q,Q): []
+  cut I={leg 2}: holds 262144/262144; with |F|>R (R<=1): 442/442; counterexamples (T bitmask,R,Q,Q): []
