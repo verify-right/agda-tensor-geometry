@@ -19,10 +19,11 @@ open import Relation.Nullary using (yes; no; does)
 open import Data.Bool.Base using (if_then_else_)
 import Relation.Binary.PropositionalEquality as P
 open import Matrix.Base semiring using (Matrix; _·_; _≋_; delta-left; I)
+open import Algebra.FinSumBlocks +-monoid using (sum-*)
 open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋)
 open import Presentation.DeletionMatrix R using (D; apply; apply-∂; sumV; sumV-cong)
 open import Presentation.SubsetIndex using (enc; dec; dec-enc)
-open Presentation.SubsetIndex.Sums R using (sum-split; sum-dec)
+open Presentation.SubsetIndex.Sums R using (sum-dec)
 import Presentation.SubsetIndex
 
 N : ℕ
@@ -30,8 +31,7 @@ N = 2 ^ m * n
 
 -- Sums over a flattened index are double sums.
 sum-combine : ∀ a (f : Fin (a * n) → Carrier) → sum {a * n} f ≈ sum {a} (λ u → sum {n} (λ k → f (combine {a} {n} u k)))
-sum-combine zero f = refl
-sum-combine (suc a) f = trans (sum-split n (a * n) f) (+-cong refl (sum-combine a (λ i → f (n ↑ʳ i))))
+sum-combine a = sum-* a n
 
 q : Fin N → Fin (2 ^ m)
 q i = proj₁ (remQuot {2 ^ m} n i)

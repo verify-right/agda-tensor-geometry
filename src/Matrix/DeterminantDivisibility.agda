@@ -33,6 +33,7 @@ open import Relation.Nullary using (Dec; yes; no; does; ¬_)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing) using (Matrix; _·_; I; delta-left; sum; sum-cong-≋; *-distribˡ-sum)
+open import Algebra.FinSumBlocks (CommutativeRing.+-monoid ZP.+-*-commutativeRing) using (sum-+)
 open import Matrix.Determinant ZP.+-*-commutativeRing using (det; det-cong; box; rows-times) renaming (D to determinant)
 open import Matrix.Determinant.Sign ZP.+-*-commutativeRing using (Increasing; increasing?)
 open import Matrix.CauchyBinet ZP.+-*-commutativeRing using (cauchy-binet; restrict; increasing-weight)
@@ -45,9 +46,7 @@ open import Arithmetic.DeterminantValuation using (row-column-power)
 -- (a) Summation over Fin (m + n)
 
 sum-split : ∀ m n (f : Fin (m + n) → ℤ) → sum f ≡ sum (λ i → f (i ↑ˡ n)) ℤ.+ sum (λ j → f (m ↑ʳ j))
-sum-split zero n f = sym (ZP.+-identityˡ _)
-sum-split (suc m) n f = trans (cong (λ z → f Fin.zero ℤ.+ z) (sum-split m n (λ i → f (Fin.suc i))))
-  (sym (ZP.+-assoc (f Fin.zero) _ _))
+sum-split = sum-+
 
 ------------------------------------------------------------------------
 -- (b) The factorization M = [U | 2^t I] · [V ; G]

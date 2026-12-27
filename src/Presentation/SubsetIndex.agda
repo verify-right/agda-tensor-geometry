@@ -50,13 +50,12 @@ enc-dec {suc m} i with splitAt (2 ^ m) i in eq
 module Sums {c ℓ} (R : Algebra.Bundles.CommutativeRing c ℓ) where
   open Algebra.Bundles.CommutativeRing R hiding (_+_; zero)
   open Algebra.Bundles.CommutativeRing R using () renaming (_+_ to _⊹_)
+  open import Algebra.FinSumBlocks +-monoid using (sum-+)
   open import Algebra.Properties.Semiring.Sum semiring using (sum)
   open import Presentation.DeletionMatrix R using (sumV)
 
   sum-split : ∀ a b (f : Fin (a + b) → Carrier) → sum f ≈ sum (λ i → f (i ↑ˡ b)) ⊹ sum (λ j → f (a ↑ʳ j))
-  sum-split zero b f = sym (+-identityˡ _)
-  sum-split (suc a) b f = trans (+-congˡ (sum-split a b (λ i → f (Data.Fin.Base.suc i)))) (sym (+-assoc _ _ _))
-    where import Data.Fin.Base
+  sum-split = sum-+
 
   sum-zero-fin : (f : Fin 0 → Carrier) → sum f ≈ 0#
   sum-zero-fin f = refl

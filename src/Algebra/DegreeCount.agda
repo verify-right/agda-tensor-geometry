@@ -18,10 +18,12 @@ open import Relation.Nullary.Decidable using (does-⇔)
 open import Data.Product.Base using (proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 
+open import Data.Nat.Properties using (+-0-monoid)
+open import Algebra.Properties.Monoid.Sum +-0-monoid using (sum)
+open import Algebra.FinSumBlocks +-0-monoid using (sum-+; sum-*)
+
 sumFin : ∀ n → (Fin n → ℕ) → ℕ
-sumFin zero f = 0
-sumFin (suc n) f = f Fin.zero ℕ.+ sumFin n (λ i → f (Fin.suc i))
-  where import Data.Fin.Base as Fin
+sumFin n f = sum {n} f
 
 Deg : ℕ → Set
 Deg n = Fin n → ℤ
@@ -37,16 +39,12 @@ _⊗_ : ∀ {m p} → Deg m → Deg p → Deg (m ℕ.* p)
 open import Data.Integer.Solver using (module +-*-Solver)
 open +-*-Solver using (solve; _:+_; _:-_; _:=_)
 open import Data.Fin.Base using (_↑ˡ_; _↑ʳ_)
-open import Data.Nat.Properties using (+-assoc)
 
 sumFin-↑ : ∀ m {n} (f : Fin (m ℕ.+ n) → ℕ) → sumFin (m ℕ.+ n) f ≡ sumFin m (λ i → f (i ↑ˡ n)) ℕ.+ sumFin n (λ j → f (m ↑ʳ j))
-sumFin-↑ zero f = refl
-sumFin-↑ (suc m) f = trans (cong (f Fin.zero ℕ.+_) (sumFin-↑ m (λ i → f (Fin.suc i)))) (sym (+-assoc (f Fin.zero) _ _))
-  where import Data.Fin.Base as Fin
+sumFin-↑ m {n} = sum-+ m n
 
 sumFin-combine : ∀ m {p} (f : Fin (m ℕ.* p) → ℕ) → sumFin (m ℕ.* p) f ≡ sumFin m (λ i → sumFin p (λ j → f (combine i j)))
-sumFin-combine zero f = refl
-sumFin-combine (suc m) {p} f = trans (sumFin-↑ p f) (cong (sumFin p (λ j → f (j ↑ˡ (m ℕ.* p))) ℕ.+_) (sumFin-combine m (λ x → f (p ↑ʳ x))))
+sumFin-combine m {p} = sum-* m p
 
 private
   ind : ℤ → ℤ → ℕ

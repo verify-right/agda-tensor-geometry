@@ -29,6 +29,7 @@ open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord
 import Presentation.Image isField inverse nontrivial as Image
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field)
   using (sum; sum-cong-≋; ∑-distrib-+)
+open import Algebra.FinSumBlocks (CommutativeRing.+-monoid Field) using (sum-+)
 open import Algebra.Properties.Semiring.Sum (CommutativeRing.semiring Field) using (*-distribˡ-sum)
 open CommutativeRing Field using (_*_; 0#; +-assoc; +-identityˡ; distribˡ) renaming (_+_ to _⊞_)
 
@@ -39,8 +40,7 @@ catC {a = a} U V i j = [ U i , V i ] (splitAt a j)
 -- Sums over a concatenated index set.
 sum-split : ∀ a {b} (f : Fin (a ℕ.+ b) → Fin q) →
   sum f ≡ sum (λ j → f (j ↑ˡ b)) ⊞ sum (λ j → f (a ↑ʳ j))
-sum-split zero f = sym (+-identityˡ _)
-sum-split (suc a) f = trans (cong (f Fin.zero ⊞_) (sum-split a (λ j → f (Fin.suc j)))) (sym (+-assoc _ _ _))
+sum-split a {b} = sum-+ a b
 
 dot-cat : ∀ {n a b} (U : Matrix n a) (V : Matrix n b) i (y : Row (a ℕ.+ b)) →
   dot (catC U V i) y ≡ dot (U i) (λ j → y (j ↑ˡ b)) ⊞ dot (V i) (λ j → y (a ↑ʳ j))
