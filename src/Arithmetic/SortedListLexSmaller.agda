@@ -19,9 +19,10 @@ open import Data.Nat.Properties using (≤-trans; <-trans; ≤-refl; <⇒≤; m�
 open import Data.Product.Base using (_×_; _,_)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Unit.Base using (⊤; tt)
+open import Data.Empty using (⊥)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong)
 open import Relation.Nullary.Decidable using (Dec; yes; no)
-open import Relation.Nullary.Negation.Core using (contradiction)
+open import Relation.Nullary.Negation.Core using (¬_; contradiction)
 
 ------------------------------------------------------------------------
 -- Lexicographic order on lists of numbers
@@ -110,3 +111,71 @@ ins-smaller-aux y s S d y<x (no _) (no _) = there (ins-smaller y d y<x)
 -- Replacing x by a smaller y in a multiset makes its descending list lexicographically smaller.
 replace-smaller : ∀ C {x y} → y < x → sort (y ∷ C) <L sort (x ∷ C)
 replace-smaller C y<x = ins-smaller _ (sort-desc C) y<x
+
+------------------------------------------------------------------------
+-- Sorting depends only on the multiset: insertions into a descending list commute.
+
+ins-yes : ∀ {s v S} → s ≤ v → ins v (s ∷ S) ≡ v ∷ s ∷ S
+ins-yes {s} {v} {S} s≤v with s ≤? v
+... | yes _ = refl
+... | no ¬p = contradiction s≤v ¬p
+
+ins-no : ∀ {s v S} → ¬ s ≤ v → ins v (s ∷ S) ≡ s ∷ ins v S
+ins-no {s} {v} {S} ¬s≤v with s ≤? v
+... | yes p = contradiction p ¬s≤v
+... | no _ = refl
+
+open import Data.Nat.Properties using (≤-total; ≤-antisym)
+open import Data.Sum.Base using (inj₁; inj₂)
+open import Relation.Binary.PropositionalEquality using (sym; trans)
+
+total-contra : ∀ {x y : ℕ} → ¬ x ≤ y → ¬ y ≤ x → ⊥
+total-contra {x} {y} nxy nyx with ≤-total x y
+... | inj₁ p = nxy p
+... | inj₂ p = nyx p
+
+-- the two orders of inserting a pair of elements into a sorted list agree
+ins-comm : ∀ {b S} x y → DescFrom b S → ins x (ins y S) ≡ ins y (ins x S)
+ins-comm {S = []} x y _ = both (y ≤? x) (x ≤? y)
+  where
+    both : Dec (y ≤ x) → Dec (x ≤ y) → ins x (ins y []) ≡ ins y (ins x [])
+    both (yes y≤x) (yes x≤y) rewrite ins-yes {S = []} y≤x | ins-yes {S = []} x≤y | ≤-antisym y≤x x≤y = refl
+    both (yes y≤x) (no ¬x≤y) rewrite ins-yes {S = []} y≤x | ins-no {S = []} ¬x≤y = refl
+    both (no ¬y≤x) (yes x≤y) rewrite ins-no {S = []} ¬y≤x | ins-yes {S = []} x≤y = refl
+    both (no ¬y≤x) (no ¬x≤y) = contradiction (total-contra ¬x≤y ¬y≤x) (λ x → x)
+ins-comm {S = s ∷ S} x y (_ , d) = go (s ≤? x) (s ≤? y)
+  where
+    go : Dec (s ≤ x) → Dec (s ≤ y) → ins x (ins y (s ∷ S)) ≡ ins y (ins x (s ∷ S))
+    go (yes s≤x) (yes s≤y) rewrite ins-yes {S = S} s≤x | ins-yes {S = S} s≤y = both (y ≤? x) (x ≤? y)
+      where
+        both : Dec (y ≤ x) → Dec (x ≤ y) → ins x (y ∷ s ∷ S) ≡ ins y (x ∷ s ∷ S)
+        both (yes y≤x) (yes x≤y) rewrite ≤-antisym y≤x x≤y = refl
+        both (yes y≤x) (no ¬x≤y) rewrite ins-yes {S = s ∷ S} y≤x | ins-no {S = s ∷ S} ¬x≤y
+          | ins-yes {S = S} s≤y = refl
+        both (no ¬y≤x) (yes x≤y) rewrite ins-no {S = s ∷ S} ¬y≤x | ins-yes {S = s ∷ S} x≤y
+          | ins-yes {S = S} s≤x = refl
+        both (no ¬y≤x) (no ¬x≤y) = contradiction (total-contra ¬x≤y ¬y≤x) (λ x → x)
+    go (yes s≤x) (no ¬s≤y) rewrite ins-yes {S = S} s≤x | ins-no {S = S} ¬s≤y
+      | ins-yes {S = ins y S} s≤x
+      | ins-no {S = s ∷ S} (λ x≤y → ¬s≤y (≤-trans s≤x x≤y)) | ins-no {S = S} ¬s≤y = refl
+    go (no ¬s≤x) (yes s≤y) rewrite ins-yes {S = S} s≤y | ins-no {S = S} ¬s≤x
+      | ins-yes {S = ins x S} s≤y
+      | ins-no {S = s ∷ S} (λ y≤x → ¬s≤x (≤-trans s≤y y≤x)) | ins-no {S = S} ¬s≤x = refl
+    go (no ¬s≤x) (no ¬s≤y) rewrite ins-no {S = S} ¬s≤y | ins-no {S = S} ¬s≤x
+      | ins-no {S = ins y S} ¬s≤x | ins-no {S = ins x S} ¬s≤y = cong (s ∷_) (ins-comm x y d)
+
+open import Data.List.Relation.Binary.Permutation.Propositional using (_↭_; prep; swap)
+  renaming (refl to ↭-refl; trans to ↭-trans)
+
+-- sort identifies permutations
+sort-↭ : ∀ {xs ys : List ℕ} → xs ↭ ys → sort xs ≡ sort ys
+sort-↭ ↭-refl = refl
+sort-↭ (prep x p) = cong (ins x) (sort-↭ p)
+sort-↭ {x ∷ y ∷ xs} {y ∷ x ∷ ys} (swap x y p) =
+  trans (cong (λ z → ins x (ins y z)) (sort-↭ p)) (ins-comm x y (sort-desc ys))
+sort-↭ (↭-trans p q) = trans (sort-↭ p) (sort-↭ q)
+
+-- A multiset with one element x replaced by a smaller y has a lexicographically smaller sorted list.
+replace-smaller-↭ : ∀ {xs ys C x y} → xs ↭ x ∷ C → ys ↭ y ∷ C → y < x → sort ys <L sort xs
+replace-smaller-↭ {C = C} px py y<x
+  rewrite sort-↭ px | sort-↭ py = replace-smaller C y<x
