@@ -2195,3 +2195,5 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.HullWidthLam`, `HullDominanceUnconditional` | `q-half-per`, `hull-dominance-Lam-unconditional` | A.10: hullWidth R (half perimeter) ≤ Lam price for hull polygons of ≥ 2 sites; no width hypothesis. |
 | `Tensor.EPRConcrete13`, `Tensor.PairwiseGrowth` | `eprFamily13`, `assemble`, `k3-growth` | AR-11, k = 3: growth θ^a ≤ F(T) from pairwise extraction, for the cut leg 0 against legs 1,2. |
 | `Arithmetic.DyadicApproxKCopies`, `DyadicApproxKPerBlockShapes`, `DyadicApproxKPerBlock` | `ApproxK-copies`, `trow-lift`, `perblock`, `power-direct` | Q3: ApproxK of (Y⊕Z)ⁿ against (X⊕Z)ⁿ from X ⪯ Y, for n ≥ D·N₁, with per-block analysis. |
+| `Arithmetic.PairwiseFillExact`, `Tensor.PairwiseGrowthCuts` | `tall-rank-exact`, `k3-growth-exact`, `k3-growth-cut₁`, `k3-growth-cut₂` | AR-11, k = 3: n+1 scalars with n the number of nonzero rank increments; all three single-leg cuts (cut₁, cut₂ assume spectrum symmetry). |
+| `Arithmetic.DyadicApproxKPackage` | `dsum-⪯`, `ApproxK→Approx`, `package-linear` | Q3: X ⪯[B] Y gives direct X Z ⪯[B′] direct Y Z with B′ linear when B is; handles Y ≡ 0. |
