@@ -1,7 +1,7 @@
 #!/bin/bash
 # Bounded concurrent Agda check.   usage: agda-check.sh [--bulk|--refresh] FILE.agda [more agda args]
 #                                         agda-check.sh --warm WORKTREE   copy checked interfaces from develop
-#  - at most $NSLOTS (default 4) checks at once, one per working tree (nearest parent with a .agda-lib)
+#  - at most $NSLOTS checks at once (default: the number in $AGDA_SLOT_DIR/slots, or 4), one per working tree (nearest parent with a .agda-lib)
 #  - heap limit $MEM: by default 3G, or 6G if the last check of FILE used more than 2.2 GB; a check that
 #    exhausts the automatic 3G is repeated once with 6G. If the log shows that FILE, or the dependency at which the
 #    memory ran out, passed only with more than 6G, the automatic limit is that value
@@ -27,10 +27,14 @@
 #  - for a FILE in examples/agda, that directory is on the include path; other files cannot import examples. Examples
 #    are not queued for the index
 #  - each check is logged to $AGDA_CHECK_LOG; `checked` counts the modules Agda had to check
+#  - if agda-server is ready, it does the short checks with the automatic 3G: its loaded modules are shared. It is
+#    not used on develop, with LIMIT=0 or a given $AGDA, or with AGDA_SERVER= (empty). Without a server, Agda runs as
+#    usual. The log then says server=1, and rss_kb is the memory that only this check used
 # Exit status is that of Agda (251 = heap exhausted, 124 = time limit), or 75 if --refresh gave up waiting.
+AGDA_SERVER=${AGDA_SERVER-$HOME/.local/bin/agda-server}; [ -n "$AGDA" ] && AGDA_SERVER=
 AGDA=${AGDA:-$HOME/.local/opt/agda/281cb2a545/bin/agda}
-NSLOTS=${NSLOTS:-4}; LEGACY=${LEGACY:-1}
-DIR=${AGDA_SLOT_DIR:-/tmp/agda-slots}; LOG=${AGDA_CHECK_LOG:-$HOME/agda_research/agda-check-times.tsv}
+LEGACY=${LEGACY:-1}
+DIR=${AGDA_SLOT_DIR:-/tmp/agda-slots}; NSLOTS=${NSLOTS:-$(cat $DIR/slots 2>/dev/null || echo 4)}; LOG=${AGDA_CHECK_LOG:-$HOME/agda_research/agda-check-times.tsv}
 AEGLE=${AEGLE-$HOME/agda_research/aegle/tools/aegle-local}
 SELF=$(readlink -f "$0"); mkdir -p $DIR/short; mode=short
 case "$1" in --warm) exec python3 "$(dirname "$SELF")/agda-warm.py" "${2:?worktree}" "${WARM_FROM:-$HOME/agda_research/atg-sq-integrate}";; esac
@@ -43,7 +47,7 @@ path() { local m; m=$(cat $DIR/now.$$ 2>/dev/null); echo "${m//.//}.agda"; }    
 needs() { passed "$1" | tr '\t' '\n' | awk -F= '$1=="rss_kb"{r=$2} $1=="mem"{m=$2+0} END{print (r>4000000 && m>6) ? m : 0}'; }
 auto=
 if [ -z "$MEM" ]; then
-  auto=1; last=$(grep -F "	$file	" $LOG 2>/dev/null | tail -1 | grep -o 'rss_kb=[0-9]*' | cut -d= -f2)
+  auto=1; last=$(grep -F "	$file	" $LOG 2>/dev/null | grep -v "	server=1	" | tail -1 | grep -o 'rss_kb=[0-9]*' | cut -d= -f2)
   if [ "${last:-0}" -gt 2300000 ]; then MEM=6G; else MEM=3G; fi
   n=$(needs "${file#src/}"); [ "$n" -gt 6 ] && MEM=${n}G
 fi
@@ -57,11 +61,15 @@ if [ -s "$oom" ] && [ -z "$FORCE" ] && [ "$(cat $oom)" -ge "${MEM%G}" ] &&
   echo "agda-check: NOT CHECKED (exit 76). $file ran out of $(cat $oom) GB before, and no source changed since. Change it, set a larger MEM, or use FORCE=1." >&2
   exit 76
 fi
+server=; kind=-v                                      # memory of server checks is recorded apart
+if [ -x "$AGDA_SERVER" ] && [ -n "$auto" ] && [ $MEM = 3G ] && [ $mode = short ] && [ "$LIMIT" != 0 ] &&
+   [ "$(git -C "$root" branch --show-current 2>/dev/null)" != develop ] && "$AGDA_SERVER" status >/dev/null 2>&1; then
+  server="$AGDA_SERVER check --report $DIR/private.$$ --or"; kind=-e; fi
 claim_kb=$(( ${MEM%G} * 1048576 + 524288 ))           # heap limit and 0.5 GB outside the heap
-past=$(grep -F "	$file	" $LOG 2>/dev/null | tail -3 | grep -o 'rss_kb=[0-9]*' | cut -d= -f2 | sort -n | tail -1)
+past=$(grep -F "	$file	" $LOG 2>/dev/null | grep $kind "	server=1	" | tail -3 | grep -o 'rss_kb=[0-9]*' | cut -d= -f2 | sort -n | tail -1)
 [ "${past:-0}" -gt 0 ] && [ $((past * 6 / 5 + 524288)) -lt $claim_kb ] && claim_kb=$((past * 6 / 5 + 524288))
 t0=$(date +%s.%N); me=$DIR/short/$(date +%s%N).$$.$key; got=
-trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$ $DIR/scope.$$ $DIR/now.$$ $DIR/at.$$ $DIR/pid.$$ $DIR/slow.$$ $DIR/start.$$ $DIR/files.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
+trap 'rm -f $me $DIR/rss.$$ $DIR/checked.$$ $DIR/scope.$$ $DIR/now.$$ $DIR/at.$$ $DIR/pid.$$ $DIR/slow.$$ $DIR/start.$$ $DIR/files.$$ $DIR/private.$$; [ -n "$got" ] && rm -f $DIR/claim.$got' EXIT
 live_short() {                                   # waiting short checks whose tree is free; drops dead markers
   local f b t p k n=0
   for f in $(ls $DIR/short 2>/dev/null); do b=$DIR/short/$f; IFS=. read -r t p k <<< "$f"
@@ -115,13 +123,13 @@ if [ $mode != short ] || [ $LIMIT = 0 ]; then MODULE_LIMIT=0; elif [ -z "$MODULE
       : > $DIR/slow.$$ && kill $(cat $DIR/pid.$$) 2>/dev/null && break
     [ $SECONDS -ge $next ] && { echo "agda-check: ${SECONDS} s, checking $(position)" >&2; next=$((next + 120)); }; done ) &
 export AGDA_PROGRESS=$DIR/at.$$
-/usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT sh -c 'echo $$ > "$0"; exec "$@"' $DIR/pid.$$ $AGDA --safe --without-K --trace-imports=2 +RTS -M$MEM -A256M -RTS "${examples[@]}" "$@" |
+/usr/bin/time -f "%M" -o $DIR/rss.$$ timeout $LIMIT sh -c 'echo $$ > "$0"; exec "$@"' $DIR/pid.$$ $server $AGDA --safe --without-K --trace-imports=2 +RTS -M$MEM -A256M -RTS "${examples[@]}" "$@" |
   awk -v out=$DIR/checked.$$ -v scope=$DIR/scope.$$ -v now=$DIR/now.$$ -v files=$DIR/files.$$ -v errors=$DIR/errors.$$ -v root="$root/" '/^ *Finished [^ ]*\.$/{if (d>0) d--; if (d>0) {print m[d] > now; close(now)} next}    # back to the importer
     /^$|^\/[^ ]*:[0-9]+[.,][0-9]|^ *Checking /{skip=(/: warning: -W/ && index($0, root)!=1)}      # warnings about other libraries
     !skip{print; fflush()} /: error: \[/ && index($0, root)==1{print > errors; fflush(errors)} /^ *Checking /{n++; m[++d]=$2;
     f=$0; sub(/^[^(]*\(/, "", f); sub(/\)[^)]*$/, "", f); if (index(f, root)==1) {print f > files; fflush(files)} print $2 > now; close(now)}
     /Not in scope:/{s=1} s{print > scope} END{print n+0 > out}'
-rc=${PIPESTATUS[0]}; t2=$(date +%s.%N); at=
+rc=${PIPESTATUS[0]}; by=; [ -s $DIR/private.$$ ] && { by="	server=1"; mv $DIR/private.$$ $DIR/rss.$$; }; t2=$(date +%s.%N); at=
 [ -e $DIR/slow.$$ ] && [ $rc != 0 ] && rc=77
 more=0; [ $rc = 251 ] && [ -n "$auto" ] && { more=$(needs "$(path)"); [ $MEM = 3G ] && [ $more = 0 ] && more=6; }
 case $rc in 251|124|143|77) at="	at=$(position)"; echo "agda-check: stopped (exit $rc) while checking $(position)" >&2;; esac
@@ -148,8 +156,8 @@ slow="$(dirname "$AEGLE")/agda-slow"; stuck=$(grep -F "/$(path)" $DIR/files.$$ 2
 case $rc in 251|77) if [ "$more" -le "${MEM%G}" ] && [ "${SLOW_LIMIT:=30}" != 0 ] && [ -n "$stuck" ] && [ -x "$slow" ]; then
   echo "agda-check: looking for the slow definition, at most $SLOW_LIMIT s (SLOW_LIMIT=0 to skip)" >&2
   (cd "$root" && MEM=$MEM AGDA=$AGDA timeout $((SLOW_LIMIT + 15)) "$slow" --limit $SLOW_LIMIT "$stuck" 4>&- 2>&1) >&2; fi;; esac
-printf "%s\t%s\t%s\twait=%.1f\trun=%.1f\trss_kb=%s\tslot=%s\tmode=%s\texit=%s\tmem=%s\tchecked=%s%s\n" "$(date +%FT%T)" "$root" "$file" \
-  "$(echo "$t1 - $t0" | bc)" "$(echo "$t2 - $t1" | bc)" "$(tail -1 $DIR/rss.$$ 2>/dev/null)" "$got" "$mode" "$rc" "$MEM" "$(cat $DIR/checked.$$)" "$at" >> $LOG
+printf "%s\t%s\t%s\twait=%.1f\trun=%.1f\trss_kb=%s\tslot=%s\tmode=%s\texit=%s\tmem=%s%s\tchecked=%s%s\n" "$(date +%FT%T)" "$root" "$file" \
+  "$(echo "$t1 - $t0" | bc)" "$(echo "$t2 - $t1" | bc)" "$(tail -1 $DIR/rss.$$ 2>/dev/null)" "$got" "$mode" "$rc" "$MEM" "$by" "$(cat $DIR/checked.$$)" "$at" >> $LOG
 if [ $rc = 251 ] && [ "$(cat $DIR/checked.$$)" -le 1 ]; then echo "${MEM%G}" > $stamp; mv $stamp $oom; touch -d "@$t1" $oom
 elif [ $rc = 0 ]; then rm -f $oom; fi; rm -f $stamp $DIR/now.$$ $DIR/at.$$ $DIR/pid.$$ $DIR/slow.$$
 if [ "$more" -gt "${MEM%G}" ]; then
