@@ -2220,3 +2220,4 @@ These modules are on develop and are not on this branch.
 | `Tensor.EPRMaskZero` | `restricts-empty`, `pairF-marks` | AR-11: every tensor restricts to `EprM P 0` when P marks a leg (no entries); covers R_I(T) = 0. |
 | `Arithmetic.CrossingMaxFactor` | `crossing-bound`, `sharp-pick` | Cleared Corollary 3.3 with exponent |I||Iᶜ| (k−1 for |I| = 1): largest crossing factor, plain ℕ arithmetic. |
 | `Arithmetic.CutExtractionSharp` | `prefix-thm₀`, `cor-3-3-sharp` | AR-11 prefix cuts: Theorem 3.2 without 1 ≤ R_I(T); Corollary 3.3 with exponent |I||Iᶜ| (replaces k·k; `cor-3-3` kept). |
+| `Tensor.CutGrowthPrefix` | `Growth.cut-growth-cor` | AR-10 growth bound for prefix cuts from `cor-3-3-sharp` (R ≥ 2, `Scalars 0 R`): 2^(a·\|I\|·\|Iᶜ\|) ≤ R_I(T) gives θ^a ≤ F(T) for a restriction-monotone F. Hypotheses kept: EPR growth law for every pair and the translation of `Restricts T (EprM …)` to ≲. Not covered: R = 1, non-prefix cuts. |
