@@ -15,6 +15,7 @@ open import Tensor.Finite R using (Tensor; Index; Shape)
 import Tensor.Finite P as F
 open import Tensor.Legwise using (module Ops; power-step; unpair)
 open Ops R using (power)
+open import Tensor.PowerMap R P using (power-map)
 private module B = Ops P
 open import Tensor.Restriction R using (Restricts; restricts-congʳ)
 open import Arithmetic.MapCoefficient R P L using (extract-with)
@@ -39,10 +40,7 @@ module Powers (one : C 1# S.≈ S.1#) (mul : ∀ a b → C (a * b) S.≈ (C a S.
   private
     constants : ∀ {ds} (T : Tensor ds) k x →
       C (power T k x) S.≈ B.power (λ i → C (T i)) k x
-    constants T zero x = one
-    constants {ds} T (suc k) x = S.trans (mul (T (proj₁ p)) (power T k (proj₂ p)))
-      (S.*-cong S.refl (constants T k (proj₂ p)))
-      where p = unpair (power-step ds k) x
+    constants = power-map C one mul
 
   restrict-with : ∀ {d ds es h} (As : F.Maps es (d ∷ ds)) (T : Tensor (d ∷ ds)) (U : Tensor es) →
     (∀ x → Lead h (F.act As (λ i → C (T i)) x) (U x)) → ∀ k budget →

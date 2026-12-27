@@ -14,6 +14,7 @@ open import Polynomial.UnitNodeVanishing R using (Lt)
 open import Polynomial.CauchyProduct R using (coeff-*-zero)
 open import Tensor.Finite commutativeSemiring using (Index; Shape)
 open import Tensor.Legwise using (module Ops; unpair; power-step)
+open import Tensor.PowerMap using (power-map)
 
 private
   S = CommutativeRing.commutativeSemiring polyRing
@@ -32,22 +33,14 @@ power-degree {ds} F D h (suc k) x t le =
   where p = unpair (power-step ds k) x
 
 private
-  through : (f : Poly → Carrier) → f (const 1#) ≈ 1# →
-    (∀ p q → f (p *ₚ q) ≈ f p * f q) →
-    (F : Index ds → Poly) → ∀ k x → f (P.power F k x) ≈ T.power (λ i → f (F i)) k x
-  through f one mul F zero x = one
-  through {ds} f one mul F (suc k) x = trans (mul (F (proj₁ p)) (P.power F k (proj₂ p)))
-    (*-cong refl (through f one mul F k (proj₂ p)))
-    where p = unpair (power-step ds k) x
-
   first : ∀ p q → coeff (p *ₚ q) 0 ≈ coeff p 0 * coeff q 0
   first [] q = sym (zeroˡ _)
   first (a ∷ p) q = trans (coeff-*-cons a p q zero) (+-identityʳ _)
 
 eval-power : (F : Index ds → Poly) → ∀ k t x →
   eval (P.power F k x) t ≈ T.power (λ i → eval (F i) t) k x
-eval-power F k t = through (λ p → eval p t) (eval-const 1# t) (λ p q → eval-* p q t) F k
+eval-power F k t = power-map S commutativeSemiring (λ p → eval p t) (eval-const 1# t) (λ p q → eval-* p q t) F k
 
 constant-power : (F : Index ds → Poly) → ∀ k x →
   coeff (P.power F k x) 0 ≈ T.power (λ i → coeff (F i) 0) k x
-constant-power F = through (λ p → coeff p 0) refl first F
+constant-power F = power-map S commutativeSemiring (λ p → coeff p 0) refl first F
