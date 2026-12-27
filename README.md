@@ -2,10 +2,15 @@
 
 Constructive Agda proofs about finite tensors, filtrations and integer lattices.
 
-A tensor transformation gives a linear map at each leg. We want to construct
-these maps, compose them and count the resources they use. A price assigns a
-number to each tensor. If the price cannot increase under a transformation,
-it gives a way to rule out transformations or bound their cost.
+Tensor restriction asks which tensors can be obtained by a linear map at each leg.
+Placing the legs in the plane assigns a cost to sharing a label. At two sites
+the cost of a nonzero rational tensor is distance times log matrix rank
+([Eto, Theorem 3.12](docs/TENSOR-ROADMAP.md#placed-tensors)).
+This is where tensor geometry meets the library’s work on integer matrices.
+
+Filtrations, Harder–Narasimhan theory and arithmetic descent form a parallel
+development. The [tensor roadmap](docs/TENSOR-ROADMAP.md) separates shared
+finite proofs from spectral existence and arithmetic comparison.
 
 All proofs are constructive and checked with `--safe --without-K`, with no postulates or holes.
 
@@ -14,49 +19,62 @@ All proofs are constructive and checked with `--safe --without-K`, with no postu
 
 ## How the mathematics fits together
 
+Solid arrows are dependencies. Dashed arrows are connections that are planned or only partly formalised.
+
 ```mermaid
 flowchart TD
-A["Constructive algebra<br/>(matrices, tensors, lattices)"]
+    F["Constructive mathematics"]
 
-    A --> B["Tensor transformations<br/>(restriction, copies,<br/>polynomial degeneration)"]
-    A --> C["Filtered modules<br/>Subspaces, degrees,<br/>valuation profiles"]
+    F --> A["Algebra and linear algebra"]
+    F --> C["Category theory"]
+    F --> D["Finite combinatorics and probability"]
 
-    B --> D["Spectral prices"]
-    B --> E["Modular restriction"]
+    A --> T["Multilinear algebra"]
+    A --> V["Valuations and Smith theory"]
+    A --> H["Homological algebra"]
+    A --> W["Symmetric functions and Witt rings"]
 
-    C --> F["Harder–Narasimhan geometry<br/>Stability"]
-    C --> G["Local modifications<br/>and descent"]
+    C --> E["Enriched monoidal categories"]
+    D --> N["Matroids, networks and optimization"]
+    D --> I["Information theory and Fourier analysis"]
 
-    D --> H["Euclidean geometry<br/>(wires, mean width)"]
-    G --> I["Arithmetic shtukas"]
+    T --> R["Restriction, degeneration and contraction"]
+    T --> K["Rank and decomposition theory"]
+    V --> L["Filtered modules and HN geometry"]
+    V --> P["Specialization profiles and finite jets"]
+    H --> O["Margins, homology and torsion"]
+    W --> S["Ghost coordinates and spectral arithmetic"]
 
-    H --> J["Adelic comparison"]
-    E --> J
+    N --> K
+    N --> O
+
+    R --> G["Asymptotic spectrum of tensors"]
+    K --> G
+    I --> G
+
+    G --> EU["Euclidean spectral geometry"]
+    G --> MO["Modular spectral geometry"]
+
+    E --> X["Constructive enriched tensor transformations"]
+    R --> X
+    K --> X
+    P --> X
+    O -.-> X
+    S -.-> X
+
+    EU --> ATG["Arithmetic tensor geometry"]
+    MO --> ATG
+    L --> ATG
+    P --> ATG
+
+    ATG --> AD["Simultaneous adelic comparison"]
+    S -.-> AD
+    O -.-> ATG
+    X -.-> ATG
+
+    X --> SW["Verified tensor algorithms and compilers"]
+    N --> SW
 ```
-
-The branches group research questions. The [roadmap](#roadmap) marks which
-results have Agda proofs.
-
-| Direction | Question | Example of the result we seek |
-|---|---|---|
-| [Constructive calculus](#constructive-tensor-transformations) | Which local maps produce the target? | Turn a polynomial degeneration into an explicit restriction of tensor powers. Count shared copies and remove terms proved to vanish. |
-| [Euclidean geometry in the asymptotic spectrum of tensors](#direct-planar-proofs) | How does the cost depend on where the legs sit? | Express the cost of sharing a label through the mean width of the convex hull. Determine the value of a weighted square. |
-| [Arithmetic tensor geometry](#arithmetic-comparison) | What does a transformation modulo prime powers imply about prices over the rationals? | Bound the combined precision of local approximations by a global arithmetic quantity. |
-| [Filtrations and arithmetic shtukas](src/Arithmetic/ShtukaExact.agda) | How do subspaces and lattices change under a map? | Control slopes of filtrations and compute how defects of local modifications compose, including the kernel correction. |
-
-### Where the branches meet
-
-Take the integer matrix diag(1,p) for a prime p. Its rational rank is two,
-just like the identity. Both therefore have the same two-site price,
-distance times log 2, by [Eto, Theorem 3.12](https://hexagonmath.org/pdf/2612.04265v1).
-Modulo p their ranks differ. The Smith valuations (0,1) explain the lost
-rank and record that the image lattice has index p.
-
-The same matrix thus gives a tensor restriction problem and a lattice
-inclusion. The [arithmetic comparison](#arithmetic-comparison) asks how much
-rank can be lost across many primes at once. Harder–Narasimhan geometry and
-arithmetic shtukas develop the filtration and lattice questions independently
-of the existence of spectral points.
 
 ## Roadmap
 
@@ -88,7 +106,7 @@ of the existence of spectral points.
   - [ ] General filtration metric geometry beyond common apartments
   - [x] [Variational minimum and quadratic objective gap](src/HN/Variational.agda)
   - [x] [Semistability on constant-grade intervals of minimizers](src/HN/SemistableInterval.agda), starting on the HN polygon
-  - [ ] Full variational characterization packaged as an equivalence with canonical HN flags
+  - [x] [Full variational characterization: rank recovery and normal form of the flag profile](src/HN/VariationalCharacterization.agda)
 * [ ] Arithmetic geometry
   - [x] [Smith normal form](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Algebra/EuclideanSmith.agda)
   - [x] [Hermite normal form](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Integer/Hermite.agda)
@@ -115,6 +133,7 @@ of the existence of spectral points.
   - [x] [Semilinear maps](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Semilinear/Map.agda)
   - [x] [Artin–Schreier exactness](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/ArtinSchreier.agda)
   - [x] [Truncated Witt vectors](https://github.com/verify-right/agda-polynomial-algebra/blob/develop/src/Polynomial/WittDwork.agda)
+  - [x] Length-2 Witt vectors of every commutative ring at every prime: [carry polynomial](src/Arithmetic/WittCarryPolynomial.agda), [`W₂-CommutativeRing`](src/Arithmetic/WittLength2UniversalBundle.agda).
   - [ ] [Semilinear descent](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/FrobeniusDescentCocycle.agda) — partial
   - [x] [Frobenius-stable subspace core](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/FrobeniusCore.agda) and [trace-dual reconstruction under exact order](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/FrobeniusDescentExact.agda)
   - [x] [Weak admissibility and slope-zero semistability](src/HN/WeakAdmissibility.agda) in the finite lattice model
@@ -123,30 +142,32 @@ of the existence of spectral points.
   - [x] [Truncated-series Smith length example](src/Presentation/LatticePairSeriesBridge.agda)
   - [x] [Affine fixed points and orbit drift on permutation cycles](src/Arithmetic/AffineOrbit.agda)
   - [x] [Shtuka defect composition with kernel correction](src/Arithmetic/ShtukaExact.agda) for standard integer lattices
-  - [ ] Multiplicative Hilbert 90
+  - [x] Multiplicative Hilbert 90 ([`Hilbert90Full.hilbert90`](src/Algebra/Galois/Hilbert90Full.agda), [`CharacterIndependence`](src/Algebra/Galois/CharacterIndependence.agda))
   - [ ] General arithmetic shtukas
 * [ ] Quantitative resource calculus
   - [x] [Quantitative adjunctions](src/HN/AdjunctionDefect.agda)
   - [x] [Rank-budget transport](src/HN/BudgetedMap.agda) and [meet/join adjunction defects](src/HN/MeetJoinAdjunction.agda)
   - [x] [Abstract defect composition and cocycle](src/Arithmetic/DefectCalculus.agda), with [nullity instance](src/Arithmetic/NullityDefect.agda)
+  - [x] [Subadditive defects have a canonical exact correction](src/Arithmetic/DefectSubadditive.agda), with [residue and truncated saturation instances](src/Arithmetic/DefectSubadditiveSaturation.agda)
+  - [x] [Smith kernel length is subadditive under matrix product](src/Arithmetic/SmithKernelDefect.agda) and [prime defect has an exact inclusion–exclusion law for diagonal matrices](src/Arithmetic/PrimeDefectComposition.agda)
   - [ ] Unified adjunction, saturation and matrix defect interface
   - [x] [Integer height bounds](src/Arithmetic/HeightCalculus.agda)
   - [x] [Resource composition](src/Algebra/ResourceComposition.agda)
   - [x] [Compositional resource certificates](src/Algebra/CertifiedChain.agda)
   - [x] [Composition of invariant-preserving stages](src/Algebra/CertifiedStage.agda) with attached resource profiles
   - [x] [Recursive cost certificates](src/Algebra/RecursiveCost.agda)
-  - [x] [Strassen base-step correctness](src/Algebra/StrassenCorrect.agda), [operation counts and growth bounds](src/Algebra/StrassenCost.agda)
+  - [x] [Strassen base-step correctness](src/Algebra/StrassenCorrect.agda), [operation counts and growth bounds](src/Algebra/StrassenCost.agda) Recursion: [`StrassenRecursive.S-correct`](src/Algebra/StrassenRecursive.agda), count [`StrassenRecursiveCost`](src/Algebra/StrassenRecursiveCost.agda).
   - [ ] End-to-end recursive implementation with machine-checked resource accounting
   - [ ] Certified bit complexity
   - [ ] General algorithmic complexity
 
 ### Constructive tensor transformations
 
-* [ ] Count the shared copies in coefficient extraction. For m+1 legs and power k at leading degree h, construct the restriction using exactly binom(kh+m,m) slots. This counts the construction. Minimal cost may be smaller.
-* [ ] Remove unused slots using proofs of vanishing. First handle a single surviving degree profile, then finite support. Keep the existing polynomial bound for price estimates.
+* [x] [Count power-restriction slots by a binomial coefficient](src/Arithmetic/SlotCount.agda) (`slots m t ≡ choose (t + m) m`) and [use that count as the copy budget](src/Arithmetic/BinomialPower.agda). [SquareBinomialPower](src/Arithmetic/SquareBinomialPower.agda) applies it to the five-leg leading relation: `choose (k·6n² + 4, 4)` copies. At `n = k = 1` that is 210. [SquareSourceBinomial](src/Arithmetic/SquareSourceBinomial.agda) composes the same count with the source lift. [SquarePowerRestriction](src/Arithmetic/SquarePowerRestriction.agda) and [SquareSupplyPower](src/Arithmetic/SquareSupplyPower.agda) still use the padded count `(1 + k·6n²)⁴`, which is 2401 at the same point.
+* [x] Remove unused degree slots from a supplied vanishing proof. [One surviving slot](src/Arithmetic/SingleSlotRestriction.agda), [a zero matrix in the first leg or the next](src/Arithmetic/VanishingLeg.agda), [an injected set of slots, including none](src/Arithmetic/ActiveSlotRestriction.agda), [profiles outside a supplied support](src/Arithmetic/DegreeProfilePruning.agda), [one profile forced by lower degrees](src/Arithmetic/UniqueDegreeAction.agda), and [a leg supported only in degree zero](src/Arithmetic/ConstantLegExtraction.agda). A shared coefficient is not a unique profile. The polynomial bound used for price estimates is unchanged.
 * [ ] Test finite label aggregation on the square contraction. A fibre sum needs a bound on the whole fibre. Entrywise bounds alone can incur a multiplicity factor.
 
-The [work plan](docs/SQUARE-ACTION-QUEUE.md#next-proofs) separates the square calculation from improvements to the general copy bound.
+The [work queue](docs/SQUARE-ACTION-QUEUE.md#next-proofs) separates the square price comparison, coefficient extraction, finite geometry and two-site arithmetic. Each batch lists prerequisites and open mathematical questions. Square-action batches S1–S6, T1–T4, B1–B5, D1–D7, G1–G6 and R1–R7 are on local `develop`, together with A1–A3, the dimension-1 splice H1 and the degree-profile encoding H3. P2–P4 and G8 wait on `relabel-price` and `merge-price`. G7 waits on the projected-cut statement H4. R8 waits on the rank-ratio normalization H6. The five-site comparison, the wire law, logarithmic normalization and the price theorems remain open. Declarations and hypotheses are in the [theorem index](docs/THEOREM-INDEX.md).
 
 ### Two proof routes to planar tensor geometry
 
@@ -181,9 +202,10 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [Two transverse cuts and their ordinary sum](src/Arithmetic/Crossing.agda) with [finite-field rank bounds](src/Arithmetic/CrossingRank.agda) on the respective cuts
     - [x] [Exterior bases](src/Arithmetic/FermionBasis.agda), [creation and annihilation identities](src/Arithmetic/FermionOperators.agda) and [factorization through adjacent grades](src/Arithmetic/FermionCrossing.agda) (3.2)
     - [x] [Assembly of channels indexed by blocks and multiplier terms](src/Arithmetic/FermionChannels.agda)
-    - [ ] Expand normal products by partial matchings. Prove the pole and residual weight identity needed by `FermionPoleBudget`, then identify the signed sum over full matchings with the determinant in (4.1).
-    - [ ] Use `FermionLabel.basis↔increasing` to reindex the sum in `FermionPascal.inverse`. Combine the fixed-degree inverses into one left inverse on nonempty energy-bounded labels.
-    - [ ] Prove the energy shift of each field coefficient. Apply `FermionShiftBounds` to restrict the two intermediate sums, assemble the channels and remove the pairing with `CrossingInverse`.
+    - [x] Expand normal products by partial matchings. Prove the pole and residual weight identity needed by `FermionPoleBudget`, then identify the signed sum over full matchings with the determinant in (4.1).
+    - [x] Use `FermionLabel.basis↔increasing` to reindex the sum in `FermionPascal.inverse`. Combine the fixed-degree inverses into one left inverse on nonempty energy-bounded labels.
+    - [x] Prove the energy shift of each field coefficient. Apply `FermionShiftBounds` to restrict the two intermediate sums, assemble the channels and remove the pairing with `CrossingInverse`.
+    - [x] [Both channel counts of the finite shifted crossing obey the ratio bound](src/Arithmetic/FermionShiftedRank.agda) `((H+1)³·P)^{qf} ≤ 2^r · D*(H)^{pf+e}`, from the [two-sided cleared ratio](src/Arithmetic/FermionRatioTwoSided.agda) with explicit thresholds
     - [ ] Transport the integral identity to each field using [preservation of finite sums under coefficient maps](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Tensor/Naturality.agda). Derive the shifted rank exponents separately from state-count asymptotics (Theorem 4.1).
   - [ ] Geometry of spectral prices (§§2–6)
     - [x] [Conditional bounds for natural-number charges](src/Arithmetic/TensorCharge.agda) and [finite kernel composition](src/Arithmetic/CrossingCharge.agda)
@@ -192,6 +214,7 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [ ] Derive submodularity for intersecting site sets from the copying bound (Proposition 5.2). Use progression-free sets to restrict three triangle wires to a large diagonal.
     - [ ] Prove the projected triangle identity. Combine normalized averaging, convex-hull invariance and approximation by triangle support functions to obtain mean width on spectral flats (Theorem 5.3).
     - [ ] Combine the shifted upper bound with a lower bound from a spectral plane supplied by Theorem 1.2 to obtain the sharp common crossing exponent (Corollary 6.2).
+    - [x] Conditional pieces of the spectral-plane argument: [partial transpose and its two-cut equivalence](src/Tensor/PartialTranspose.agda), [flattening is functorial for cut restriction](src/Tensor/CutFlattenFunctor.agda), [parallelogram bound for the crossing](src/Arithmetic/CrossingGeometry.agda), [abstract price-gap lemma](src/Arithmetic/PriceGap.agda), [star metrics give no saving](src/Arithmetic/StarNoSaving.agda), and [the certificate bound under a network factorization hypothesis](src/Arithmetic/SpectralCertificate.agda). Existence of a spectral plane (`HasNonTreeWireMetric`) and unconditional sharpness of Corollary 6.2 remain open.
   - [ ] Existence of spectral flats and Euclidean prices (§§7–16)
     - [ ] Extend [exact substitution under contraction](src/Arithmetic/WireRewrite.agda) to a bound on approximation gaps (Lemma 8.2). Under a maximal flat dimension, derive routing and approximation of tagged permutations.
     - [ ] Convert a squared-distance inequality valid at every spectral point into a wire expansion for a fixed motif (Theorem 12.1). Combine [selector consistency](src/Arithmetic/ConnectedSelector.agda), [diagonal summation](src/Arithmetic/SelectorCount.agda), [width grouping](src/Arithmetic/WidthBuckets.agda) and [payload splitting](src/Arithmetic/PayloadSplit.agda) to realize the resulting branch sum on a connected supply graph.
@@ -209,10 +232,24 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [For integer weights on a subset of legs whose sum on the support lies in [0,D], select one level by evaluating at D+1 nonzero rational nodes](src/Arithmetic/LevelRestriction.agda), charging only the participating legs for the shared label ([UnitPowers](src/Arithmetic/UnitPowers.agda), [RationalLevel](src/Arithmetic/RationalLevel.agda), [LevelPower](src/Arithmetic/LevelPower.agda)).
     - [x] [For a polynomial degeneration with residual degree D, extract the leading coefficient of the nth power from nD+1 copies](src/Arithmetic/RationalBini.agda), via [constructive Bini interpolation](src/Arithmetic/Bini.agda) and [the kD+1-copy restriction](src/Arithmetic/RestrictionPower.agda).
   - [ ] Mean width for a preflat (Theorem 3.4, Appendix A.1)
+    - [ ] Cut geometry for the supporting-line induction: [cover, crossing and seam](src/Arithmetic/CutGeometry.agda), [the clipped hull](src/Arithmetic/CutGeometryClipping.agda) (`Upper f (Hull V) ⇔ Hull Gen⁺` for any finite rational vertex list, with [extremes and intervals computed from the generators](src/Arithmetic/CutGeometryClipHull.agda)), [seam sites](src/Arithmetic/CutSeamSites.agda), [the cut step](src/Arithmetic/CutStep.agda) (Eto, Lemma A.8) and [finite hull bound](src/Arithmetic/FiniteHullBound.agda). The [far-point excess](src/Arithmetic/EuclidNewton.agda) bound needs only rational arithmetic with a square-root witness. Proved over ℚ without radicals: the [clip identity in any finite dimension](src/Arithmetic/ConvexClipTransport.agda) with explicit convex-combination witnesses (proportional transport; scalars ℚ, any ℚ-module, [ℚ^d instance](src/Arithmetic/ConvexClipTransportVec.agda)); the [projection-chain identity](src/Arithmetic/ProjectionChain.agda) `2·(max⟨u,p⟩ − min⟨u,p⟩) = Σ|⟨u,eᵢ⟩|` for polygons given as sorted edge lists, and its segment case; equality of the support functions of `{q−q′}` and of the zonogon `Σ[0,eᵢ]` ([PolygonSupport](src/Arithmetic/PolygonSupport.agda)); and [witness-style Euclidean lengths](src/Arithmetic/EuclidLength.agda) with the Lagrange identity, triangle inequality and segment equality. The planar `clip` is derived from it in [ConvexClipPlanar](src/Arithmetic/ConvexClipPlanar.agda). Open: the zonogon identity as an equality of sets (needs a separation lemma or the edge-merge argument); the width calibration `W = ½·perimeter` (the repository has no polygon-level width functional with Minkowski additivity, and the Euclidean average over directions needs integration); planar separation [SEP](src/Arithmetic/Separation.agda) and the four-point [splitting line](src/Arithmetic/SplittingLine.agda) (both proved; the [splitting-line chooser](src/Arithmetic/SplittingChooser.agda) is proved except the seam-extremes choice), the zonogon set equality [R26](src/Arithmetic/PlanarSeparationInstance.agda) (K + (−K) = Σ[0,eᵢ] for a sorted-edge polygon; proved, using [decidable hull membership](src/Arithmetic/PlanarHullDec.agda) from Carathéodory and [separation](src/Arithmetic/Separation.agda)) as a hypothesis of the [width characterisation R27](src/Arithmetic/WidthChar.agda) (W = ½·perimeter, proved conditionally; no concrete width functional yet) a concrete [polygon width model with the characterisation R27 instantiated](src/Arithmetic/PolygonWidth.agda) (for total lengths such as the taxicab length; the Euclidean instance and hull-level representation independence are open), the [hull of a polygon sum](src/Arithmetic/PolygonHull.agda) (conv A + conv B), the [seam extremes of a cut](src/Arithmetic/SplittingSeam.agda), [A.6(b),(c) on edge lists](src/Arithmetic/WidthLaws.agda) and [non-strict perimeter monotonicity R24 under clipping](src/Arithmetic/ClipPolygon.agda) (unconditional for the taxicab length; the Euclidean case needs the radical lengths, strictness is open); a `G`-valued `IsLength` (`CutStep`, `FiniteHullBound`, `CutSiteHull` and `CutSiteHullPrice` are now [generic over an ordered abelian group](src/Arithmetic/OrderedGroup.agda), with an example in [ℚ√2](src/Arithmetic/QuadraticLength.agda), but `EuclidLength` is still ℚ-valued); the universal `pair-length` (assumed; satisfiable in carriers with irrational values); and the cut tree (Eto, A.7–A.10). The recursion on the hull-reduced sets Y± is built and terminates ([CutTree](src/Arithmetic/CutTree.agda)); the nonnegativity of e along it is conditional on the existence of the splitting line (A.7(a)) and w Z± = w Y± (A.6(a)).
+    - [ ] Clipped walks as polygons: [T-ordered rotation](src/Arithmetic/ClipRotateSorted.agda), [chord side h ≥ 0](src/Arithmetic/ClipChordSide.agda), [polygonization of the clipped walk](src/Arithmetic/ClipPolygonize.agda) and of the [cut-off walk](src/Arithmetic/ClipPolygonCut.agda), [generator set of the cut-off side](src/Arithmetic/ClipCutHull.agda). The planar cut witness ([`planar-witness-cut-gen`](src/Arithmetic/ClipWidthWitness.agda)) remains conditional on two hull equalities: a line meets the convex walk in the segment [x₁,x₂], and the sign vector and mask sites match the half-plane.
+    - [ ] Side hulls of a cut: [a line meets the convex walk in the segment [x₁,x₂]](src/Arithmetic/ClipSegmentIn.agda); [hulls of both closed sides equal the generator hulls](src/Arithmetic/ClipSideHulls.agda) under a sign-link and a seam-site hypothesis. [Point-level cut tree and finite universe](src/Arithmetic/PointCutFlatten.agda); [node facts and the nonnegativity of e(Z)](src/Arithmetic/PointCutNode.agda) conditional on the geometric node record. The splitting-line chooser, crossing sites, hull-level widths and the price axioms remain to be connected.
+    - [ ] [Hull as an intersection of supporting edge half-planes](src/Arithmetic/PlanarHullEdges.agda) for non-collinear finite sets (A.7(b)); collinear and singleton sets are not formalised.
+    - [ ] A.10: [`Archimedean` for radical towers](src/Arithmetic/RadicalArchimedean.agda), [perimeter monotonicity of nested polygons](src/Arithmetic/ClipChain.agda), [limit step over a carrier with roots](src/Arithmetic/A10Limit.agda), [excess comparison, correcting the price comparison](src/Arithmetic/A10Compare.agda), [edge-cut induction and cut construction on lists](src/Arithmetic/EdgeCutLists.agda), [limit in a finite tower](src/Arithmetic/A10Towers.agda). Assembled as [`a10`](src/Arithmetic/A6toA10.agda) under the hypothesis record `A10Hypotheses`. On develop: [hull width and unconditional dominance on `Rad`](src/Arithmetic/HullDominanceRad.agda) (`hull-dominance-Lam-Rad`) and [`A10AllGeneral`](src/Arithmetic/A10AllGeneral.agda). Open: K ≠ T (ordered-domain homomorphism), the A.9 facts and the geometric price law `geom` of `a10-edge′`, collinear S, and the collinear cut data. The carrier is done: [`Rad`](src/Arithmetic/RadicalUnion.agda) has `HasRoots`, `NoInfinitesimals` and total Euclidean lengths. With `Rad` as carrier the hypotheses of [`a10-rad`](src/Arithmetic/A10RadFinal.agda) are the price record, the excess comparison `cmp` and the collinear data. Final assembly: [`a10-all`](src/Arithmetic/A10All.agda) under the hypothesis record `Hyps` (price laws, `Over.Hyp`, two bridges). Hull width bound: per-sector bound ([HullSectorBound](src/Arithmetic/HullSectorBound.agda)), [hull dominance of the Lam price](src/Arithmetic/HullDominance.agda), and [unconditionally for K = T](src/Arithmetic/HullDominanceUnconditional.agda) (width = half perimeter, [HullWidthLam](src/Arithmetic/HullWidthLam.agda)); open: K ≠ T, a `Reciprocal Rad` instance, W* in the canonical-facts modules.
+    - [ ] Width pipeline: [hull polygon of a point list](src/Arithmetic/HullPolygon.agda) and [width on site masks](src/Arithmetic/WidthMask.agda) (unconditional), [`CutData` for the crossings of a cut](src/Arithmetic/CutDataCrossings.agda) (unconditional), [`NodeGeom` fields from `wMask`](src/Arithmetic/NodeGeomWidth.agda) (conditional on the price law, `hull-geom` and total lengths), [width identity](src/Arithmetic/PolygonWidthIdentity.agda), [`CircleIntegral` interface](src/Arithmetic/CircleIntegral.agda) (conditional; no integral constructed). A.7(b) is [closed for all nonempty lists](src/Arithmetic/PlanarHullCollinear.agda).
+    - [x] [Finite radical towers](src/Arithmetic/FiniteLengthTower.agda): a common tower with exact lengths for any finite list of rational vectors, and [clip perimeter for a polygon and a finite list of cuts](src/Arithmetic/ClipPerimeterFinite.agda); no single tower serves every cut.
+    - [x] [Ordered domains](src/Arithmetic/OrderedDomain.agda) and [radical towers ℚ[√d₁]…[√d_k]](src/Arithmetic/RadicalTowerOrder.agda): decidable order, independence of radicands for every height, [Euclidean lengths and strict Minkowski](src/Arithmetic/OrderedDomainLength.agda); [clip perimeter with relative totality](src/Arithmetic/ClipPerimeter.agda) and an [example in ℚ[√5][√2]](src/Arithmetic/ClipPerimeterTower.agda). A single tower holds only vectors whose squared norms have square roots in it.
     - [ ] Assume monotonicity under restriction, additivity on nonzero products, regrouping at equal positions and the Euclidean binary wire law. Derive the cost of a q-letter wire by comparison with powers of two.
-    - [x] [Use level selection to copy a shared label](src/Arithmetic/CopyWitness.agda) and [price the copies](src/Arithmetic/CopyPrice.agda). [Prove submodularity on intersecting site sets](src/Arithmetic/CopySubmodular.agda) from [a copying inequality](src/Arithmetic/CopyPrice.agda) ([Eto A.3–A.4](src/Arithmetic/Intersecting.agda)); invariance under adding sites in the convex hull remains open.
+    - [x] [Use level selection to copy a shared label](src/Arithmetic/CopyWitness.agda) and [price the copies](src/Arithmetic/CopyPrice.agda). [Prove submodularity on intersecting site sets](src/Arithmetic/CopySubmodular.agda) from [a copying inequality](src/Arithmetic/CopyPrice.agda) ([Eto A.3–A.4](src/Arithmetic/Intersecting.agda)). [Adding sites with hull certificates preserves the label price](src/Arithmetic/PathHull.agda) under the segment and order laws.
     - [x] [Filter triangle assignments using a supplied progression-free set](src/Arithmetic/TriangleSupport.agda) and [turn survivors into the three-filter coefficient identity on triangle wires](src/Arithmetic/TriangleWireMap.agda).
-    - [ ] Supply a sufficiently dense family of such sets and pass to powers to bound the triangle cost by half its perimeter per unit of log alphabet size. Elkin, [arXiv:0801.4310](https://arxiv.org/abs/0801.4310), constructs the sets. Kelley–Meka, [arXiv:2302.05537](https://arxiv.org/abs/2302.05537), only bounds their size.
+    - [x] [Construct the triangle packing](src/Arithmetic/TrianglePacking.agda) and [derive the half-perimeter bound](src/Arithmetic/TrianglePrice.agda) under explicit shared-label, restriction, grouping and wire price laws.
+    - [x] [Sum weighted projected cuts](src/Arithmetic/ProjectionCutSum.agda), [keep a cleared convex combination between the endpoint projections](src/Arithmetic/SegmentExtrema.agda), [extend both extrema through a finite hull](src/Arithmetic/ProjectionHull.agda), and [equate the span to the projected endpoint difference when both endpoints lie in the hull](src/Arithmetic/SegmentWidth.agda). [A seam with supplied segment certificates has its label price from the collinear identity](src/Arithmetic/CutIntersectionPrice.agda). [Sites certified to lie in the hull leave that price unchanged](src/Arithmetic/HullCutPrice.agda). The excess inequality, and the passage from the monoid equality to a propositional one, stay arguments.
+    - [ ] Derive these price laws for the placed triangle and supply the seam and hull certificates for each cut.
+    - [x] Preflat interface and price laws derived from it, with no sum law and no claim that a preflat exists: [the preflat record and derived price facts](src/Arithmetic/Preflat.agda), [adapters to copy and triangle prices](src/Arithmetic/PreflatAdapters.agda), [triangle wiring](src/Arithmetic/PreflatTriangleWiring.agda), [grouping from Kronecker triangles](src/Arithmetic/PreflatGrouping.agda) via [`kron-triangle`](src/Arithmetic/TriangleKronecker.agda), [partial-leg copy restriction](src/Arithmetic/PartialCopy.agda) and [slice regrouping](src/Arithmetic/PreflatRegroup.agda). [Binary squeeze](src/Arithmetic/BinarySqueeze.agda) and [Behrend's set with growing dimension](src/Combinatorics/BehrendCleared.agda) are checked. Open: a concrete `TensorWorld`, a preflat instance, the embedding hypotheses `emb-*`.
+    - [ ] Finite Crofton price for rational sites (formal sum of Rad-weighted logarithms, lengths kept separate from prices): [sectors](src/Arithmetic/CroftonSectors.agda), [completeness](src/Arithmetic/CroftonComplete.agda), [weights](src/Arithmetic/CroftonWeight.agda), [telescoping and cut terms](src/Arithmetic/CroftonPrice.agda), [diagonal tensors](src/Arithmetic/CroftonDiagonal.agda), [full-circle wire with the 1/4 calibration](src/Arithmetic/CroftonWire.agda), [rays and scaling](src/Arithmetic/CroftonRay.agda), [circle split](src/Arithmetic/CroftonCircleList.agda). Open: the two-site wire theorem on the actual sector list, the width-convention identification, restriction, product and regrouping invariance, and the semantic order of formal sums. Formal-sum prices proved: [two sites](src/Arithmetic/CroftonTwoSitePrice.agda), [three](src/Arithmetic/CroftonThreeSitePrice.agda), [four, with a unimodality hypothesis](src/Arithmetic/CroftonFourSitePrice.agda), [any number of sites for an EPR wire](src/Arithmetic/CroftonSpectatorWireTheorem.agda), [any number of convex sites with all cuts of rank q: half the perimeter times λ(q)](src/Arithmetic/CroftonDiagonalPrice.agda) (with [convex position ⇒ unimodal](src/Arithmetic/CroftonConvexUnimodal.agda)), and [refinement invariance of the rays](src/Arithmetic/CroftonRefineRays.agda). Cone order of the log carrier with antisymmetry by integer separation: [`LogConeSeparator`](src/Arithmetic/LogConeSeparator.agda). Also proved: [carrier over ordered-group coefficients with evaluation map](src/Arithmetic/PrimeVecEvFrac.agda), [concrete tensor push and leg permutation](src/Arithmetic/TensorFlatteningFibre.agda), [arbitrary-cut ranks](src/Arithmetic/CutRank.agda), [position rank laws](src/Arithmetic/PreflatPositionLaws.agda), [per-sector duplicate-site invariance](src/Arithmetic/CroftonDedupCuts.agda), coincident-site `price-dedup`, the general push law `PreflatPricePush.WithTotal.push` (both by Codex, not re-checked here), and a [restricted one-leg `Over.Preflat` instance](examples/agda/Arithmetic/PreflatPrimeVecK1Example.agda). The general [`Over.Preflat` instance](src/Arithmetic/PreflatCroftonInstance.agda) is assembled; zero, mul, wire and push are proved, mono holds given nonnegative sector weights (open: discharge that hypothesis).
+    - [x] BC-10 / Q9, rank retention under two-error approximation (OpenAI, *Arithmetic tensor geometry*, Thm 2.1), in certified rational form: [kernel retention](src/Matrix/KernelRetention.agda) (steps 1–2), [divisibility over ℤ](src/Matrix/DeterminantDivisibility.agda) (step 3), [determinant bound](src/Matrix/DeterminantBound.agda) (step 4), [`rank-retention`](src/Matrix/RankRetentionTheorem.agda) (step 5). Open: real log₂/√ chooser of the parameter and a Y that is not a shared-index product.
+    - [x] Threshold n ≥ 9900 from the price gap: [SpectralThreshold](src/Arithmetic/SpectralThreshold.agda) (conditional on the price-gap hypotheses).
     - [ ] Prove that the normalized label cost minus half the perimeter is nonnegative and cannot increase under the supporting-line cuts of Lemma A.8. Add two distant points, cut back to the original hull and let the excess tend to zero. The finite width identity is Theorem 5.3 of the Euclidean preprint cited for [ProjectionWidth](src/Arithmetic/ProjectionWidth.agda).
   - [ ] From a preflat to a spectral point at positive width (Theorem 3.5)
     - [x] [Realize a sum of supplied local maps indexed by fixed-weight words](src/Arithmetic/BinomialGrouping.agda) using one copy per word.
@@ -241,15 +278,23 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [x] [Keep a reciprocal witness under the fourth power of a nonzero rational square weight](src/Arithmetic/SquareWeightUnits.agda), including power zero.
     - [x] [Write the centre coefficient, after both diagonal monomials, as one double sum with a single total-degree test](src/Arithmetic/SquareCentreShift.agda). The node sums stay outside that identity.
     - [x] [Move both node sums outside the filtered centre sum](src/Arithmetic/SquareFilterInterchange.agda). The degree test does not use a node index, the separated factors are the paired diagonal filters, and the result is the coefficient of `SquareLeadingTerm`. The leading value is not recomputed.
-    - [x] [Turn that coefficient agreement into the Lead hypothesis of the list-polynomial degeneration](src/Arithmetic/SquareLeadingAction.agda), including the off-wire vanishing `action-off` and the paired-identity factorisation. No degree upper bound is imposed. The five-leg action identity remains a hypothesis.
-    - [ ] Evaluate the five matrices on the supplied tensor. Eliminate the centre labels, reduce the four vertex sums to two node sums and prove the leading term on every output. Then instantiate the power restriction below.
+    - [x] [Turn that coefficient agreement into the Lead hypothesis of the list-polynomial degeneration](src/Arithmetic/SquareLeadingAction.agda), including the off-wire vanishing `action-off` and the paired-identity factorisation. No degree upper bound is imposed. The five-leg action identity remains a parameter of this module. `SquareActionLead.At.leading` supplies it.
+    - [x] [Evaluate the five matrices on the supplied tensor](src/Arithmetic/SquareActionCollapse.agda). `SquareActionCentre` eliminates the centre labels, `SquareActionPair` reduces the four vertex sums to two node sums, and `SquareActionLead.At.leading` is the leading term on every output. `At.restricted` instantiates the power restriction.
     - [x] [Restrict each five-leg power by (1 + k·6n²)⁴ shared copies](src/Arithmetic/SquarePowerRestriction.agda). The entrywise Lead hypothesis remains an argument. The alphabet is the one fixed by the leg dimensions.
     - [x] [Bound the additive price of that five-leg square by the source price](src/Arithmetic/SquarePreflatBound.agda) at cutoff 6n². One nonzero entry supplies the positive powers. No normalized price and no sum law are used. The alphabet stays the leg dimensions.
     - [x] [Factor a weighted square power across unequal alphabet sizes](src/Arithmetic/SquareAlphabet.agda) (`square-power`) and carry a supplied entrywise inverse through every power (`units`). The coefficient semiring is commutative.
     - [x] [Lift one alphabet comparison to the four-wire lower bound](src/Arithmetic/SquareAlphabetPrice.agda) (`Cost.Squares.lift`, Eto, Theorem 7.8, p. 34). The comparison, price congruence, power upper bound, wire grouping, monotonicity, growth, cancellation and the Archimedean law are assumptions.
     - [x] [Restrict a star centre onto any finite tensor](src/Arithmetic/StarRestriction.agda). The centre becomes a singleton (`prepare`). For a nonzero tensor, erasure and restriction monotonicity bound its price by the star.
     - [x] [Match the square price with the four-wire charge](src/Arithmetic/SquareValue.agda) (`Value.Bounds.exact`) when those laws hold for every positive alphabet with entrywise units, together with the star budget and ordered wire multiplication. The five-site comparison and logarithmic normalization remain open.
-    - [ ] Prove the five-leg action identity assumed by [SquareLeadingAction](src/Arithmetic/SquareLeadingAction.agda) and the single-alphabet comparison assumed by [SquareAlphabetPrice](src/Arithmetic/SquareAlphabetPrice.agda) and [SquareValue](src/Arithmetic/SquareValue.agda). Both are Eto, Theorem 7.8, [pp. 33–34](https://hexagonmath.org/pdf/2612.04265v1#page=33). The ten input lemmas are in this revision, as are `SquareTargetAlive`, `SquarePolynomialMaps`, `SquareRationalInputs`, `SquareTargetLead`, `SquareSupplyRestriction`, `SquareTermProduct`, `SquarePolySum`, `SquareSupplyNodeOff` and `SlotCount`. `SquareNodeBlock` is not started. The contraction is open. Papers on support functionals explain the shape 4 log q and do not contain this identity.
+    - [x] [Prove the five-leg action](src/Arithmetic/SquareActionLead.agda). `At.leading` is `Lead (6n²)` of `SquarePolynomialMaps` on `SquareSupplyTensor.S` at every output, with value `SquarePairedTarget.U`. `At.restricted` instantiates the power restriction. The degree is `6n²`. Eto, Theorem 7.8, [pp. 33–34](https://hexagonmath.org/pdf/2612.04265v1#page=33). The node-block step sits in `SquareActionMatched`.
+    - [x] [Transfer that leading relation to the supplied rational matrix](src/Arithmetic/SquareRationalLead.agda). `Inputs.entry-agrees` identifies the matrix with the weight, and `Leading.change` transports `SquareActionLead.At.leading`. At `n = 0` the degree-0 coefficient of the constant matrix `2` is `1ℚ`.
+    - [x] [Instantiate the additive price comparison](src/Arithmetic/SquareConcretePreflat.agda). `Prices.At.compared` is `price U ≤ price (S C)` at `SquareActionLead.At.leading`, using the matched entry `1#`. The ordered monoid, the price laws and splitting of a zero product stay hypotheses. At `n = 0` over ℚ with price 0, the inequality is `0 ≤ 0`.
+    - [x] [Compose the source restriction with that power restriction](src/Arithmetic/SquareSupplyPower.agda). `At.composed` restricts `⟨(1 + k·6n²)⁴⟩` copies of the powered wire-label source to the powered paired target. The legs stay a, a′, b, b′, O. At `n = 0` and `k = 0` the copy count is 1 and the single entry is `1ℚ`.
+    - [x] [Pack the centre indices](src/Arithmetic/SquareCentrePacking.agda). [One nonzero entry of C keeps the supply tensor nonzero](src/Arithmetic/SquareSupplyAlive.agda), and [the source stays nonzero](src/Arithmetic/SquareSourceAlive.agda). [The radial star](src/Arithmetic/SquareRadialStar.agda) reorders entries with the centre last. [The centre-first order](src/Arithmetic/SquareStarOrder.agda) is the inverse permutation. The centre dimension is the number of legs, so neither reordering yields a price.
+    - [x] [Identify the paired target with two diagonal pairs](src/Arithmetic/SquareDiagonalPairs.agda) and [split it into two q-letter targets](src/Arithmetic/SquareDiagonalSplit.agda). [The unit-factor section](src/Arithmetic/SquarePairProduct.agda) and [the source entry factorization](src/Arithmetic/SquareSourceProduct.agda) are entrywise. The source factorization is not a shape-level zip.
+    - [x] [Bound the paired target by the source](src/Arithmetic/SquareSourceBound.agda): `price U ≤ price (source C)` under the existing price hypotheses and one nonzero entry of C.
+    - [x] [Transport a dimension-1 index splice](src/Arithmetic/SquarePriceTransport.agda). [The four vertex legs of U](src/Arithmetic/SquareSingletonPrice.agda) are that instance. The radial centre is not covered. `relabel-price` and `merge-price` remain hypotheses.
+    - [ ] Price the radial star by four unit wires and the two diagonal pairs by the wire law, and combine the bounds with the source bound. Proved from explicit price fields: [radial star](src/Arithmetic/SquareRadialPrice.agda), [diagonal pairs](src/Arithmetic/SquareDiagonalPrice.agda), [W(q)+W(q) ≤ P₅(U)](src/Arithmetic/SquarePowerPrice.agda), [source](src/Arithmetic/SquareSourcePrice.agda), [single-alphabet comparison](src/Arithmetic/SquareSingleAlphabet.agda), [upper bound](src/Arithmetic/SquareUpperPlaced.agda), [alphabet lift](src/Arithmetic/SquareAlphabetLift.agda) and [value equality](src/Arithmetic/SquareValuePlaced.agda). Conditional result: the chain takes one unplaced `price` per leg count, and those fields cannot all hold for a price that obeys the wire law (a two-leg identity tensor is a spoke of length 1 in the centre-first reading and half of a diagonal pair in the centre-last reading), so the interface is satisfiable only by degenerate prices such as the constant 0. [SquarePlacedValue](src/Arithmetic/SquarePlacedValue.agda) rebuilds the chain on placed prices, with the star priced at (O,a,a′,b,b′) and the source, pairs and wires at (a,a′,b,b′,O); [SquareUnplacedDegenerate](src/Arithmetic/SquareUnplacedDegenerateExample.agda) proves the collapse of the unplaced form. [RankPriceModel](src/Arithmetic/RankPriceModel.agda) instantiates the placed interface with the product, over the four sites, of the ranks of the flattening of a rational tensor along the legs placed at that site, and proves `price (square C) = 4 × ι (n+1)` for every (n+1)×(n+1) rational matrix C with an entrywise inverse ([example](src/Arithmetic/RankPriceModelExample.agda)). The model discharges the placed interface fields (`kept`, `merge`, `shared` with charge 4, `end4`, wire law, pairs) over ℚ, and those proofs depend on the nonzero-entry hypotheses of `merge`. The model is a rank price, not the arithmetic price of Eto's Theorem 7.8; identifying them is the remaining step. Also assumed for the general chain: an end-to-end separated alphabet of length 4q−3. Eto, Theorem 7.8. [Blockers](docs/SQUARE-ACTION-QUEUE.md#placed-prices-and-the-square).
 
 ### Arithmetic comparison
 
@@ -259,9 +304,10 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
   - [x] [Prove divisibility of minors from rank loss under congruence](src/Arithmetic/MinorCongruence.agda) and [combine different approximants at distinct primes in one Smith index](src/Arithmetic/MinorPrimePower.agda).
   - [ ] Combine the resulting product with [the Smith index bound](src/Arithmetic/SmithAMGM.agda). Reuse the minor lemma after clearing denominators in OpenAI Theorem 2.1 below.
   - [x] [Select Kronecker minors](src/Matrix/KroneckerMinor.agda) and [compute determinants of Kronecker powers](src/Matrix/KroneckerDeterminantPower.agda).
-  - [ ] Choose a valuation-minimizing maximal minor for each prime. Apply the power formula and let the relative ranks of the approximants decay to obtain the two-site estimate (Eto, Proposition 5.5). [Strengthened multi-prime Smith comparison](src/Arithmetic/SmithComparison.agda) proves the finite case by integral compression instead, avoiding the separate valuation-minimizing minor search; [compressed power bounds](src/Arithmetic/SmithPowerBudget.agda) support it.
+  - [x] [Send an invertible sandwich of a rectangular identity block to the two factors of the normal form](src/Arithmetic/TwoSiteSplitFactors.agda), including rank 0. [The normalized price of the original matrix is that rank](src/Arithmetic/TwoSiteNormalPrice.agda). [Scale a rational diagonal onto the block](src/Arithmetic/SmithRationalBlock.agda). [Transport an integer Smith equivalence to ℚ along z ↦ z/1](src/Arithmetic/SmithChangeOfScalars.agda); the divisibility chain is not transported. [The rational price equals the number of Smith pivots](src/Arithmetic/SmithRankPrice.agda), the rank used by [RankLossThreshold](src/Arithmetic/RankLossThreshold.agda). `Normalized 2` and antisymmetry stay hypotheses. The 1×1 zero matrix has price `0 × 1#`. [Every admissible height and exponent inherits the budget](src/Arithmetic/RankThresholdFamily.agda). [A supplied failure of one approximant excludes the list](src/Arithmetic/RankBudgetContradiction.agda).
+  - [ ] Choose a valuation-minimizing maximal minor for each prime. Apply the power formula and let the relative ranks of the approximants decay to obtain the two-site estimate (Eto, Proposition 5.5). [Strengthened multi-prime Smith comparison](src/Arithmetic/SmithComparison.agda) proves the finite case by integral compression instead, avoiding the separate valuation-minimizing minor search; [compressed power bounds](src/Arithmetic/SmithPowerBudget.agda) support it. The rational form is proved: [uniform ratio](src/Arithmetic/UniformRankRatio.agda), [decay ratio](src/Arithmetic/RankDecayRatio.agda), [energy bound](src/Arithmetic/EnergyRankDecay.agda), [two-site power price](src/Arithmetic/TwoSitePowerPrice.agda) and [transfer](src/Arithmetic/TwoSiteTransfer.agda). A [rational certificate](src/Arithmetic/EnergyCertificate.agda) (A,B) with A < B·rk X and an integer power comparison replace exp and log. The price-level energy hypothesis and the identification of the approximant's price with its rank stay inputs. Rank over ℚ: [computable rank](src/Arithmetic/RationalRankCompute.agda), [monotonicity under products and reindexing](src/Arithmetic/RationalRankMono.agda) and [rk(A⊗B) = rk A · rk B](src/Arithmetic/RationalRankKronecker.agda).
   - [x] [Bound a Chinese remainder lift given multipliers and price laws](src/Arithmetic/CRTPriceBound.agda) (Eto, Lemma 6.3), and [absorb its prime-count multiplier into a slightly larger exponential rate past an explicit threshold](src/Arithmetic/CRTLoss.agda).
-  - [x] Compare sign restrictions on integral tensors (Eto, Theorem 4.3): [bound each output entry of a sign-restricted action by the input's ℓ₁ norm](src/Arithmetic/SignEntry.agda) (E3), [the ℓ₁ norm is multiplicative under Kronecker products and powers](src/Arithmetic/SignNormPower.agda), [expand an integer as k signed binary digits](src/Arithmetic/SignedDigits.agda) (E4), [count the resulting terms exactly](src/Arithmetic/SignTermCount.agda) and [bound the discarded high-height terms](src/Arithmetic/SignTail.agda). Dyadic two-error witnesses remain open. Keep the [ordinary versus modular restriction question](docs/TENSOR-ROADMAP.md#research-questions) separate.
+  - [x] Compare sign restrictions on integral tensors (Eto, Theorem 4.3): [bound each output entry of a sign-restricted action by the input's ℓ₁ norm](src/Arithmetic/SignEntry.agda) (E3), [the ℓ₁ norm is multiplicative under Kronecker products and powers](src/Arithmetic/SignNormPower.agda), [expand an integer as k signed binary digits](src/Arithmetic/SignedDigits.agda) (E4), [count the resulting terms exactly](src/Arithmetic/SignTermCount.agda) and [bound the discarded high-height terms](src/Arithmetic/SignTail.agda). The dyadic restriction preorder ⪯M ([definition](src/Arithmetic/DyadicRestriction.agda), [reflexivity](src/Arithmetic/DyadicRestrictionRefl.agda), [transitivity](src/Arithmetic/DyadicRestrictionTransitive.agda)) and its [⊗ compatibility over bounded entry height](src/Arithmetic/DyadicRestrictionOtimes5.agda) are proved; correspondence with the paper's Definition 5.1 is unresolved and ⊕ compatibility at the approximation level is open. Keep the [ordinary versus modular restriction question](docs/TENSOR-ROADMAP.md#research-questions) separate.
 * [ ] [Arithmetic tensor geometry](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf)
   - [ ] Rank across one cut under a norm error and a divisible error (§2)
     - [x] [Integer matrix decompositions and decidable relative error tests](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Integer/TwoError.agda), with [squared Frobenius norms of Kronecker products and powers](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Matrix/Frobenius.agda)
@@ -289,6 +335,36 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
   - [ ] Scored exterior powers (Appendix B)
     - [ ] Use the [fixed-degree subset basis](src/Arithmetic/FermionBasis.agda) to group determinant columns by color. Track the permutation sign when splitting a sector into two blocks and prove the finite-length estimate.
     - [ ] Prove span invariance at equal position and score, then submodularity for lists whose common inputs span the ambient space. Lift the scalar support formula to the expected maximum over column bases (Theorem B.1).
+
+* [ ] Finite constructive tools for rank, valuations and resource observations ([theorem index](docs/THEOREM-INDEX.md))
+  - [x] [Specialization profiles of polynomial matrices](src/Algebra/SpecializationProfile.agda): rank, orders of invariant factors, minor orders, degree budget; [direct sums](src/Algebra/SpecializationProfile/DirectSum.agda), [Kronecker products](src/Algebra/SpecializationProfile/Kronecker.agda) and generating polynomials
+  - [x] [Finite jets](src/Algebra/JetCokernelTorsion.agda): `jetDim` is the rank of the block Toeplitz matrix of A mod t^L (`JetRankSmith`); image basis (`JetImageBasis`); K-length of coker T_L(B) is (m−rk)·L + Σ min(σᵢ,L), and (m−rk)·L + δ when all σᵢ ≤ L. Not proved: identification with M/t^L M as a K[t]-module
+  - [x] [Partition rank](src/Tensor/PartitionRank.agda) with [restriction](src/Tensor/PartitionRankRestrict.agda) and [field-extension descent](src/Tensor/PartitionRankExtension.agda); [bias under restriction](src/Tensor/AnalyticBiasRestrictMulti.agda) and [bias of a sum over F₂](src/Tensor/AnalyticBiasF2.agda)
+  - [ ] [Halving driver](src/Tensor/HalvingDriver.agda): conditional on an explicit halving step; proved for matrices against the real zero count and partition rank. Bias of sums over F_q is proved in counting form; the ring-valued character statement over ℤ[ζ_p] is open
+  - [x] [Sparse-factor calculus](src/Matrix/SparseFactor.agda); [maximal-rank compression over a field](src/Matrix/MaximalRankCompressionField.agda) with r + 2 nodes
+  - [x] [Boolean quotient](https://github.com/verify-right/agda-polynomial-algebra) and [cylinder calculus](src/Tensor/Cylinder.agda); [interpolation at unit-separated nodes](https://github.com/verify-right/agda-polynomial-algebra)
+  - [x] [Plücker and ultrametric exchange](src/Arithmetic/PluckerExchange.agda), [cleared divided differences](src/Arithmetic/DividedDifference.agda), [rank form of the Smith AM–GM bound](src/Arithmetic/RankDropModP.agda), [big Dwork criterion](src/Arithmetic/BigDworkSufficient.agda)
+  - [x] [Newton–Girard](src/Algebra/NewtonGirard.agda), [tripartite margins and cycles](src/Algebra/TripartiteCycles.agda), [forest incidence inverse](src/Algebra/ForestIncidence.agda), [paired content](src/Arithmetic/PairedContent.agda), [type counting bounds](src/Arithmetic/TypeCountingLower.agda), [residuation](src/Lattice/ResiduationLift.agda)
+  - [x] [Coefficients of symbolic minors](src/Arithmetic/SymbolicMinorCoefficient.agda) (content of the minors of A·diag(wₑxₑ)·Bᵗ), [counting form of character orthogonality over F_q](src/Tensor/AnalyticBiasCharacter.agda) and [power sums over a prime field](src/Arithmetic/FinPrimeFieldPowerSum.agda)
+  - [x] [Matroid intersection min–max](src/Combinatorics/MatroidIntersection.agda) (cardinality): shortest augmenting paths, an optimiser returning a common independent set and a dual certificate, [graphic instance](src/Combinatorics/GraphicMatroid.agda); [graphic matroid rank and augmentation](src/Combinatorics/GraphicRank.agda). [Slice rank](src/Tensor/SliceRank.agda) with [the diagonal lower bound srk(Δ_d) = d](src/Tensor/SliceRankLower.agda)
+  - [x] [Valuated matroids](src/Arithmetic/ValuatedMatroidLocal.agda): local optimality implies global optimality, [for minor valuations of an integer matrix](src/Arithmetic/ValuatedMatroidMinor.agda), with a local-search optimiser
+  - [x] [Typed resource observations](src/Algebra/ResourceObservation.agda) with instances for partition rank, sparse factors, cylinders and specialization profiles; no universal spectral price is claimed
+
+### Rank, Specht modules and approximation (Chen–Yuan and related)
+
+* [ ] Asymptotic rank and slice rank
+  - [x] [W-power lower bound at border and exact tier](src/Tensor/WPowerMinor.agda) (AR-4); [Vandermonde supply, hitting set and integer inverse height](src/Arithmetic/VandermondeInverse.agda) (AR-8, bounded integer entries); [rate transfer and Sym^n bound](src/Tensor/RateTransferSym.agda) (AR-9, partial; [factor reordering and block bound](src/Tensor/FactorPermutationBound.agda)); [counting step](src/Tensor/SliceRankSum.agda) with [slice rank is subadditive, not submultiplicative](src/Tensor/SliceRankKronCounterexample.agda) (AR-12/14, partial)
+  - [x] [One-term border degeneration is an exchange](src/Tensor/BorderOneExchange.agda); [pencil specializations](src/Tensor/PencilSpecialize.agda) (diagonalizable, Jordan, singular) and the [x²+y² obstruction over ℚ](src/Tensor/PencilObstruction.agda) (AR-13, partial)
+  - [ ] AR-9 on develop: [word terms](src/Tensor/AdmissibleWordTerms.agda) (`WTerm`, `mkCBlocked-w`), [right bilinearity](src/Tensor/AdmissibleFlatteningRight.agda) and [B^⊗n ≈ sum over words](src/Tensor/AdmissibleRightBilinear.agda) (open: `L i ≠ 0`, rate comparison, degree transport, `CBlocked` bound over words). AR-11 on develop: [greedy rank bridge](src/Arithmetic/GreedyRankBridge.agda) (`rank-flat`) and the symmetric [product-of-ranks spectrum](src/Tensor/FlatteningRankProduct.agda) (F₃ is not additive; min over cut ranks is not multiplicative). Open: AR-9 double blocking, AR-11 general k (k = 3 done: [PairwiseFill](src/Arithmetic/PairwiseFill.agda), [k3-growth](src/Arithmetic/PairwiseGrowth.agda) for one cut; open: other cuts, rank increment, |F| > R), AR-12 flush link, AR-13 singular reduction and discriminant chain, AR-14 Q(W)=1, AR-16–18; AR-15 done: GradedTransfer, IntegerCramer, CramerTransfer; AR-10 partial: RestrictionSpectrum, FreeWireGroupingConcrete, AdditiveTransport, GroupingDirectSum (open: growth bound via AR-11 Cor 3.3); S8c/S8d done for rectangles: JucysMurphyEigenbasis, SeminormalNorm, SeminormalPathNorm
+* [ ] Specht modules and Harder–Narasimhan uniqueness
+  - [x] [Euclidean slope, Stuhler/HN basis extension and saturation](src/Arithmetic/EuclideanSlope.agda); `supermodular-saturated` over ℤ (CY-01, CY-02), [`hn-unique-ℤ`](src/Arithmetic/HNIntegerLattice.agda) for saturated sublattices of ℤⁿ up to span equality (CY-07)
+  - [x] Rectangular Specht modules: standard basis, Garnir straightening, Gram determinant, invariant reconstruction (S1–S5, I1–I4)
+  - [x] [Irreducibility over ℚ](src/Arithmetic/SpechtRational.agda) (`specht-irreducible`, S7) from [connectivity of the standard-tableau graph over ℤ](src/Arithmetic/StandardTableauConnected.agda)
+  - [ ] Open: Jucys–Murphy diagonality and general det G (S8c/d), characteristic p (I-track), unequal-height covariance (CY-03), `Merge` hypothesis (CY-07)
+* [ ] Approximate restriction, torsion and valuations
+  - [x] [Dyadic approximate restriction](src/Arithmetic/DyadicWeightedSelection.agda): preorder, ⊗, exact ⊕, rounding, copy count, pivot (Q3, steps 1–4)
+  - [x] [Local subrank, easy direction over ℤ₍ₚ₎](src/Tensor/LocalSubrank.agda) (PT-4, plus a weaker converse giving nonvanishing minors); [ramified valuation interface](src/Arithmetic/RamifiedValuation.agda) (QI-3); [defect laws for Smith kernels](src/Arithmetic/SmithKernelDefect.agda) (Q10)
+  - [ ] `small-block` proved; [per-block and power-direct](src/Arithmetic/DyadicApproxKPerBlock.agda) proved for Y ≢ 0; [`dsum-⪯`](src/Arithmetic/DyadicApproxKPackage.agda) on develop; Def 5.1 audit (paper proof: `_⪯M_` equals Definition 5.1 on equal-shape finite dyadic tensors; `Bounded` follows from finite dyadic entries) in reports/Q3-definition-5.1-audit.md, with `DyadicEntryHeight` on branch `atg-q3-def51` (unmerged); open: padding lemma, Definition 5.1 as an Agda predicate and both implications; PT-4 total-unimodular iff; QI-3 ring laws and digit bridge
 
 ### Applications
 
