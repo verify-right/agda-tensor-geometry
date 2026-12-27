@@ -22,6 +22,7 @@ open import Relation.Nullary using (yes; no)
 open import Relation.Binary using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Finite.SumZ
+open import Finite.DoubleSum public using (sum2; sum2-cong)
 open import Finite.SumZOrder public using (sumZ-pos)
 open import Lattice.JointGrade using (sumN; rect)
 
@@ -193,12 +194,6 @@ tel Φ (suc I) = PE.trans (PE.cong (λ t → t + (Φ (suc I) - Φ I)) (tel Φ I)
 --
 -- For a table m and grades n (rows), n′ (columns) bounded by W:
 --   Σ_{s<W} Σᵢⱼ mᵢⱼ ([s+1 ≤ nᵢ] + [s+1 ≤ n′ⱼ] − 2 [s+1 ≤ nᵢ][s+1 ≤ n′ⱼ]) = Σᵢⱼ mᵢⱼ·|nᵢ − n′ⱼ|.
-
-sum2 : ℕ → ℕ → (ℕ → ℕ → ℤ) → ℤ
-sum2 p q f = sumZ p (λ i → sumZ q (f i))
-
-sum2-cong : ∀ p q {f g} → (∀ i j → i <ₙ p → j <ₙ q → f i j ≡ g i j) → sum2 p q f ≡ sum2 p q g
-sum2-cong p q e = sumZ-cong p λ i i<p → sumZ-cong q λ j j<q → e i j i<p j<q
 
 sum-swap : ∀ n k (f : ℕ → ℕ → ℤ) → sumZ n (λ s → sumZ k (f s)) ≡ sumZ k (λ j → sumZ n (λ s → f s j))
 sum-swap = sumZ-swap

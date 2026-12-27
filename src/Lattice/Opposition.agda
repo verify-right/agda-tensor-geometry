@@ -24,6 +24,7 @@ open import Data.Product.Base using (_×_; _,_; ∃)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_; refl; sym; trans; cong; cong₂)
 open import Finite.SumZ
+open import Finite.DoubleSum using (sum2; sum2-scale)
 open import Finite.SumN using (sumN-zero⇒; sumN-zeros)
 open import Finite.SumZOrder using (sumZ-pos; sumZ-zeros)
 open import Lattice.JointGrade using (sumN)
@@ -40,15 +41,12 @@ private
 
 module _ (p q : ℕ) (m : ℕ → ℕ → ℕ) (a b : ℕ → ℤ) where
 
-  sum2 : (ℕ → ℕ → ℤ) → ℤ
-  sum2 f = sumZ p (λ i → sumZ q (f i))
-
   Opposed : Set
   Opposed = ∀ i j → i <ₙ p → j <ₙ q → 0 <ₙ m i j → a i + b j ≡ 0ℤ
 
   -- Σᵢⱼ mᵢⱼ (aᵢ + bⱼ)², in ℤ and in ℕ.
   defect : ℤ
-  defect = sum2 (λ i j → + m i j * ((a i + b j) * (a i + b j)))
+  defect = sum2 p q (λ i j → + m i j * ((a i + b j) * (a i + b j)))
 
   cell : ℕ → ℕ → ℕ
   cell i j = m i j ℕ.* (∣ a i + b j ∣ ℕ.* ∣ a i + b j ∣)
@@ -149,7 +147,7 @@ module _ (p q : ℕ) (m : ℕ → ℕ → ℕ) (R S : ℕ → ℕ) (a b : ℕ �
     cs = cases {p} {q} {m} {a} {b} op
 
     s2 : (ℕ → ℕ → ℤ) → ℤ
-    s2 = sum2 p q m a b
+    s2 = sum2 p q
     mul-comm : ∀ x y → x * y ≡ y * x
     mul-comm = solve-∀
 
@@ -190,7 +188,7 @@ module _ (p q : ℕ) (m : ℕ → ℕ → ℕ) (R S : ℕ → ℕ) (a b : ℕ �
   -- pair = Σ mᵢⱼ aᵢ bⱼ = − norm²ʳ.
   pairing : pair ≡ - norm²ʳ
   pairing = trans (cellwise (λ i j i<p j<q → trans (cell₃ (+ m i j) (a i) (b j) (cs i j i<p j<q)) (neg-as (+ m i j * a i * a i))))
-              (trans (Lattice.Polarization.sum2-scale p q m R S a b (- + 1) (λ i j → + m i j * a i * a i))
+              (trans (sum2-scale p q (- + 1) (λ i j → + m i j * a i * a i))
                 (trans (cong (λ t → (- + 1) * t) rowsQ) (neg-one norm²ʳ)))
     where neg-as : ∀ x → - x ≡ (- + 1) * x
           neg-as = solve-∀

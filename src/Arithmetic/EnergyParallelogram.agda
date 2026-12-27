@@ -13,9 +13,7 @@
 -- the ring identity (x+y)² + (x-y)² = 2x² + 2y² and additivity of the finite
 -- double sum, exactly as `Arithmetic.EnergyPolarization.energy-polarization`
 -- derives its cross-term identity from (x-y)² + 2xy = x² + y²; this file
--- reuses that file's `_-ᴹ_` and repeats its private `Σ²`, `Σ²-+`, `Σ²-*`
--- helpers (kept private there, so not importable) under the same entrywise
--- scalar-identity technique.
+-- reuses its `_-ᴹ_`, `Σ²`, `Σ²-+` and `Σ²-*`.
 --
 -- Application: for two-error splits P : Split d Y, Q : Split d Z
 -- (`Integer.TwoError`), the low error of their sum `add P Q` is the
@@ -44,11 +42,9 @@ private
   R = CommutativeRing.commutativeSemiring Z.+-*-commutativeRing
 
 open import Matrix.Kronecker R
-  using (Matrix; sum; sum-cong-≋; *-distribˡ-sum)
+  using (Matrix; sum; sum-cong-≋)
 open import Matrix.Frobenius R using (energy)
-open import Algebra.Properties.Semiring.Sum (CommutativeSemiring.semiring R)
-  using (∑-distrib-+)
-open import Arithmetic.EnergyPolarization using (_-ᴹ_)
+open import Arithmetic.EnergyPolarization using (_-ᴹ_; Σ²; Σ²-+; Σ²-*)
 open import Integer.TwoError using (Split; add; module Split)
 open ≡-Reasoning
 
@@ -60,31 +56,6 @@ _+ᴹ_ : ∀ {m n} → Matrix m n → Matrix m n → Matrix m n
 (X +ᴹ Y) i j = X i j + Y i j
 
 private
-  -- The double sum Σᵢ Σⱼ over an m×n index set (mirrors
-  -- `Arithmetic.EnergyPolarization`'s private helper of the same name,
-  -- which cannot be imported since it is private there).
-  Σ² : ∀ {m n} → Matrix m n → ℤ
-  Σ² {m} {n} f = sum {m} (λ i → sum {n} (λ j → f i j))
-
-  Σ²-+ : ∀ {m n} (f g : Matrix m n) →
-    Σ² (λ i j → f i j + g i j) ≡ Σ² f + Σ² g
-  Σ²-+ {m} {n} f g = begin
-    Σ² (λ i j → f i j + g i j)
-      ≡⟨ sum-cong-≋ {m} (λ i → ∑-distrib-+ {n} (f i) (g i)) ⟩
-    sum {m} (λ i → sum {n} (f i) + sum {n} (g i))
-      ≡⟨ ∑-distrib-+ {m} (λ i → sum {n} (f i)) (λ i → sum {n} (g i)) ⟩
-    Σ² f + Σ² g
-      ∎
-
-  Σ²-* : ∀ {m n} (c : ℤ) (f : Matrix m n) → c * Σ² f ≡ Σ² (λ i j → c * f i j)
-  Σ²-* {m} {n} c f = begin
-    c * Σ² f
-      ≡⟨ *-distribˡ-sum {m} c (λ i → sum {n} (f i)) ⟩
-    sum {m} (λ i → c * sum {n} (f i))
-      ≡⟨ sum-cong-≋ {m} (λ i → *-distribˡ-sum {n} c (f i)) ⟩
-    Σ² (λ i j → c * f i j)
-      ∎
-
   -- (x+y)² + (x−y)² = 2x² + 2y², a commutative ring identity.
   parallelogram : ∀ x y →
     (x + y) * (x + y) + (x - y) * (x - y) ≡ + 2 * (x * x) + + 2 * (y * y)

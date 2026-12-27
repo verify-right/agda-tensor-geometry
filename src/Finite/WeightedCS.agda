@@ -12,24 +12,10 @@ open import Data.Integer.Properties using (≤-trans; ≤-reflexive; *-monoˡ-�
 open import Data.Integer.Tactic.RingSolver
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Finite.SumZ
+open import Finite.DoubleSum using (sum2; sum2-cong; sum2-add; sum2-sub; sum2-scale)
 open import Lattice.PolarizationZero using (sumZ-nonneg; sumZ-zero; square-nonneg)
 
 private
-  sum2 : ℕ → ℕ → (ℕ → ℕ → ℤ) → ℤ
-  sum2 p q f = sumZ p (λ i → sumZ q (f i))
-
-  sum2-cong : ∀ p q {f g} → (∀ i j → i <ₙ p → j <ₙ q → f i j ≡ g i j) → sum2 p q f ≡ sum2 p q g
-  sum2-cong p q e = sumZ-cong p λ i i<p → sumZ-cong q λ j j<q → e i j i<p j<q
-
-  sum2-add : ∀ p q f g → sum2 p q (λ i j → f i j + g i j) ≡ sum2 p q f + sum2 p q g
-  sum2-add p q f g = PE.trans (sumZ-cong p (λ i _ → sumZ-add q (f i) (g i))) (sumZ-add p (λ i → sumZ q (f i)) (λ i → sumZ q (g i)))
-
-  sum2-sub : ∀ p q f g → sum2 p q (λ i j → f i j - g i j) ≡ sum2 p q f - sum2 p q g
-  sum2-sub p q f g = PE.trans (sumZ-cong p (λ i _ → sumZ-sub q (f i) (g i))) (sumZ-sub p (λ i → sumZ q (f i)) (λ i → sumZ q (g i)))
-
-  sum2-scale : ∀ p q k f → sum2 p q (λ i j → k * f i j) ≡ k * sum2 p q f
-  sum2-scale p q k f = PE.trans (sumZ-cong p (λ i _ → sumZ-scale q k (f i))) (sumZ-scale p k (λ i → sumZ q (f i)))
-
   zz : ∀ Q → 0ℤ * 0ℤ ≡ 0ℤ * Q
   zz = solve-∀
 
