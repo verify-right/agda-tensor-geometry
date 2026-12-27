@@ -71,5 +71,6 @@ module Growth {A : RestrictionAlgebra} {M : OrderedMonoid} (Sp : Spectrum A M) w
     → 2 ≤ rankCut (pm (d ∷ ds′) (ls ++ (b ∷ []))) T
     → 2 ^ (a * (length (d ∷ ds′) * length (ls ++ (b ∷ [])))) ≤ rankCut (pm (d ∷ ds′) (ls ++ (b ∷ []))) T
     → θ ^ᵥ a ≤ᵥ F ⌜ T ⌝
-  cut-growth-cor d ds′ ls b T ⌜_⌝ {θ} {a} E link grow sc 2≤ floor with cor-3-3-sharp d ds′ ls b T sc 2≤
-  ... | i , j , m , _ , _ , w , le = ≤-trans (grow i j a m (floor-rootP a (length (d ∷ ds′) * length (ls ++ (b ∷ []))) (rankCut (pm (d ∷ ds′) (ls ++ (b ∷ []))) T) m (pos-len d ds′ ls b) floor le)) (F-mono (link i j m w))
+  cut-growth-cor d ds′ ls b T ⌜_⌝ {θ} {a} E link grow sc 2≤ floor =
+    let (i , j , m , _ , _ , w , le) = cor-3-3-sharp d ds′ ls b T sc 2≤ in
+    ≤-trans (grow i j a m (floor-rootP a (length (d ∷ ds′) * length (ls ++ (b ∷ []))) (rankCut (pm (d ∷ ds′) (ls ++ (b ∷ []))) T) m (pos-len d ds′ ls b) floor le)) (F-mono (link i j m w))

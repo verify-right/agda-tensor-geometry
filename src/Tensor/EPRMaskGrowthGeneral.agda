@@ -38,18 +38,15 @@ open import Tensor.MaskShape using (Sel; Unsel; maskAt)
 private
   inv′ : ∀ {x} → ¬ (x ≡ 𝟘) → Σ (Fin q) λ y → _⊗_ x y ≡ 𝟙
   inv′ {x} nz = inverse x nz
-  Fld : CommutativeRing _ _
-  Fld = record { isCommutativeRing = isField }
-  S = CommutativeRing.commutativeSemiring Fld
 
-open import Tensor.Finite S using () renaming (Tensor to Tn)
-open import Tensor.EPRPairF S using (pairF)
-open import Tensor.RestrictionAlgebraConcrete S using (tensorAlgebra; Obj)
-open import Tensor.EPRMaskFamily S
+open import LinearAlgebra.Elimination isField _≟_ inverse using (Field)
+open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using () renaming (Tensor to Tn)
+open import Tensor.EPRPairF (CommutativeRing.commutativeSemiring Field) using (pairF)
+open import Tensor.RestrictionAlgebraConcrete (CommutativeRing.commutativeSemiring Field) using (tensorAlgebra; Obj)
+open import Tensor.EPRMaskFamily (CommutativeRing.commutativeSemiring Field)
 open import Tensor.EPRMaskGrowth isField inverse nontrivial using (module PairFamily)
 open import Tensor.CutGrowthPrefix isField inverse nontrivial using (floor-rootP)
 open import Tensor.LegContractionRank isField inverse nontrivial using (rankCut)
-open import LinearAlgebra.Elimination isField _≟_ inverse using (Field)
 open import Arithmetic.PairwiseFill Field _≟_ inv′ using (Scalars)
 open import Arithmetic.CutExtractionGeneral isField inverse nontrivial using (Ne)
 open import Arithmetic.CutExtractionGeneralLength isField inverse nontrivial using (cor-3-3-general-length)
@@ -62,7 +59,12 @@ private
 module GeneralFamily {k : ℕ} (v : Vec ℕ (suc k)) {M : OrderedMonoid} (Sp : Spectrum (tensorAlgebra k) M) where
   open OrderedMonoid M
   open Spectrum Sp
-  open PairFamily v Sp
+
+  private
+    -- Only the members used here: `open PairFamily v Sp` copies the whole module and is slow to check.
+    Ef = PairFamily.Ef v Sp
+    Tf = PairFamily.Tf v Sp
+    link-f = PairFamily.link-f v Sp
 
   -- Growth law for one pair.
   grow-1 : ∀ fs (eq : toList v ≡ fs) {θ} i j → θ ≤ᵥ F (Ef fs eq i j 2) → ∀ c n → 2 ^ c ≤ n → θ ^ᵥ c ≤ᵥ F (Ef fs eq i j n)
@@ -74,8 +76,8 @@ module GeneralFamily {k : ℕ} (v : Vec ℕ (suc k)) {M : OrderedMonoid} (Sp : S
     → Scalars 0 (rankCut N T)
     → 2 ^ (a * (length (Sel fs N) * length (Unsel fs N))) ≤ rankCut N T
     → θ ^ᵥ a ≤ᵥ F (Tf fs eq T)
-  cut-growth-mask-general fs N eq T {θ} {a} ne₁ ne₂ h sc fl with cor-3-3-general-length fs N ne₁ ne₂ T sc
-  ... | i , j , m , mi , mj , w , le =
+  cut-growth-mask-general fs N eq T {θ} {a} ne₁ ne₂ h sc fl =
+    let (i , j , m , mi , mj , w , le) = cor-3-3-general-length fs N ne₁ ne₂ T sc in
     ≤-trans (grow-1 fs eq i j (h i j mi mj) a m
       (floor-rootP a (length (Sel fs N) * length (Unsel fs N)) (rankCut N T) m
         (ℕP.*-mono-≤ (pos ne₁) (pos ne₂)) fl le))

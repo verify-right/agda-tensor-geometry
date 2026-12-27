@@ -33,20 +33,17 @@ open import Tensor.EPRGrowth using (epr-growth)
 private
   inv′ : ∀ {x} → ¬ (x ≡ 𝟘) → Σ (Fin q) λ y → _⊗_ x y ≡ 𝟙
   inv′ {x} nz = inverse x nz
-  Fld : CommutativeRing _ _
-  Fld = record { isCommutativeRing = isField }
-  S = CommutativeRing.commutativeSemiring Fld
 
-open import Tensor.Finite S using () renaming (Tensor to Tn)
-open import Tensor.Restriction S using (Restricts)
-open import Tensor.EPRMask S using (EprM)
-open import Tensor.EPRPairF S using (pairF)
-open import Tensor.RestrictionAlgebraConcrete S using (tensorAlgebra; Obj)
-open import Tensor.EPRMaskFamily S
+open import LinearAlgebra.Elimination isField _≟_ inverse using (Field)
+open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using () renaming (Tensor to Tn)
+open import Tensor.Restriction (CommutativeRing.commutativeSemiring Field) using (Restricts)
+open import Tensor.EPRMask (CommutativeRing.commutativeSemiring Field) using (EprM)
+open import Tensor.EPRPairF (CommutativeRing.commutativeSemiring Field) using (pairF)
+open import Tensor.RestrictionAlgebraConcrete (CommutativeRing.commutativeSemiring Field) using (tensorAlgebra; Obj)
+open import Tensor.EPRMaskFamily (CommutativeRing.commutativeSemiring Field)
 open import Tensor.PartitionMask using (Mask)
 open import Tensor.CutGrowthPrefix isField inverse nontrivial using (module Growth)
 open import Tensor.LegContractionRank isField inverse nontrivial using (rankCut)
-open import LinearAlgebra.Elimination isField _≟_ inverse using (Field)
 open import Arithmetic.PairwiseFill Field _≟_ inv′ using (Scalars)
 open import Arithmetic.GeneralCutStep isField inverse nontrivial using (pm)
 
