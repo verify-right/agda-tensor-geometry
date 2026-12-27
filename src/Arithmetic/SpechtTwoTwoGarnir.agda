@@ -14,6 +14,8 @@
 
 module Arithmetic.SpechtTwoTwoGarnir where
 
+import Algebra.Properties.Group as GroupProps
+
 open import Algebra.Bundles using (AbelianGroup)
 open import Algebra.Structures using (IsAbelianGroup)
 open import Data.Bool.Base using (Bool; true; false)
@@ -118,3 +120,18 @@ torsionFree-V n ⟨ a , b , c , d , e , f ⟩ z =
 -- Σ_{r∈R} sgn r · r e_t = e_t − (2 3) e_t − (3 4) e_t = 0
 G-vanishes : signed-sum R e₁ ≡ zeroV
 G-vanishes = garnir-cancel V-abelianGroup torsionFree-V {R} {H} {e₁} 1 refl twice-G
+
+-- In an abelian group, x − y − z = 0 gives z = x − y.
+private
+  sum3 : ∀ {c ℓ} (A : AbelianGroup c ℓ) → let open AbelianGroup A in
+         ∀ x y z → x ∙ (y ⁻¹ ∙ (z ⁻¹ ∙ ε)) ≈ ε → z ≈ x ∙ y ⁻¹
+  sum3 A x y z eq = sym′ (trans′ (uniqueˡ-⁻¹ (x ∙ y ⁻¹) (z ⁻¹) eq′) (⁻¹-involutive z))
+    where
+    open AbelianGroup A renaming (sym to sym′; trans to trans′; refl to refl′)
+    open GroupProps group
+    eq′ : (x ∙ y ⁻¹) ∙ z ⁻¹ ≈ ε
+    eq′ = trans′ (assoc x (y ⁻¹) (z ⁻¹)) (trans′ (∙-cong refl′ (∙-cong refl′ (sym′ (identityʳ _)))) eq)
+
+-- (2,2) Garnir relation from G-vanishes: (2 3) e₁ = e₂ and (3 4) e₁ = e₃, so e₃ = e₁ − e₂.
+e₃-from-G : e₃ ≡ e₁ ⊖ e₂
+e₃-from-G = sum3 V-abelianGroup e₁ e₂ e₃ G-vanishes
