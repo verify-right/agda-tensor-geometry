@@ -35,6 +35,9 @@ module _ {a ℓ} (S : Setoid a ℓ) where
   import Data.List.Membership.Setoid as Membership
   open Membership S using (_∈_)
   open import Data.List.Membership.Setoid.Properties using (∈-∃++)
+  import Data.List.Membership.Setoid.Properties as MemP
+  import Data.List.Relation.Unary.Unique.Setoid.Properties as UniqueP
+  open import Data.List.Base using (map)
   import Data.List.Relation.Unary.Unique.Setoid as Unique
   open Unique S using (Unique)
   open import Data.List.Relation.Binary.Equality.Setoid S using (≋-refl)
@@ -43,6 +46,11 @@ module _ {a ℓ} (S : Setoid a ℓ) where
     variable
       x z : A
       L M : List A
+
+  -- members respect ≈
+  Any-resp-≈ : x ≈ z → ∀ {L} → x ∈ L → z ∈ L
+  Any-resp-≈ e (here p)  = here (≈trans (≈sym e) p)
+  Any-resp-≈ e (there p) = there (Any-resp-≈ e p)
 
   -- members respect ↭
   ∈-↭ : L ↭ M → z ∈ L → z ∈ M
@@ -84,6 +92,20 @@ module _ {a ℓ} (S : Setoid a ℓ) where
     M″⊆ z∈M″ with M⊆L (∈-↭ (↭-sym p) (there z∈M″))
     ... | here z≈x = ⊥-elim (all-∈ x∉M″ z∈M″ (≈sym z≈x))
     ... | there z∈L = z∈L
+
+  -- a self-map of a unique list that is injective and onto the list permutes it
+  map-↭ : ∀ (f : A → A) → (∀ {x y} → x ≈ y → f x ≈ f y) → (∀ {x y} → f x ≈ f y → x ≈ y) →
+          Unique L → (∀ {x} → x ∈ L → f x ∈ L) → (∀ {y} → y ∈ L → ∃ λ x → x ∈ L × f x ≈ y) →
+          map f L ↭ L
+  map-↭ {L} f f-cong f-inj uL into onto =
+    bag⇒↭ (UniqueP.map⁺ S S f-inj uL) uL into′ onto′
+    where
+    into′ : ∀ {z} → z ∈ map f L → z ∈ L
+    into′ z∈ with MemP.∈-map⁻ S S z∈
+    ... | x , x∈L , z≈fx = Any-resp-≈ (≈sym z≈fx) (into x∈L)
+    onto′ : ∀ {z} → z ∈ L → z ∈ map f L
+    onto′ z∈L with onto z∈L
+    ... | x , x∈L , fx≈z = Any-resp-≈ fx≈z (MemP.∈-map⁺ S S f-cong x∈L)
 
   -- pairing under a fixed-point-free involution
   module _ (f : A → A)
