@@ -19,6 +19,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans; sym
 open import Relation.Nullary using (does; Dec)
 open import Algebra.Properties.Semiring.Sum *-+-semiring using (*-distribˡ-sum; *-distribʳ-sum)
 open import Algebra.Properties.CommutativeMonoid.Sum NP.+-0-commutativeMonoid using (sum; sum-cong-≋; ∑-comm)
+open import Probability.FibreSum NP.+-*-commutativeSemiring using (point)
 open import Counting.Finite using (Finite; size; to; count; indicator; sum-combine; does-⇔)
 open import Counting.CountProduct using (finite-×)
 
@@ -29,17 +30,9 @@ count-pairs EA EB R? = trans (sum-combine (size EA) (size EB) _)
   (sum-cong-≋ {n = size EA} (λ i → sum-cong-≋ {n = size EB} (λ j →
     cong (λ { (x , y) → indicator (does (R? (to EA x , to EB y))) }) (remQuot-combine i j))))
 
-private
-  sum-zeros : ∀ n → sum {n} (λ _ → 0) ≡ 0
-  sum-zeros zero    = refl
-  sum-zeros (suc n) = sum-zeros n
-
 -- Σ_k [x = k] · h k = h x.
 sum-point : ∀ {n} (x : Fin n) (h : Fin n → ℕ) → sum {n} (λ k → indicator (does (x ≟ k)) * h k) ≡ h x
-sum-point {suc n} Fin.zero h = trans (cong₂ _+_ (NP.*-identityˡ (h Fin.zero)) (trans (sum-cong-≋ {n = n} (λ k → refl)) (sum-zeros n))) (NP.+-identityʳ _)
-  where import Data.Fin.Base as Fin
-sum-point {suc n} (Fin.suc x) h = sum-point x (λ k → h (Fin.suc k))
-  where import Data.Fin.Base as Fin
+sum-point = point
 
 -- Σ_i Σ_j a i · b j = (Σ a) · (Σ b).
 sum-product : ∀ m n (a : Fin m → ℕ) (b : Fin n → ℕ) →

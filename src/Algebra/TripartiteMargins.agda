@@ -22,6 +22,8 @@ open import Data.Integer.Tactic.RingSolver using (solve-∀)
 import Algebra.FinSum as FinSum
 import Algebra.Properties.CommutativeMonoid.Sum +-0-commutativeMonoid as Σℤ
 open import Algebra.Properties.Semiring.Sum +-*-semiring using (*-distribʳ-sum)
+open import Matrix.Base +-*-semiring using (I; delta-right)
+open import Matrix.Identity +-*-semiring using (delta-leftᵀ)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality
   using (_≡_; refl; sym; trans; cong; cong₂)
@@ -33,10 +35,7 @@ Sum : (n : ℕ) → (Fin n → ℤ) → ℤ
 Sum n f = Σℤ.sum {n} f
 
 δ : ∀ {n} → Fin n → Fin n → ℤ
-δ zero zero = + 1
-δ zero (suc _) = + 0
-δ (suc _) zero = + 0
-δ (suc i) (suc j) = δ i j
+δ = I
 
 Sum-cong : ∀ n {f g : Fin n → ℤ} → (∀ i → f i ≡ g i) → Sum n f ≡ Sum n g
 Sum-cong n = Σℤ.sum-cong-≋ {n}
@@ -49,21 +48,14 @@ Sum-zero = Σℤ.sum-replicate-zero
 
 -- Σᵢ δᵢⱼ fᵢ = fⱼ.
 collapse : ∀ {n} (f : Fin n → ℤ) (j : Fin n) → Sum n (λ i → δ i j * f i) ≡ f j
-collapse {ℕ.suc n} f zero =
-  trans (cong₂ _+_ (*-identityˡ (f zero)) (trans (Sum-cong n (λ i → *-zeroˡ (f (suc i)))) (Sum-zero n)))
-        (+-identityʳ (f zero))
-collapse {ℕ.suc n} f (suc j) =
-  trans (cong₂ _+_ (*-zeroˡ (f zero)) (collapse (λ i → f (suc i)) j)) (+-identityˡ _)
+collapse f j = delta-leftᵀ j f
 
 Sum-mulʳ : ∀ n (f : Fin n → ℤ) k → Sum n (λ i → f i * k) ≡ Sum n f * k
 Sum-mulʳ n f k = sym (*-distribʳ-sum k f)
 
 -- Σᵢ fᵢ δᵢⱼ = fⱼ.
 collapse′ : ∀ {n} (f : Fin n → ℤ) (j : Fin n) → Sum n (λ i → f i * δ i j) ≡ f j
-collapse′ f j = trans (Sum-cong _ (λ i → solve-∀ᵖ (f i) (δ i j))) (collapse f j)
-  where
-    solve-∀ᵖ : ∀ u v → u * v ≡ v * u
-    solve-∀ᵖ = solve-∀
+collapse′ f j = delta-right j f
 
 ------------------------------------------------------------------------
 -- Tables, edges, boundary

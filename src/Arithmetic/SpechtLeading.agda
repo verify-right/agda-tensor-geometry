@@ -184,6 +184,7 @@ Sorted a k m ts = ∀ (i j : Fin m) → i < j → rho a k (ts i) <ˡ rho a k (ts
 module PivotMatrix (a k m : ℕ) (ts : Fin m → Perm (size (rect a k)))
   (inc : ∀ i → ColumnIncreasing a k (ts i)) (srt : Sorted a k m ts) where
 
+  import Matrix.Identity (CommutativeRing.semiring Z.+-*-commutativeRing) as MI
   open import Matrix.Base (CommutativeRing.semiring Z.+-*-commutativeRing)
     using (Matrix; _·_; I; _≋_; ·-assoc; ·-cong; ·-identityʳ; sum; sum-cong-≋)
   open import Matrix.IdentityBlocks (CommutativeRing.semiring Z.+-*-commutativeRing) using (I-same; I-off)
@@ -229,9 +230,7 @@ module PivotMatrix (a k m : ℕ) (ts : Fin m → Perm (size (rect a k)))
   Linv t s = adj X s t
 
   I-sym : ∀ (t u : Fin m) → I t u ≡ I u t
-  I-sym t u with t ≟ u
-  ... | yes refl = refl
-  ... | no ne = trans (I-off t u ne) (sym (I-off u t (λ e → ne (sym e))))
+  I-sym = MI.I-sym
 
   left-inverse : ∀ (t u : Fin m) → sum (λ s → Linv t s ZB.* P s u) ≡ I t u
   left-inverse t u = trans (sum-cong-≋ {m} (λ s → Z.*-comm (adj X s t) (P s u))) (trans (X·adj u t) (I-sym u t))

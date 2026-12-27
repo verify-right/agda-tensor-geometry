@@ -20,7 +20,7 @@ import Relation.Binary.PropositionalEquality as ≡
 import Arithmetic.HermiteMatrix isRing as HM
 import Polynomial.JetVanishing Ring as JV
 open import Data.List.Base using (map)
-open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; sum; _·_; I)
+open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; sum; _·_; I; delta-left)
 import Arithmetic.MultiplicityOrthogonality Ring as MO
 import Arithmetic.MultiplicityDuality Ring as MD
 import Polynomial.DualFunctional Ring as DF
@@ -43,12 +43,7 @@ module _ (as : List A) (r : ℕ) (sep : JV.SepM (map (λ a → a , r) as)) where
 
   -- Σ_k I κ k · c k = c κ.
   I-sum : ∀ {n} (κ : Fin n) (c : Fin n → A) → sum (λ k → I κ k * c k) ≡ c κ
-  I-sum {suc n} fz c = ≡.trans (≡.cong₂ _+_ (CommutativeRing.*-identityˡ Ring (c fz)) (zeros n (λ k → c (fs k)))) (CommutativeRing.+-identityʳ Ring _)
-    where
-    zeros : ∀ m (e : Fin m → A) → sum (λ k → I {suc m} fz (fs k) * e k) ≡ 0#
-    zeros zero e = ≡.refl
-    zeros (suc m) e = ≡.trans (≡.cong₂ _+_ (CommutativeRing.zeroˡ Ring _) (zeros m (λ k → e (fs k)))) (CommutativeRing.+-identityˡ Ring _)
-  I-sum {suc n} (fs κ) c = ≡.trans (≡.cong₂ _+_ (CommutativeRing.zeroˡ Ring _) (I-sum κ (λ k → c (fs k)))) (CommutativeRing.+-identityˡ Ring _)
+  I-sum = delta-left
 
   -- Recovering a coefficient from the jets.
   coeff-from-jets : ∀ (c : Fin d → A) κ → c κ ≡ sum (λ ρ → HM.N as r sep κ ρ * sum (λ k → HM.J as r sep ρ k * c k))

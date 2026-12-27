@@ -34,6 +34,7 @@ import Polynomial.TabulateTaylor Ring as TT
 import Polynomial.JetVanishing Ring as JV
 import Arithmetic.HermiteInterpolation isRing as H
 open import Matrix.Base (CommutativeRing.semiring Ring) using (Matrix; sum; _·_; I; _≋_)
+import Matrix.Identity (CommutativeRing.semiring Ring) as MI
 open import Arithmetic.SquareInverse (CommutativeRing.commutativeSemiring Ring) using (right⇒left)
 open import Arithmetic.TensorInterpolation (CommutativeRing.commutativeSemiring Ring) using (uniform; act-iso)
 open import Tensor.Finite (CommutativeRing.commutativeSemiring Ring) using (Tensor; _≈ᵗ_; act)
@@ -135,10 +136,7 @@ module _ (as : List A) (r : ℕ) (sep : JV.SepM (map (λ a → a , r) as)) where
   -- The inverse.
 
   I-sym : ∀ {n} (i j : Fin n) → I i j ≡ I j i
-  I-sym zero zero = ≡.refl
-  I-sym zero (suc j) = ≡.refl
-  I-sym (suc i) zero = ≡.refl
-  I-sym (suc i) (suc j) = I-sym i j
+  I-sym = MI.I-sym
 
   -- Column ρ′ of N: coefficients of the Hermite interpolant of the unit jet at row ρ′.
   N : Matrix d d

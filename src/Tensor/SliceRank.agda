@@ -26,6 +26,8 @@ import Relation.Binary.Reasoning.Setoid as Reasoning
 open Semiring R renaming (Carrier to C)
 open Reasoning setoid
 open import Algebra.Properties.Semiring.Sum R using (sum; *-distribˡ-sum)
+open import Matrix.Base R using (I)
+open import Matrix.Identity R using (delta-leftᵀ)
 
 Tensor : ℕ → ℕ → ℕ → Set c
 Tensor nx ny nz = Fin nx → Fin ny → Fin nz → C
@@ -99,16 +101,10 @@ total-tab {n = suc n} h x y z = +-cong refl (total-tab (λ i → h (fs i)) x y z
 
 -- Kronecker delta
 δ : ∀ {n} → Fin n → Fin n → C
-δ fz fz = 1#
-δ fz (fs _) = 0#
-δ (fs _) fz = 0#
-δ (fs i) (fs j) = δ i j
+δ = I
 
 sum-δ : ∀ {n} (j : Fin n) (g : Fin n → C) → sum (λ i → δ i j * g i) ≈ g j
-sum-δ {suc n} fz g =
-  trans (+-cong (*-identityˡ (g fz)) (trans (sym (*-distribˡ-sum 0# (λ i → g (fs i)))) (zeroˡ _))) (+-identityʳ (g fz))
-sum-δ {suc n} (fs j) g =
-  trans (+-cong (zeroˡ (g fz)) (sum-δ j (λ i → g (fs i)))) (+-identityˡ (g (fs j)))
+sum-δ = delta-leftᵀ
 
 slice≤ˣ : ∀ {nx ny nz} (T : Tensor nx ny nz) → SliceRank≤ T nx
 slice≤ˣ {nx} T = tabulate (λ i → sx (δ i) (λ y z → T i y z)) , λ x y z →

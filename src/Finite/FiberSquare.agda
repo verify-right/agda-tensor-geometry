@@ -35,6 +35,7 @@ open import Matrix.Base NP.+-*-semiring public using (Matrix; _·_)
 open import Matrix.Base NP.+-*-semiring using (I)
 import Matrix.Category NP.+-*-commutativeSemiring as MC
 import Probability.Weights NP.+-*-commutativeSemiring as W
+import Probability.FibreSum NP.+-*-commutativeSemiring as FS
 open import Shape.Category using (IsFunctorial; paste)
 open import Algebra.Properties.Semiring.Sum NP.+-*-semiring using (sum; sum-cong-≋)
 
@@ -54,21 +55,10 @@ ind k v = if does (k ≟ v) then 1 else 0
 
 -- Selection: Σ_v [k = v] ψ v = ψ k.
 pt : ∀ {n} (k : Fin n) (ψ : Fin n → ℕ) → sum (λ v → ind k v * ψ v) ≡ ψ k
-pt {suc n} fz ψ = trans (cong₂ _+_ (NP.*-identityˡ (ψ fz)) (zeros n)) (NP.+-identityʳ _)
-  where
-  zeros : ∀ k → sum {k} (λ _ → 0) ≡ 0
-  zeros zero = refl
-  zeros (suc k) = zeros k
-pt {suc n} (fs k) ψ = trans (NP.+-identityˡ _) (pt k (ψ ∘ fs))
+pt = FS.point
 
 ind-sym : ∀ {n} (k v : Fin n) → ind k v ≡ ind v k
-ind-sym k v with k ≟ v | v ≟ k
-... | yes _ | yes _ = refl
-... | no _  | no _  = refl
-... | yes p | no ¬q = Data.Empty.⊥-elim (¬q (sym p))
-  where open import Data.Empty
-... | no ¬p | yes q = Data.Empty.⊥-elim (¬p (sym q))
-  where open import Data.Empty
+ind-sym = FS.[]-sym
 
 -- ind k v · φ v = ind k v · φ k.
 ind-φ : ∀ {n} (k v : Fin n) (φ : Fin n → ℕ) → ind k v * φ v ≡ ind k v * φ k

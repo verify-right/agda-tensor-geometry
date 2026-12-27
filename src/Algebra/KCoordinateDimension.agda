@@ -56,10 +56,7 @@ colsum : ∀ {m} t → (Fin t → Col m) → Col m
 colsum t f i = sumᴷ t (λ r → f r i)
 
 δ : ∀ {n} → Fin n → Fin n → Carrier
-δ Fin.zero Fin.zero = 1#
-δ Fin.zero (Fin.suc t) = 0#
-δ (Fin.suc s) Fin.zero = 0#
-δ (Fin.suc s) (Fin.suc t) = δ s t
+δ = KB.I
 
 sumᴷ-cong : ∀ s {f g : Fin s → Carrier} → (∀ i → f i ≈ g i) → sumᴷ s f ≈ sumᴷ s g
 sumᴷ-cong s = sum-cong-≋ {s}
@@ -69,8 +66,7 @@ sumᴷ-zero s = sum-zeros {s}
 
 -- Σₛ cₛ·δₛₜ = cₜ
 sumᴷ-δ : ∀ {n} (c : Fin n → Carrier) (t : Fin n) → sumᴷ n (λ s → c s * δ s t) ≈ c t
-sumᴷ-δ {ℕ.suc n} c Fin.zero = trans (+-cong (*-identityʳ (c Fin.zero)) (sumᴷ-zero n _ (λ i → zeroʳ (c (Fin.suc i))))) (+-identityʳ (c Fin.zero))
-sumᴷ-δ {ℕ.suc n} c (Fin.suc t) = trans (+-cong (zeroʳ (c Fin.zero)) (sumᴷ-δ (λ s → c (Fin.suc s)) t)) (+-identityˡ (c (Fin.suc t)))
+sumᴷ-δ c t = KB.delta-right t c
 
 -- the library sum over Fin agrees with the recursion `sumᴷ`
 sumᴷ≈sum : ∀ s (f : Fin s → Carrier) → sumᴷ s f ≈ KB.sum {s} f
