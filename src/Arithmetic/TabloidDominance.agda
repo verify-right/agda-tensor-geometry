@@ -2,8 +2,8 @@
 
 -- Dominance order on tabloids (James, LNM 682, §3 and §8).
 --
--- A tabloid on the entries 0, …, n-1 is the function `Fin n → ℕ` sending an entry to
--- its row (row 0 on top).  For a row index r and an entry i,
+-- A tabloid with ℓ rows on the entries 0, …, n-1 is the function `Fin n → Fin ℓ` sending
+-- an entry to its row (row 0 on top).  For a row index r and an entry i,
 --
 --   count t r i = #{ x ≤ i : t x ≤ r },
 --
@@ -28,38 +28,46 @@ open import Data.Bool.Base using (Bool; true; false; if_then_else_)
 open import Data.Empty using (⊥)
 open import Data.Fin.Base using (Fin)
 import Data.Fin.Base as Fin
-open import Data.Fin.Properties using (_≤?_)
+open import Data.Fin.Properties using (_≤?_; all?)
+open import Data.Nat.Properties using () renaming (_≤?_ to _≤ℕ?_)
 open import Data.List.Base using (tabulate)
 open import Data.Nat.Base using (ℕ; _≤_; _<_; _*_)
 open import Data.Nat.ListAction using (sum)
 open import Data.Nat.Properties using (≤-refl; ≤-trans)
-open import Data.Nat.Properties using () renaming (_≤?_ to _≤ℕ?_)
 open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_)
 open import Relation.Nullary using (¬_; Dec; does)
+open import Relation.Nullary.Decidable using (map′; _×?_; ¬?)
 
-Tabloid : ℕ → Set
-Tabloid n = Fin n → ℕ
+Tabloid : ℕ → ℕ → Set
+Tabloid ℓ n = Fin n → Fin ℓ
 
 private
   flag : ∀ {P : Set} → Dec P → ℕ
   flag d = if does d then 1 else 0
 
-module _ {n : ℕ} where
+module _ {ℓ n : ℕ} where
 
   -- #{ x ≤ i : t x ≤ r }
-  count : Tabloid n → ℕ → Fin n → ℕ
-  count t r i = sum (tabulate (λ x → flag (x ≤? i) * flag (t x ≤ℕ? r)))
+  count : Tabloid ℓ n → Fin ℓ → Fin n → ℕ
+  count t r i = sum (tabulate (λ x → flag (x ≤? i) * flag (t x ≤? r)))
 
   -- a record, so that s and t are inferred from a proof of s ⊴ t
-  record _⊴_ (s t : Tabloid n) : Set where
+  record _⊴_ (s t : Tabloid ℓ n) : Set where
     constructor dominated
     field count≤ : ∀ r i → count s r i ≤ count t r i
 
   open _⊴_ public
 
-  _◁_ : Tabloid n → Tabloid n → Set
+  _⊴?_ : (s t : Tabloid ℓ n) → Dec (s ⊴ t)
+  s ⊴? t = map′ dominated count≤
+    (all? (λ r → all? (λ i → count s r i ≤ℕ? count t r i)))
+
+  _◁_ : Tabloid ℓ n → Tabloid ℓ n → Set
   s ◁ t = s ⊴ t × ¬ (t ⊴ s)
+
+  _◁?_ : (s t : Tabloid ℓ n) → Dec (s ◁ t)
+  s ◁? t = (s ⊴? t) ×? ¬? (t ⊴? s)
 
   ⊴-refl : ∀ {t} → t ⊴ t
   ⊴-refl = dominated (λ r i → ≤-refl)
@@ -83,10 +91,10 @@ module _ {n : ℕ} where
   ◁-irrefl (_ , n) = n ⊴-refl
 
   -- James Lemma 8.3, in terms of entry-to-row and entry-to-column maps.
-  module _ (row col : Fin n → ℕ) where
+  module _ (row : Tabloid ℓ n) (col : Fin n → ℕ) where
 
     ColumnStandard : Set
-    ColumnStandard = ∀ x y → col x ≡ col y → x Fin.< y → row x < row y
+    ColumnStandard = ∀ x y → col x ≡ col y → x Fin.< y → row x Fin.< row y
 
     ColumnPreserving : (Fin n → Fin n) → Set
     ColumnPreserving σ = ∀ x → col (σ x) ≡ col x
