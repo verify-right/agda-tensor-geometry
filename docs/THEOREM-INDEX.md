@@ -2182,3 +2182,6 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.SectorLinearity` | `wt-add`, `sumAdj-add`, `φV-add` | A.10: directional edge weight is additive in the direction (bilinearity of the cross product), with no sign condition. Item 1 of the width bound. |
 | `Arithmetic.HullWidthGlue` | `width-bound`, `edge-sum-le`, `spread-le-wd`, `sumL-swap` | A.10: width bound `wL ≤ q(½W*)` from four explicit hypotheses (wire law, nonnegativity, per-sector bound, polygon width). |
 | `Arithmetic.MaxFactorBound`, `Tensor.CutGrowth` | `max-factor`, `floor-root`, `Growth.cut-growth` | AR-11: arithmetic half of Cor 3.3 and the conditional AR-10 growth bound θ^⌊log₂R/(k−1)⌋; Thm 3.2 and the EPR growth law remain hypotheses. |
+| `Arithmetic.DyadicApproxKFoldOnce` | `ApproxK-fold-once` | Q3: ApproxK of a direct sum of N ≤ 2^b summands with height independent of N. |
+| `Tensor.EPRGrowth` | `EPRFamily`, `rebase-spectrum`, `epr-growth` | AR-11: θ^b ≤ F(E n) for 2^b ≤ n from multiplicativity and monotonicity of an EPR family; no grouping lemma. |
+| `Arithmetic.PairwiseWitness`, `TriangularLeftInverse`, `SingleColumnExtraction` | `wide`, `tall`, `left-inverse`, `tall-extraction` | AR-11 (k = 3): explicit restriction witnesses T ≳ E₁₂ r, T ≳ E₁₃ r; tall extraction from one column vector with |F| > c₊. |
