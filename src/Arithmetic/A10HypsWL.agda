@@ -35,9 +35,8 @@ private
   module WCO = Arithmetic.WidthColOff Rad Rad-embedding rad-noinf rad-hasRoots rad-total-length cx cy ρ 0<ρ x xs
   module GH = Arithmetic.A10HypsWLGeneral Rad Rad-embedding rad-noinf rad-hasRoots rad-total-length cx cy ρ 0<ρ x xs
 
--- The two records have the same fields. H is a variable, so no price is unfolded here.
 from-general : GH.Hyps → F6.Hyps⁺⁺
-from-general H = record { GH.Hyps H }
+from-general H = H
 
 OpenFacts : Set
 OpenFacts = WCO.OpenFacts

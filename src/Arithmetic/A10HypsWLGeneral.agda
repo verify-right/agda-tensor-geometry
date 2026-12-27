@@ -1,5 +1,5 @@
 {-# OPTIONS --safe --without-K #-}
--- The hypothesis list `A10AllFinal6.Hyps⁺⁺` and its instance for δL = wL, over any ordered domain.
+-- The hypotheses `A10AllGeneral.Hyps⁺⁺` for δL = wL, over any ordered domain.
 -- Stated generally so that no concrete carrier is unfolded while comparing types; `A10HypsWL` applies it to Rad.
 open import Algebra.Structures using (IsCommutativeRing)
 open import Arithmetic.A10Limit using (HasRoots)
@@ -21,6 +21,7 @@ import Arithmetic.A10ColOffData as ColOff
 open import Arithmetic.A10Collinear using (module Line)
 open import Arithmetic.A10Collinear⁺ using (module Line⁺)
 open import Arithmetic.A6toA10 using (module Assemble)
+import Arithmetic.A10AllGeneral as General
 import Arithmetic.ListPrice as LP
 import Arithmetic.ListPriceCutSub as CS0
 import Arithmetic.WidthColOff as WidthColOff
@@ -53,16 +54,7 @@ private
   module WPr = WidthPrice M EM total D ℓ isℓ cx cy ρ 0<ρ
   module WF = WidthFlat M EM total D ℓ isℓ cx cy ρ 0<ρ
 
--- The fields of `A10AllFinal6.Hyps⁺⁺`, over M.
-record Hyps : Set₁ where
-  field
-    δL : List Vec → RD.Carrier
-    listPrice : LP.ListPrice Len.group δL
-    Hy : CO.HypU δL listPrice
-    P : A.Price
-    price-eq : ∀ Z → A.Price.price P Z ≡ δL Z
-    laws1D : Lp.PriceLaws1D⁺ P
-    pair-wire : CO.WireU δL listPrice
+open General M EM NI hr total cx cy ρ 0<ρ x xs public using () renaming (Hyps⁺⁺ to Hyps; module Hyps⁺⁺ to Hyps)
 
 -- `A10AllFinal5.laws⁺-of`, over M.
 laws⁺-of : ∀ {δL} (lp : LP.ListPrice Len.group δL) (P : A.Price) → (∀ Z → A.Price.price P Z ≡ δL Z) →
