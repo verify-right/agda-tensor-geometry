@@ -29,6 +29,7 @@ open import Relation.Nullary using (Dec; yes; no; does)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; cong₂; subst)
 open import Algebra.Bundles using (CommutativeRing)
+import Algebra.FinSumSupport ℕP.+-0-monoid as Support
 open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid using (sum; sum-cong-≋; sum-replicate-zero)
 open import Fin.InjectiveSum using () renaming (Σ-const to sum-const)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; Kernel; dot; module Solve)
@@ -96,8 +97,7 @@ vanish-count (suc n) mask = go (mask Fin.zero) refl
     zero-count (suc k) = trans (sum-cong-≋ {q} (λ _ → zero-count k)) (sum-replicate-zero q)
 
   one-hit : ∀ {k} (z : Fin k) (c : ℕ) (f : Fin k → ℕ) → f z ≡ c → (∀ a → a ≢ z → f a ≡ 0) → sum {k} f ≡ c
-  one-hit {suc k} Fin.zero c f hz h0 = trans (cong₂ _+_ hz (trans (sum-cong-≋ {k} (λ a → h0 (Fin.suc a) (λ ()))) (sum-replicate-zero k))) (ℕP.+-identityʳ c)
-  one-hit {suc k} (Fin.suc z) c f hz h0 = cong₂ _+_ (h0 Fin.zero (λ ())) (one-hit z c (λ a → f (Fin.suc a)) hz (λ a ne → h0 (Fin.suc a) (λ { refl → ne refl })))
+  one-hit z c f hz h0 = trans (Support.sum-single f z h0) hz
 
   go : ∀ m → mask Fin.zero ≡ m → sum {q} slice ≡ q ^ free mask
   go true e = trans (one-hit 0# (# (vanish? rest)) slice (allowed 0# (λ _ → refl)) (λ a ne → forbidden a e ne))

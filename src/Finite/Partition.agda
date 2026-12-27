@@ -19,6 +19,8 @@ open import Algebra.Properties.Semiring.Sum ℕP.+-*-semiring using (*-distribˡ
 open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid
   using (sum; sum-cong-≋; ∑-comm; ∑-distrib-+) renaming (sum-replicate-zero to zeros)
 
+open import Probability.FibreSum ℕP.+-*-commutativeSemiring using (point-total)
+
 ind : Bool → ℕ
 ind b = if b then 1 else 0
 
@@ -28,13 +30,7 @@ isk nothing  k = 0
 isk (just j) k = ind (does (j ≟ k))
 
 one-hit : ∀ {n} (j : Fin n) → sum {n} (λ k → ind (does (j ≟ k))) ≡ 1
-one-hit {suc n} fz = cong suc (trans (sum-cong-≋ {n} (λ k → refl)) (zeros n))
-one-hit {suc n} (fs j) = trans (sum-cong-≋ {n} (λ k → step j k)) (one-hit j)
-  where
-  step : ∀ {n} (j k : Fin n) → ind (does (fs j ≟ fs k)) ≡ ind (does (j ≟ k))
-  step j k with j ≟ k
-  ... | yes refl = refl
-  ... | no _ = refl
+one-hit = point-total
 
 label-sum : ∀ {n} (m : Maybe (Fin n)) → sum {n} (isk m) ≡ ind (is-just m)
 label-sum {n} nothing = trans (sum-cong-≋ {n} (λ k → refl)) (zeros n)

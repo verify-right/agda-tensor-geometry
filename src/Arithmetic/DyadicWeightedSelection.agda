@@ -43,6 +43,7 @@ open import Arithmetic.DyadicRestriction using (copies)
 open import Arithmetic.DyadicRestrictionCopiesKron using (eqQ; nf; ite; copies-nf)
 open import Tensor.Finite CS
 open import Matrix.IdentityBlocks (CommutativeSemiring.semiring CS) using (I-same; I-off)
+import Algebra.FinSumSupport (CommutativeSemiring.+-monoid CS) as Support
 open import Matrix.Kronecker CS using (sum-combine)
 
 ------------------------------------------------------------------------
@@ -55,12 +56,7 @@ ite-I a b x with a FP.≟ b
 
 -- A sum supported at one point.
 sum-at : ∀ {n} (e : Fin n) (f : Fin n → ℚ) → (∀ c → ¬ (c ≡ e) → f c ≡ 0ℚ) → sum {n} f ≡ f e
-sum-at {n} e f z = trans (sum-cong-≋ {n} pt) (delta-left e f)
-  where
-  pt : ∀ c → f c ≡ I e c ℚ.* f c
-  pt c with c FP.≟ e
-  ... | yes refl = sym (trans (cong (ℚ._* f c) (I-same c)) (QP.*-identityˡ (f c)))
-  ... | no ¬p    = trans (z c ¬p) (sym (trans (cong (ℚ._* f c) (I-off e c (λ q → ¬p (sym q)))) (QP.*-zeroˡ (f c))))
+sum-at e f = Support.sum-single f e
 
 ------------------------------------------------------------------------
 -- Leg data and the maps they define
