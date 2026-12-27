@@ -42,7 +42,6 @@ open import Function.Bundles using (Inverse)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong)
 import Relation.Binary.PropositionalEquality as Eq
 open import Relation.Nullary.Negation using (contradiction)
-import Algebra.Construct.Pointwise as PW-Ab
 
 open import Arithmetic.SignedEndomorphismSum using (module Signed)
 open import Arithmetic.SignedSumSetoid using (_↭ₑ_; signed-sum-↭ₛ)
@@ -52,14 +51,14 @@ open import Arithmetic.PermutationSign using (sgnB-id)
 open import Arithmetic.ShuffleTransversal using (_⋆'_)
 open import Arithmetic.SignedPermutationExtend using (Emb; module Emb; extend; ι-inj)
 open import Arithmetic.TorsionFreeCancellation using (TorsionFree)
-open import Arithmetic.TorsionFreeFunction using (torsionFree-function)
 open import Arithmetic.GarnirPigeonhole using (garnir-pigeonhole)
 open import Arithmetic.ColumnReadOrder using (module Tableaux)
 open import Arithmetic.GarnirTableau
 open import Arithmetic.GarnirSubset using (garnir-vanishing-subset; actE)
 open import Arithmetic.GarnirCosetReduction using (coset-from-bag)
 open import Arithmetic.ShuffleTransversalGeneral
-open import Arithmetic.PolytabloidVector using (polytabloid) renaming (b to tabloid-vec)
+open import Arithmetic.PolytabloidVector using (polytabloid; fixes-tabloid) renaming (b to tabloid-vec)
+open import Arithmetic.SignedRepresentation using (module Representation; Representation; TabloidVectors)
 
 open SPerm
 
@@ -152,7 +151,7 @@ module _ (a b : ℕ) where
 ------------------------------------------------------------------------
 -- G·e_t = 0
 
-module _ {c ℓv} {n ℓ : ℕ} (V : AbelianGroup c ℓv) (e : Fin ℓ → AbelianGroup.Carrier V)
+module _ {c ℓv} {n ℓ : ℕ} (ρ : Representation n c ℓv) (T : TabloidVectors ρ ℓ)
          {Col : Set} (pos : Fin n → Fin ℓ × Col)
          (pos-inj : ∀ {x y} → pos x ≡ pos y → x ≡ y)
          (a b : ℕ) (E : Emb (a + b) n) (cA cB : Col) (L : ℕ)
@@ -170,30 +169,30 @@ module _ {c ℓv} {n ℓ : ℕ} (V : AbelianGroup c ℓv) (e : Fin ℓ → Abeli
          where
   private
     X = Fin n
-    W = PW-Ab.abelianGroup X V
     ι = Emb.ι E
+  open Representation ρ using (W; act)
 
   -- the Garnir transversal, as permutations of the entries
   Rₜ : List (SPerm X)
   Rₜ = map (extend E) (R₀ a b)
 
-  garnir-vanishing-tableau : TorsionFree V →
-    AbelianGroup._≈_ W (Signed.signed-sum W (map (actS X V) Rₜ) (polytabloid V e pos C))
+  garnir-vanishing-tableau : TorsionFree W →
+    AbelianGroup._≈_ W (Signed.signed-sum W (map act Rₜ) (polytabloid ρ T pos C))
                        (AbelianGroup.ε W)
   garnir-vanishing-tableau tf =
-    garnir-vanishing-subset V E (Fin._↑ˡ b) (Fin._↑ʳ_ a) (blocks-disjoint a b) C Rₜ
+    garnir-vanishing-subset ρ E (Fin._↑ˡ b) (Fin._↑ʳ_ a) (blocks-disjoint a b) C Rₜ
       (map (extend E) (H₀ a b)) (b-vec) (rowIn pos)
       (All.map (λ {k} kc → mixed-row-bounded pos pos-inj (λ i → ι (i Fin.↑ˡ b)) (λ j → ι (a Fin.↑ʳ j)) cA cB L
           (λ i eq → ↑ˡ-inj a b (ι-inj E eq)) (λ i eq → ↑ʳ-inj a b (ι-inj E eq)) colA colB boundA boundB big k kc) C-cols)
-      (λ k i j same x → AbelianGroup.reflexive V (Eq.cong e
-         (swap-tabloid (ι (i Fin.↑ˡ b)) (ι (a Fin.↑ʳ j))
-            (λ eq → blocks-disjoint a b i j (ι-inj E eq)) pos k same x)))
+      (λ k i j same → fixes-tabloid ρ T pos _ k
+         ((swap-tabloid (ι (i Fin.↑ˡ b)) (ι (a Fin.↑ʳ j))
+            (λ eq → blocks-disjoint a b i j (ι-inj E eq)) pos k same)))
       uC ∘-closed inv H⊆C coset′ (Eq.subst (λ L′ → ∃ λ k → L′ ≡ suc k) (sym (ListP.length-map (extend E) (H₀ a b))) (H₀-nonempty a b))
-      (torsionFree-function V tf)
+      tf
     where
-    b-vec = tabloid-vec V e pos
-    coset′ = Eq.subst₂ (λ P Q → _↭ₑ_ W (Signed._⋆_ W P Q) (map (actE V E) (allSPerms (a + b))))
-               (ListP.map-∘ (R₀ a b)) (ListP.map-∘ (H₀ a b)) (coset-general a b V E)
+    b-vec = tabloid-vec ρ T pos
+    coset′ = Eq.subst₂ (λ P Q → _↭ₑ_ W (Signed._⋆_ W P Q) (map (actE ρ E) (allSPerms (a + b))))
+               (ListP.map-∘ (R₀ a b)) (ListP.map-∘ (H₀ a b)) (coset-general a b ρ E)
 
 ------------------------------------------------------------------------
 -- The expansion e_t = - Σ_{r ≠ id} sgn r · r·e_t, and column fixing
@@ -251,5 +250,5 @@ module WordTableau {n ℓ : ℕ} (cell : Fin n → ℕ × ℕ)
 
   -- G·e_t = 0 for the polytabloid e_t of the word t (all remaining arguments as in
   -- `garnir-vanishing-tableau`)
-  garnir-vanishing-word = λ {c ℓv} (V : AbelianGroup c ℓv) e →
-    garnir-vanishing-tableau V e (pos cell rowBound cell-inj t) (pos-inj cell rowBound cell-inj t)
+  garnir-vanishing-word = λ {c ℓv} (ρ : Representation n c ℓv) (T : TabloidVectors ρ ℓ) →
+    garnir-vanishing-tableau ρ T (pos cell rowBound cell-inj t) (pos-inj cell rowBound cell-inj t)

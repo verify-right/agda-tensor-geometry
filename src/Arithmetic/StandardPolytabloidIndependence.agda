@@ -18,8 +18,7 @@
 -- tabloids force equal tableaux.  The coordinate of {t} in the combination is the
 -- coefficient of e_t, so it is 0.  Remove the term and repeat.
 --
--- The coefficient ring is ℤ.  The module is faithful, unlike `Fin n → V` in
--- `Arithmetic.PolytabloidVector` (see `Arithmetic.PolytabloidTriangular`).
+-- The coefficient ring is ℤ.
 
 module Arithmetic.StandardPolytabloidIndependence where
 

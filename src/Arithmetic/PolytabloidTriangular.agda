@@ -13,9 +13,8 @@
 --   * `coef-below`   : coef ρ ≠ 0 implies ρ = {t} or ρ ◁ {t}.
 -- Hence e_t = {t} + (tabloids strictly below {t} in dominance).
 --
--- This model is faithful.  The function space Fin n → V of `Arithmetic.PolytabloidVector`
--- is not: it has dimension n·ℓ, so for λ = (2,2) the polytabloid vanishes there, and the
--- tabloid vectors of `PolytabloidVector.b` are not independent.
+-- This is the permutation module `Arithmetic.TabloidModule`; there `coef` is the coordinate of
+-- the polytabloid (`Arithmetic.StandardPolytabloidBasis.polytabloid-coordinate`).
 -- Reference: G. D. James, The Representation Theory of the Symmetric Groups, LNM 682
 -- (1978), Lemma 8.3 and Theorem 8.4.
 

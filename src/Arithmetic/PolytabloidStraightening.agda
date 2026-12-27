@@ -2,16 +2,16 @@
 
 -- Straightening of polytabloids (James, LNM 682, Thm 8.4, spanning half).
 --
--- Fix an abelian group V with a ℤ-action, a row basis eV : Fin ℓ → V, and for each tableau u
+-- Fix a representation W of the permutations with a ℤ-action, tabloid vectors in W, and for each tableau u
 -- of the shape `cs` the position data `posOf u` and a column list `Cof u`.  The polytabloid
---     e u = Σ_{c ∈ Cof u} sgn c · c·b_u     in  W = (Fin n → V)
+--     e u = Σ_{c ∈ Cof u} sgn c · c·b_u     in  W
 -- is `Arithmetic.PolytabloidVector.polytabloid`.  Order the column-standard tableaux by the
 -- column reading order ≺ (`Arithmetic.ColumnReadOrder`, well founded).  If every
 -- column-standard but non-standard u has a Garnir expansion e u ≈ Σ cₖ e uₖ with column-standard
 -- uₖ ≺ u (a `Step`; `Arithmetic.GarnirStep.Garnir.garnir-step` produces it from the Garnir
 -- vanishing G·e_u = 0), then every e u is a ℤ-combination of polytabloids of standard tableaux
 -- (`straighten-polytabloids`).  The proof is well-founded induction
--- (`Arithmetic.StraighteningSetoid.straighten`), with equality in W pointwise.
+-- (`Arithmetic.StraighteningSetoid.straighten`), with the equality of W.
 
 module Arithmetic.PolytabloidStraightening where
 
@@ -24,26 +24,26 @@ open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Level using (Level)
 open import Relation.Nullary.Decidable using (Dec; yes; no)
 open import Relation.Nullary.Negation.Core using (¬_)
-import Algebra.Construct.Pointwise as PW-Ab
 
 open import Arithmetic.StraighteningSetoid using (ZModuleₛ; Straight; Step; straighten)
-open import Arithmetic.ZActionModule using (ZAction; pointwise)
+open import Arithmetic.ZActionModule using (ZAction; toZModule)
 open import Arithmetic.SignedPermutationAction using (SPerm)
 open import Arithmetic.PolytabloidVector using (polytabloid)
+open import Arithmetic.SignedRepresentation using (module Representation; Representation; module TabloidVectors; TabloidVectors)
 open import Arithmetic.ColumnReadOrder using (Shape; size; cell; module Tableaux)
 
-module _ {lc lv : Level} (V : AbelianGroup lc lv) (Z : ZAction V) (cs : Shape) {ℓr : ℕ} {Col : Set}
-         (eV : Fin ℓr → AbelianGroup.Carrier V) where
+module _ {lc lv : Level} (cs : Shape) (ρ : Representation (size cs) lc lv) (Z : ZAction (Representation.W ρ)) {ℓr : ℕ} {Col : Set}
+         (T : TabloidVectors ρ ℓr) where
   open Tableaux (cell cs)
   private
     n = size cs
-    M = pointwise (Fin n) V Z
+    M = toZModule Z
 
   -- the polytabloid of a tableau, with position data and column list chosen per tableau
   module _ (posOf : Tableau → Fin n → Fin ℓr × Col) (Cof : Tableau → List (SPerm (Fin n))) where
 
     e : CT → ZModuleₛ.V M
-    e u = polytabloid V eV (posOf (proj₁ u)) (Cof (proj₁ u))
+    e u = polytabloid ρ T (posOf (proj₁ u)) (Cof (proj₁ u))
 
     -- Every polytabloid of a column-standard tableau is a ℤ-combination of polytabloids of
     -- standard (column- and row-standard) tableaux, given the Garnir step at every

@@ -24,15 +24,15 @@ open import Data.Nat.Base using (ℕ)
 open import Data.Product.Base using (_×_)
 open import Relation.Binary.PropositionalEquality using (_≡_)
 import Relation.Binary.PropositionalEquality as Eq
-import Algebra.Construct.Pointwise as PW-Ab
 
 open import Arithmetic.SignedEndomorphismSum using (module Signed)
 open import Arithmetic.SignedSumSetoid
 open import Arithmetic.SignedPermutationAction
 open import Arithmetic.SignedPermutationList using (SPermSetoid)
-open import Arithmetic.GarnirAssemblySetoid using (map-actS-↭; actS-∘-≈ₑ)
+open import Arithmetic.GarnirAssemblySetoid using (map-act-↭)
 open import Arithmetic.GarnirTableau using (rowOf; rowIn)
 open import Arithmetic.PolytabloidVector
+open import Arithmetic.SignedRepresentation using (module Representation; Representation; module TabloidVectors; TabloidVectors)
 
 -- right translation in a general abelian group:
 -- Σ_{g∈G} term (g∘k) v = sgn k · Σ_{g∈G} term g (k v)
@@ -72,41 +72,42 @@ module _ {c ℓ} (V : AbelianGroup c ℓ) where
       ≈⟨ sg-cong (sgn k) (signed-sum-↭ₛ V p v) ⟩
     sg (sgn k) (signed-sum G v) ∎
 
--- permutation action on W = (Fin n → V)
-module _ {c ℓ} {n ℓr : ℕ} (V : AbelianGroup c ℓ) where
+-- polytabloids in a representation
+module _ {c ℓ} {n ℓr : ℕ} (ρ : Representation n c ℓ) where
+  open Representation ρ using (W; act; act-cong; act-∘)
   private
     X = Fin n
-    W = PW-Ab.abelianGroup X V
   open Signed W
   open SEnd
 
   translateʳ-↭ : ∀ σ C → Perm._↭_ (SPermSetoid n) (map (_∘ₚ σ) C) C →
-    _↭ₑ_ W (map (_∘ actS X V σ) (map (actS X V) C)) (map (actS X V) C)
-  translateʳ-↭ σ C p = Perm.trans (Perm.refl (go C)) (map-actS-↭ V p)
+    _↭ₑ_ W (map (_∘ act σ) (map act C)) (map act C)
+  translateʳ-↭ σ C p = Perm.trans (Perm.refl (go C)) (map-act-↭ ρ p)
     where
-    go : ∀ D → PW.Pointwise (_≈ₑ_ W) (map (_∘ actS X V σ) (map (actS X V) D))
-                                     (map (actS X V) (map (_∘ₚ σ) D))
+    go : ∀ D → PW.Pointwise (_≈ₑ_ W) (map (_∘ act σ) (map act D))
+                                     (map act (map (_∘ₚ σ) D))
     go []      = PW.[]
-    go (d ∷ D) = ≈ₑ-sym W (actS-∘-≈ₑ V d σ) PW.∷ go D
+    go (d ∷ D) = ≈ₑ-sym W (act-∘ d σ) PW.∷ go D
 
   -- e_{σt} = sgn σ · e_t for column permutations σ (C∘σ ↭ C), for any vector v
-  signed-sum-column-sign : ∀ σ C (v : X → AbelianGroup.Carrier V) →
+  signed-sum-column-sign : ∀ σ C (v : AbelianGroup.Carrier W) →
     Perm._↭_ (SPermSetoid n) (map (_∘ₚ σ) C) C →
-    AbelianGroup._≈_ W (signed-sum (map (actS X V) C) (fun (actS X V σ) v))
-                       (sg (sgn (actS X V σ)) (signed-sum (map (actS X V) C) v))
+    AbelianGroup._≈_ W (signed-sum (map act C) (fun (act σ) v))
+                       (sg (sgn (act σ)) (signed-sum (map act C) v))
   signed-sum-column-sign σ C v p =
-    acts-by-sign-right W (map (actS X V) C) (actS X V σ) v (translateʳ-↭ σ C p)
+    acts-by-sign-right W (map act C) (act σ) v (translateʳ-↭ σ C p)
 
   -- polytabloid of a tableau obtained from t by a column permutation σ:
   -- pos′ is the position data of σ t, i.e. has the tabloid rowIn pos σ
-  polytabloid-column-sign : ∀ {Col : Set} (e : Fin ℓr → AbelianGroup.Carrier V)
+  polytabloid-column-sign : ∀ {Col : Set} (T : TabloidVectors ρ ℓr)
     (pos pos′ : X → Fin ℓr × Col) σ C →
     (∀ x → rowOf pos′ x ≡ rowIn pos σ x) →
     Perm._↭_ (SPermSetoid n) (map (_∘ₚ σ) C) C →
-    AbelianGroup._≈_ W (polytabloid V e pos′ C)
-                       (sg (sgn (actS X V σ)) (polytabloid V e pos C))
-  polytabloid-column-sign e pos pos′ σ C rows p =
+    AbelianGroup._≈_ W (polytabloid ρ T pos′ C)
+                       (sg (sgn (act σ)) (polytabloid ρ T pos C))
+  polytabloid-column-sign T pos pos′ σ C rows p =
     AbelianGroup.trans W
-      (signed-sum-cong-v W (map (actS X V) C)
-         (λ x → AbelianGroup.reflexive V (Eq.cong e (rows x))))
-      (signed-sum-column-sign σ C (b V e pos) p)
+      (signed-sum-cong-v W (map act C)
+         (AbelianGroup.trans W (vec-cong rows) (AbelianGroup.sym W (act-vec σ (rowOf pos)))))
+      (signed-sum-column-sign σ C (b ρ T pos) p)
+    where open TabloidVectors T

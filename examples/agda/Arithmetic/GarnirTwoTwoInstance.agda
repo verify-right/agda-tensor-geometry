@@ -47,7 +47,6 @@ open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; con
 open import Relation.Nullary.Decidable using (Dec; map′; toWitness; _×?_; ¬?)
 open import Relation.Nullary.Negation using (¬_)
 open import Data.Unit.Base using (tt)
-import Algebra.Construct.Pointwise as PW-Ab
 import Data.Fin.Permutation as FP
 
 open import Arithmetic.SignedEndomorphismSum using (module Signed)
@@ -55,9 +54,10 @@ open import Arithmetic.SignedPermutationAction
 open import Arithmetic.SignedPermutationList using (_≈ₛ_; mk≈; SPermSetoid; allSPerms)
 open import Arithmetic.SignedPermutationExtend
 open import Arithmetic.SignedSumSetoid
-open import Arithmetic.GarnirAssemblySetoid using (actS-cong; actS-∘-≈ₑ; map-∘-≋; map-actS-↭; swapE)
+open import Arithmetic.GarnirAssemblySetoid using (map-∘-≋; map-act-↭; swapE)
 open import Arithmetic.GarnirAssembly using (tf-pointwise)
 open import Arithmetic.GarnirSubset
+open import Arithmetic.SignedRepresentation using (Representation; module Representation; functions)
 open import Arithmetic.GarnirTableau
 open import Arithmetic.ListPermutationSearch
 open import Arithmetic.TorsionFreeCancellation using (torsionFree-ℚ; TorsionFree; repℚ)
@@ -68,6 +68,12 @@ open SPerm
 
 V : AbelianGroup _ _
 V = ℚP.+-0-abelianGroup
+
+-- the functions Fin 4 → ℚ, permuted by their argument
+ρ : Representation 4 _ _
+ρ = functions V
+
+open Representation ρ using (W; act)
 
 -- ι = inject₁ : Fin 3 ↪ Fin 4 with partial inverse `pre`
 E : Emb 3 4
@@ -178,12 +184,7 @@ H⊆C = toWitness {a? = all? (λ h → any? (dec≈ h) C) H} tt
 ------------------------------------------------------------------------
 -- R ⋆ H is S_X up to ≈ₛ
 
-private
-  W = PW-Ab.abelianGroup (Fin 4) V
-  open Signed W using (_⋆_)
-
-act : SPerm (Fin 4) → Signed.SEnd W
-act = actS (Fin 4) V
+open Signed W using (_⋆_)
 
 _⋆ₚ_ : List (SPerm (Fin 4)) → List (SPerm (Fin 4)) → List (SPerm (Fin 4))
 R′ ⋆ₚ H′ = concatMap (λ r → map (r ∘ₚ_) H′) R′
@@ -192,17 +193,17 @@ star-map : ∀ R′ H′ → PW.Pointwise (_≈ₑ_ W) (map act R′ ⋆ map act
 star-map []       H′ = PW.[]
 star-map (r ∷ R′) H′ =
   subst (PW.Pointwise (_≈ₑ_ W) _) (sym (ListP.map-++ act (map (r ∘ₚ_) H′) (R′ ⋆ₚ H′)))
-        (PW.++⁺ (map-∘-≋ {n = 4} V r H′) (star-map R′ H′))
+        (PW.++⁺ (map-∘-≋ ρ r H′) (star-map R′ H′))
 
 -- the six products r ∘ h are, up to ≈ₛ, the extensions of the six permutations of Fin 3
 R⋆H↭S : Perm._↭_ S4 (R ⋆ₚ H) (map (extend E) (allSPerms 3))
 R⋆H↭S = from-just (search S4 dec≈ (R ⋆ₚ H) (map (extend E) (allSPerms 3)))
 
-coset : _↭ₑ_ W (map act R ⋆ map act H) (map (actE V E) (allSPerms 3))
+coset : _↭ₑ_ W (map act R ⋆ map act H) (map (actE ρ E) (allSPerms 3))
 coset = Perm.trans (Perm.refl (star-map R H))
   (subst (λ z → _↭ₑ_ W (map act (R ⋆ₚ H)) z)
          (sym (ListP.map-∘ {g = act} {f = extend E} (allSPerms 3)))
-         (map-actS-↭ {n = 4} V R⋆H↭S))
+         (map-act-↭ ρ R⋆H↭S))
 
 ------------------------------------------------------------------------
 -- rows: mixed-row and swap-fixes
@@ -212,7 +213,7 @@ mixed-row = (0F , 0F , refl) ∷ (1F , 0F , refl) ∷ (1F , 0F , refl) ∷ (0F ,
 
 swap-fixes : ∀ k i j → rowIn pos k (inject₁ (jA i)) ≡ rowIn pos k (inject₁ (jB j)) →
   AbelianGroup._≈_ W
-    (Signed.SEnd.fun (swapE {n = 4} V (λ i → inject₁ (jA i)) (λ j → inject₁ (jB j))
+    (Signed.SEnd.fun (swapE ρ (λ i → inject₁ (jA i)) (λ j → inject₁ (jB j))
                             (λ i k e → disjointJ i k (ι-inj E e)) i j)
                      (Signed.SEnd.fun (act k) v₀))
     (Signed.SEnd.fun (act k) v₀)
@@ -238,5 +239,5 @@ garnir-two-two : AbelianGroup._≈_ W
   (Signed.signed-sum W (map act R) (Signed.signed-sum W (map act C) v₀))
   (AbelianGroup.ε W)
 garnir-two-two =
-  garnir-vanishing-subset V E jA jB disjointJ C R H v₀ (rowIn pos)
+  garnir-vanishing-subset ρ E jA jB disjointJ C R H v₀ (rowIn pos)
     mixed-row swap-fixes uC ∘-closed inv H⊆C coset (1 , refl) torsionFree-W

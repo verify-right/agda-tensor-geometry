@@ -30,14 +30,13 @@ open import Data.List.Relation.Unary.All using (All)
 import Data.List.Relation.Unary.All as All
 import Data.List.Relation.Unary.All.Properties as AllP
 open import Data.Product.Base using (_×_; ∃; _,_)
-open import Arithmetic.SignedPermutationList using (SPermSetoid)
-open import Arithmetic.GarnirAssemblySetoid using (map-actS-↭)
+open import Arithmetic.SignedPermutationList using (SPermSetoid; mk≈)
+open import Arithmetic.GarnirAssemblySetoid using (map-act-↭)
 open import Arithmetic.GarnirWiring using (ColumnFixing)
 open import Function.Bundles using (Inverse)
 open import Function.Properties.Inverse using (↔-sym)
 open import Relation.Binary.PropositionalEquality using (_≡_)
 import Relation.Binary.PropositionalEquality as Eq
-import Algebra.Construct.Pointwise as PW-Ab
 import Data.Fin.Permutation as FP
 
 open import Arithmetic.SignedEndomorphismSum using (module Signed)
@@ -45,6 +44,7 @@ open import Arithmetic.SignedSumSetoid
 open import Arithmetic.SignedPermutationAction
 open import Arithmetic.GarnirTableau using (rowOf; rowIn)
 open import Arithmetic.PolytabloidVector
+open import Arithmetic.SignedRepresentation using (module Representation; Representation; module TabloidVectors; TabloidVectors)
 open import Arithmetic.PolytabloidColumnSign using (signed-sum-∘ʳ; signed-sum-cong-v)
 
 open SPerm
@@ -58,88 +58,91 @@ conj : ∀ {X} → SPerm X → SPerm X → SPerm X
 π    (conj r c) = π ((r ∘ₚ c) ∘ₚ invₚ r)
 sign (conj r c) = sign c
 
-module _ {c ℓ} {n ℓr : ℕ} (V : AbelianGroup c ℓ) where
+module _ {c ℓ} {n ℓr : ℕ} (ρ : Representation n c ℓ) where
+  open Representation ρ using (W; act; act-cong; act-∘)
   private
     X = Fin n
-    W = PW-Ab.abelianGroup X V
   open Signed W
   open SEnd
 
   -- r c = (r c r⁻¹) r
-  actS-conj : ∀ r c → _≈ₑ_ W (actS X V (r ∘ₚ c)) (actS X V (conj r c) ∘ actS X V r)
-  actS-conj r c = mk≈ₑ (λ f x → AbelianGroup.reflexive V (Eq.cong f (path x)))
-                       (BoolP.xor-comm (sign r) (sign c))
+  act-conj : ∀ r c → _≈ₑ_ W (act (r ∘ₚ c)) (act (conj r c) ∘ act r)
+  act-conj r c = ≈ₑ-trans W
+    (act-cong (mk≈ (λ x → Eq.cong (λ y → to r (to c y)) (Eq.sym (FP.inverseˡ (π r))))
+                   (BoolP.xor-comm (sign r) (sign c))))
+    (act-∘ (conj r c) r)
     where
-    path : ∀ x → Inverse.from (π (r ∘ₚ c)) x ≡ Inverse.from (π r) (Inverse.from (π (conj r c)) x)
-    path x = Eq.sym (FP.inverseˡ (π r))
+    to : SPerm X → X → X
+    to p = Inverse.to (π p)
 
-  conj-≋ : ∀ r C → PW.Pointwise (_≈ₑ_ W) (map (actS X V) (map (r ∘ₚ_) C))
-                     (map (_∘ actS X V r) (map (actS X V) (map (conj r) C)))
+  conj-≋ : ∀ r C → PW.Pointwise (_≈ₑ_ W) (map act (map (r ∘ₚ_) C))
+                     (map (_∘ act r) (map act (map (conj r) C)))
   conj-≋ r []      = PW.[]
-  conj-≋ r (c ∷ C) = actS-conj r c PW.∷ conj-≋ r C
+  conj-≋ r (c ∷ C) = act-conj r c PW.∷ conj-≋ r C
 
   -- r·e_t = e_{rt} over the conjugated list; pos′ is the position data of r t
-  act-polytabloid-conj : ∀ {Col : Set} (e : Fin ℓr → AbelianGroup.Carrier V)
+  act-polytabloid-conj : ∀ {Col : Set} (T : TabloidVectors ρ ℓr)
     (pos pos′ : X → Fin ℓr × Col) r C →
     (∀ x → rowOf pos′ x ≡ rowIn pos r x) →
-    AbelianGroup._≈_ W (fun (actS X V r) (polytabloid V e pos C))
-                       (polytabloid V e pos′ (map (conj r) C))
-  act-polytabloid-conj e pos pos′ r C rows = begin
-    fun (actS X V r) (polytabloid V e pos C)
-      ≈⟨ act-polytabloid V e pos r C ⟩
-    sg (sign r) (polytabloid V e pos (map (r ∘ₚ_) C))
-      ≈⟨ sg-cong (sign r) (signed-sum-↭ₛ W (Perm.refl (conj-≋ r C)) (b V e pos)) ⟩
-    sg (sign r) (signed-sum (map (_∘ actS X V r) G) (b V e pos))
-      ≈⟨ sg-cong (sign r) (signed-sum-∘ʳ W G (actS X V r) (b V e pos)) ⟩
-    sg (sign r) (sg (sign r) (signed-sum G (fun (actS X V r) (b V e pos))))
+    AbelianGroup._≈_ W (fun (act r) (polytabloid ρ T pos C))
+                       (polytabloid ρ T pos′ (map (conj r) C))
+  act-polytabloid-conj T pos pos′ r C rows = begin
+    fun (act r) (polytabloid ρ T pos C)
+      ≈⟨ act-polytabloid ρ T pos r C ⟩
+    sg (sign r) (polytabloid ρ T pos (map (r ∘ₚ_) C))
+      ≈⟨ sg-cong (sign r) (signed-sum-↭ₛ W (Perm.refl (conj-≋ r C)) (b ρ T pos)) ⟩
+    sg (sign r) (signed-sum (map (_∘ act r) G) (b ρ T pos))
+      ≈⟨ sg-cong (sign r) (signed-sum-∘ʳ W G (act r) (b ρ T pos)) ⟩
+    sg (sign r) (sg (sign r) (signed-sum G (fun (act r) (b ρ T pos))))
       ≈⟨ sg-sg (sign r) _ ⟩
-    signed-sum G (fun (actS X V r) (b V e pos))
-      ≈⟨ signed-sum-cong-v W G (λ x → AbelianGroup.reflexive V (Eq.cong e (Eq.sym (rows x)))) ⟩
-    signed-sum G (b V e pos′) ∎
+    signed-sum G (fun (act r) (b ρ T pos))
+      ≈⟨ signed-sum-cong-v W G (AbelianGroup.trans W (act-vec r (rowOf pos)) (vec-cong (λ x → Eq.sym (rows x)))) ⟩
+    signed-sum G (b ρ T pos′) ∎
     where
-    G = map (actS X V) (map (conj r) C)
+    open TabloidVectors T
+    G = map act (map (conj r) C)
     open import Relation.Binary.Reasoning.Setoid (AbelianGroup.setoid W)
 
   -- e_t over C equals e_t over any rearrangement C′ of C
-  polytabloid-reorder : ∀ {Col : Set} (e : Fin ℓr → AbelianGroup.Carrier V)
+  polytabloid-reorder : ∀ {Col : Set} (T : TabloidVectors ρ ℓr)
     (pos : X → Fin ℓr × Col) {C C′} → Perm._↭_ (SPermSetoid n) C C′ →
-    AbelianGroup._≈_ W (polytabloid V e pos C) (polytabloid V e pos C′)
-  polytabloid-reorder e pos p = signed-sum-↭ₛ W (map-actS-↭ V p) (b V e pos)
+    AbelianGroup._≈_ W (polytabloid ρ T pos C) (polytabloid ρ T pos C′)
+  polytabloid-reorder T pos p = signed-sum-↭ₛ W (map-act-↭ ρ p) (b ρ T pos)
 
   -- r·e_t = e_{rt} over any rearrangement D of the conjugated list r C r⁻¹
   -- (for instance D = the column group of r t)
-  act-polytabloid-column-group : ∀ {Col : Set} (e : Fin ℓr → AbelianGroup.Carrier V)
+  act-polytabloid-column-group : ∀ {Col : Set} (T : TabloidVectors ρ ℓr)
     (pos pos′ : X → Fin ℓr × Col) r C {D} →
     (∀ x → rowOf pos′ x ≡ rowIn pos r x) →
     Perm._↭_ (SPermSetoid n) (map (conj r) C) D →
-    AbelianGroup._≈_ W (fun (actS X V r) (polytabloid V e pos C)) (polytabloid V e pos′ D)
-  act-polytabloid-column-group e pos pos′ r C rows p =
-    AbelianGroup.trans W (act-polytabloid-conj e pos pos′ r C rows)
-                         (polytabloid-reorder e pos′ p)
+    AbelianGroup._≈_ W (fun (act r) (polytabloid ρ T pos C)) (polytabloid ρ T pos′ D)
+  act-polytabloid-column-group T pos pos′ r C rows p =
+    AbelianGroup.trans W (act-polytabloid-conj T pos pos′ r C rows)
+                         (polytabloid-reorder T pos′ p)
 
   -- r·e_t = ± wv (the sign bit sb), computed through some tableau pos′ of r t and some bag D
   -- equal to the conjugated list
-  ConjFixesAt : ∀ {Col : Set} → (Fin ℓr → AbelianGroup.Carrier V) → (X → Fin ℓr × Col) →
+  ConjFixesAt : ∀ {Col : Set} → TabloidVectors ρ ℓr → (X → Fin ℓr × Col) →
     List (SPerm X) → SPerm X → Bool → AbelianGroup.Carrier W → Set _
-  ConjFixesAt {Col} e pos C r sb wv = ∃ λ (pos′ : X → Fin ℓr × Col) → ∃ λ D →
+  ConjFixesAt {Col} T pos C r sb wv = ∃ λ (pos′ : X → Fin ℓr × Col) → ∃ λ D →
       (∀ x → rowOf pos′ x ≡ rowIn pos r x)
     × Perm._↭_ (SPermSetoid n) (map (conj r) C) D
-    × AbelianGroup._≈_ W (polytabloid V e pos′ D) (sg sb wv)
+    × AbelianGroup._≈_ W (polytabloid ρ T pos′ D) (sg sb wv)
 
   -- the same with the sign and vector given as functions of the action of r
-  ConjFixes : ∀ {Col : Set} → (Fin ℓr → AbelianGroup.Carrier V) → (X → Fin ℓr × Col) →
+  ConjFixes : ∀ {Col : Set} → TabloidVectors ρ ℓr → (X → Fin ℓr × Col) →
     List (SPerm X) → (SEnd → Bool) → (SEnd → AbelianGroup.Carrier W) → SPerm X → Set _
-  ConjFixes e pos C s w r = ConjFixesAt e pos C r (s (actS X V r)) (w (actS X V r))
+  ConjFixes T pos C s w r = ConjFixesAt T pos C r (s (act r)) (w (act r))
 
-  conj-fixes-step : ∀ {Col : Set} (e : Fin ℓr → AbelianGroup.Carrier V)
-    (pos : X → Fin ℓr × Col) C {r sb wv} → ConjFixesAt e pos C r sb wv →
-    AbelianGroup._≈_ W (fun (actS X V r) (polytabloid V e pos C)) (sg sb wv)
-  conj-fixes-step e pos C {r} (pos′ , D , rows , p , q) =
-    AbelianGroup.trans W (act-polytabloid-column-group e pos pos′ r C rows p) q
+  conj-fixes-step : ∀ {Col : Set} (T : TabloidVectors ρ ℓr)
+    (pos : X → Fin ℓr × Col) C {r sb wv} → ConjFixesAt T pos C r sb wv →
+    AbelianGroup._≈_ W (fun (act r) (polytabloid ρ T pos C)) (sg sb wv)
+  conj-fixes-step T pos C {r} (pos′ , D , rows , p , q) =
+    AbelianGroup.trans W (act-polytabloid-column-group T pos pos′ r C rows p) q
 
   -- Column fixing of the Garnir terms, as required by Arithmetic.GarnirWiring.expansion-split
-  column-fixing-conj : ∀ {Col : Set} (e : Fin ℓr → AbelianGroup.Carrier V)
+  column-fixing-conj : ∀ {Col : Set} (T : TabloidVectors ρ ℓr)
     (pos : X → Fin ℓr × Col) C R (s : SEnd → Bool) (w : SEnd → AbelianGroup.Carrier W) →
-    All (ConjFixes e pos C s w) R →
-    ColumnFixing W (polytabloid V e pos C) s w (map (actS X V) R)
-  column-fixing-conj e pos C R s w hyp = AllP.map⁺ {f = actS X V} (All.map (λ {r} h → conj-fixes-step e pos C {r} {s (actS X V r)} {w (actS X V r)} h) hyp)
+    All (ConjFixes T pos C s w) R →
+    ColumnFixing W (polytabloid ρ T pos C) s w (map act R)
+  column-fixing-conj T pos C R s w hyp = AllP.map⁺ {f = act} (All.map (λ {r} h → conj-fixes-step T pos C {r} {s (act r)} {w (act r)} h) hyp)

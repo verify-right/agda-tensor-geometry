@@ -29,23 +29,29 @@ record ZAction {c ℓ} (V : AbelianGroup c ℓ) : Set (c ⊔ ℓ) where
     ·-one    : ∀ x → (pos 1 · x) ≈ x
     ·-neg    : ∀ x → (-[1+ 0 ] · x) ≈ (x ⁻¹)
 
--- functions X → V as a ℤ-module, with pointwise equality
-pointwise : ∀ {c ℓ} (X : Set) (V : AbelianGroup c ℓ) → ZAction V → ZModuleₛ (c) ℓ
-pointwise X V Z = record
-  { setoid  = AbelianGroup.setoid W
-  ; _⊕_     = AbelianGroup._∙_ W
-  ; 0v      = AbelianGroup.ε W
-  ; _∙_     = λ k f x → k · f x
-  ; ⊕-cong  = AbelianGroup.∙-cong W
-  ; ∙-cong  = λ k p x → ·-cong k (p x)
-  ; ⊕-assoc = AbelianGroup.assoc W
-  ; ⊕-idˡ   = AbelianGroup.identityˡ W
-  ; ⊕-idʳ   = AbelianGroup.identityʳ W
-  ; ∙-dist  = λ k f g x → ·-dist k (f x) (g x)
-  ; ∙-zero  = λ k x → ·-zero k
-  ; ∙-mul   = λ k m f x → ·-mul k m (f x)
-  ; ∙-one   = λ f x → ·-one (f x)
-  }
+-- an abelian group with a ℤ-action as a ℤ-module
+toZModule : ∀ {c ℓ} {V : AbelianGroup c ℓ} → ZAction V → ZModuleₛ c ℓ
+toZModule {V = V} Z = record
+  { setoid  = setoid ; _⊕_ = _∙_ ; 0v = ε ; _∙_ = _·_
+  ; ⊕-cong  = ∙-cong ; ∙-cong = ·-cong
+  ; ⊕-assoc = assoc ; ⊕-idˡ = identityˡ ; ⊕-idʳ = identityʳ
+  ; ∙-dist  = ·-dist ; ∙-zero = ·-zero ; ∙-mul = ·-mul ; ∙-one = ·-one }
   where
-  W = PW-Ab.abelianGroup X V
+  open AbelianGroup V
   open ZAction Z
+
+-- the pointwise action on functions X → V
+functionAction : ∀ {c ℓ} (X : Set) {V : AbelianGroup c ℓ} → ZAction V → ZAction (PW-Ab.abelianGroup X V)
+functionAction X Z = record
+  { _·_    = λ k f x → k · f x
+  ; ·-cong = λ k p x → ·-cong k (p x)
+  ; ·-dist = λ k f g x → ·-dist k (f x) (g x)
+  ; ·-zero = λ k x → ·-zero k
+  ; ·-mul  = λ k m f x → ·-mul k m (f x)
+  ; ·-one  = λ f x → ·-one (f x)
+  ; ·-neg  = λ f x → ·-neg (f x) }
+  where open ZAction Z
+
+-- functions X → V as a ℤ-module, with pointwise equality
+pointwise : ∀ {c ℓ} (X : Set) (V : AbelianGroup c ℓ) → ZAction V → ZModuleₛ c ℓ
+pointwise X V Z = toZModule (functionAction X Z)

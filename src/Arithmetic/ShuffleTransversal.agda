@@ -15,7 +15,6 @@
 
 module Arithmetic.ShuffleTransversal where
 
-open import Algebra.Bundles using (AbelianGroup)
 open import Data.Nat.Base using (ℕ; suc)
 open import Data.Fin.Base using (Fin; zero; suc)
 import Data.Fin.Permutation as FP
@@ -44,6 +43,7 @@ open import Arithmetic.SignedPermutationAction using (actS)
 open import Arithmetic.SignedSumSetoid
 open import Arithmetic.SignedPermutationExtend using (extend)
 open import Arithmetic.GarnirCosetReduction using (coset-from-bag)
+open import Arithmetic.SignedRepresentation using (Representation)
 
 -- the product list of Arithmetic.GarnirCosetReduction (`_⋆ₚ_`, which sits in a parametrised module)
 _⋆'_ : ∀ {m} → List (SPerm (Fin m)) → List (SPerm (Fin m)) → List (SPerm (Fin m))
@@ -111,8 +111,8 @@ shuffle-unique : ∀ n → UniqueS.Unique (SPermSetoid (suc n)) (R₀ n ⋆' H�
 shuffle-unique n = Unique-↭ (SPermSetoid (suc n)) (Perm.↭-sym (SPermSetoid (suc n)) (shuffle-↭ n)) (allSPerms-unique (suc n))
 
 -- the `coset` field of Garnir vanishing for a = 1
-coset-1+n : ∀ {c ℓ} {n N : ℕ} (V : AbelianGroup c ℓ) (E : Emb (suc n) N) →
+coset-1+n : ∀ {c ℓ} {n N : ℕ} (ρ : Representation _ c ℓ) (E : Emb (suc n) N) →
   _
-coset-1+n {n = n} V E = coset-from-bag V E (R₀ n) (H₀ n) (shuffle-unique n)
+coset-1+n {n = n} ρ E = coset-from-bag ρ E (R₀ n) (H₀ n) (shuffle-unique n)
   (∈-↭ (SPermSetoid (suc n)) (shuffle-↭ n))
   (∈-↭ (SPermSetoid (suc n)) (Perm.↭-sym (SPermSetoid (suc n)) (shuffle-↭ n)))

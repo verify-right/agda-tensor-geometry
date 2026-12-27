@@ -13,7 +13,6 @@
 
 module Arithmetic.ShuffleTransversalGeneral where
 
-open import Algebra.Bundles using (AbelianGroup)
 open import Data.Bool.Base using (Bool; true; false; _xor_)
 import Data.Bool.Properties as BoolP
 open import Data.Nat.Base as ℕ using (ℕ; _+_)
@@ -54,6 +53,7 @@ open import Arithmetic.ShuffleFactorisation
 open import Arithmetic.ShuffleTransversal using (_⋆'_)
 open import Arithmetic.SignedPermutationExtend using (Emb)
 open import Arithmetic.GarnirCosetReduction using (coset-from-bag)
+open import Arithmetic.SignedRepresentation using (Representation)
 
 private
   to : ∀ {m} → SPerm (Fin m) → Fin m → Fin m
@@ -227,8 +227,8 @@ module _ (a b : ℕ) where
   shuffle-members-general = shuffle-into-general , shuffle-onto-general
 
   -- the `coset` field of Garnir vanishing for S_a × S_b ⊂ S_{a+b}
-  coset-general : ∀ {c ℓ} {N : ℕ} (V : AbelianGroup c ℓ) (E : Emb (a + b) N) → _
-  coset-general V E = coset-from-bag V E R₀ H₀ shuffle-unique-general
+  coset-general : ∀ {c ℓ} {N : ℕ} (ρ : Representation _ c ℓ) (E : Emb (a + b) N) → _
+  coset-general ρ E = coset-from-bag ρ E R₀ H₀ shuffle-unique-general
     shuffle-into-general shuffle-onto-general
 
   -- every member of H₀ preserves the blocks

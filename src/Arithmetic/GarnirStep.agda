@@ -47,21 +47,21 @@ open import Function.Bundles using (Inverse)
 open import Level using (Level; _⊔_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 open import Relation.Nullary using (¬_)
-import Algebra.Construct.Pointwise as PW-Ab
 
 open import Arithmetic.StraighteningSetoid using (ZModuleₛ; Comb; ⟦_⟧; scale; ⟦scale⟧; Step)
-open import Arithmetic.ZActionModule using (ZAction; pointwise)
+open import Arithmetic.ZActionModule using (ZAction; toZModule)
 open import Arithmetic.SignedEndomorphismSum using (module Signed)
 open import Arithmetic.SignedSumSetoid using (_↭ₑ_; signed-sum-↭ₛ)
 open import Arithmetic.SignedPermutationAction
 open import Arithmetic.SignedPermutationList
   using (_≈ₛ_; mk≈; SPermSetoid; sp; Honest)
 open import Arithmetic.SignedPermutationExtend using (Emb; module Emb; extend; ext; ext-just; ext-nothing; extend-cong)
-open import Arithmetic.GarnirAssemblySetoid using (map-actS-↭)
+open import Arithmetic.GarnirAssemblySetoid using (map-act-↭)
 open import Arithmetic.GarnirTableau using (InColumnGroup; colOf; rowOf)
 open import Arithmetic.GarnirWiring using (garnir-vanishing-tableau; expansion)
 open import Arithmetic.PolytabloidConjugation using (ConjFixesAt; conj-fixes-step)
 open import Arithmetic.PolytabloidVector using (polytabloid)
+open import Arithmetic.SignedRepresentation using (module Representation; Representation; module TabloidVectors; TabloidVectors)
 open import Arithmetic.PermutationSign using (sgnB; sgnB-id; sgnB-cong)
 open import Arithmetic.TorsionFreeCancellation using (TorsionFree)
 open import Arithmetic.ShuffleFactorisation using (Incr)
@@ -77,11 +77,11 @@ open SPerm
 ------------------------------------------------------------------------
 -- A signed sum with ConjFixes data is a ℤ-combination
 
-module Expansion {lc lv : Level} {n : ℕ} (V : AbelianGroup lc lv) (Z : ZAction V) where
+module Expansion {lc lv : Level} {n : ℕ} (ρ : Representation n lc lv) (Z : ZAction (Representation.W ρ)) where
   private
-    W = PW-Ab.abelianGroup (Fin n) V
-    M = pointwise (Fin n) V Z
+    M = toZModule Z
     module MM = ZModuleₛ M
+  open Representation ρ using (W)
   open Signed W
   open SEnd
   open ZAction Z using (·-neg)
@@ -92,7 +92,7 @@ module Expansion {lc lv : Level} {n : ℕ} (V : AbelianGroup lc lv) (Z : ZAction
 
   zs-sg : ∀ b x → (zs b MM.∙ x) MM.≈ sg b x
   zs-sg false x = MM.∙-one x
-  zs-sg true  x = λ i → ·-neg (x i)
+  zs-sg true  x = ·-neg x
 
   module _ {A T : Set} (g : A → SEnd) (tab : A → T) (e : T → MM.V) (s : A → Bool) where
 
@@ -170,19 +170,20 @@ module _ (a b : ℕ) where
 ------------------------------------------------------------------------
 -- The Garnir step for a column-standard tableau with a row descent
 
-module Garnir {lc lv : Level} (V : AbelianGroup lc lv) (Z : ZAction V) (tf : TorsionFree V)
-    (cs : Shape) {ℓr : ℕ} {Col : Set}
-    (eV : Fin ℓr → AbelianGroup.Carrier V)
+module Garnir {lc lv : Level} (cs : Shape) (ρ : Representation (size cs) lc lv)
+    (Z : ZAction (Representation.W ρ)) (tf : TorsionFree (Representation.W ρ))
+    {ℓr : ℕ} {Col : Set}
+    (T : TabloidVectors ρ ℓr)
     (pos : Fin (size cs) → Fin ℓr × Col) (pos-inj : ∀ {x y} → pos x ≡ pos y → x ≡ y) where
   open Lex (size cs)
   open Tableaux (cell cs)
   private
     n = size cs
-    W = PW-Ab.abelianGroup (Fin n) V
-    M = pointwise (Fin n) V Z
+    M = toZModule Z
     module MM = ZModuleₛ M
+  open Representation ρ using (W; act; ·-resp; ·-id)
   open Signed W using (SEnd)
-  open Expansion {n = n} V Z using (terms; expansion-comb)
+  open Expansion ρ Z using (terms; expansion-comb)
 
   module _ (c : ℕ) (t : Tableau) (cst : ColumnStandard t) (x y : Fin n)
            (cx : col x ≡ c) (cy : col y ≡ suc c) (rxy : row x ≡ row y)
@@ -215,16 +216,16 @@ module Garnir {lc lv : Level} (V : AbelianGroup lc lv) (Z : ZAction V) (tf : Tor
         (inv : ∀ {p} → Any (p ≈ₛ_) C → ∃ λ q → Any (q ≈ₛ_) C × (p ∘ₚ q) ≈ₛ idₚ)
         (H⊆C : All (λ h → Any (h ≈ₛ_) C) (map (extend E) (H₀ a b)))
         (e : CT → MM.V)
-        (e-t : e (t , cst) MM.≈ polytabloid V eV pos C)
+        (e-t : e (t , cst) MM.≈ polytabloid ρ T pos C)
         (s : SPerm (Fin (a + b)) → Bool)
         (fixes : ∀ r → Rok a b r → ¬ (sp FP.id ≈ₛ r) →
-                 ConjFixesAt V eV pos C (extend E r) (s r) (e (colstdCT r)))
+                 ConjFixesAt ρ T pos C (extend E r) (s r) (e (colstdCT r)))
         where
 
       big : L <ℕ a + b
       big = subst (L <ℕ_) (sym ShapeBig) (ℕP.n<1+n L)
 
-      vanish = garnir-vanishing-tableau V eV pos pos-inj a b E cA cB L colA colB boundA boundB
+      vanish = garnir-vanishing-tableau ρ T pos pos-inj a b E cA cB L colA colB boundA boundB
                  big C C-cols uC ∘-closed inv H⊆C tf
 
       -- the Garnir expansion of e_t
@@ -238,23 +239,23 @@ module Garnir {lc lv : Level} (V : AbelianGroup lc lv) (Z : ZAction V) (tf : Tor
 
         step-from : ∀ R′ → Perm._↭_ (SPermSetoid (a + b)) (R₀ a b) (sp FP.id ∷ R′) →
           All (λ z → ¬ (sp FP.id ≈ₛ z)) R′ → Step M e (λ u → Standard (proj₁ u)) _≺_ (t , cst)
-        step-from R′ perm nes = scale M e (-[1+ 0 ]) (terms (λ r → actS (Fin n) V (extend E r)) colstdCT e s R′)
+        step-from R′ perm nes = scale M e (-[1+ 0 ]) (terms (λ r → act (extend E r)) colstdCT e s R′)
           , small , MM.trans e-t eq
           where
           ok = R′-ok R′ perm
           both : All (λ r → Rok a b r × ¬ (sp FP.id ≈ₛ r)) R′
           both = All.zip (ok , nes)
-          fx : All (λ r → AbelianGroup._≈_ W (SEnd.fun (actS (Fin n) V (extend E r)) (polytabloid V eV pos C))
+          fx : All (λ r → AbelianGroup._≈_ W (SEnd.fun (act (extend E r)) (polytabloid ρ T pos C))
                                 (Signed.sg W (s r) (e (colstdCT r)))) R′
-          fx = All.map (λ {r} (k , ne) → conj-fixes-step V eV pos C {extend E r} {s r} {e (colstdCT r)} (fixes r k ne)) both
-          perm′ = map-actS-↭ V (PermP.map⁺ (SPermSetoid (a + b)) (SPermSetoid n) (extend-cong E) perm)
-          eq = expansion-comb (λ r → actS (Fin n) V (extend E r)) colstdCT e s
-                 (polytabloid V eV pos C) (actS (Fin n) V (extend E (sp FP.id)))
-                 (λ f i → AbelianGroup.reflexive V (cong f (ext-id E i)))
+          fx = All.map (λ {r} (k , ne) → conj-fixes-step ρ T pos C {extend E r} {s r} {e (colstdCT r)} (fixes r k ne)) both
+          perm′ = map-act-↭ ρ (PermP.map⁺ (SPermSetoid (a + b)) (SPermSetoid n) (extend-cong E) perm)
+          eq = expansion-comb (λ r → act (extend E r)) colstdCT e s
+                 (polytabloid ρ T pos C) (act (extend E (sp FP.id)))
+                 (λ f → AbelianGroup.trans W (·-resp {extend E (sp FP.id)} {idₚ} (mk≈ (ext-id E) (sgnB-id (a + b))) f) (·-id f))
                  (sgnB-id (a + b))
-                 (map (actS (Fin n) V) (map (extend E) (R₀ a b))) R′
-                 (subst (λ G → _↭ₑ_ W (map (actS (Fin n) V) (map (extend E) (R₀ a b))) (actS (Fin n) V (extend E (sp FP.id)) ∷ G))
-                        (sym (ListP.map-∘ {g = actS (Fin n) V} {f = extend E} R′)) perm′)
+                 (map act (map (extend E) (R₀ a b))) R′
+                 (subst (λ G → _↭ₑ_ W (map act (map (extend E) (R₀ a b))) (act (extend E (sp FP.id)) ∷ G))
+                        (sym (ListP.map-∘ {g = act} {f = extend E} R′)) perm′)
                  fx vanish
-          small : All (λ p → proj₂ p ≺ (t , cst)) (scale M e (-[1+ 0 ]) (terms (λ r → actS (Fin n) V (extend E r)) colstdCT e s R′))
+          small : All (λ p → proj₂ p ≺ (t , cst)) (scale M e (-[1+ 0 ]) (terms (λ r → act (extend E r)) colstdCT e s R′))
           small = AllP.map⁺ (AllP.map⁺ (All.map (λ {r} (k , ne) → smaller r (Rok-Incr a b {r} k) (nonid a b {r} k ne)) both))

@@ -5,7 +5,7 @@
 -- Garnir vanishing (Arithmetic.GarnirSubset) needs lists R, H of permutations of Fin n with
 --     R ⋆ H  ↭  Ps = extended images of allSPerms m,      R ⋆ H = [ r ∘ h | r ∈ R, h ∈ H ].
 -- Take R = extend R₀ and H = extend H₀ for lists R₀, H₀ of permutations of Fin m.  Since
--- extend and actS are homomorphisms up to ≈, R ⋆ H is pointwise equal to the image of the
+-- extend and act are homomorphisms up to ≈, R ⋆ H is pointwise equal to the image of the
 -- product list R₀ ∘ H₀ in S_m, and unique lists with the same members are permutations
 -- (Arithmetic.UniqueListPermutation.bag⇒↭).  So `coset` holds as soon as
 --   (1) the products r ∘ h are pairwise distinct (R₀ is a transversal of H₀ cosets, H₀ a set), and
@@ -17,7 +17,6 @@
 
 module Arithmetic.GarnirCosetReduction where
 
-open import Algebra.Bundles using (AbelianGroup)
 open import Data.Fin.Base using (Fin)
 open import Data.List.Base using (List; []; _∷_; map; concatMap; _++_)
 import Data.List.Relation.Binary.Pointwise as PW
@@ -28,21 +27,20 @@ import Data.List.Membership.Setoid as Membership
 open import Data.Nat.Base using (ℕ)
 import Relation.Binary.PropositionalEquality as Eq
 open import Data.List.Properties using (map-++)
-import Algebra.Construct.Pointwise as PW-Ab
 
 open import Arithmetic.SignedEndomorphismSum using (module Signed)
 open import Arithmetic.SignedSumSetoid
 open import Arithmetic.SignedPermutationAction
 open import Arithmetic.SignedPermutationList using (_≈ₛ_; SPermSetoid; allSPerms; allSPerms-unique)
 open import Arithmetic.SignedPermutationExtend using (Emb; extend; extend-∘)
-open import Arithmetic.GarnirAssemblySetoid using (actS-∘-≈ₑ; actS-cong)
+open import Arithmetic.SignedRepresentation using (module Representation; Representation)
 open import Arithmetic.GarnirSubset using (actE; actE-cong)
 open import Arithmetic.UniqueListPermutation using (bag⇒↭)
 
-module _ {c ℓ} {m n : ℕ} (V : AbelianGroup c ℓ) (E : Emb m n) where
+module _ {c ℓ} {m n : ℕ} (ρ : Representation n c ℓ) (E : Emb m n) where
+  open Representation ρ using (W; act; act-cong; act-∘)
   private
     X = Fin n
-    W = PW-Ab.abelianGroup X V
     S = SPermSetoid m
   open Signed W using (_⋆_; _∘_)
 
@@ -52,29 +50,29 @@ module _ {c ℓ} {m n : ℕ} (V : AbelianGroup c ℓ) (E : Emb m n) where
 
   private
     inner : ∀ r H₀ → PW.Pointwise (_≈ₑ_ W)
-      (map (actS X V (extend E r) ∘_) (map ((λ p → actS X V (extend E p))) H₀))
-      (map (actE V E) (map (r ∘ₚ_) H₀))
+      (map (act (extend E r) ∘_) (map ((λ p → act (extend E p))) H₀))
+      (map (actE ρ E) (map (r ∘ₚ_) H₀))
     inner r []       = PW.[]
     inner r (h ∷ H₀) =
-      ≈ₑ-trans W (≈ₑ-sym W (actS-∘-≈ₑ V (extend E r) (extend E h)))
-                 (≈ₑ-sym W (actS-cong V (extend-∘ E r h)))
+      ≈ₑ-trans W (≈ₑ-sym W (act-∘ (extend E r) (extend E h)))
+                 (≈ₑ-sym W (act-cong (extend-∘ E r h)))
         PW.∷ inner r H₀
 
     ⋆-≋ : ∀ R₀ H₀ → PW.Pointwise (_≈ₑ_ W)
-      (map ((λ p → actS X V (extend E p))) R₀ ⋆ map ((λ p → actS X V (extend E p))) H₀)
-      (map (actE V E) (R₀ ⋆ₚ H₀))
+      (map ((λ p → act (extend E p))) R₀ ⋆ map ((λ p → act (extend E p))) H₀)
+      (map (actE ρ E) (R₀ ⋆ₚ H₀))
     ⋆-≋ []       H₀ = PW.[]
     ⋆-≋ (r ∷ R₀) H₀ =
-      Eq.subst (PW.Pointwise (_≈ₑ_ W) _) (Eq.sym (map-++ (actE V E) (map (r ∘ₚ_) H₀) (R₀ ⋆ₚ H₀)))
+      Eq.subst (PW.Pointwise (_≈ₑ_ W) _) (Eq.sym (map-++ (actE ρ E) (map (r ∘ₚ_) H₀) (R₀ ⋆ₚ H₀)))
         (PW.++⁺ (inner r H₀) (⋆-≋ R₀ H₀))
 
   coset-from-bag : ∀ (R₀ H₀ : List (SPerm (Fin m))) →
     UniqueS.Unique S (R₀ ⋆ₚ H₀) →
     (∀ {z} → Membership._∈_ S z (R₀ ⋆ₚ H₀) → Membership._∈_ S z (allSPerms m)) →
     (∀ {z} → Membership._∈_ S z (allSPerms m) → Membership._∈_ S z (R₀ ⋆ₚ H₀)) →
-    _↭ₑ_ W (map ((λ p → actS X V (extend E p))) R₀ ⋆ map ((λ p → actS X V (extend E p))) H₀)
-           (map (actE V E) (allSPerms m))
+    _↭ₑ_ W (map ((λ p → act (extend E p))) R₀ ⋆ map ((λ p → act (extend E p))) H₀)
+           (map (actE ρ E) (allSPerms m))
   coset-from-bag R₀ H₀ u into onto =
     Perm.trans (Perm.refl (⋆-≋ R₀ H₀))
-      (PermP.map⁺ S (SEndSetoid W) (actE-cong V E)
+      (PermP.map⁺ S (SEndSetoid W) (actE-cong ρ E)
         (bag⇒↭ S u (allSPerms-unique m) into onto))

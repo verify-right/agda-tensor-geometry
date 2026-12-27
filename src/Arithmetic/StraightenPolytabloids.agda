@@ -13,7 +13,7 @@
 --     (uses `Arithmetic.SignedPermutationExtendSign.honest-extend`);
 --   * `Arithmetic.GarnirStep.Garnir.garnir-step`: the Garnir expansion of e_t.
 -- The polytabloid of t uses the position data `TableauPosBridge.pos t` and the column group of
--- `pos t`.  The ground group V is torsion free (needed for Garnir vanishing).
+-- `pos t`.  The representation is torsion free (needed for Garnir vanishing).
 -- References: James, LNM 682, Thm 8.4 (the standard polytabloids span S^λ); Fulton, Young
 -- Tableaux, §7.4.
 
@@ -43,8 +43,9 @@ open import Relation.Nullary.Decidable using (yes; no)
 open import Relation.Nullary using (¬_)
 
 open import Arithmetic.StraighteningSetoid using (ZModuleₛ; Straight; Step)
-open import Arithmetic.ZActionModule using (ZAction; pointwise)
+open import Arithmetic.ZActionModule using (ZAction; toZModule; functionAction)
 open import Arithmetic.TorsionFreeCancellation using (TorsionFree)
+open import Arithmetic.TorsionFreeFunction using (torsionFree-function)
 open import Arithmetic.SignedPermutationAction using (SPerm)
 open SPerm
 open import Arithmetic.SignedPermutationExtend using (Emb; module Emb; extend; ext-just; ext-nothing)
@@ -66,6 +67,7 @@ open import Arithmetic.GarnirConjFixes using (conj-fixes-colstd)
 import Arithmetic.GarnirStep as GS
 import Arithmetic.PolytabloidStraightening as PS
 open import Arithmetic.PolytabloidVector using (polytabloid)
+open import Arithmetic.SignedRepresentation using (module Representation; Representation; TabloidVectors; functions; functionVectors)
 
 ------------------------------------------------------------------------
 -- The extended Young subgroup S_A × S_B lies in the column group
@@ -121,14 +123,14 @@ module _ {n : ℕ} {ℓ : ℕ} (a b : ℕ) (E : Emb (a + b) n) (pos : Fin n → 
 ------------------------------------------------------------------------
 -- Straightening for a partition shape
 
-module _ {lc lv : Level} (V : AbelianGroup lc lv) (Z : ZAction V) (tf : TorsionFree V)
-         (cs : Shape) (P : Partition cs)
-         (eV : Fin (colLen cs 0) → AbelianGroup.Carrier V) where
+module _ {lc lv : Level} (cs : Shape) (P : Partition cs) (ρ : Representation (size cs) lc lv)
+         (Z : ZAction (Representation.W ρ)) (tf : TorsionFree (Representation.W ρ))
+         (T : TabloidVectors ρ (colLen cs 0)) where
   open Lex (size cs)
   open Tableaux (cell cs)
   private
     n = size cs
-    M = pointwise (Fin n) V Z
+    M = toZModule Z
 
     rowBound : ∀ i → proj₂ (cell cs i) <ℕ colLen cs 0
     rowBound i = ℕP.<-≤-trans (cell-bound cs i) (colLen-mono cs P 0 (proj₁ (cell cs i)))
@@ -139,7 +141,7 @@ module _ {lc lv : Level} (V : AbelianGroup lc lv) (Z : ZAction V) (tf : TorsionF
     CG : Tableau → _
     CG t = ColumnGroup _≟_ (pos t)
 
-    e = PS.e V Z cs eV pos CG
+    e = PS.e cs ρ Z T pos CG
 
     -- the word of the tableau r·t of TableauPosBridge is that of the renamed tableau of GarnirTerm
     word-act : ∀ (r : SPerm (Fin n)) t →
@@ -153,7 +155,7 @@ module _ {lc lv : Level} (V : AbelianGroup lc lv) (Z : ZAction V) (tf : TorsionF
   ... | yes rs = ⊥-elim (ns (cst , rs))
   ... | no nrs with row-descent cs P t nrs
   ... | c , x , y , cx , cy , rxy , ty<tx =
-        GS.Garnir.garnir-step V Z tf cs eV (pos t) (TPB.pos-inj (cell cs) rowBound (cell-inj cs) t)
+        GS.Garnir.garnir-step cs ρ Z tf T (pos t) (TPB.pos-inj (cell cs) rowBound (cell-inj cs) t)
           c t cst x y cx cy rxy ty<tx c (suc c) (colLen cs c)
           (Geo.colA cs P rowBound c t cst x y cx cy rxy ty<tx)
           (Geo.colB cs P rowBound c t cst x y cx cy rxy ty<tx)
@@ -176,8 +178,16 @@ module _ {lc lv : Level} (V : AbelianGroup lc lv) (Z : ZAction V) (tf : TorsionF
     colA′ = Geo.colA cs P rowBound c t cst x y cx cy rxy ty<tx
     colB′ = Geo.colB cs P rowBound c t cst x y cx cy rxy ty<tx
     gt = garnir-term cs c t cst x y cx cy rxy ty<tx
-    cf = λ r → conj-fixes-colstd cs rowBound V eV t (gt r) (extend Es r) (sym (word-act (extend Es r) t))
+    cf = λ r → conj-fixes-colstd cs rowBound ρ T t (gt r) (extend Es r) (sym (word-act (extend Es r) t))
 
   -- every polytabloid of a column-standard tableau is a ℤ-combination of standard ones
   straighten-all : ∀ u → Straight M e (λ s → Standard (proj₁ s)) _≺_ u
-  straighten-all = PS.straighten-polytabloids V Z cs eV pos CG garnir-at
+  straighten-all = PS.straighten-polytabloids cs ρ Z T pos CG garnir-at
+
+-- The instance in the functions on entries, with the vector x ↦ e (r x) for the tabloid r.
+-- These vectors are not independent: for the shape (2,2) every polytabloid is 0.
+module _ {lc lv : Level} (cs : Shape) (P : Partition cs) (V : AbelianGroup lc lv)
+         (Z : ZAction V) (tf : TorsionFree V) (e : Fin (colLen cs 0) → AbelianGroup.Carrier V) where
+
+  straighten-functions = straighten-all cs P (functions V) (functionAction (Fin (size cs)) Z)
+                           (torsionFree-function V tf) (functionVectors V e)

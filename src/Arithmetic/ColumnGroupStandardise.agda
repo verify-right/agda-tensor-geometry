@@ -44,10 +44,9 @@ open import Arithmetic.ColumnGroup using (ColumnGroup; ∈-ColumnGroup; ColumnGr
 import Arithmetic.TableauPosBridge as TPB
 open import Arithmetic.GarnirTableau using (colOf)
 open import Algebra.Bundles using (AbelianGroup)
-import Algebra.Construct.Pointwise as PW-Ab
 open import Arithmetic.SignedEndomorphismSum using (module Signed)
-open import Arithmetic.SignedPermutationAction using (actS)
 open import Arithmetic.PolytabloidVector using (polytabloid)
+open import Arithmetic.SignedRepresentation using (module Representation; Representation; module TabloidVectors; TabloidVectors)
 open import Arithmetic.PolytabloidColumnSign using (polytabloid-column-sign)
 open import Arithmetic.RightTranslationClosed using (right-translation-↭)
 import Data.List.Membership.Setoid as Membership
@@ -152,14 +151,15 @@ module _ (cs : Shape) {ℓ : ℕ} (rowBound : ∀ i → proj₂ (cell cs i) <ℕ
     (sym (at-unique s′ (at s x) x (trans (sym (cong (λ v → lookup v (at s x)) eq)) (at-entry s x))))
 
   -- e_{colstd t} = sgn c₀ · e_t, the polytabloids taken over the column group of t
-  module _ {c ℓv} (V : AbelianGroup c ℓv) (e : Fin ℓ → AbelianGroup.Carrier V) where
-    open Signed (PW-Ab.abelianGroup (Fin (size cs)) V)
+  module _ {c ℓv} (ρ : Representation (size cs) c ℓv) (T : TabloidVectors ρ ℓ) where
+    open Representation ρ using (W; act)
+    open Signed W
     open SEnd
     colstd-polytabloid : ∀ t → ∃ λ c₀ →
-      AbelianGroup._≈_ (PW-Ab.abelianGroup (Fin (size cs)) V)
-        (polytabloid V e (pos (colstd cs t)) (ColumnGroup _≟_ (pos t)))
-        (sg (sgn (actS (Fin (size cs)) V c₀)) (polytabloid V e (pos t) (ColumnGroup _≟_ (pos t))))
-    colstd-polytabloid t = σ₀ t , polytabloid-column-sign V e (pos t) (pos (colstd cs t)) (σ₀ t)
+      AbelianGroup._≈_ W
+        (polytabloid ρ T (pos (colstd cs t)) (ColumnGroup _≟_ (pos t)))
+        (sg (sgn (act c₀)) (polytabloid ρ T (pos t) (ColumnGroup _≟_ (pos t))))
+    colstd-polytabloid t = σ₀ t , polytabloid-column-sign ρ T (pos t) (pos (colstd cs t)) (σ₀ t)
       (ColumnGroup _≟_ (pos t))
       (λ x → trans (cong proj₁ (pos-word (colstd cs t) (TPB.act (cell cs) rowBound (cell-inj cs) (σ₀ t) t) (σ₀-word t) x))
                    (TPB.rows-act (cell cs) rowBound (cell-inj cs) (σ₀ t) t x))
