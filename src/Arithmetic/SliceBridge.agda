@@ -81,27 +81,26 @@ merge₂ []       []       b tt      tt      y = refl
 merge₂ []       (d ∷ ls) b tt      (j , l) y = cong (j ,_) (merge₂ [] ls b tt l y)
 merge₂ (d ∷ ds) ls       b (i , a) l       y = cong (i ,_) (merge₂ ds ls b a l y)
 
-block-bridge : ∀ (ds ls : List ℕ) (b : ℕ) (T : Tensor (ds ++ (ls ++ (b ∷ [])))) (l : Index ls) →
-  Solve.rank (block {ds} {ls} {b} T (ix ls l))
-    ≤ rankCut (Kp ds ls b) (slice (lsMask ds ls b) (selIx ds ls b l) T)
+block-bridge : ∀ (ds ls : List ℕ) (b : ℕ) (T : Tensor (ds ++ (ls ++ (b ∷ [])))) (l : Fin (size ls)) →
+  Solve.rank (block {ds} {ls} {b} T l)
+    ≤ rankCut (Kp ds ls b) (slice (lsMask ds ls b) (selIx ds ls b (enum ls l)) T)
 block-bridge ds ls b T l =
-  ≤-trans (≤-reflexive (rank-cong {X = block {ds} {ls} {b} T (ix ls l)} {Y = λ x y → flatten {Rows₂ ds ls b} {Cols₂ ds ls b} V (f x) (g y)} eq))
+  ≤-trans (≤-reflexive (rank-cong {X = block {ds} {ls} {b} T l} {Y = λ x y → flatten {Rows₂ ds ls b} {Cols₂ ds ls b} V (f x) (g y)} eq))
           (reindex-rank f g (flatten {Rows₂ ds ls b} {Cols₂ ds ls b} V))
   where
   S₁ : Tensor (Unsel (ds ++ (ls ++ (b ∷ []))) (lsMask ds ls b))
-  S₁ = slice (lsMask ds ls b) (selIx ds ls b l) T
+  S₁ = slice (lsMask ds ls b) (selIx ds ls b (enum ls l)) T
   V : Tensor (Rows₂ ds ls b ++ Cols₂ ds ls b)
   V = view (Kp ds ls b) S₁
   f : Fin (size ds) → Fin (size (Rows₂ ds ls b))
   f x = ix (Rows₂ ds ls b) (rowIx₂ ds ls b (enum ds x))
   g : Fin b → Fin (size (Cols₂ ds ls b))
   g y = ix (Cols₂ ds ls b) (colIx₂ ds ls b y)
-  eq : ∀ x y → block {ds} {ls} {b} T (ix ls l) x y ≡ flatten {Rows₂ ds ls b} {Cols₂ ds ls b} V (f x) (g y)
+  eq : ∀ x y → block {ds} {ls} {b} T l x y ≡ flatten {Rows₂ ds ls b} {Cols₂ ds ls b} V (f x) (g y)
   eq x y = sym (trans (cong₂ (λ r c → V (cat {Rows₂ ds ls b} {Cols₂ ds ls b} r c)) (enum-ix (Rows₂ ds ls b) (rowIx₂ ds ls b (enum ds x))) (enum-ix (Cols₂ ds ls b) (colIx₂ ds ls b y)))
            (trans (view-cat (Kp ds ls b) S₁ (rowIx₂ ds ls b (enum ds x)) (colIx₂ ds ls b y))
-           (trans (slice-entry (lsMask ds ls b) (selIx ds ls b l) T (mergeT (Kp ds ls b) (rowIx₂ ds ls b (enum ds x)) (colIx₂ ds ls b y)))
-           (trans (cong T (merge₂ ds ls b (enum ds x) l y))
-                  (cong (λ l′ → T (cat (enum ds x) (cat l′ (y , tt)))) (sym (enum-ix ls l)))))))
+           (trans (slice-entry (lsMask ds ls b) (selIx ds ls b (enum ls l)) T (mergeT (Kp ds ls b) (rowIx₂ ds ls b (enum ds x)) (colIx₂ ds ls b y)))
+           (cong T (merge₂ ds ls b (enum ds x) (enum ls l) y)))))
 
 -- Deleting the legs ls leaves the prefix cut ds | [b].
 σ-slice : ∀ ds ls b → _≡_ {A = Σ Shape Mask} (Unsel (ds ++ (ls ++ (b ∷ []))) (lsMask ds ls b) , Kp ds ls b) (ds ++ (b ∷ []) , pm ds (b ∷ []))
