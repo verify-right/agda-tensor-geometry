@@ -21,7 +21,8 @@ open import Data.List.Base using ([]; _∷_)
 open import Relation.Binary.PropositionalEquality using (_≡_; cong; cong₂) renaming (refl to rfl)
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Tensor.Finite R
-open import Tensor.Restriction R using (Restricts; restricts; restricts-congˡ; restricts-congʳ)
+open import Tensor.Restriction R using (Restricts; restricts-congˡ; restricts-congʳ)
+open import Tensor.RestrictionCategory R using (restricts-map)
 
 data Swap : ℕ → Shape → Shape → Set where
   here  : ∀ {a b fs} → Swap 0 (a ∷ b ∷ fs) (b ∷ a ∷ fs)
@@ -84,8 +85,7 @@ act-swap (there s) (there t) (A ∷ As) S (i , y) =
 
 restricts-swap : ∀ {p es es′ fs gs} (s : Swap p es es′) (t : Swap p fs gs) {S : Tensor fs} {T : Tensor es} →
   Restricts S T → Restricts (swapT t S) (swapT s T)
-restricts-swap s t {S} {T} (restricts As w) = restricts (swapM s t As) λ y →
-  trans (act-swap s t As S y) (w (backIx s y))
+restricts-swap s t = restricts-map (swapM s t) (swapT t) (swapT s) (λ e y → e (backIx s y)) (act-swap s t)
 
 restricts-unswap : ∀ {p es es′ fs gs} (s : Swap p es es′) (t : Swap p fs gs) {S : Tensor fs} {T : Tensor es} →
   Restricts (swapT t S) (swapT s T) → Restricts S T

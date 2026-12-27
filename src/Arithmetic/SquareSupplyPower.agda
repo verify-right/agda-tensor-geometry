@@ -51,7 +51,8 @@ private
           ; act-cong; act-scale; sum; sum-cong-≋; delta-left; *-distribʳ-sum)
   open import Tensor.Decomposition commutativeSemiring using (value)
   open import Tensor.Restriction commutativeSemiring
-    using (restricts; restricts-trans)
+    using (restricts-trans)
+  open import Tensor.RestrictionCategory commutativeSemiring using (restricts-map)
   open import Arithmetic.CopyRestriction commutativeSemiring
     using (unit; diagonal; unit-entry; copies; labels)
   open import Arithmetic.RestrictionPower commutativeSemiring
@@ -122,10 +123,7 @@ private
   -- ⟨m⟩ ⊗ (−) is monotone for the restriction witness.
   restricts-copies : ∀ m {es ds} {S : Tensor ds} {T : Tensor es} →
     Restricts S T → Restricts (⟨ m ⟩⊗ S) (⟨ m ⟩⊗ T)
-  restricts-copies m {es} {S = S} (restricts As h) =
-    restricts (copy-maps m As) λ i →
-      trans (act-copies m As S i)
-        (*-cong refl (h (proj₂ (unpair (copies m es) i))))
+  restricts-copies m = restricts-map (copy-maps m) ⟨ m ⟩⊗_ ⟨ m ⟩⊗_ (λ e _ → *-cong refl (e _)) (act-copies m)
 
 -- The copy step on its own. It does not mention the copy count that the
 -- five-leg witness uses, so any count can be supplied.

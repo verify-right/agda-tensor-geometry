@@ -23,7 +23,8 @@ open import Relation.Binary.Reasoning.Setoid setoid
 open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (sum; sum-cong-≋; ∑-comm)
 open import Algebra.Properties.Semiring.Sum semiring using (*-distribˡ-sum)
 open import Tensor.Finite R using (Tensor; _≈ᵗ_; Maps; _∷_; []; act; Matrix; tail-at)
-open import Tensor.Restriction R using (Restricts; restricts)
+open import Tensor.Restriction R using (Restricts)
+open import Tensor.RestrictionCategory R using (restricts-map)
 
 -- Legs brought to the front.
 swap₀₁ : ∀ {d₁ d₂ d₃} → Tensor (d₁ ∷ d₂ ∷ d₃ ∷ []) → Tensor (d₂ ∷ d₁ ∷ d₃ ∷ [])
@@ -99,13 +100,11 @@ act-rot (A ∷ B ∷ C ∷ []) S (k , j , i , tt) =
 -- Restriction is invariant under permuting the legs of both tensors.
 restricts-swap : ∀ {d₁ d₂ d₃ e₁ e₂ e₃} {S : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])} {T : Tensor (e₁ ∷ e₂ ∷ e₃ ∷ [])} →
                  Restricts S T → Restricts (swap₀₁ S) (swap₀₁ T)
-restricts-swap {S = S} (restricts As w) = restricts (swapMaps As) λ where
-  (i , j , k , tt) → trans (act-swap As S (i , j , k , tt)) (w (j , i , k , tt))
+restricts-swap = restricts-map swapMaps swap₀₁ swap₀₁ (λ e _ → e _) act-swap
 
 restricts-rot : ∀ {d₁ d₂ d₃ e₁ e₂ e₃} {S : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])} {T : Tensor (e₁ ∷ e₂ ∷ e₃ ∷ [])} →
                 Restricts S T → Restricts (rot S) (rot T)
-restricts-rot {S = S} (restricts As w) = restricts (rotMaps As) λ where
-  (k , i , j , tt) → trans (act-rot As S (k , i , j , tt)) (w (i , j , k , tt))
+restricts-rot = restricts-map rotMaps rot rot (λ e _ → e _) act-rot
 
 -- The converses: π is an involution (swap₀₁) or has order three (rot), definitionally.
 restricts-swap⁻ : ∀ {d₁ d₂ d₃ e₁ e₂ e₃} {S : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])} {T : Tensor (e₁ ∷ e₂ ∷ e₃ ∷ [])} →

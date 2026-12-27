@@ -12,7 +12,8 @@ module Arithmetic.UnitMapPrefix {c ℓ} (R : CommutativeSemiring c ℓ) where
 open CommutativeSemiring R hiding (zero)
 open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Product.Base using (_,_)
-open import Tensor.Restriction R using (Restricts; restricts)
+open import Tensor.Restriction R using (Restricts)
+open import Tensor.RestrictionCategory R using (restricts-map)
 open import Arithmetic.UnitPrefix R public
 
 ------------------------------------------------------------------------
@@ -58,12 +59,4 @@ act-unitMaps-extend-≈ᵗ k As T js = act-unitMaps-extend k As T js
 -- `unitMaps k As`.
 extend-restricts : ∀ k {ds es} {S : Tensor ds} {T : Tensor es} →
   Restricts S T → Restricts (extend k S) (extend k T)
-extend-restricts k (restricts As p) =
-  restricts (unitMaps k As) (λ js →
-    trans (act-unitMaps-extend k As _ js) (cong-extend k p js))
-  where
-  -- `extend` is a congruence for `≈ᵗ`: it only ever reads off `T` at
-  -- `drop k js`, so equal tensors extend to equal tensors.
-  cong-extend : ∀ k {ds} {S T : Tensor ds} → S ≈ᵗ T →
-    ∀ js → extend k S js ≈ extend k T js
-  cong-extend k e js = e (drop k js)
+extend-restricts k = restricts-map (unitMaps k) (extend k) (extend k) (λ e js → e (drop k js)) (act-unitMaps-extend k)
