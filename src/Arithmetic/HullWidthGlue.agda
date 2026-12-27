@@ -20,7 +20,8 @@
 --   * the per-edge law (Arithmetic.CroftonTwoSite.wire-quarter),
 --   * the per-sector bound Σ_edges signedW e (A,B) ≤ Gw (A,B). It follows from additivity of wt on
 --     same-sign gaps, Arithmetic.HullSpread.hull-spread and spread-le-wd,
---   * nonnegativity of wt d A B for ⟨A+B,d⟩ ≥ 0 (argument `nn` of spread-le-wd).
+--   * nonnegativity of wt d A B for sites x, y with ⟨A+B,y⟩ ≤ ⟨A+B,x⟩ (argument `nn` of spread-le-wd;
+--     Arithmetic.HullSectorBound.sector-nn).
 module Arithmetic.HullWidthGlue where
 
 import Algebra.Solver.CommutativeMonoid as Sol
@@ -268,10 +269,10 @@ module _ (K : OrderedDomain) (E : Embedding K) where
       last-≥ m {a} {b ∷ bs} (_ ∷ sp) (there x∈) = last-≥ m {b} {bs} sp x∈
 
       go : ∀ A B {a b} L → Sorted (A ⊞v B) L → a ∈ L → b ∈ L →
-        (∀ x y → dot (A ⊞v B) y ℚ.≤ dot (A ⊞v B) x → P (wt (x ⊟ y) A B)) →
+        (∀ x y → x ∈ L → y ∈ L → dot (A ⊞v B) y ℚ.≤ dot (A ⊞v B) x → P (wt (x ⊟ y) A B)) →
         Le (wt (a ⊟ b) A B) (CF.wd K E tl A B L)
       go A B {a} {b} []        sp () b∈ nn
-      go A B {a} {b} (f ∷ bs) sp a∈ b∈ nn = z , FO.P-+ K E {wt (l ⊟ a) A B} {wt (b ⊟ f) A B} (nn l a a≤l) (nn b f f≤b) , eq
+      go A B {a} {b} (f ∷ bs) sp a∈ b∈ nn = z , FO.P-+ K E {wt (l ⊟ a) A B} {wt (b ⊟ f) A B} (nn l a (lastOf-∈ f bs) a∈ a≤l) (nn b f b∈ (here refl) f≤b) , eq
         where
         m = A ⊞v B
         l = lastOf f bs
@@ -291,14 +292,15 @@ module _ (K : OrderedDomain) (E : Embedding K) where
         eq = ≈-sym {wt (l ⊟ f) A B} {wt (a ⊟ b) A B ⊞ z} (≈-trans {wt (l ⊟ f) A B} {wt (((l ⊟ a) ⊞v (a ⊟ b)) ⊞v (b ⊟ f)) A B} {wt (a ⊟ b) A B ⊞ z} vec add)
 
     -- Any two sites a, b with ⟨m,b⟩ ≤ ⟨m,a⟩ have weight wt (a − b) at most the weight of the sorted
-    -- extreme gap.  `nn` is nonnegativity of wt d A B on gaps with ⟨A+B,d⟩ ≥ 0.
+    -- extreme gap.  `nn` is nonnegativity of wt (x − y) A B for sites x, y with ⟨A+B,y⟩ ≤ ⟨A+B,x⟩.
     spread-le-wd : ∀ A B sites {a b} → a ∈ sites → b ∈ sites →
-      (∀ x y → dot (A ⊞v B) y ℚ.≤ dot (A ⊞v B) x → P (wt (x ⊟ y) A B)) →
+      (∀ x y → x ∈ sites → y ∈ sites → dot (A ⊞v B) y ℚ.≤ dot (A ⊞v B) x → P (wt (x ⊟ y) A B)) →
       Le (wt (a ⊟ b) A B) (CF.wd K E tl A B (orderOn (A ⊞v B) sites))
     spread-le-wd A B sites {a} {b} a∈ b∈ nn = go A B (orderOn (A ⊞v B) sites)
       (OO.orderOn-sorted (A ⊞v B) sites)
       (∈-resp-↭ (↭-sym (OO.orderOn-↭ (A ⊞v B) sites)) a∈)
-      (∈-resp-↭ (↭-sym (OO.orderOn-↭ (A ⊞v B) sites)) b∈) nn
+      (∈-resp-↭ (↭-sym (OO.orderOn-↭ (A ⊞v B) sites)) b∈)
+      (λ x y x∈ y∈ → nn x y (∈-resp-↭ (OO.orderOn-↭ (A ⊞v B) sites) x∈) (∈-resp-↭ (OO.orderOn-↭ (A ⊞v B) sites) y∈))
 
 ------------------------------------------------------------------------
 -- Transport through a division map
