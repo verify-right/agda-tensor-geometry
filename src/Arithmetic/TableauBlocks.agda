@@ -10,6 +10,7 @@
 --   blk-colPos   : blk cs k w ≡ map (lookup w) (colPos cs k)       -- entries at the positions
 --   colPos-split : colPos cs k ↭ sel P? cs k ++ sel (∁? P?) cs k   -- rows with P, rows without
 --   sel-sound    : p ∈ sel P? cs k → column p ≡ k and P (row p)
+--   colPos-sound : p ∈ colPos cs k → column p ≡ k
 --   sel-unique   : Unique (sel P? cs k)
 --   cell-inj     : cell cs p ≡ cell cs q → p ≡ q
 --
@@ -150,6 +151,13 @@ sel-sound {P = P} P? (h ∷ cs) zero    {p} m with ∈-map⁻ (_↑ˡ size cs) m
 ...   | _ , Pi rewrite cell-↑ˡ h cs i = refl , Pi
 sel-sound P? (h ∷ cs) (suc k) {p} m with ∈-map⁻ (h ↑ʳ_) m
 ... | q , q∈ , refl rewrite cell-↑ʳ h cs q = cong suc (proj₁ (sel-sound P? cs k q∈)) , proj₂ (sel-sound P? cs k q∈)
+
+colPos-sound : ∀ cs k {p} → p ∈ colPos cs k → proj₁ (cell cs p) ≡ k
+colPos-sound []       k       ()
+colPos-sound (h ∷ cs) zero    {p} m with ∈-map⁻ (_↑ˡ size cs) m
+... | i , _ , refl rewrite cell-↑ˡ h cs i = refl
+colPos-sound (h ∷ cs) (suc k) {p} m with ∈-map⁻ (h ↑ʳ_) m
+... | q , q∈ , refl rewrite cell-↑ʳ h cs q = cong suc (colPos-sound cs k q∈)
 
 sel-unique : ∀ {P : Pred ℕ ℓ} (P? : Decidable P) cs k → Unique (sel P? cs k)
 sel-unique P? []       k       = []
