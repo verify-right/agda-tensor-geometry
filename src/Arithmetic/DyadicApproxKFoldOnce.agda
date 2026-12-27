@@ -20,18 +20,17 @@
 -- (OpenAI, Dec. 2026).
 module Arithmetic.DyadicApproxKFoldOnce where
 
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_; _^_; _⊔_) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_; _^_) renaming (_+_ to _+ₙ_; _*_ to _×ₙ_)
 import Data.Nat.Properties as NP
 open import Data.List.Base using (List; []; _∷_; map)
 open import Data.Fin.Base as Fin using (Fin)
 open import Function.Base using (_$_)
-open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Product.Base using (_,_)
 open import Data.Nat.Solver using (module +-*-Solver)
 open +-*-Solver using (solve; _:+_; _:=_; con)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ)
 import Data.Rational.Properties as QP
-open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym; trans; cong; subst)
+open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym; trans; cong)
 open import Arithmetic.HeightBoundedRestrictionEntry
 open import Arithmetic.HeightBoundedRestriction
 open import Arithmetic.DyadicRestriction using (copies; zipSuc; HtMaps-mono; HtRestricts-mono; Div2; Small)
@@ -45,6 +44,7 @@ open import Arithmetic.DyadicDirectProjection using (SelRestricts-copies-pad)
 open import Arithmetic.DyadicDirectEntries using (direct-pres; direct-split)
 open import Arithmetic.DyadicApproxKFold using (dsumF)
 open import Arithmetic.DyadicApproxKDirect using (count-le)
+open import Algebra.FinMax using (max; ≤-max; max-closed)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts)
 open import Tensor.Legwise using (Zip; leg; module Ops)
@@ -54,18 +54,13 @@ open Ops CS using (direct)
 -- The maximum of a family of copy counts
 
 maxF : ∀ N → (Fin N → ℕ) → ℕ
-maxF zero    f = 0
-maxF (suc N) f = f Fin.zero ⊔ maxF N (λ i → f (Fin.suc i))
+maxF N = max {N}
 
 maxF-≤ : ∀ N (f : Fin N → ℕ) i → f i ≤ maxF N f
-maxF-≤ (suc N) f Fin.zero    = NP.m≤m⊔n _ _
-maxF-≤ (suc N) f (Fin.suc i) = NP.≤-trans (maxF-≤ N (λ j → f (Fin.suc j)) i) (NP.m≤n⊔m _ _)
+maxF-≤ N = ≤-max
 
 maxF-bound : ∀ N s n (f : Fin N → ℕ) → (∀ i → f i ^ suc s ≤ 2 ^ n) → maxF N f ^ suc s ≤ 2 ^ n
-maxF-bound zero    s n f h = ℕ.z≤n
-maxF-bound (suc N) s n f h with NP.⊔-sel (f Fin.zero) (maxF N (λ i → f (Fin.suc i)))
-... | inj₁ r = subst (λ w → w ^ suc s ≤ 2 ^ n) (sym r) (h Fin.zero)
-... | inj₂ r = subst (λ w → w ^ suc s ≤ 2 ^ n) (sym r) (maxF-bound N s n (λ i → f (Fin.suc i)) (λ i → h (Fin.suc i)))
+maxF-bound N s n = max-closed (λ w → w ^ suc s ≤ 2 ^ n) ℕ.z≤n
 
 ------------------------------------------------------------------------
 -- Entries of an N-fold sum
