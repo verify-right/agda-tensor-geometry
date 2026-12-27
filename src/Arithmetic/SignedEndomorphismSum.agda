@@ -27,7 +27,7 @@ open import Data.Nat.Base using (ℕ; zero; suc)
 import Algebra.Properties.Group as GroupProps
 import Algebra.Properties.AbelianGroup as AbGroupProps
 
-module _ {c ℓ} (V : AbelianGroup c ℓ) where
+module Signed {c ℓ} (V : AbelianGroup c ℓ) where
   open AbelianGroup V renaming (Carrier to M)
   open GroupProps group
   open AbGroupProps V using (⁻¹-∙-comm)
