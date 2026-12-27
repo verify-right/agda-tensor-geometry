@@ -50,7 +50,7 @@ unit zero (suc zero) = 𝟘
 unit (suc zero) zero = 𝟘
 unit (suc zero) (suc zero) = 𝟙
 
--- Payloads: P₀ = (1, 0), P₁ = (1, 1) (any payloads work).
+-- Payloads: P₀ = (1, 1), P₁ = (1, 0) (any payloads work).
 payload : Fin 2 → Fin 2 → F
 payload zero _ = 𝟙
 payload (suc zero) zero = 𝟙
