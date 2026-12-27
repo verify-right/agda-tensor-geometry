@@ -18,8 +18,6 @@ open import Finite.DoubleSum using (sum2; sum2-add; sum2-scale)
 open import Finite.SumZOrder using (sumZ-pos; sumZ-nonneg)
 open import Lattice.JointGrade using (sumN)
 
-private
-
 module _ (p q : ℕ) (m : ℕ → ℕ → ℕ) (R S : ℕ → ℕ) (h g : ℕ → ℤ) where
 
   pair D2 : ℤ
