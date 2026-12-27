@@ -50,6 +50,7 @@ open import Arithmetic.FlushSpan R V inv using (AllIn; extend-span)
 import Arithmetic.GreedyStep R V _≟_ inv 1≢0 S ι as GSt
 import Arithmetic.GreedyStepList R V _≟_ inv 1≢0 S ι as GS
 import Arithmetic.ColumnFlush R _≟_ inv as CF
+open import Arithmetic.BiorthogonalResidual R V inv using (res-ext-self; res-ext-keeps; res-cong; fresh-schur)
 
 -- Rows (q, dual vector, payload) and their projections.
 Row : Set _
@@ -100,6 +101,11 @@ module _ (B : Blocks) where
   Mem-there : ∀ {u ls x} → Mem ls x → Mem (u ∷ ls) x
   Mem-there = there
 
+  -- Sequential freshness: each column lies outside the span of the earlier ones (listed after it).
+  data Fresh : List Vec → Set (c ⊔ ℓm) where
+    [] : Fresh []
+    _∷_ : ∀ {x xs} → ¬ Span (Mem xs) x → Fresh xs → Fresh (x ∷ xs)
+
   canon : Fin n → ℕ → List (Fun × X)
   canon i zero = []
   canon i (suc s) = (q i s , P i s) ∷ canon i s
@@ -114,6 +120,10 @@ module _ (B : Blocks) where
       sh : shape T ≡ canon i m
       spans : AllIn (Mem ls) (fn T)
       len : length ls ≡ m
+      -- the residual of the state vanishes on the columns used (they lie in the span of the dual vectors)
+      res0 : ∀ {x} → Mem ls x → res (fn T) x ≈ᴹ 0ᴹ
+      -- the columns used are independent
+      fresh : Fresh ls
 
   canon-vanish : ∀ i t m → m ≤ t → t < r i → All (λ p → proj₁ p (z i t) ≈ 0#) (canon i m)
   canon-vanish i t zero _ _ = []
@@ -136,12 +146,19 @@ module _ (B : Blocks) where
     ; spans = ≡.subst (AllIn (Mem (u ∷ ls))) (≡.sym eqf)
         (extend-span (Mem (u ∷ ls)) d (gen (here ≈ᴹ-refl)) (All.map (Span-mono there) spans))
     ; len = ≡.cong suc len
+    ; res0 = λ {x} mx → ≡.subst (λ L → res L x ≈ᴹ 0ᴹ) (≡.sym eqf) (res0′ mx)
+    ; fresh = fresh-schur 1≢0 (lin i m m<r) lins (λ {x} mx → res0 mx) u d cd ∷ Blk.fresh b
     }
     where
       open Blk b
       w = d *ₗ res (fn T) u
       eqf : fn ((q i m , w , P i m) ∷ updR (q i m) w T) ≡ (q i m , w) ∷ upd (q i m) w (fn T)
       eqf = ≡.cong ((q i m , w) ∷_) (fn-upd (q i m) w T)
+      lin′ : LinAll ((q i m , w) ∷ upd (q i m) w (fn T))
+      lin′ = lin i m m<r ∷ GSt.linall-upd lins
+      res0′ : ∀ {x} → Mem (u ∷ ls) x → res ((q i m , w) ∷ upd (q i m) w (fn T)) x ≈ᴹ 0ᴹ
+      res0′ (here e) = ≈ᴹ-trans (res-cong _ lin′ e) (res-ext-self (lin i m m<r) lins u d cd)
+      res0′ (there mx) = res-ext-keeps (lin i m m<r) lins w _ (res0 mx)
 
   -- Columns used by block i after t steps: min t rᵢ.
   cnt : Fin n → ℕ → ℕ
@@ -177,7 +194,7 @@ module _ (B : Blocks) where
   run0 : Run 0
   run0 = record
     { us = [] ; us-len = ≡.refl
-    ; blk = λ i → record { T = [] ; ls = [] ; bio = nil ; lins = [] ; sh = ≡.refl ; spans = [] ; len = ≡.refl }
+    ; blk = λ i → record { T = [] ; ls = [] ; bio = nil ; lins = [] ; sh = ≡.refl ; spans = [] ; len = ≡.refl ; res0 = λ () ; fresh = [] }
     ; pre = λ i → [] , ≡.refl }
 
   actives : ℕ → List (Fin n)
