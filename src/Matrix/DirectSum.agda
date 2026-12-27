@@ -1,7 +1,8 @@
 {-# OPTIONS --safe --without-K #-}
--- The direct sum of rectangular matrices and its equivalences.
+-- Equivalences of direct sums of rectangular matrices.
 --
--- dsum A B = [[A, 0], [0, B]] : (m + p) × (n + q) for A : m × n and B : p × q. With the block-diagonal factors of
+-- dsum A B = [[A, 0], [0, B]] : (m + p) × (n + q) for A : m × n and B : p × q, the sum of
+-- `Matrix.BlockSum`. With the block-diagonal factors of
 -- `Matrix.BlockDiagonal` (square P, Q):
 --   bd P Q · dsum A B ≋ dsum (P·A) (Q·B)      (`bd-dsum`)
 --   dsum A B · bd P Q ≋ dsum (A·P) (B·Q)      (`dsum-bd`)
@@ -11,13 +12,11 @@
 open import Algebra.Bundles using (CommutativeRing)
 module Matrix.DirectSum {c ℓ} (R : CommutativeRing c ℓ) where
 
-open CommutativeRing R using (_≈_; _+_; 0#; semiring; refl; sym; trans; +-cong; +-identityʳ; +-identityˡ; zeroʳ)
-open import Matrix.Base semiring using (Matrix; sum-cong-≋; sum-zero; _·_; _≋_; ≋-refl; ≋-sym; ≋-trans; ·-cong)
-open import Matrix.BlockCat semiring
-open import Freyd.Presentation semiring using (_⊞_; ⊞-cong)
-open import Freyd.RingBridge R using (zero-·)
-open import Matrix.BlockDiagonal R using (bd; bd-vcat; bd-bd; bd-invertible)
-open import Matrix.Equivalence R using (Equivalent; invertible-I; certificate)
+open CommutativeRing R using (0#; semiring)
+open import Matrix.Base semiring using (Matrix; _·_; _≋_; ≋-refl; ≋-trans; ·-cong)
+open import Matrix.BlockDiagonal R using (bd; bd-invertible)
+open import Matrix.BlockSum semiring using (_⊕_; ⊕-cong; ⊕-·)
+open import Matrix.Equivalence R using (Equivalent; certificate)
 open Equivalent
 open import Data.Nat.Base as ℕ using (ℕ)
 
@@ -25,37 +24,18 @@ Zm : ∀ {m n} → Matrix m n
 Zm _ _ = 0#
 
 dsum : ∀ {m n p q} → Matrix m n → Matrix p q → Matrix (m ℕ.+ p) (n ℕ.+ q)
-dsum {m} {n} {p} {q} A B = vcat (hcat A (Zm {m} {q})) (hcat (Zm {p} {n}) B)
+dsum = _⊕_
 
 dsum-cong : ∀ {m n p q} {A A′ : Matrix m n} {B B′ : Matrix p q} → A ≋ A′ → B ≋ B′ → dsum A B ≋ dsum A′ B′
-dsum-cong {m} {n} {p} {q} {A} {A′} {B} {B′} e f = vcat-cong (hcat-cong e (≋-refl {A = Zm {m} {q}})) (hcat-cong (≋-refl {A = Zm {p} {n}}) f)
-
-private
-  zr : ∀ {m k n} (X : Matrix m k) → (X · Zm {k} {n}) ≋ Zm
-  zr {k = k} X i j = trans (sum-cong-≋ {k} (λ l → zeroʳ _)) (sum-zero k)
+dsum-cong = ⊕-cong
 
 bd-dsum : ∀ {m n p q} (P : Matrix m m) (Q : Matrix p p) (A : Matrix m n) (B : Matrix p q) →
   (bd P Q · dsum A B) ≋ dsum (P · A) (Q · B)
-bd-dsum {m} {n} {p} {q} P Q A B = ≋-trans (bd-vcat P Q (hcat A (Zm {m} {q})) (hcat (Zm {p} {n}) B))
-  (vcat-cong (≋-trans (·-hcat P A Zm) (hcat-cong {A = P · A} {A′ = P · A} ≋-refl (zr P)))
-             (≋-trans (·-hcat Q Zm B) (hcat-cong {B = Q · B} {B′ = Q · B} (zr Q) ≋-refl)))
+bd-dsum = ⊕-·
 
 dsum-bd : ∀ {m n p q} (A : Matrix m n) (B : Matrix p q) (P : Matrix n n) (Q : Matrix q q) →
   (dsum A B · bd P Q) ≋ dsum (A · P) (B · Q)
-dsum-bd {m} {n} {p} {q} A B P Q = ≋-trans (vcat-· (hcat A (Zm {m} {q})) (hcat (Zm {p} {n}) B) (bd P Q)) (vcat-cong top bottom)
-  where
-  top : (hcat A (Zm {m} {q}) · bd P Q) ≋ hcat (A · P) (Zm {m} {q})
-  top = ≋-trans (hcat-vcat A Zm (hcat P (Zm {n} {q})) (hcat (Zm {q} {n}) Q))
-    (λ i j → trans (+-cong (hcat-eq i j) (zero-· (hcat (Zm {q} {n}) Q) i j)) (+-identityʳ _))
-    where
-    hcat-eq : (A · hcat P (Zm {n} {q})) ≋ hcat (A · P) (Zm {m} {q})
-    hcat-eq = ≋-trans (·-hcat A P Zm) (hcat-cong {A = A · P} {A′ = A · P} ≋-refl (zr A))
-  bottom : (hcat (Zm {p} {n}) B · bd P Q) ≋ hcat (Zm {p} {n}) (B · Q)
-  bottom = ≋-trans (hcat-vcat Zm B (hcat P (Zm {n} {q})) (hcat (Zm {q} {n}) Q))
-    (λ i j → trans (+-cong (zero-· (hcat P (Zm {n} {q})) i j) (hcat-eq i j)) (+-identityˡ _))
-    where
-    hcat-eq : (B · hcat (Zm {q} {n}) Q) ≋ hcat (Zm {p} {n}) (B · Q)
-    hcat-eq = ≋-trans (·-hcat B Zm Q) (hcat-cong {B = B · Q} {B′ = B · Q} (zr B) ≋-refl)
+dsum-bd = ⊕-·
 
 dsum-equivalent : ∀ {m n p q} {A A′ : Matrix m n} {B B′ : Matrix p q} → Equivalent A A′ → Equivalent B B′ →
   Equivalent (dsum A B) (dsum A′ B′)

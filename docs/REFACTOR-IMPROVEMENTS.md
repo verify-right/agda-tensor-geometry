@@ -12,6 +12,7 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 
 | Shared result | What it replaced | Commit | Lines |
 |---|---|---|---|
+| `Matrix.BlockSum`: the direct sum of matrices of any shape over a semiring | four definitions with separate proofs of the product law (`bd`, `dsum`, `bdiag`, `Semilinear.Tensor._⊕_`); names and statements of the first three kept | linear-algebra: "one direct sum of matrices"; tensor-geometry: the commit that adds this row | clients −283, +42; new general modules +372 |
 | `Algebra.FinSumSupport.sum-single`: a sum with one nonzero term, in any monoid | seven separate proofs in linear-algebra and tensor-geometry; names and statements kept | linear-algebra `d0a581a`; tensor-geometry: the commit that adds this row | see the commits |
 | `Algebra.FibreFold`: folds over fibres in any commutative monoid, with the adjunction for idempotent ones | the direct proofs of locality and base change in `Probability.FibreSum` | polynomial-algebra `21265a4`, probability `5237f5f` | `FibreSum` 20 lines shorter; new general modules |
 | `Algebra.FinMax`, `Algebra.FinQuantifier`: maximum, ∃ and ∀ over a finite set as folds, and the image of a map as ∃ along it | nine definitions of max, any and all with their proofs, and two of the image, in five libraries; public names and statements kept | polynomial-algebra `76bd014`, probability `5e39d71`, finite-fourier `b2f194e`, coding-theory `12d8562`, agda-math `68c3f9f`; tensor-geometry: the commit that adds this row | clients shorter; two new general modules |
