@@ -52,15 +52,15 @@ import Algebra.Construct.Pointwise as PW-Ab
 open import Arithmetic.StraighteningSetoid using (ZModuleₛ; Comb; ⟦_⟧; scale; ⟦scale⟧; Step)
 open import Arithmetic.ZActionModule using (ZAction; pointwise)
 open import Arithmetic.SignedEndomorphismSum using (module Signed)
-open import Arithmetic.SignedSumSetoid using (_↭ₑ_)
+open import Arithmetic.SignedSumSetoid using (_↭ₑ_; signed-sum-↭ₛ)
 open import Arithmetic.SignedPermutationAction
 open import Arithmetic.SignedPermutationList
   using (_≈ₛ_; mk≈; SPermSetoid; sp; Honest)
 open import Arithmetic.SignedPermutationExtend using (Emb; module Emb; extend; ext; ext-just; ext-nothing; extend-cong)
 open import Arithmetic.GarnirAssemblySetoid using (map-actS-↭)
 open import Arithmetic.GarnirTableau using (InColumnGroup; colOf; rowOf)
-open import Arithmetic.GarnirWiring using (garnir-vanishing-tableau; expansion-split; ColumnFixing; fixed-sum)
-open import Arithmetic.PolytabloidConjugation using (ConjFixes; column-fixing-conj)
+open import Arithmetic.GarnirWiring using (garnir-vanishing-tableau; expansion)
+open import Arithmetic.PolytabloidConjugation using (ConjFixesAt; conj-fixes-step)
 open import Arithmetic.PolytabloidVector using (polytabloid)
 open import Arithmetic.PermutationSign using (sgnB; sgnB-id; sgnB-cong)
 open import Arithmetic.TorsionFreeCancellation using (TorsionFree)
@@ -94,37 +94,36 @@ module Expansion {lc lv : Level} {n : ℕ} (V : AbelianGroup lc lv) (Z : ZAction
   zs-sg false x = MM.∙-one x
   zs-sg true  x = λ i → ·-neg (x i)
 
-  module _ {A B T : Set} (g₁ : B → SEnd) (g₂ : A → B) (tab : A → T) (e : T → MM.V)
-           (s : SEnd → Bool) (w : SEnd → MM.V) where
+  module _ {A T : Set} (g : A → SEnd) (tab : A → T) (e : T → MM.V) (s : A → Bool) where
 
     coef : A → ℤ
-    coef r = zs (sgn (g₁ (g₂ r)) xor s (g₁ (g₂ r)))
+    coef r = zs (sgn (g r) xor s r)
 
     terms : List A → Comb M e
     terms = map (λ r → coef r , tab r)
 
-    fixed-sum-comb : ∀ Rs → All (λ r → w (g₁ (g₂ r)) MM.≈ e (tab r)) Rs →
-      fixed-sum W s w (map g₁ (map g₂ Rs)) MM.≈ ⟦_⟧ M e (terms Rs)
-    fixed-sum-comb [] [] = MM.refl
-    fixed-sum-comb (r ∷ Rs) (ok ∷ oks) =
-      AbelianGroup.∙-cong W head (fixed-sum-comb Rs oks)
+    -- Σ_{r ∈ Rs} sgn r · r·v = Σ coef r · e (tab r), when r·v = ± e (tab r)
+    sum-comb : ∀ v Rs → All (λ r → fun (g r) v MM.≈ sg (s r) (e (tab r))) Rs →
+      signed-sum (map g Rs) v MM.≈ ⟦_⟧ M e (terms Rs)
+    sum-comb v [] [] = MM.refl
+    sum-comb v (r ∷ Rs) (ok ∷ oks) =
+      AbelianGroup.∙-cong W head (sum-comb v Rs oks)
       where
-      g = g₁ (g₂ r)
-      head : sg (sgn g) (sg (s g) (w g)) MM.≈ (coef r MM.∙ e (tab r))
-      head = MM.trans (MM.sym (sg-xor (sgn g) (s g) (w g)))
-               (MM.trans (MM.sym (zs-sg (sgn g xor s g) (w g)))
-                 (MM.∙-cong (coef r) ok))
+      head : sg (sgn (g r)) (fun (g r) v) MM.≈ (coef r MM.∙ e (tab r))
+      head = MM.trans (sg-cong (sgn (g r)) ok)
+               (MM.trans (MM.sym (sg-xor (sgn (g r)) (s r) (e (tab r))))
+                 (MM.sym (zs-sg (sgn (g r) xor s r) (e (tab r)))))
 
     -- v ≈ - Σ_{r ∈ Rs} (sgn r · s r) e (tab r)
     expansion-comb : ∀ v (idE : SEnd) → (∀ x → fun idE x MM.≈ x) → sgn idE ≡ false →
-      ∀ (G : List SEnd) (Rs : List A) → _↭ₑ_ W G (idE ∷ map g₁ (map g₂ Rs)) →
-      ColumnFixing W v s w (map g₁ (map g₂ Rs)) →
-      All (λ r → w (g₁ (g₂ r)) MM.≈ e (tab r)) Rs →
+      ∀ (G : List SEnd) (Rs : List A) → _↭ₑ_ W G (idE ∷ map g Rs) →
+      All (λ r → fun (g r) v MM.≈ sg (s r) (e (tab r))) Rs →
       signed-sum G v MM.≈ AbelianGroup.ε W →
       v MM.≈ ⟦_⟧ M e (scale M e (-[1+ 0 ]) (terms Rs))
-    expansion-comb v idE idf idsgn G Rs perm fx oks z =
-      MM.trans (expansion-split W v idE idf idsgn G (map g₁ (map g₂ Rs)) s w perm fx z)
-        (MM.trans (AbelianGroup.⁻¹-cong W (fixed-sum-comb Rs oks))
+    expansion-comb v idE idf idsgn G Rs perm fx z =
+      MM.trans (expansion W v idE idf idsgn (map g Rs)
+                  (MM.trans (MM.sym (signed-sum-↭ₛ W perm v)) z))
+        (MM.trans (AbelianGroup.⁻¹-cong W (sum-comb v Rs fx))
           (MM.trans (MM.sym (zs-sg true _)) (MM.sym (⟦scale⟧ M e (-[1+ 0 ]) (terms Rs)))))
 
 ------------------------------------------------------------------------
@@ -217,10 +216,9 @@ module Garnir {lc lv : Level} (V : AbelianGroup lc lv) (Z : ZAction V) (tf : Tor
         (H⊆C : All (λ h → Any (h ≈ₛ_) C) (map (extend E) (H₀ a b)))
         (e : CT → MM.V)
         (e-t : e (t , cst) MM.≈ polytabloid V eV pos C)
-        (s : SEnd → Bool) (w : SEnd → MM.V)
-        (fixes : ∀ r → Rok a b r → ¬ (sp FP.id ≈ₛ r) → ConjFixes V eV pos C s w (extend E r))
-        (w-ok : ∀ r → Rok a b r → ¬ (sp FP.id ≈ₛ r) →
-                w (actS (Fin n) V (extend E r)) MM.≈ e (colstdCT r))
+        (s : SPerm (Fin (a + b)) → Bool)
+        (fixes : ∀ r → Rok a b r → ¬ (sp FP.id ≈ₛ r) →
+                 ConjFixesAt V eV pos C (extend E r) (s r) (e (colstdCT r)))
         where
 
       big : L <ℕ a + b
@@ -240,21 +238,23 @@ module Garnir {lc lv : Level} (V : AbelianGroup lc lv) (Z : ZAction V) (tf : Tor
 
         step-from : ∀ R′ → Perm._↭_ (SPermSetoid (a + b)) (R₀ a b) (sp FP.id ∷ R′) →
           All (λ z → ¬ (sp FP.id ≈ₛ z)) R′ → Step M e (λ u → Standard (proj₁ u)) _≺_ (t , cst)
-        step-from R′ perm nes = scale M e (-[1+ 0 ]) (terms (actS (Fin n) V) (extend E) colstdCT e s w R′)
+        step-from R′ perm nes = scale M e (-[1+ 0 ]) (terms (λ r → actS (Fin n) V (extend E r)) colstdCT e s R′)
           , small , MM.trans e-t eq
           where
           ok = R′-ok R′ perm
           both : All (λ r → Rok a b r × ¬ (sp FP.id ≈ₛ r)) R′
           both = All.zip (ok , nes)
-          hyp : All (ConjFixes V eV pos C s w) (map (extend E) R′)
-          hyp = AllP.map⁺ (All.map (λ {r} (k , ne) → fixes r k ne) both)
-          fx = column-fixing-conj V eV pos C (map (extend E) R′) s w hyp
+          fx : All (λ r → AbelianGroup._≈_ W (SEnd.fun (actS (Fin n) V (extend E r)) (polytabloid V eV pos C))
+                                (Signed.sg W (s r) (e (colstdCT r)))) R′
+          fx = All.map (λ {r} (k , ne) → conj-fixes-step V eV pos C {extend E r} {s r} {e (colstdCT r)} (fixes r k ne)) both
           perm′ = map-actS-↭ V (PermP.map⁺ (SPermSetoid (a + b)) (SPermSetoid n) (extend-cong E) perm)
-          eq = expansion-comb (actS (Fin n) V) (extend E) colstdCT e s w
+          eq = expansion-comb (λ r → actS (Fin n) V (extend E r)) colstdCT e s
                  (polytabloid V eV pos C) (actS (Fin n) V (extend E (sp FP.id)))
                  (λ f i → AbelianGroup.reflexive V (cong f (ext-id E i)))
                  (sgnB-id (a + b))
-                 (map (actS (Fin n) V) (map (extend E) (R₀ a b))) R′ perm′ fx
-                 (All.map (λ {r} (k , ne) → w-ok r k ne) both) vanish
-          small : All (λ p → proj₂ p ≺ (t , cst)) (scale M e (-[1+ 0 ]) (terms (actS (Fin n) V) (extend E) colstdCT e s w R′))
+                 (map (actS (Fin n) V) (map (extend E) (R₀ a b))) R′
+                 (subst (λ G → _↭ₑ_ W (map (actS (Fin n) V) (map (extend E) (R₀ a b))) (actS (Fin n) V (extend E (sp FP.id)) ∷ G))
+                        (sym (ListP.map-∘ {g = actS (Fin n) V} {f = extend E} R′)) perm′)
+                 fx vanish
+          small : All (λ p → proj₂ p ≺ (t , cst)) (scale M e (-[1+ 0 ]) (terms (λ r → actS (Fin n) V (extend E r)) colstdCT e s R′))
           small = AllP.map⁺ (AllP.map⁺ (All.map (λ {r} (k , ne) → smaller r (Rok-Incr a b {r} k) (nonid a b {r} k ne)) both))

@@ -231,6 +231,10 @@ module _ (a b : ℕ) where
   coset-general V E = coset-from-bag V E R₀ H₀ shuffle-unique-general
     shuffle-into-general shuffle-onto-general
 
+  -- every member of H₀ preserves the blocks
+  H₀-Hok : All Hok H₀
+  H₀-Hok = H-all
+
   -- every member of R₀ is block-increasing
   R₀-Rok : All Rok R₀
   R₀-Rok = R-all
