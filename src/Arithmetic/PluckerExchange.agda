@@ -46,7 +46,7 @@ open import Matrix.Ring ring using (sum-neg)
 open import Matrix.Determinant R using (Row; D; box; box-cong; box-const-zero; term)
 open import Matrix.Determinant R using (D-alternating)
 open import Matrix.Determinant.Sign R using (sort; sort-alternating; sort-classify; increasing-bound; Increasing)
-open import Matrix.CauchyBinet R using (Multilinear; expansion; D-multilinear)
+open import Matrix.Determinant.Multilinear R using (Multilinear; expansion; D-multilinear; ml-cong; ml-scale; ml-+)
 open import Matrix.Adjugate R using (row-linear; unit)
 open import Ring.IntegerSolver R using (solve; _:=_; _:+_; _:*_; :-_; con)
 open import Data.Integer.Base using (+_)
@@ -69,29 +69,9 @@ private
   sum-zero (suc n) = trans (+-identityˡ _) (sum-zero n)
 
 ------------------------------------------------------------------------
--- Multilinear forms on rows: closure (as in Matrix.CauchyBinet, where
--- these are private).
+-- Negation
 
 private
-  ml-cong : ∀ {d} {Φ Ψ : Vec (Row m) d → Carrier} → (∀ rs → Φ rs ≈ Ψ rs) → Multilinear Φ → Multilinear Ψ
-  ml-cong {d = zero} e _ = tt
-  ml-cong {m = m} {d = suc d} e (head , rest) =
-    (λ r rs → trans (sym (e _)) (trans (head r rs) (sum-cong-≋ {m} (λ a → *-congˡ (e _)))))
-    , λ r → ml-cong (λ rs → e (r ∷ rs)) (rest r)
-
-  ml-scale : ∀ {d} x {Φ : Vec (Row m) d → Carrier} → Multilinear Φ → Multilinear (λ rs → x * Φ rs)
-  ml-scale {d = zero} x _ = tt
-  ml-scale {m = m} {d = suc d} x (head , rest) =
-    (λ r rs → trans (*-congˡ (head r rs)) (trans (*-distribˡ-sum {m} x _)
-       (sum-cong-≋ {m} (λ a → solve 3 (λ x p q → x :* (p :* q) := p :* (x :* q)) refl x _ _))))
-    , λ r → ml-scale x (rest r)
-
-  ml-+ : ∀ {d} {Φ Ψ : Vec (Row m) d → Carrier} → Multilinear Φ → Multilinear Ψ → Multilinear (λ rs → Φ rs + Ψ rs)
-  ml-+ {d = zero} _ _ = tt
-  ml-+ {m = m} {d = suc d} (hΦ , rΦ) (hΨ , rΨ) =
-    (λ r rs → trans (+-cong (hΦ r rs) (hΨ r rs)) (trans (sym (∑-distrib-+ {m} _ _)) (sum-cong-≋ {m} (λ a → sym (distribˡ (r a) _ _)))))
-    , λ r → ml-+ (rΦ r) (rΨ r)
-
   ml-neg : ∀ {d} {Φ : Vec (Row m) d → Carrier} → Multilinear Φ → Multilinear (λ rs → - Φ rs)
   ml-neg ml = ml-cong (λ rs → solve 1 (λ x → (:- con (+ 1)) :* x := :- x) refl _) (ml-scale (- 1#) ml)
 
@@ -158,7 +138,7 @@ module _ {m : ℕ} (φ : Row m → Carrier) (φ-lin : ∀ r → φ r ≈ sum {m}
 
   multilinear-Q : ∀ n {F : Vec (Row m) n → Carrier} → Multilinear F → Multilinear (Q n F)
   multilinear-Q zero {F} _ = (λ { r [] → trans (*-congʳ (φ-lin r)) (trans (*-distribʳ-sum {m} (F []) _) (sum-cong-≋ {m} (λ a → *-assoc (r a) (φ (I a)) (F [])))) }) , λ _ → tt
-  multilinear-Q (suc n) {F} mlF@(headF , tailF) = head , λ r → ml-+ {Φ = λ rs → φ r * F rs} {Ψ = λ rs → - Q n (λ w → F (r ∷ w)) rs} (ml-scale {m = m} {d = suc n} (φ r) {F} mlF) (ml-neg {Φ = Q n (λ w → F (r ∷ w))} (multilinear-Q n (tailF r)))
+  multilinear-Q (suc n) {F} mlF@(headF , tailF) = head , λ r → ml-+ {Φ = λ rs → φ r * F rs} {Ψ = λ rs → - Q n (λ w → F (r ∷ w)) rs} (ml-scale {k = m} {d = suc n} (φ r) {F} mlF) (ml-neg {Φ = Q n (λ w → F (r ∷ w))} (multilinear-Q n (tailF r)))
     where
     head : ∀ r rs → Q (suc n) F (r ∷ rs) ≈ sum {m} (λ a → r a * Q (suc n) F (I a ∷ rs))
     head r rs = begin
