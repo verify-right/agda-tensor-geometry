@@ -117,24 +117,29 @@ module _ {c ℓ} {n ℓr : ℕ} (V : AbelianGroup c ℓ) where
     AbelianGroup.trans W (act-polytabloid-conj e pos pos′ r C rows)
                          (polytabloid-reorder e pos′ p)
 
-  -- r·e_t is ± a chosen vector, computed through some tableau pos′ of r t and some bag D
+  -- r·e_t = ± wv (the sign bit sb), computed through some tableau pos′ of r t and some bag D
   -- equal to the conjugated list
-  ConjFixes : ∀ {Col : Set} → (Fin ℓr → AbelianGroup.Carrier V) → (X → Fin ℓr × Col) →
-    List (SPerm X) → (SEnd → Bool) → (SEnd → AbelianGroup.Carrier W) → SPerm X → Set _
-  ConjFixes {Col} e pos C s w r = ∃ λ (pos′ : X → Fin ℓr × Col) → ∃ λ D →
+  ConjFixesAt : ∀ {Col : Set} → (Fin ℓr → AbelianGroup.Carrier V) → (X → Fin ℓr × Col) →
+    List (SPerm X) → SPerm X → Bool → AbelianGroup.Carrier W → Set _
+  ConjFixesAt {Col} e pos C r sb wv = ∃ λ (pos′ : X → Fin ℓr × Col) → ∃ λ D →
       (∀ x → rowOf pos′ x ≡ rowIn pos r x)
     × Perm._↭_ (SPermSetoid n) (map (conj r) C) D
-    × AbelianGroup._≈_ W (polytabloid V e pos′ D) (sg (s (actS X V r)) (w (actS X V r)))
+    × AbelianGroup._≈_ W (polytabloid V e pos′ D) (sg sb wv)
+
+  -- the same with the sign and vector given as functions of the action of r
+  ConjFixes : ∀ {Col : Set} → (Fin ℓr → AbelianGroup.Carrier V) → (X → Fin ℓr × Col) →
+    List (SPerm X) → (SEnd → Bool) → (SEnd → AbelianGroup.Carrier W) → SPerm X → Set _
+  ConjFixes e pos C s w r = ConjFixesAt e pos C r (s (actS X V r)) (w (actS X V r))
+
+  conj-fixes-step : ∀ {Col : Set} (e : Fin ℓr → AbelianGroup.Carrier V)
+    (pos : X → Fin ℓr × Col) C {r sb wv} → ConjFixesAt e pos C r sb wv →
+    AbelianGroup._≈_ W (fun (actS X V r) (polytabloid V e pos C)) (sg sb wv)
+  conj-fixes-step e pos C {r} (pos′ , D , rows , p , q) =
+    AbelianGroup.trans W (act-polytabloid-column-group e pos pos′ r C rows p) q
 
   -- Column fixing of the Garnir terms, as required by Arithmetic.GarnirWiring.expansion-split
   column-fixing-conj : ∀ {Col : Set} (e : Fin ℓr → AbelianGroup.Carrier V)
     (pos : X → Fin ℓr × Col) C R (s : SEnd → Bool) (w : SEnd → AbelianGroup.Carrier W) →
     All (ConjFixes e pos C s w) R →
     ColumnFixing W (polytabloid V e pos C) s w (map (actS X V) R)
-  column-fixing-conj e pos C R s w hyp = AllP.map⁺ {f = actS X V} (All.map (λ {r} → step {r}) hyp)
-    where
-    step : ∀ {r} → ConjFixes e pos C s w r →
-      AbelianGroup._≈_ W (fun (actS X V r) (polytabloid V e pos C))
-                         (sg (s (actS X V r)) (w (actS X V r)))
-    step {r} (pos′ , D , rows , p , q) =
-      AbelianGroup.trans W (act-polytabloid-column-group e pos pos′ r C rows p) q
+  column-fixing-conj e pos C R s w hyp = AllP.map⁺ {f = actS X V} (All.map (λ {r} h → conj-fixes-step e pos C {r} {s (actS X V r)} {w (actS X V r)} h) hyp)
