@@ -8,7 +8,8 @@
 -- (row i = coefficient of tⁱ). Over any commutative ring:
 --   sym n A = A for n = 1, and A = [1 1; 0 1] gives Pascal's triangle (`Arithmetic.SymmetricPowerExample`);
 --   `sym-id`  : sym n I = I;
---   `sym-comp`: sym n (A·B) = sym n A · sym n B.
+--   `sym-comp`: sym n (A·B) = sym n A · sym n B;
+--   `sym-inverse`: if A·B = I then sym n A · sym n B = I.
 -- The composition law follows from the multiplicativity of the substitution H of
 -- `Arithmetic.HomogeneousSubstitution` applied to U = ℓx A, V = ℓy A: the column j of sym n B is the
 -- polynomial Σₖ (sym n B)ₖⱼ tᵏ, its image is Σₖ (sym n B)ₖⱼ · column k of (sym n A), and the image of
@@ -34,6 +35,9 @@ open import Data.Fin.Base using (Fin; toℕ) renaming (zero to fz; suc to fs)
 import Data.Fin.Properties as FP
 open import Data.List.Base using (List; []; _∷_)
 open import Data.Integer.Base using (+_)
+open import Data.Unit.Base using (⊤)
+open import Matrix.Category using (category)
+open import Shape.Category using (IsCategory; IsFunctorial; F-inverse)
 open CommutativeRing Ring using (+-identityˡ; zeroʳ) renaming (*-comm to *ᴿ-comm)
 
 ------------------------------------------------------------------------
@@ -216,3 +220,14 @@ sym-cong n {M} {N} e i j = at (*-cong (pw-cong (n ∸ₙ toℕ j) lx) (pw-cong (
   lx = lin-cong (e fz fz) (e (fs fz) fz)
   ly : ℓy M ≈ₚ ℓy N
   ly = lin-cong (e fz (fs fz)) (e (fs fz) (fs fz))
+
+------------------------------------------------------------------------
+-- Symⁿ is a homomorphism from the monoid of 2×2 matrices to that of (n+1)×(n+1) matrices, that is, a
+-- functor between categories with one object. It therefore preserves one-sided inverses.
+
+sym-functor : ∀ n → IsFunctorial {Obj = ⊤} {Hom = λ _ _ → Matrix 2 2} {Obj′ = ℕ} {Hom′ = Matrix} {F₀ = λ _ → suc n}
+  _≋_ I _⊙_ _≋_ I _⊙_ (sym n)
+sym-functor n = record { F-cong = sym-cong n ; F-id = sym-id n ; F-⨾ = sym-comp n }
+
+sym-inverse : ∀ n (A B : Matrix 2 2) → (A ⊙ B) ≋ I → (sym n A ⊙ sym n B) ≋ I
+sym-inverse n = F-inverse (IsCategory.isEquivalence (category (CommutativeRing.commutativeSemiring Ring))) (sym-functor n)

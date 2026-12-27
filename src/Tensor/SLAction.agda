@@ -5,8 +5,8 @@
 -- (`Tensor.DeterminantTensor.act-power`). This module proves that it is a left action of the
 -- multiplicative monoid of matrices:
 --   * `act-id`:    I^{⊗d} x = x;
---   * `act-comp`:  (g·h)^{⊗d} x = g^{⊗d} (h^{⊗d} x), from the product expansion of
---     `Matrix.Determinant.term-expansion` and an exchange of word sums;
+--   * `act-comp`:  (g·h)^{⊗d} x = g^{⊗d} (h^{⊗d} x), from
+--     `Tensor.Presheaf.power-presheaf`;
 --   * `act-cong`:  the action is a function of the coefficient function pointwise.
 -- Matrices of determinant 1 form the submonoid `SL a`; `_·ₛₗ_` and `Iₛₗ` use `det-mul` and
 -- `det-identity`. Over ℤ this is the group SL_a(ℤ) in the sense that the inverse exists whenever
@@ -30,10 +30,12 @@ open import Algebra.Bundles using (CommutativeRing)
 private module R = CommutativeRing Z.+-*-commutativeRing
 
 open import Matrix.Determinant Z.+-*-commutativeRing
-  using (box; box-cong; box-scale; box-swap; term; weighted; weighted-units; term-expansion; rows-times; det; det-mul; det-identity)
+  using (box; box-cong; box-scale; term; term-expansion; det; det-mul; det-identity)
 open import Matrix.Base R.semiring using (Matrix; _·_; I)
 open import Algebra.Properties.CommutativeMonoid.Sum R.+-commutativeMonoid using (sum)
 open import Ring.IntegerSolver Z.+-*-commutativeRing using (solve; _:=_; _:*_)
+open import Shape.Category using (IsPresheaf)
+open import Tensor.Presheaf Z.+-*-commutativeRing using (power-presheaf)
 open import Tensor.WordBasis using (Word)
 open import Tensor.DeterminantTensor using (act-power)
 open import Tensor.DeterminantTensorPower using (Δpow; powZ; covariance-Δpow)
@@ -48,11 +50,19 @@ Tensor a d = Word a d → ℤ
 ------------------------------------------------------------------------
 -- Action laws
 
+-- `act-power` is `Tensor.Presheaf.power` over ℤ, so its laws are those of the presheaf of tensors,
+-- restricted to one matrix repeated on every leg.
+module Power {d} = IsPresheaf (power-presheaf d)
+
 act-cong : ∀ {a d} (g : Matrix a a) {x y : Tensor a d} → (∀ v → x v ≡ y v) → ∀ w → act-power g x w ≡ act-power g y w
-act-cong {d = d} g e w = box-cong {d = d} (λ v → cong (_⊗ term (map g w) v) (e v))
+act-cong g = Power.act-cong {f = g} {g} (λ _ _ → refl)
 
 act-id : ∀ {a d} (x : Tensor a d) (w : Word a d) → act-power I x w ≡ x w
-act-id x w = weighted-units x w
+act-id = Power.act-id
+
+act-comp : ∀ {a d} (g h : Matrix a a) (x : Tensor a d) (w : Word a d) →
+  act-power (g · h) x w ≡ act-power g (act-power h x) w
+act-comp = Power.act-⨾
 
 -- term (map (g·h) w) v = Σ_u term (map g w) u · term (map h u) v
 term-comp : ∀ {a d} (g h : Matrix a a) (w v : Word a d) →
@@ -61,23 +71,6 @@ rowsum : ∀ {a} → (Fin a → ℤ) → Matrix a a → Fin a → ℤ
 rowsum r h j = sum (λ l → r l ⊗ h l j)
 
 term-comp g h w v = trans (cong (λ rs → term rs v) (map-∘ (λ r j → rowsum r h j) g w)) (term-expansion (map g w) h v)
-
-act-comp : ∀ {a d} (g h : Matrix a a) (x : Tensor a d) (w : Word a d) →
-  act-power (g · h) x w ≡ act-power g (act-power h x) w
-act-comp {a} {d} g h x w = sym (trans s1 (trans s2 s3))
-  where
-  F : Word a d → Word a d → ℤ
-  F u v = (x v ⊗ term (map h u) v) ⊗ term (map g w) u
-  s1 : act-power g (act-power h x) w ≡ box {d = d} (λ u → box {d = d} (λ v → F u v))
-  s1 = box-cong {d = d} (λ u → trans (Z.*-comm (box {d = d} (λ v → x v ⊗ term (map h u) v)) (term (map g w) u)) (trans (sym (box-scale {d = d} (term (map g w) u) (λ v → x v ⊗ term (map h u) v)))
-         (box-cong {d = d} (λ v → Z.*-comm (term (map g w) u) _))))
-  s2 : box {d = d} (λ u → box {d = d} (λ v → F u v)) ≡ box {d = d} (λ v → box {d = d} (λ u → F u v))
-  s2 = box-swap {d = d} {e = d} F
-  pt : ∀ u v → F u v ≡ x v ⊗ (term (map g w) u ⊗ term (map h u) v)
-  pt u v = solve 3 (λ x t s → (x :* t) :* s := x :* (s :* t)) refl (x v) (term (map h u) v) (term (map g w) u)
-  s3 : box {d = d} (λ v → box {d = d} (λ u → F u v)) ≡ act-power (g · h) x w
-  s3 = box-cong {d = d} (λ v → trans (box-cong {d = d} (λ u → pt u v))
-         (trans (box-scale {d = d} (x v) _) (cong (x v ⊗_) (sym (term-comp g h w v)))))
 
 ------------------------------------------------------------------------
 -- The special linear monoid
