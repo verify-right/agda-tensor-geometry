@@ -16,6 +16,7 @@ open import Data.Nat.Base using (ℕ; suc)
 open import Data.Product.Base using (Σ; _×_; _,_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
 open import Tensor.RestrictionSpectrum
+import Tensor.SpectrumComposition as SpectrumComposition
 
 module Grouping (A : RestrictionAlgebra) (M : OrderedMonoid)
   (S : Spectrum A M) where
@@ -67,9 +68,6 @@ module Grouping (A : RestrictionAlgebra) (M : OrderedMonoid)
         (φ-1  : φ′ ⟨ 1 ⟩′ ≲ ⟨ 1 ⟩) (φ-1⁻ : ⟨ 1 ⟩ ≲ φ′ ⟨ 1 ⟩′) where
 
         pullback : Spectrum A′ M
-        pullback = record
-          { F = λ a → F (φ′ a)
-          ; F-mono = λ h → F-mono (φ-mono h)
-          ; F-mul = λ a b → trans (F-cong (φ-⊠ a b) (φ-⊠⁻ a b)) (F-mul (φ′ a) (φ′ b))
-          ; F-one = trans (F-cong φ-1 φ-1⁻) F-one
-          }
+        pullback = SpectrumComposition.pullback (record
+          { φ = φ′ ; φ-mono = φ-mono
+          ; φ-⊠ = record { φ-ε = φ-1 , φ-1⁻ ; φ-∙ = λ a b → φ-⊠ a b , φ-⊠⁻ a b } }) S

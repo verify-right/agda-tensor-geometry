@@ -31,8 +31,8 @@ open import Data.Nat.Base as N using (_≤_; _*_)
 import Data.Nat.Properties as NP
 open import Data.Fin.Properties using (_≟_)
 open import Data.List.Base using (List; []; _∷_; _++_)
-open import Data.Vec.Base as V using (Vec; toList; zipWith; replicate)
-open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
+open import Data.Vec.Base as V using (Vec; toList)
+open import Data.Product.Base using (Σ; _,_)
 open import Data.Fin.Base using (zero)
 open import Relation.Nullary.Negation using (¬_)
 import Data.Nat.Solver as NS
@@ -47,17 +47,22 @@ open import Tensor.CutFlatten isField inverse nontrivial using (flatten; rank-fl
 open import Tensor.CutFlattenMono isField inverse nontrivial using (rank-flatten-mono)
 open import Tensor.CutFlattenEquality isField inverse nontrivial using (rank-flatten-kronCut-≡)
 
-private
-  S = CommutativeRing.commutativeSemiring Field
-open import Tensor.Finite S using (Tensor; Maps; _∷_; [])
-open import Tensor.Product S using (_++ᴹ_)
-open import Tensor.Restriction S using (Restricts; restricts)
-open import Tensor.CutRank S using (CutRestricts; cutRestricts; Factor; factor; left; right; equal)
-open import Tensor.CutRankProduct S using (kronCut; cat)
-open import Tensor.LegPermutation S using (swap₀₁; rot; restricts-swap; restricts-rot)
-open import Tensor.RestrictionAlgebraConcrete S using (tensorAlgebra; Δ)
-open import Tensor.RestrictionSpectrum using (OrderedMonoid; Spectrum; RestrictionAlgebra)
-open import Arithmetic.TensorKronLaws S using (K)
+-- The semiring is written out in each import: with a local name for it, comparing `tensorAlgebra` here with the
+-- one in `Tensor.SymmetricSpectrum` takes minutes.
+open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using (Tensor; Maps; _∷_; [])
+open import Tensor.Product (CommutativeRing.commutativeSemiring Field) using (_++ᴹ_)
+open import Tensor.Restriction (CommutativeRing.commutativeSemiring Field) using (Restricts; restricts)
+open import Tensor.CutRank (CommutativeRing.commutativeSemiring Field) using (CutRestricts; cutRestricts; Factor; factor; left; right; equal)
+open import Tensor.CutRankProduct (CommutativeRing.commutativeSemiring Field) using (kronCut; cat)
+open import Tensor.LegPermutation (CommutativeRing.commutativeSemiring Field) using (swap₀₁; rot; restricts-swap; restricts-rot)
+open import Tensor.RestrictionAlgebraConcrete (CommutativeRing.commutativeSemiring Field) using (tensorAlgebra; Obj; Δ)
+open import Tensor.RestrictionSpectrum using (RestrictionAlgebra; Spectrum)
+open import Tensor.SpectrumComposition using (AlgebraMap; pullback; module Product)
+open import Tensor.LegPermutationMap (CommutativeRing.commutativeSemiring Field) using (swapᴬ; rotᴬ)
+open import Tensor.CutRestrictionSemiring isField inverse nontrivial using (Mat; ρ; _⊠_; ρ-*; ρ-≲; ≈ρ)
+open import Tensor.MatrixRankSpectrum isField inverse nontrivial public using (ℕ-monoid)
+open import Tensor.MatrixRankSpectrum isField inverse nontrivial using (matrixAlgebra; rankSpectrum; identity)
+open import Arithmetic.TensorKronLaws (CommutativeRing.commutativeSemiring Field) using (K)
 
 ------------------------------------------------------------------------
 -- The three single-leg flattening ranks
@@ -157,27 +162,6 @@ r₀-K {d₁} {d₂} {d₃} {e₁} {e₂} {e₃} s t =
                  {v = kronCut {d₁ ∷ []} {d₂ ∷ d₃ ∷ []} {e₁ ∷ []} {e₂ ∷ e₃ ∷ []} zl zr s t} (λ x → refl))
         (rank-flatten-kronCut-≡ {d₁ ∷ []} {d₂ ∷ d₃ ∷ []} {e₁ ∷ []} {e₂ ∷ e₃ ∷ []} zl zr s t)
 
-r₁-K : ∀ {d₁ d₂ d₃ e₁ e₂ e₃} (s : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) (t : Tensor (e₁ ∷ e₂ ∷ e₃ ∷ [])) →
-       r₁ (K (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[]) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[]) s t) ≡ r₁ s * r₁ t
-r₁-K {d₁} {d₂} {d₃} {e₁} {e₂} {e₃} s t =
-  trans (r₀-cong {u = swap₀₁ (K (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[]) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[]) s t)}
-                 {v = K (d₂ V.∷ d₁ V.∷ d₃ V.∷ V.[]) (e₂ V.∷ e₁ V.∷ e₃ V.∷ V.[]) (swap₀₁ s) (swap₀₁ t)} (λ x → refl))
-        (r₀-K (swap₀₁ s) (swap₀₁ t))
-
-r₂-K : ∀ {d₁ d₂ d₃ e₁ e₂ e₃} (s : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) (t : Tensor (e₁ ∷ e₂ ∷ e₃ ∷ [])) →
-       r₂ (K (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[]) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[]) s t) ≡ r₂ s * r₂ t
-r₂-K {d₁} {d₂} {d₃} {e₁} {e₂} {e₃} s t =
-  trans (r₀-cong {u = rot (K (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[]) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[]) s t)}
-                 {v = K (d₃ V.∷ d₁ V.∷ d₂ V.∷ V.[]) (e₃ V.∷ e₁ V.∷ e₂ V.∷ V.[]) (rot s) (rot t)} (λ x → refl))
-        (r₀-K (rot s) (rot t))
-
-F₃-K : ∀ {d₁ d₂ d₃ e₁ e₂ e₃} (s : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) (t : Tensor (e₁ ∷ e₂ ∷ e₃ ∷ [])) →
-       F₃ (K (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[]) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[]) s t) ≡ F₃ s * F₃ t
-F₃-K s t = trans (cong₂ (λ a b → a * b) (r₀-K s t) (cong₂ _*_ (r₁-K s t) (r₂-K s t)))
-  (Ring.solve 6 (λ a b c d e f → (a Ring.:* b) Ring.:* ((c Ring.:* d) Ring.:* (e Ring.:* f)) Ring.:=
-                                 (a Ring.:* (c Ring.:* e)) Ring.:* (b Ring.:* (d Ring.:* f))) refl
-     (r₀ s) (r₀ t) (r₁ s) (r₁ t) (r₂ s) (r₂ t))
-
 ------------------------------------------------------------------------
 -- Normalization
 
@@ -194,29 +178,60 @@ F₃-one t h = trans (cong₂ _*_ (r₀-one t h) (cong₂ _*_ (r₀-one (swap₀
 ------------------------------------------------------------------------
 -- The spectrum and its symmetry
 
-ℕ-monoid : OrderedMonoid
-ℕ-monoid = record
-  { V = ℕ ; _≤ᵥ_ = _≤_ ; ≤-refl = NP.≤-refl ; ≤-trans = NP.≤-trans ; ≤-antisym = NP.≤-antisym
-  ; 𝟏 = 1 ; _·_ = _*_ ; identityˡ = NP.*-identityˡ ; identityʳ = NP.*-identityʳ ; ·-mono = NP.*-mono-≤ }
+-- Each spectrum below is a pullback of matrix rank, or a product of such pullbacks.
 
--- F on objects (leg dimensions, tensor).
-F-obj : Σ (Vec ℕ 3) (λ v → Tensor (toList v)) → ℕ
-F-obj ((d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[]) , t) = F₃ t
+-- The flattening of the first leg against the others is a map to matrices.
+matrix : Obj 3 → Mat
+matrix (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[] , t) = size (d₁ ∷ []) , size (d₂ ∷ d₃ ∷ []) , flatten {d₁ ∷ []} {d₂ ∷ d₃ ∷ []} t
 
 private
-  mono-obj : ∀ x y → Restricts (proj₂ y) (proj₂ x) → F-obj x ≤ F-obj y
-  mono-obj ((_ V.∷ _ V.∷ _ V.∷ V.[]) , _) ((_ V.∷ _ V.∷ _ V.∷ V.[]) , _) r = F₃-mono r
+  module T = RestrictionAlgebra (tensorAlgebra 2)
 
-  mul-obj : ∀ x y → F-obj (zipWith _*_ (proj₁ x) (proj₁ y) , K (proj₁ x) (proj₁ y) (proj₂ x) (proj₂ y)) ≡ F-obj x * F-obj y
-  mul-obj ((_ V.∷ _ V.∷ _ V.∷ V.[]) , s) ((_ V.∷ _ V.∷ _ V.∷ V.[]) , t) = F₃-K s t
+  matrix-mono : ∀ x y → x T.≲ y → ρ (matrix x) ≤ ρ (matrix y)
+  matrix-mono (_ V.∷ _ V.∷ _ V.∷ V.[] , _) (_ V.∷ _ V.∷ _ V.∷ V.[] , _) r = r₀-mono r
+
+  matrix-⊠ : ∀ x y → ρ (matrix (x T.⊠ y)) ≡ ρ (matrix x ⊠ matrix y)
+  matrix-⊠ x@(_ V.∷ _ V.∷ _ V.∷ V.[] , s) y@(_ V.∷ _ V.∷ _ V.∷ V.[] , t) = trans (r₀-K s t) (sym (ρ-* (matrix x) (matrix y)))
+
+  matrix-one : ρ (matrix T.⟨ 1 ⟩) ≡ ρ (identity 1)
+  matrix-one = trans (r₀-one (Δ 2 1) Δ-one) (sym (rank-identity 1))
+
+flattenᴬ : AlgebraMap (tensorAlgebra 2) matrixAlgebra
+flattenᴬ = record
+  { φ      = matrix
+  ; φ-mono = λ {x} {y} r → ρ-≲ (matrix x) (matrix y) (matrix-mono x y r)
+  ; φ-⊠    = record
+    { φ-ε = ≈ρ {matrix T.⟨ 1 ⟩} {identity 1} matrix-one
+    ; φ-∙ = λ x y → ≈ρ {matrix (x T.⊠ y)} {matrix x ⊠ matrix y} (matrix-⊠ x y)
+    }
+  }
+
+-- The rank of one leg against the others: r₀, r₁ and r₂ on objects (leg dimensions, tensor).
+rank₀ rank₁ rank₂ : Spectrum (tensorAlgebra 2) ℕ-monoid
+rank₀ = pullback flattenᴬ rankSpectrum
+rank₁ = pullback swapᴬ rank₀
+rank₂ = pullback rotᴬ rank₀
+
+open Product {ℕ-monoid} NP.[m*n]*[o*p]≡[m*o]*[n*p] using (_⊗ˢ_)
 
 flatteningRankProduct : Spectrum (tensorAlgebra 2) ℕ-monoid
-flatteningRankProduct = record
-  { F = F-obj
-  ; F-mono = λ {x} {y} → mono-obj x y
-  ; F-mul = mul-obj
-  ; F-one = F₃-one (Δ 2 1) Δ-one
-  }
+flatteningRankProduct = rank₀ ⊗ˢ (rank₁ ⊗ˢ rank₂)
+
+-- F₃ on objects.
+F-obj : Σ (Vec ℕ 3) (λ v → Tensor (toList v)) → ℕ
+F-obj = Spectrum.F flatteningRankProduct
+
+r₁-K : ∀ {d₁ d₂ d₃ e₁ e₂ e₃} (s : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) (t : Tensor (e₁ ∷ e₂ ∷ e₃ ∷ [])) →
+       r₁ (K (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[]) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[]) s t) ≡ r₁ s * r₁ t
+r₁-K {d₁} {d₂} {d₃} {e₁} {e₂} {e₃} s t = Spectrum.F-mul rank₁ (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[] , s) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[] , t)
+
+r₂-K : ∀ {d₁ d₂ d₃ e₁ e₂ e₃} (s : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) (t : Tensor (e₁ ∷ e₂ ∷ e₃ ∷ [])) →
+       r₂ (K (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[]) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[]) s t) ≡ r₂ s * r₂ t
+r₂-K {d₁} {d₂} {d₃} {e₁} {e₂} {e₃} s t = Spectrum.F-mul rank₂ (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[] , s) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[] , t)
+
+F₃-K : ∀ {d₁ d₂ d₃ e₁ e₂ e₃} (s : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) (t : Tensor (e₁ ∷ e₂ ∷ e₃ ∷ [])) →
+       F₃ (K (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[]) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[]) s t) ≡ F₃ s * F₃ t
+F₃-K {d₁} {d₂} {d₃} {e₁} {e₂} {e₃} s t = Spectrum.F-mul flatteningRankProduct (d₁ V.∷ d₂ V.∷ d₃ V.∷ V.[] , s) (e₁ V.∷ e₂ V.∷ e₃ V.∷ V.[] , t)
 
 private
   inv′ : ∀ {x} → ¬ (x ≡ 𝟘) → Σ (Fin q) (λ y → x ⊗ y ≡ 𝟙)
