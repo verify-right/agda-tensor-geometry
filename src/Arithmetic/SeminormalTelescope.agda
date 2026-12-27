@@ -29,8 +29,8 @@ import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; zero; suc; toℕ; fromℕ; inject₁; _<_; _↑ˡ_; _↑ʳ_)
 open import Data.Fin.Properties using (_<?_; toℕ-injective; toℕ<n; toℕ-fromℕ; toℕ-inject₁)
 import Data.Integer.Base as ZB
-open import Data.Integer.Base using (ℤ; +_)
-open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ; _*_; _+_; _-_)
+open import Data.Integer.Base using (+_)
+open import Data.Rational.Base as ℚ using (ℚ; 1ℚ; _*_; _+_; _-_)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
@@ -45,7 +45,7 @@ open import Tensor.WordBasis using (Perm)
 open import Tensor.SpechtColumns using (size)
 open import Arithmetic.AdjacentSwap using (swap; swap-x; swap-y; swap-mono; swap-invol)
 open import Arithmetic.SpechtVector using (rect; box)
-open import Arithmetic.SpechtStandard using (StdTab; tab; col-inc; row-inc; box-col-injective)
+open import Arithmetic.SpechtStandard using (StdTab; tab; col-inc; row-inc)
 open import Arithmetic.SeminormalProduct
 open import Arithmetic.SeminormalNorm using (gap-difference)
 open import Arithmetic.ContentSwapRatio using (swap-ratio) renaming (content to content-at)
