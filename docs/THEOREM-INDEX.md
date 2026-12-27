@@ -2190,3 +2190,4 @@ These modules are on develop and are not on this branch.
 | `Tensor.EPRConcrete` | `eprFamily` | AR-11: concrete EPR family E m = I of shape m·m·1…1; instance of `EPRFamily`. |
 | `Arithmetic.RankSeparation`, `PairwiseFromRank` | `separate`, `tall-fresh`, `wide-fresh` | AR-11 (k = 3): span-or-separating-functional by Gaussian elimination; restriction to E₁₃ n and E₁₂ r from fresh columns. |
 | `Arithmetic.HullSites`, `HullInstantiate`, `HullDominance` | `gap-compat`, `edge-gaps`, `hull-width-bound`, `hull-dominance-Lam` | A.10: the sector, Compat, cross and wire-law hypotheses of the width bound are discharged; dominance for the Lam price follows from wL ≤ q(½·hull perimeter). |
+| `Arithmetic.PairwiseFill` | `wide-rank`, `tall-rank`, `fill` | AR-11 (k = 3): `PairwiseExtraction` for the greedy pivot data of a 3-tensor, hence Σ rᵢ ≤ q₁₂·q₁₃; tall side needs d₃+1 distinct scalars. |
