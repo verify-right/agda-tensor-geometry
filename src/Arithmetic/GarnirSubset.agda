@@ -17,6 +17,9 @@ open import Data.Fin.Base using (Fin)
 open import Data.List.Base using (List; []; _∷_; map; length; concatMap)
 open import Data.List.Relation.Unary.All using (All)
 import Data.List.Relation.Binary.Pointwise as PW
+import Data.List.Relation.Unary.All as All
+import Data.List.Relation.Unary.All.Properties as AllP
+open import Arithmetic.SignedPermutationSubgroup using (left-translation-↭)
 import Data.List.Relation.Binary.Permutation.Setoid as Perm
 import Data.List.Relation.Binary.Permutation.Setoid.Properties as PermP
 open import Data.Nat.Base using (ℕ; suc)
@@ -52,6 +55,7 @@ module _ {c ℓ} {m n : ℕ} (V : AbelianGroup c ℓ) (E : Emb m n) where
     W = PW-Ab.abelianGroup X V
     S = SPermSetoid m
   open Emb E
+  open Signed W using (_⋆_; signed-sum)
 
   -- the signed endomorphism of an extended permutation of Fin m
   actE : SPerm (Fin m) → Signed.SEnd W
@@ -79,3 +83,38 @@ module _ {c ℓ} {m n : ℕ} (V : AbelianGroup c ℓ) (E : Emb m n) where
   allSPerms-saturated-extended a b ne with allSPerms-saturated a b ne
   ... | Q , p = map actE Q ,
     Perm.trans (PermP.map⁺ S (SEndSetoid W) actE-cong p) (Perm.refl (pairsE-≋ a b ne Q))
+
+  -- c: the vanishing theorem for A ∪ B ⊆ ι(Fin m)
+  module _ {Row : Set} {a b : ℕ} (jA : Fin a → Fin m) (jB : Fin b → Fin m)
+           (disjointJ : ∀ i k → jA i ≢ jB k)
+           (C R H : List (SPerm X)) (v₀ : X → AbelianGroup.Carrier V) (rowIn : SPerm X → X → Row)
+           (mixed-row : All (λ k → ∃ λ i → ∃ λ j → rowIn k (ι (jA i)) ≡ rowIn k (ι (jB j))) C)
+           (swap-fixes : ∀ k i j → rowIn k (ι (jA i)) ≡ rowIn k (ι (jB j)) →
+                         AbelianGroup._≈_ W
+                           (Signed.SEnd.fun (swapE V (ι ∘ jA) (ι ∘ jB) (λ i k e → disjointJ i k (ι-inj E e)) i j)
+                                            (Signed.SEnd.fun (actS X V k) v₀))
+                           (Signed.SEnd.fun (actS X V k) v₀))
+           (uC : UniqueS.Unique (SPermSetoid n) C)
+           (∘-closed : ∀ {x y} → Any (x ≈ₛ_) C → Any (y ≈ₛ_) C → Any ((x ∘ₚ y) ≈ₛ_) C)
+           (inv : ∀ {x} → Any (x ≈ₛ_) C → ∃ λ y → Any (y ≈ₛ_) C × (x ∘ₚ y) ≈ₛ idₚ)
+           (H⊆C : All (λ h → Any (h ≈ₛ_) C) H)
+           (coset : _↭ₑ_ W (map (actS X V) R ⋆ map (actS X V) H) (map actE (allSPerms m)))
+           (H-nonempty : ∃ λ k → length H ≡ suc k)
+           where
+
+    garnir-data-subset : GarnirDataₛ V Row
+    garnir-data-subset = record
+      { a = a ; b = b ; ιA = ι ∘ jA ; ιB = ι ∘ jB
+      ; disjoint = λ i k e → disjointJ i k (ι-inj E e)
+      ; C = C ; R = R ; H = H ; v₀ = v₀ ; Ps = map actE (allSPerms m) ; rowIn = rowIn
+      ; mixed-row = mixed-row ; swap-fixes = swap-fixes
+      ; saturated = λ i j → allSPerms-saturated-extended (jA i) (jB j) (disjointJ i j)
+      ; coset = coset
+      ; H-closed = AllP.map⁺ (All.map (λ {h} h∈C →
+          translate-↭ V h C (left-translation-↭ C uC ∘-closed inv h∈C)) H⊆C)
+      ; H-nonempty = H-nonempty }
+
+    garnir-vanishing-subset : TorsionFree W →
+      AbelianGroup._≈_ W (signed-sum (map (actS X V) R) (signed-sum (map (actS X V) C) v₀))
+                         (AbelianGroup.ε W)
+    garnir-vanishing-subset = garnir-vanishing-abstractₛ V garnir-data-subset
