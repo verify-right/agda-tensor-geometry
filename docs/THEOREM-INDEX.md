@@ -2201,3 +2201,4 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.HullDominanceRad` | `hull-dominance-Lam-Rad` | A.10: hull half-perimeter ≤ Lam price over Rad (any rational hull of ≥ 2 sites); no width hypothesis. |
 | `Tensor.AdmissibleWordTerms` | `WTerm`, `toTerm`, `presentation`, `factor≤`, `mkCBlocked-w` | AR-9: typed word terms with the presentation and factor bound by construction. |
 | `Tensor.FlatteningRankProduct` | `F₃-mono`, `F₃-K`, `F₃-one`, `F₃-swap`, `F₃-rot`, `flatteningRankProduct-symmetric` | AR-11: the product of the three single-leg flattening ranks is a symmetric Spectrum on three-leg tensors over Fin q. |
+| `Arithmetic.GreedyRank`, `GreedyRankBridge` | `kept-length`, `kept-ann`, `ann-kept`, `stair-rank`, `rank-kept`, `rank-flat` | AR-11: the greedy pivots are independent and span the columns; their number equals the rank of the flattening over `Fin q`. |
