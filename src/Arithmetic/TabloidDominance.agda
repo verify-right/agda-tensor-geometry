@@ -19,8 +19,9 @@
 -- with entry-to-row map `row` and entry-to-column map `col`, a column-preserving
 -- permutation σ ≠ id gives a tabloid `row ∘ σ` strictly below `row`.  Here σ = c⁻¹
 -- for c in the column group, and `row ∘ σ` is the tabloid {c t} (see
--- `Arithmetic.GarnirTableau.rowIn`).  `KeyLemma` is checked for small shapes in
--- `Arithmetic.TabloidDominanceSmall`; the general proof is not formalised.
+-- `Arithmetic.GarnirTableau.rowIn`).  `KeyLemma` is proved in
+-- `Arithmetic.TabloidDominanceGeneral` (`key-lemma-general`); `Arithmetic.TabloidDominanceSmall`
+-- checks small shapes by exhaustive decision.
 
 module Arithmetic.TabloidDominance where
 
