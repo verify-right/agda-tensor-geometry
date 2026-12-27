@@ -2188,3 +2188,4 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.HullSectorBound` | `sector-nn`, `sector-bound` | A.10: nonnegativity of the directional width on a sector and the per-sector bound Σ signedW ≤ Gw, for hull representations with Compat sites. |
 | `Arithmetic.DyadicRestrictionBlockDecomposition` | `power-to-blocks`, `blocks-to-power` | Q3: (X⊕X′)ⁿ restricts to and from the sum of C(n,j) copies of Xʲ⊗X′ⁿ⁻ʲ, with height 0. |
 | `Tensor.EPRConcrete` | `eprFamily` | AR-11: concrete EPR family E m = I of shape m·m·1…1; instance of `EPRFamily`. |
+| `Arithmetic.RankSeparation`, `PairwiseFromRank` | `separate`, `tall-fresh`, `wide-fresh` | AR-11 (k = 3): span-or-separating-functional by Gaussian elimination; restriction to E₁₃ n and E₁₂ r from fresh columns. |
