@@ -16,8 +16,10 @@ module Tensor.MaskShape where
 
 open import Data.Nat.Base using (ℕ)
 open import Data.Bool.Base using (Bool; true; false)
-open import Data.List.Base using (List; []; _∷_)
+open import Data.Fin.Base using (Fin; zero; suc)
+open import Data.List.Base using (List; []; _∷_; length)
 open import Data.Product.Base using (_×_; _,_)
+open import Relation.Binary.PropositionalEquality using (_≡_)
 open import Data.Unit.Base using (⊤; tt)
 open import Data.Empty using (⊥)
 open import Tensor.Index using (Shape; Index)
@@ -69,3 +71,31 @@ rowsUp {d ∷ ds} (true  , N)  (true  , L)  ()
 rowsUp {d ∷ ds} (true  , N)  (false , L)  δ (i , a) = i , rowsUp N L δ a
 rowsUp {d ∷ ds} (false , N)  (true  , L)  δ a       = rowsUp N L δ a
 rowsUp {d ∷ ds} (false , N)  (false , L)  δ a       = rowsUp N L δ a
+
+-- The empty set of legs, the single leg k, and the membership of a leg in a mask.
+noMask : (ds : Shape) → Mask ds
+noMask []       = tt
+noMask (d ∷ ds) = false , noMask ds
+
+unitMask : (ds : Shape) → Fin (length ds) → Mask ds
+unitMask []       ()
+unitMask (d ∷ ds) zero    = true , noMask ds
+unitMask (d ∷ ds) (suc k) = false , unitMask ds k
+
+maskAt : (ds : Shape) → Mask ds → Fin (length ds) → Bool
+maskAt []       _            ()
+maskAt (d ∷ ds) (b , N)      zero    = b
+maskAt (d ∷ ds) (b , N)      (suc k) = maskAt ds N k
+
+-- A mask that omits leg k is disjoint from the single leg k.
+disj-noMask : ∀ {ds} (N : Mask ds) → Disj N (noMask ds)
+disj-noMask {[]}     _            = tt
+disj-noMask {d ∷ ds} (true  , N)  = disj-noMask N
+disj-noMask {d ∷ ds} (false , N)  = disj-noMask N
+
+disj-unitMask : ∀ ds (N : Mask ds) (k : Fin (length ds)) → maskAt ds N k ≡ false → Disj N (unitMask ds k)
+disj-unitMask []       _            ()
+disj-unitMask (d ∷ ds) (false , N)  zero    _ = disj-noMask N
+disj-unitMask (d ∷ ds) (true  , N)  zero    ()
+disj-unitMask (d ∷ ds) (true  , N)  (suc k) e = disj-unitMask ds N k e
+disj-unitMask (d ∷ ds) (false , N)  (suc k) e = disj-unitMask ds N k e
