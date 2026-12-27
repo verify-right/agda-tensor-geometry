@@ -2226,3 +2226,4 @@ These modules are on develop and are not on this branch.
 | `Tensor.LegSwap` | `Swap`, `swapT`, `act-swap`, `restricts-swap`, `restricts-unswap` | AR-11 non-prefix cuts: exchange of two adjacent legs at any position; the legwise action and restriction commute with it. |
 | `Tensor.LegSwapMask` | `swapMask`, `allEq-swap`, `eprM-swap`, `restricts-swapE`, `restricts-unswapE` | AR-11 non-prefix cuts: exchanging two legs of EprM P m gives EprM (swapMask s P) m (allEq is order independent). |
 | `Tensor.LegSwapPairs` | `swapPos`, `swap-pairF`, `maskAt-swap`, `∏-swapPos` | AR-11 non-prefix cuts: transposition of positions; pair masks, membership and position products under a leg exchange. |
+| `Tensor.LegSwapRank` | `Hop`, `sel-swap`, `merge-swap`, `rankCut-swap` | AR-11 non-prefix cuts: exchanging a marked and an unmarked adjacent leg preserves rankCut. |
