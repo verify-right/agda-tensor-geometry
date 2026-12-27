@@ -2193,3 +2193,4 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.PairwiseFill` | `wide-rank`, `tall-rank`, `fill` | AR-11 (k = 3): `PairwiseExtraction` for the greedy pivot data of a 3-tensor, hence Σ rᵢ ≤ q₁₂·q₁₃; tall side needs d₃+1 distinct scalars. |
 | `Arithmetic.DyadicApproxKFoldHetero`, `DyadicApproxKSel`, `DyadicApproxKPowerBlocks` | `ApproxK-fold-hetero`, `ApproxK-sel`, `ApproxK-power-blocks′` | Q3: ApproxK of (Y⊕Z)ⁿ against (X⊕Z)ⁿ from per-block ApproxK, height linear in n and independent of the number of blocks. |
 | `Arithmetic.HullWidthLam`, `HullDominanceUnconditional` | `q-half-per`, `hull-dominance-Lam-unconditional` | A.10: hullWidth R (half perimeter) ≤ Lam price for hull polygons of ≥ 2 sites; no width hypothesis. |
+| `Tensor.EPRConcrete13`, `Tensor.PairwiseGrowth` | `eprFamily13`, `assemble`, `k3-growth` | AR-11, k = 3: growth θ^a ≤ F(T) from pairwise extraction, for the cut leg 0 against legs 1,2. |
