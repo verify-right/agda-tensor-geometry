@@ -230,3 +230,21 @@ module _ (a b : ℕ) where
   coset-general : ∀ {c ℓ} {N : ℕ} (V : AbelianGroup c ℓ) (E : Emb (a + b) N) → _
   coset-general V E = coset-from-bag V E R₀ H₀ shuffle-unique-general
     shuffle-into-general shuffle-onto-general
+
+  -- every member of R₀ is block-increasing
+  R₀-Rok : All Rok R₀
+  R₀-Rok = R-all
+
+  -- the identity is a shuffle, and it occurs exactly once in R₀:  R₀ ↭ id ∷ R' with id ∉ R'
+  id-∈-R₀ : sp FP.id ∈ R₀
+  id-∈-R₀ = MemP.∈-filter⁺ S Rok? Rok-resp (allSPerms-complete (sp FP.id) refl)
+              (refl , ((λ _ _ _ _ lt → lt) , (λ _ _ _ _ lt → lt)))
+    where open Membership S using (_∈_)
+
+  id-once : ∃ λ (R' : List (SPerm (Fin (a + b)))) →
+    (Perm._↭_ S R₀ (sp FP.id ∷ R')) × All (λ z → ¬ (sp FP.id ≈ₛ z)) R'
+  id-once with remove S id-∈-R₀
+    where open import Arithmetic.UniqueListPermutation using (remove)
+  ... | R' , p with Unique-↭ S p R-unique
+    where open import Arithmetic.UniqueListPermutation using (Unique-↭)
+  ...   | nes ∷ _ = R' , p , nes
