@@ -112,6 +112,11 @@ module _ (K : OrderedDomain) (E : Embedding K) where
   sumL-cong {xs = []}     h = ≈-refl {fr 0#}
   sumL-cong {f = f} {g} {xs = x ∷ xs} h = ⊞-cong {f x} {g x} {sumL f xs} {sumL g xs} (h x) (sumL-cong {f = f} {g} {xs = xs} h)
 
+  -- congruence for functions that agree on the members of the list
+  sumL-cong∈ : ∀ {X : Set} {f g : X → Frac} {xs} → All (λ x → f x ≈ g x) xs → sumL f xs ≈ sumL g xs
+  sumL-cong∈ {xs = []}     []       = ≈-refl {fr 0#}
+  sumL-cong∈ {f = f} {g} {xs = x ∷ xs} (h ∷ hs) = ⊞-cong {f x} {g x} {sumL f xs} {sumL g xs} h (sumL-cong∈ {f = f} {g} {xs = xs} hs)
+
   sumL-⊞ : ∀ {X : Set} (f g : X → Frac) xs → sumL (λ x → f x ⊞ g x) xs ≈ sumL f xs ⊞ sumL g xs
   sumL-⊞ f g []       = ≈-sym {fr 0# ⊞ fr 0#} {fr 0#} (CS.⊞F-zeroʳ K E (fr 0#))
   sumL-⊞ f g (x ∷ xs) = ≈-trans {(f x ⊞ g x) ⊞ sumL (λ y → f y ⊞ g y) xs} {(f x ⊞ g x) ⊞ (sumL f xs ⊞ sumL g xs)} {(f x ⊞ sumL f xs) ⊞ (g x ⊞ sumL g xs)}
@@ -220,7 +225,7 @@ module _ (K : OrderedDomain) (E : Embedding K) where
   -- Σ_edges fr ℓ  ≤  quarter (Σ_sectors G), from the per-edge full-circle law and the
   -- per-sector bound.  `S x s` is the signed weight of edge x on sector s.
   edge-sum-le : ∀ {X Y : Set} (es : List X) (secs : List Y) (ℓ : X → Carrier) (S : X → Y → Frac) (G : Y → Frac) →
-    (∀ x → quarter (sumL (S x) secs) ≈ fr (ℓ x)) →
+    All (λ x → quarter (sumL (S x) secs) ≈ fr (ℓ x)) es →
     All (λ s → Le (sumL (λ x → S x s) es) (G s)) secs →
     Le (sumL (λ x → fr (ℓ x)) es) (quarter (sumL G secs))
   edge-sum-le es secs ℓ S G wire sec≤ = h5
@@ -240,7 +245,7 @@ module _ (K : OrderedDomain) (E : Embedding K) where
            (≈-sym {quarter XS} {QX} (sumL-hom quarter-Hom (λ x → sumL (S x) secs) es)) (≈-refl {quarter (sumL G secs)}) h3
     h5 : Le FX (quarter (sumL G secs))
     h5 = Le-≈ {FX} {QX} {quarter (sumL G secs)} {quarter (sumL G secs)}
-           (≈-sym {QX} {FX} (sumL-cong {f = λ x → quarter (sumL (S x) secs)} {g = λ x → fr (ℓ x)} {xs = es} wire))
+           (≈-sym {QX} {FX} (sumL-cong∈ {f = λ x → quarter (sumL (S x) secs)} {g = λ x → fr (ℓ x)} {xs = es} wire))
            (≈-refl {quarter (sumL G secs)}) h4
 
   ----------------------------------------------------------------------
@@ -331,7 +336,7 @@ module _ (K : OrderedDomain) (E : Embedding K) (T : OrderedDomain) (D : W.DivMap
   -- G the sector bound (Arithmetic.CroftonCanonicalFacts.Gw).
   width-bound : ∀ {X Y : Set} (es : List X) (secs : List Y) (ℓ : X → OrderedDomain.Carrier K)
     (S : X → Y → CP.Frac K E) (G : Y → CP.Frac K E) {wL} →
-    (∀ x → CP._≈_ K E (CW.quarter K E (sumL K E (S x) secs)) (fr (ℓ x))) →
+    All (λ x → CP._≈_ K E (CW.quarter K E (sumL K E (S x) secs)) (fr (ℓ x))) es →
     All (λ s → Le K E (sumL K E (λ x → S x s) es) (G s)) secs →
     wL ≤ q (T3.half K E (sumL K E (λ x → fr (ℓ x)) es)) →
     wL ≤ q (T3.half K E (CW.quarter K E (sumL K E G secs)))
