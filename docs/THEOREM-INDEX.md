@@ -2181,3 +2181,4 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.HullSpread` | `hull-spread`, `hullPolygon-spread` | A.10: extremes of ⟨u,·⟩ over a hull polygon are attained at sites, and the edge projections are unimodal with Σ\|⟨u,e⟩\| = 2(max−min). Item 3 of the width bound. |
 | `Arithmetic.SectorLinearity` | `wt-add`, `sumAdj-add`, `φV-add` | A.10: directional edge weight is additive in the direction (bilinearity of the cross product), with no sign condition. Item 1 of the width bound. |
 | `Arithmetic.HullWidthGlue` | `width-bound`, `edge-sum-le`, `spread-le-wd`, `sumL-swap` | A.10: width bound `wL ≤ q(½W*)` from four explicit hypotheses (wire law, nonnegativity, per-sector bound, polygon width). |
+| `Arithmetic.MaxFactorBound`, `Tensor.CutGrowth` | `max-factor`, `floor-root`, `Growth.cut-growth` | AR-11: arithmetic half of Cor 3.3 and the conditional AR-10 growth bound θ^⌊log₂R/(k−1)⌋; Thm 3.2 and the EPR growth law remain hypotheses. |
