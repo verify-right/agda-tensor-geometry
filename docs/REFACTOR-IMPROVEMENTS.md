@@ -12,6 +12,7 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 
 | Shared result | What it replaced | Commit | Lines |
 |---|---|---|---|
+| `Matrix.Base.delta-left`, `delta-right`, `Matrix.Identity`, `Probability.FibreSum.point`: a Kronecker delta selects one term of a sum (the unit law of the identity matrix) | fourteen inductions on `Fin` and five proofs that the identity matrix is symmetric, in four libraries; names and statements kept | probability `e2efdfa`, combinatorics `635c667`, linear-algebra `caa0f35`, agda-math `f7d2ed6`, tensor-geometry `75512fc` | clients +62 −159; shared lemmas +31 −4 |
 | `Shape.Separate`: functions that are extensions in each variable, with uniqueness and closure under operations | separate inductions for multilinear functions of numbers, of matrix rows, and in `Arithmetic.PluckerExchange` | linear-algebra `8fe6dc5`, `a3a4b49` | `PluckerExchange` +3 −23; `Matrix.Determinant.Multilinear` 14 lines shorter; new general modules |
 | `Matrix.Determinant.Multilinear`: det is the only alternating multilinear function with value 1 at I | separate proofs of det(AB), of the block-diagonal determinant and of Cauchy–Binet before grouping | linear-algebra `e6ff677` | +566 −418, with new general theorems |
 | `Fin.Elimination`: dependent elimination of `Fin (m + n)` by blocks and `Fin (m * n)` by pairs | twelve case analyses, each with its own transport or recursion | polynomial-algebra `6bf9a06`, linear-algebra `75c0480`, `fc0e099` | +37 −51, and the shared module (+38) |
