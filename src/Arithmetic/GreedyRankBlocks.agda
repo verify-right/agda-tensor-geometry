@@ -25,7 +25,9 @@ module Arithmetic.GreedyRankBlocks {q : ℕ}
 
 open import Data.Nat.Base as ℕ using (_≤_)
 import Data.Nat.Properties as ℕP
-open import Data.Fin.Base using (toℕ; combine; remQuot)
+open import Data.Fin.Base using (toℕ; combine; remQuot; inject≤)
+open import Data.Fin.Relation.Unary.Top using (View; ‵fromℕ; ‵inj₁; view)
+open import Function.Bundles using (module Equivalence)
 import Data.Fin.Base as Fin
 open import Data.Bool.Base using (if_then_else_)
 open import Relation.Nullary.Decidable using (does; ¬?)
@@ -44,8 +46,11 @@ private
   inv′ : ∀ {x} → ¬ (x ≡ 𝟘) → Σ (Fin q) λ y → _⊗_ x y ≡ 𝟙
   inv′ {x} nz = inverse x nz
 
-open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Field; Kernel; dot; module Solve)
+open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Field; Kernel; module Solve)
 open import LinearAlgebra.RankPreimage isField inverse nontrivial using (rank-same-kernel)
+open import LinearAlgebra.RankMono isField inverse nontrivial using (nullity-mono)
+open import LinearAlgebra.RankSum isField inverse nontrivial using (rank-stack)
+open import LinearAlgebra.RankSubspace isField inverse nontrivial using (stackM; stack-kernel)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (_ᵀ; rank-transpose)
 open import Tensor.RankPermutation isField inverse nontrivial using (dot-rowcong)
 open import Tensor.CutFlatten isField inverse nontrivial using (flatten; cat-uncat)
@@ -53,9 +58,10 @@ open import Tensor.IndexFin using (size; enum; ix; enum-ix)
 open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using (Tensor)
 open import Tensor.CutRankProduct (CommutativeRing.commutativeSemiring Field) using (cat; uncat)
 open import Arithmetic.PairwiseFromRank Field _≟_ inv′ using (col)
+open import Arithmetic.RankSeparation Field _≟_ inv′ using (dot)
 open import Arithmetic.PairwiseFill Field _≟_ inv′ using (rk)
 open import Arithmetic.PairwiseCount using (supp)
-open import Arithmetic.GreedyRankBridge isField inverse nontrivial using (flat; rank-flat)
+open import Arithmetic.GreedyRankBridge isField inverse nontrivial using (flat; rank-flat; flat-kernel; kernel-flat)
 open import Arithmetic.GreedyRankCut isField inverse nontrivial using (cutT; rank-increment)
 
 ------------------------------------------------------------------------
@@ -69,6 +75,49 @@ private
   supp-sum≤sum : ∀ {n} (r : Fin n → ℕ) → Σℕ (supp r) ≤ Σℕ r
   supp-sum≤sum {ℕ.zero} r = ℕ.z≤n
   supp-sum≤sum {ℕ.suc n} r = ℕP.+-mono-≤ (supp≤ (r Fin.zero)) (supp-sum≤sum (λ i → r (Fin.suc i)))
+
+------------------------------------------------------------------------
+-- rᵢ ≤ rank Mᵢ for the slices of a three-leg tensor
+
+module _ {d₁ d₂ d₃ : ℕ} (U : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) (s : Fin d₃) where
+  private
+    m = toℕ s
+    p₁ : ℕ.suc m ≤ d₃
+    p₁ = FinP.toℕ<n s
+    p₀ : m ≤ d₃
+    p₀ = ℕP.<⇒≤ p₁
+    F₀ : Matrix (m ℕ.* d₂) d₁
+    F₀ = flat (cutT p₀ U)
+    B : Matrix d₂ d₁
+    B y x = U (x , y , s , tt)
+
+    inj : ∀ (k : Fin m) → inject≤ (Fin.inject₁ k) p₁ ≡ inject≤ k p₀
+    inj k = FinP.toℕ-injective (trans (FinP.toℕ-inject≤ (Fin.inject₁ k) p₁) (trans (FinP.toℕ-inject₁ k) (sym (FinP.toℕ-inject≤ k p₀))))
+    last : inject≤ (Fin.fromℕ m) p₁ ≡ s
+    last = FinP.toℕ-injective (trans (FinP.toℕ-inject≤ (Fin.fromℕ m) p₁) (FinP.toℕ-fromℕ m))
+
+    cols-at : ∀ φ → Kernel F₀ φ → Kernel B φ → ∀ {l′ : Fin (ℕ.suc m)} → View l′ → ∀ y →
+              dot φ (col U (inject≤ l′ p₁) y) ≡ 𝟘
+    cols-at φ ku kv ‵fromℕ y = subst (λ t → dot φ (col U t y) ≡ 𝟘) (sym last) (kv y)
+    cols-at φ ku kv (‵inj₁ {i = i} _) y = subst (λ t → dot φ (col U t y) ≡ 𝟘) (sym (inj i)) (flat-kernel (cutT p₀ U) ku i y)
+
+    stack-incl : ∀ φ → Kernel (stackM F₀ B) φ → Kernel (flat (cutT p₁ U)) φ
+    stack-incl φ k = kernel-flat (cutT p₁ U) (λ l y → cols-at φ (proj₁ (Equivalence.to (stack-kernel F₀ B φ) k))
+                                                  (proj₂ (Equivalence.to (stack-kernel F₀ B φ) k)) (view l) y)
+
+    rank-prefix≤ : Solve.rank (flat (cutT p₁ U)) ≤ Solve.rank F₀ ℕ.+ Solve.rank B
+    rank-prefix≤ = ℕP.≤-trans rank≤stack (rank-stack F₀ B)
+      where
+      rank≤stack : Solve.rank (flat (cutT p₁ U)) ≤ Solve.rank (stackM F₀ B)
+      rank≤stack = ℕP.+-cancelʳ-≤ (Solve.nullity (stackM F₀ B)) _ _
+        (ℕP.≤-trans (ℕP.+-monoʳ-≤ (Solve.rank (flat (cutT p₁ U))) (nullity-mono (stackM F₀ B) (flat (cutT p₁ U)) stack-incl))
+                    (ℕP.≤-reflexive (trans (Solve.rank-nullity (flat (cutT p₁ U))) (sym (Solve.rank-nullity (stackM F₀ B))))))
+
+  -- rᵢ = rank [M₀ … Mᵢ] − rank [M₀ … Mᵢ₋₁] ≤ rank Mᵢ.
+  rk≤rank-slice : rk U s ≤ Solve.rank (λ x y → U (x , y , s , tt))
+  rk≤rank-slice = ℕP.+-cancelˡ-≤ (Solve.rank F₀) _ _
+    (ℕP.≤-trans (ℕP.≤-reflexive (sym (rank-increment U s)))
+      (ℕP.≤-trans rank-prefix≤ (ℕP.+-monoʳ-≤ (Solve.rank F₀) (ℕP.≤-reflexive (rank-transpose (λ x y → U (x , y , s , tt)))))))
 
 ------------------------------------------------------------------------
 -- Grouping the legs
@@ -136,3 +185,8 @@ module _ {ds ls : List ℕ} {b : ℕ} where
   supp-sum≤rank : (T : Tensor (ds ++ (ls ++ (b ∷ [])))) →
     Σℕ (supp (rk (regroup T))) ≤ Solve.rank (flatten {ds} {ls ++ (b ∷ [])} T)
   supp-sum≤rank T = ℕP.≤-trans (supp-sum≤sum (rk (regroup T))) (ℕP.≤-reflexive (sym (rank-flatten-sum T)))
+
+  -- rᵢ ≤ rank Mᵢ, where Mᵢ is the k₀-flattening of the slice at the L-index i.
+  rk≤rank-block : (T : Tensor (ds ++ (ls ++ (b ∷ [])))) (l : Fin (size ls)) →
+    rk (regroup T) l ≤ Solve.rank (block T l)
+  rk≤rank-block T l = rk≤rank-slice (regroup T) l
