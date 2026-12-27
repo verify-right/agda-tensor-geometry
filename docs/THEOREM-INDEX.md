@@ -1913,6 +1913,7 @@ All declarations below are conditional on the named hypotheses. None asserts tha
 | Module | Statement |
 |---|---|
 | [`Arithmetic.SpectralCertificate`](../src/Arithmetic/SpectralCertificate.agda) | `SpectralCertificate P X`: `crossing-lower-bound`, `target-lower`, `no-decomposition`, with `NetworkFactorization` and the wire bounds as hypotheses. Existence (L1) and Theorem 1.2 are not claimed. |
+| [`Arithmetic.SpectralWireDischarge`](../src/Arithmetic/SpectralWireDischarge.agda) | `summand-bound`: `cor-3-3-general-length` plus a `WireRealization` (object map respecting restriction, EPR tensors below wires, `NetWire` pairs) gives `φ (obj A) ≤ E (k · dist)`, the upper-bound half of `NetworkFactorization`. It does not give `wire-lower` or the Diagonal base value; those stay hypotheses. |
 | [`Arithmetic.BinarySqueeze`](../src/Arithmetic/BinarySqueeze.agda) | If 2^a ≤ q^m < 2^(a+1), then ⟨2^a⟩ ≲ ⟨q⟩^{⊗m} ≲ ⟨2^(a+1)⟩ and `a·d ≤ m·F⟨q⟩ ≤ (a+1)·d` for d = F⟨2⟩ (`Tensors.squeeze`, `Prices.price-squeeze`); uniqueness of the price of ⟨q⟩ under an explicit `Arch`. |
 | [`Combinatorics.BehrendCleared`](../src/Combinatorics/BehrendCleared.agda) | `behrend-cleared`: for j, u and s = 4j+u+4 there is a duplicate-free progression-free list L below 2^(s·s) with (2^(s·s))^j ≤ length L^(j+1). |
 | [`Arithmetic.Preflat`](../src/Arithmetic/Preflat.agda) | `Over.Preflat`: laws zero, mono, mul, push and the all-pairs wire law, no sum law; `Over.Derived` gives `price-squeeze`, `unique` and related facts. |
