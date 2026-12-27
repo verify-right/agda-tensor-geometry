@@ -43,20 +43,19 @@ open import Tensor.EPRConcrete K.commutativeSemiring using (eprFamily)
 open import Tensor.EPRConcrete13 K.commutativeSemiring using (eprFamily13)
 open import Arithmetic.PairwiseFill R _≟_ inv using (Scalars; rk; wide-rank; tall-rank)
 
-private
-  -- A maximum of the pivot counts at which t restricts to E₁₂.
-  max-wide : ∀ {d₁ d₂ d₃} (t : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) → Restricts t (E₁₂ 0) → ∀ d (f : Fin d → ℕ) →
-             (∀ i → Restricts t (E₁₂ (f i))) → ∃ λ m → (∀ i → f i ≤ m) × Restricts t (E₁₂ m)
-  max-wide t z₀ zero f w = 0 , (λ ()) , z₀
-  max-wide t z₀ (suc d) f w with max-wide t z₀ d (λ i → f (suc i)) (λ i → w (suc i))
-  ... | m , le , rm with ℕP.⊔-sel (f zero) m
-  ...   | inj₁ e = f zero ⊔ m , (λ { zero → ℕP.m≤m⊔n _ _ ; (suc i) → ℕP.≤-trans (le i) (ℕP.n≤m⊔n _ _) })
-                  , subst (λ x → Restricts t (E₁₂ x)) (sym e) (w zero)
-  ...   | inj₂ e = f zero ⊔ m , (λ { zero → ℕP.m≤m⊔n _ _ ; (suc i) → ℕP.≤-trans (le i) (ℕP.n≤m⊔n _ _) })
-                  , subst (λ x → Restricts t (E₁₂ x)) (sym e) rm
+-- A maximum of the pivot counts at which t restricts to E₁₂.
+max-wide : ∀ {d₁ d₂ d₃} (t : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) → Restricts t (E₁₂ 0) → ∀ d (f : Fin d → ℕ) →
+           (∀ i → Restricts t (E₁₂ (f i))) → ∃ λ m → (∀ i → f i ≤ m) × Restricts t (E₁₂ m)
+max-wide t z₀ zero f w = 0 , (λ ()) , z₀
+max-wide t z₀ (suc d) f w with max-wide t z₀ d (λ i → f (suc i)) (λ i → w (suc i))
+... | m , le , rm with ℕP.⊔-sel (f zero) m
+...   | inj₁ e = f zero ⊔ m , (λ { zero → ℕP.m≤m⊔n _ _ ; (suc i) → ℕP.≤-trans (le i) (ℕP.n≤m⊔n _ _) })
+                , subst (λ x → Restricts t (E₁₂ x)) (sym e) (w zero)
+...   | inj₂ e = f zero ⊔ m , (λ { zero → ℕP.m≤m⊔n _ _ ; (suc i) → ℕP.≤-trans (le i) (ℕP.n≤m⊔n _ _) })
+                , subst (λ x → Restricts t (E₁₂ x)) (sym e) rm
 
-  zero-wide : ∀ {d₁ d₂ d₃} (t : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) → Restricts t (E₁₂ 0)
-  zero-wide t = restricts ((λ ()) ∷ (λ ()) ∷ (λ _ _ → K.0#) ∷ []) (λ { (() , _) })
+zero-wide : ∀ {d₁ d₂ d₃} (t : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) → Restricts t (E₁₂ 0)
+zero-wide t = restricts ((λ ()) ∷ (λ ()) ∷ (λ _ _ → K.0#) ∷ []) (λ { (() , _) })
 
 module _ {M : OrderedMonoid} (S : Spectrum (tensorAlgebra 2) M) where
   open OrderedMonoid M
