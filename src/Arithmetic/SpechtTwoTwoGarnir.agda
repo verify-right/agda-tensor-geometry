@@ -31,6 +31,8 @@ open import Level using (0ℓ)
 
 open import Arithmetic.SpechtTwoTwo
 open import Arithmetic.SignedEndomorphismSum
+open import Arithmetic.TorsionFreeCancellation
+open import Data.Nat.Base using (suc)
 
 private
   mk : ∀ {a b c d e f a′ b′ c′ d′ e′ f′} →
@@ -100,25 +102,19 @@ N-vanishes = refl
 twice-G : rep (length H) (signed-sum R e₁) ≡ zeroV
 twice-G = garnir-vanishing R H e₁ H-acts N-vanishes
 
--- cancel 2 in ℚ: x + (x + 0) = 0 → x = 0
-double : ∀ x → x + (x + 0ℚ) ≡ 0ℚ → x + x ≡ 0ℚ
-double x p = trans (cong (x +_) (sym (ℚP.+-identityʳ x))) p
+-- V is torsion-free: each coordinate is an additive map to ℚ (Arithmetic.TorsionFreeCancellation)
+private
+  open Pull V-abelianGroup
+  coord : (φ : V → ℚ) → (∀ x y → φ (x ⊕ y) ≡ φ x + φ y) → φ zeroV ≡ 0ℚ →
+          ∀ n v → rep (suc n) v ≡ zeroV → φ v ≡ 0ℚ
+  coord φ φ-⊕ φ-0 = φ-torsionFree φ (cong φ) φ-⊕ φ-0
 
-half : ∀ x → x + (x + 0ℚ) ≡ 0ℚ → x ≡ 0ℚ
-half x p = go (ℚP.<-cmp x 0ℚ)
-  where
-    q : x + x ≡ 0ℚ
-    q = double x p
-    go : Tri (x < 0ℚ) (x ≡ 0ℚ) (0ℚ < x) → x ≡ 0ℚ
-    go (tri≈ _ eq _) = eq
-    go (tri< lt _ _) = contradiction (subst (_< 0ℚ) q (ℚP.+-mono-< lt lt)) (ℚP.<-irrefl refl)
-    go (tri> _ _ gt) = contradiction (subst (0ℚ <_) q (ℚP.+-mono-< gt gt)) (ℚP.<-irrefl refl)
-
-half-V : ∀ v → rep 2 v ≡ zeroV → v ≡ zeroV
-half-V ⟨ a , b , c , d , e , f ⟩ pr =
-  mk (half a (cong V.p pr)) (half b (cong V.q pr)) (half c (cong V.r pr))
-     (half d (cong V.s pr)) (half e (cong V.t pr)) (half f (cong V.u pr))
+torsionFree-V : TorsionFree V-abelianGroup
+torsionFree-V n ⟨ a , b , c , d , e , f ⟩ z =
+  mk (coord V.p (λ _ _ → refl) refl n _ z) (coord V.q (λ _ _ → refl) refl n _ z)
+     (coord V.r (λ _ _ → refl) refl n _ z) (coord V.s (λ _ _ → refl) refl n _ z)
+     (coord V.t (λ _ _ → refl) refl n _ z) (coord V.u (λ _ _ → refl) refl n _ z)
 
 -- Σ_{r∈R} sgn r · r e_t = e_t − (2 3) e_t − (3 4) e_t = 0
 G-vanishes : signed-sum R e₁ ≡ zeroV
-G-vanishes = half-V (signed-sum R e₁) twice-G
+G-vanishes = garnir-cancel V-abelianGroup torsionFree-V {R} {H} {e₁} 1 refl twice-G
