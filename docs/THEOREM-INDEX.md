@@ -2199,3 +2199,5 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.DyadicApproxKPackage` | `dsum-⪯`, `ApproxK→Approx`, `package-linear` | Q3: X ⪯[B] Y gives direct X Z ⪯[B′] direct Y Z with B′ linear when B is; handles Y ≡ 0. |
 | `Tensor.LegPermutation`, `Tensor.SymmetricSpectrum` | `restricts-swap`, `restricts-rot`, `SymmetricSpectrum`, `k3-growth-cut₁′`, `k3-growth-cut₂′` | Restriction is invariant under leg permutation of three-leg tensors; k = 3 growth for the other cuts under a symmetric spectrum. |
 | `Arithmetic.HullDominanceRad` | `hull-dominance-Lam-Rad` | A.10: hull half-perimeter ≤ Lam price over Rad (any rational hull of ≥ 2 sites); no width hypothesis. |
+| `Tensor.AdmissibleWordTerms` | `WTerm`, `toTerm`, `presentation`, `factor≤`, `mkCBlocked-w` | AR-9: typed word terms with the presentation and factor bound by construction. |
+| `Tensor.FlatteningRankProduct` | `F₃-mono`, `F₃-K`, `F₃-one`, `F₃-swap`, `F₃-rot`, `flatteningRankProduct-symmetric` | AR-11: the product of the three single-leg flattening ranks is a symmetric Spectrum on three-leg tensors over Fin q. |
