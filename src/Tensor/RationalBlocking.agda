@@ -65,3 +65,28 @@ power R Rg {k} S L X nz a b ba hx rate n =
   floor-bound : ∀ x → D * x ≤ U → x ≤ U / D
   floor-bound x h = ≤-trans (≤-reflexive (sym (m*n/n≡m x D)))
     (/-monoˡ-≤ D (≤-trans (≤-reflexive (*-comm x D)) h))
+
+open import Tensor.RateTransferConst A using (const-poly)
+open import Arithmetic.OverheadElim using (overhead-elim-bounded)
+open import Data.Nat.Base using (s≤s; z≤n)
+open import Relation.Binary.PropositionalEquality using (_≡_; trans; cong)
+
+-- For each fixed outer length n the constant c n can be arbitrarily large.
+-- Eliminate it in m before eliminating the polynomial p in n.
+double-limit : ∀ D N (p c M : ℕ → ℕ) a b r s →
+  (∀ n → N ≤ n → p n ≤ suc n ^ D) →
+  (∀ n → N ≤ n → ∀ m → M n ≤ m →
+    ((b * r) ^ n) ^ m ≤ p n ^ m * (c n * ((a * s) ^ n) ^ m)) →
+  b * r ≤ a * s
+double-limit D N p c M a b r s poly h =
+  overhead-elim-bounded D N p (b * r) (a * s) poly λ n hn →
+    overhead-elim-bounded (c n) (suc (M n)) (λ _ → c n)
+      ((b * r) ^ n) (p n * (a * s) ^ n)
+      (λ m hm → const-poly (c n) m (≤-trans (s≤s z≤n) hm))
+      (λ m hm → ≤-trans (h n hn m (≤-trans (n≤1+n (M n)) hm))
+        (≤-reflexive (shuffle (p n) (c n) ((a * s) ^ n) m)))
+  where
+  shuffle : ∀ x y z m → x ^ m * (y * z ^ m) ≡ y * (x * z) ^ m
+  shuffle x y z m = trans (sym (*-assoc (x ^ m) y (z ^ m)))
+    (trans (cong (_* z ^ m) (*-comm (x ^ m) y))
+    (trans (*-assoc y (x ^ m) (z ^ m)) (cong (y *_) (sym (^-distribʳ-* m x z)))))
