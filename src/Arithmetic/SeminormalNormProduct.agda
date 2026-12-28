@@ -11,7 +11,9 @@
 --   * `inversionProduct-columnFilled`: R(t_c) = 1;
 --   * `norm-product`: ‖v_i‖² = ‖v_c‖² R(t_i);
 --   * `norm-columnFilled`: ‖v_c‖² = |C|, the order of the column group of t_c;
---   * `norm-formula`: ‖v_i‖² = |C| R(t_i).
+--   * `columnGroup-factorials`: |C| = ∏_c h_c!, where h_c are the column lengths of the shape;
+--   * `norm-formula`: ‖v_i‖² = |C| R(t_i);
+--   * `norm-closed`: ‖v_i‖² = ∏_c h_c! · R(t_i).
 --
 -- An exchange moves one pair of cells into the product and keeps the order of every other pair; the norm changes
 -- by the same factor (`Arithmetic.SeminormalTabloidNorm.norm-raise`).  No standard tabloid lies below {t_c}, so v_c is
@@ -33,17 +35,16 @@ import Data.Fin.Properties as FinP
 open import Data.Integer.Base as ℤ using (+_)
 import Data.Integer.Properties as ℤP
 import Data.Integer.Tactic.RingSolver as ZRing
-open import Data.List.Base using (List; []; _∷_; length)
+open import Data.List.Base using (List; []; _∷_; length; map; product)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
-open import Data.Nat.Base as ℕ using (ℕ; suc; _∸_) renaming (_<_ to _<ℕ_)
+open import Data.Nat.Base as ℕ using (ℕ; suc; _∸_; _!) renaming (_<_ to _<ℕ_)
 import Data.Nat.Properties as ℕP
-open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
+open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ)
 import Data.Rational.Properties as QP
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Function.Base using (_∘_)
 open import Relation.Binary.PropositionalEquality
-  using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst; module ≡-Reasoning)
+  using (_≡_; refl; sym; trans; cong; cong₂; subst; module ≡-Reasoning)
 open import Relation.Nullary using (¬_; Dec; yes; no)
 open import Relation.Nullary.Decidable using (_×?_)
 
@@ -62,15 +63,17 @@ open import Arithmetic.SeminormalMatrix using (ExchangedAt; inverseDistance; inv
 open import Arithmetic.SeminormalProduct using
   (recip; ν-recip; weight; value; value-yes; value-no; qprod-cong; qprod-ones; qprod-change)
 open import Arithmetic.SeminormalTabloidNorm using (norm; norm-raise)
-open import Arithmetic.SeminormalVector using (monic; seminormal-vector; rationalCombination)
+open import Arithmetic.SeminormalVector using (seminormal-vector; rationalCombination)
 open import Arithmetic.StandardExchangeInduction using
-  (ColumnFilled; columnFilled-mono; columnFilled-unique; columnFilled-minimal; exchange-induction; transpose-mono)
+  (ColumnFilled; columnFilled-mono; columnFilled-unique; columnFilled-minimal; columnFilled-exists; exchange-induction; transpose-mono)
 open import Arithmetic.StandardPolytabloidBasis using (polytabloid-coordinate)
 open import Arithmetic.TableauBlocks using (cell-inj)
 import Arithmetic.TableauPosBridge as TPB
-open import Arithmetic.TabloidDominance using (Tabloid; _◁_; ◁-cong)
+open import Arithmetic.YoungSubgroupOrder using
+  (columnGroup-order; multiplicity-permute; column-multiplicity; column-bound; productBelow-cong; columnFactorials)
+open import Arithmetic.TabloidDominance using (_◁_; ◁-cong)
 open import Arithmetic.TabloidDominanceGeneral using (module Swap)
-open import Arithmetic.TabloidInnerProduct using (form; form-cong)
+open import Arithmetic.TabloidInnerProduct using (form-cong)
 
 private
   module ∏ = Sum QP.*-1-commutativeMonoid
@@ -316,3 +319,25 @@ module _ (cs : Shape) (P : Partition cs) where
   norm-formula : ∀ c → ColumnFilled cs P c → ∀ i →
     norm cs P i ≡ ν (length (ColumnGroup ℕP._≟_ (positionAt c))) ℚ.* inversionProduct i
   norm-formula c fc i = trans (norm-product c fc i) (cong (ℚ._* inversionProduct i) (norm-columnFilled c fc))
+
+  -- |C| = ∏_c h_c!, for the positions of the entries in any t_i
+  columnGroup-factorials : ∀ i → length (ColumnGroup ℕP._≟_ (positionAt i)) ≡ product (map _! cs)
+  columnGroup-factorials i = trans
+    (columnGroup-order (positionAt i) (length cs) (λ x → column-bound cs (at i x)))
+    (trans (productBelow-cong (length cs) (λ c → cong _! (trans
+        (multiplicity-permute (λ k → proj₁ (cell cs k)) cells c) (column-multiplicity cs c))))
+      (columnFactorials cs))
+    where
+    t : Tableau
+    t = proj₁ (proj₁ (tableauAt cs P i))
+    cells : FP.Permutation n n
+    cells = FP.permutation (at i) (entry t)
+      (λ a → TPB.at-unique (cell cs) rowBound (cell-inj cs) t a (entry t a) refl)
+      (TPB.at-entry (cell cs) rowBound (cell-inj cs) t)
+
+  -- ‖v_i‖² = ∏_c h_c! · R(t_i)
+  norm-closed : ∀ i → norm cs P i ≡ ν (product (map _! cs)) ℚ.* inversionProduct i
+  norm-closed i = from (columnFilled-exists cs P i)
+    where
+    from : (∃ λ c → ColumnFilled cs P c) → norm cs P i ≡ ν (product (map _! cs)) ℚ.* inversionProduct i
+    from (c , fc) = trans (norm-formula c fc i) (cong (λ k → ν k ℚ.* inversionProduct i) (columnGroup-factorials c))
