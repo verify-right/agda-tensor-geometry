@@ -92,7 +92,7 @@ wL≡wDirD D nd (x ∷ xs) cal =
 
 private
   wDirD-members : ∀ D {A B} → (∀ {y} → y ∈ A → y ∈ B) → (∀ {y} → y ∈ B → y ∈ A) → wDirD D A ≡ wDirD D B
-  wDirD-members D f g = wDirD-hull D (hull-sub f) (hull-sub g)
+  wDirD-members D {A} {B} f g = wDirD-hull D {A} {B} (hull-sub f) (hull-sub g)
 
   ++-⊆ : ∀ {x y : Point} {C : List Point} {p} → p ∈ (x ∷ y ∷ C) → p ∈ ((x ∷ C) ++ (y ∷ C))
   ++-⊆ {x} {y} {C} (here q) = ∈-++⁺ˡ {xs = x ∷ C} {ys = y ∷ C} (here q)
@@ -108,7 +108,7 @@ private
 
   -- The four equations of a certificate, with wL kept abstract.
   eq-xyC : ∀ {C x y D} → EuclidCalibrationD C x y D → WP.wL (x ∷ y ∷ C) ≡ wDirD D ((x ∷ C) ++ (y ∷ C))
-  eq-xyC {C} {x} {y} {D} c = trans (wL≡wDirD D nonneg (x ∷ y ∷ C) cal-xyC) (wDirD-members D ++-⊆ ++-⊇)
+  eq-xyC {C} {x} {y} {D} c = trans (wL≡wDirD D nonneg (x ∷ y ∷ C) cal-xyC) (wDirD-members D {x ∷ y ∷ C} {(x ∷ C) ++ (y ∷ C)} ++-⊆ ++-⊇)
     where open EuclidCalibrationD c
 
 -- Pair for wL on one instance, from a calibration certificate.

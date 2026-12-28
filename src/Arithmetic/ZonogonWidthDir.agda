@@ -22,14 +22,14 @@ import Arithmetic.ChainSpreadOver K (standard K) as C
 import Arithmetic.ProjectionChain as R
 import Arithmetic.ProjectionChainEmbed K E as Em
 import Arithmetic.ProjectionChainOver K (standard K) as P
+import Arithmetic.WeightedSum as WeightedSum
 open import Arithmetic.PolygonWidthIdentity using (½)
 open import Data.List.Base using (List; []; _∷_; _++_; map)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Membership.Propositional.Properties using (∈-map⁺; ∈-map⁻)
-open import Data.List.Relation.Unary.All using (All; []; _∷_)
 import Data.List.Relation.Unary.All as All
 open import Data.List.Relation.Unary.Any using (here)
-open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
+open import Data.Product.Base using (_×_; _,_; ∃)
 open import Data.Rational.Base as ℚ using (ℚ; 1ℚ)
 import Data.Integer.Base
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
@@ -99,77 +99,30 @@ wid-vertices Pg p u =
 ------------------------------------------------------------------------
 -- Weights
 
-WeightsD : Set
-WeightsD = List (Dir × Carrier)
-
-NonNegD : WeightsD → Set
-NonNegD = All (λ d → 0# ≤ proj₂ d)
+open WeightedSum K {Dir} public using () renaming (Weights to WeightsD; NonNeg to NonNegD)
+open WeightedSum K {Dir} hiding (Weights; NonNeg)
 
 wDirD : WeightsD → List Point → Carrier
-wDirD [] A = 0#
-wDirD ((u , c) ∷ D) A = c * wid u A + wDirD D A
+wDirD D A = weighted D (λ u → wid u A)
 
 cabD : WeightsD → Point → Carrier
-cabD [] e = 0#
-cabD ((u , c) ∷ D) e = c * ∣ dotP u e ∣ + cabD D e
-
-private
-  rearr : ∀ a b x y → (a + b) + (x + y) ≡ (a + x) + (b + y)
-  rearr = λ a b x y → solve 4 (λ a b x y → ((a :+ b) :+ (x :+ y)) := ((a :+ x) :+ (b :+ y))) refl a b x y
-
-  split : ∀ c p q → c * (p + q) ≡ c * p + c * q
-  split = λ c p q → solve 3 (λ c p q → (c :* (p :+ q)) := ((c :* p) :+ (c :* q))) refl c p q
-
-  comb′ : ∀ h c a s → c * (h * a) + h * s ≡ h * (c * a + s)
-  comb′ = λ h c a s → solve 4 (λ h c a s → ((c :* (h :* a)) :+ (h :* s)) := (h :* ((c :* a) :+ s))) refl h c a s
-
-  ≤-cast′ : ∀ {x x′ y y′} → x ≡ x′ → y ≡ y′ → x′ ≤ y′ → x ≤ y
-  ≤-cast′ refl refl h = h
-
-  head : ∀ {c p q r s} → 0# ≤ c → p + q ≤ r + s → c * p + c * q ≤ c * r + c * s
-  head 0≤c h = ≤-cast′ (sym (split _ _ _)) (sym (split _ _ _)) (*-monoˡ-≤-nonneg _ 0≤c h)
+cabD D e = weighted D (λ u → ∣ dotP u e ∣)
 
 wDirD-hull : ∀ D {A B} → (∀ {x} → InHull A x → InHull B x) → (∀ {x} → InHull B x → InHull A x) → wDirD D A ≡ wDirD D B
-wDirD-hull [] _ _ = refl
-wDirD-hull ((u , c) ∷ D) AB BA = cong₂ _+_ (cong (c *_) (wid-hull u AB BA)) (wDirD-hull D AB BA)
-
-wDirD-[] : ∀ D → wDirD D [] ≡ 0#
-wDirD-[] [] = refl
-wDirD-[] ((u , c) ∷ D) = trans (cong₂ _+_ (trans (cong (c *_) (+-identityˡ 0#)) (*-zeroʳ c)) (wDirD-[] D)) (+-identityˡ 0#)
+wDirD-hull D AB BA = weighted-cong D λ u → wid-hull u AB BA
 
 wDirD-point : ∀ D x → wDirD D (x ∷ []) ≡ 0#
-wDirD-point [] x = refl
-wDirD-point ((u , c) ∷ D) x = trans (cong₂ _+_ (trans (cong (c *_) (wid-point u x)) (*-zeroʳ c)) (wDirD-point D x)) (+-identityˡ 0#)
+wDirD-point D x = weighted-zero D λ u → wid-point u x
+
+wDirD-[] : ∀ D → wDirD D [] ≡ 0#
+wDirD-[] D = weighted-zero D λ _ → +-identityˡ 0#
 
 wDirD-mono : ∀ {D} → NonNegD D → ∀ {A B x} → x ∈ A → (∀ {p} → p ∈ A → p ∈ B) → wDirD D A ≤ wDirD D B
-wDirD-mono [] x∈A AB = ≤-refl
-wDirD-mono {(u , c) ∷ D} (0≤c ∷ nd) x∈A AB = +-mono-≤ (*-monoˡ-≤-nonneg c 0≤c (wid-mono u x∈A AB)) (wDirD-mono nd x∈A AB)
+wDirD-mono nd x∈A AB = weighted-mono nd λ u → wid-mono u x∈A AB
 
 wDirD-sub : ∀ {D} → NonNegD D → ∀ {A B I x} → x ∈ I → (∀ {y} → y ∈ I → y ∈ A) → (∀ {y} → y ∈ I → y ∈ B) →
   wDirD D (A ++ B) + wDirD D I ≤ wDirD D A + wDirD D B
-wDirD-sub [] x∈I IA IB = ≤-refl
-wDirD-sub {(u , c) ∷ D} (0≤c ∷ nd) {A} {B} {I} x∈I IA IB =
-  ≤-cast′ (rearr (c * wid u (A ++ B)) (wDirD D (A ++ B)) (c * wid u I) (wDirD D I))
-          (rearr (c * wid u A) (wDirD D A) (c * wid u B) (wDirD D B))
-          (+-mono-≤ (head 0≤c (wid-sub u x∈I IA IB)) (wDirD-sub nd x∈I IA IB))
-
-------------------------------------------------------------------------
--- Edge sum
-
-sumD-nil : ∀ es → C.sumK (map (cabD []) es) ≡ 0#
-sumD-nil [] = refl
-sumD-nil (e ∷ es) = trans (+-identityˡ _) (sumD-nil es)
-
-sum-cabD : ∀ c u D es → C.sumK (map (cabD ((u , c) ∷ D)) es) ≡ c * C.sumK (map (λ e → ∣ dotP u e ∣) es) + C.sumK (map (cabD D) es)
-sum-cabD c u D [] = sym (trans (cong₂ _+_ (*-zeroʳ c) refl) (+-identityˡ 0#))
-sum-cabD c u D (e ∷ es) =
-  trans (cong (λ t → (c * ∣ dotP u e ∣ + cabD D e) + t) (sum-cabD c u D es))
-  (trans (rearr (c * ∣ dotP u e ∣) (cabD D e) (c * C.sumK (map (λ e → ∣ dotP u e ∣) es)) (C.sumK (map (cabD D) es)))
-         (cong₂ _+_ (sym (split c _ _)) refl))
+wDirD-sub nd x∈I IA IB = weighted-mono₂ nd λ u → wid-sub u x∈I IA IB
 
 wDirD-vertices : ∀ D (Pg : R.Polygon) p → wDirD D (R.vertices p (R.edges Pg)) ≡ ι ½ * C.sumK (map (cabD D) (R.edges Pg))
-wDirD-vertices [] Pg p = sym (trans (cong (ι ½ *_) (sumD-nil (R.edges Pg))) (*-zeroʳ (ι ½)))
-wDirD-vertices ((u , c) ∷ D) Pg p =
-  trans (cong₂ _+_ (cong (c *_) (wid-vertices Pg p u)) (wDirD-vertices D Pg p))
-  (trans (comb′ (ι ½) c (C.sumK (map (λ e → ∣ dotP u e ∣) (R.edges Pg))) (C.sumK (map (cabD D) (R.edges Pg))))
-         (cong (ι ½ *_) (sym (sum-cabD c u D (R.edges Pg)))))
+wDirD-vertices D Pg p = weighted-edges D (ι ½) (λ u e → ∣ dotP u e ∣) (R.edges Pg) (wid-vertices Pg p)

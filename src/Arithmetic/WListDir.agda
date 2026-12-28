@@ -66,7 +66,7 @@ wL≡wDir (x ∷ xs) = trans (cong (R._*_ (R.½)) (perF≡sumL (edges P)))
 
 private
   wDir-members : ∀ {A B} → (∀ {y} → y ∈ A → y ∈ B) → (∀ {y} → y ∈ B → y ∈ A) → wDir D A ≡ wDir D B
-  wDir-members f g = wDir-hull D (hull-sub f) (hull-sub g)
+  wDir-members {A} {B} f g = wDir-hull D {A} {B} (hull-sub f) (hull-sub g)
 
   ++-⊆ : ∀ {x y : Point} {C : List Point} {p} → p ∈ (x ∷ y ∷ C) → p ∈ ((x ∷ C) ++ (y ∷ C))
   ++-⊆ {x} {y} {C} (here q) = ∈-++⁺ˡ {xs = x ∷ C} {ys = y ∷ C} (here q)
@@ -86,7 +86,7 @@ module Transfer (w : List Point → ℚ) (eq : ∀ A → w A ≡ wDir D A) where
   pair {C} {x} {y} {b} b∈C = subst₂ _≤_ (sym EqL) (sym Rr) core
     where
     EqL : w (x ∷ y ∷ C) + w C ≡ wDir D ((x ∷ C) ++ (y ∷ C)) + wDir D C
-    EqL = cong₂ _+_ (trans (eq (x ∷ y ∷ C)) (wDir-members ++-⊆ ++-⊇)) (eq C)
+    EqL = cong₂ _+_ (trans (eq (x ∷ y ∷ C)) (wDir-members {x ∷ y ∷ C} {(x ∷ C) ++ (y ∷ C)} ++-⊆ ++-⊇)) (eq C)
     Rr : w (x ∷ C) + w (y ∷ C) ≡ wDir D (x ∷ C) + wDir D (y ∷ C)
     Rr = cong₂ _+_ (eq (x ∷ C)) (eq (y ∷ C))
     core : (wDir D ((x ∷ C) ++ (y ∷ C)) + wDir D C) ≤ (wDir D (x ∷ C) + wDir D (y ∷ C))

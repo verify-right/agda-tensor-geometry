@@ -18,23 +18,23 @@
 module Arithmetic.DirectionalWidth where
 
 open import Arithmetic.ConvexSplit using (Point)
-open import Arithmetic.EdgeCutGeometry using (hull-sub)
 open import Arithmetic.HullHalfPlane using (hull-halfplane)
 open import Arithmetic.OrderedGroup using (ℚ-group)
 open import Arithmetic.ListPrice ℚ-group using (ListPrice)
 open import Arithmetic.PlanarHull using (InHull; hull-point; hull-empty)
+open import Arithmetic.RationalOrderedDomain using (ℚ-domain)
 open import Arithmetic.SupportFunction using (dot; IsMax; ismax; max-exists; support-union; support-mono; support-sub)
+import Arithmetic.WeightedSum as WeightedSum
 open import Data.Empty using (⊥-elim)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Membership.Propositional using (_∈_)
-open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ; ∈-++⁺ʳ)
-open import Data.List.Relation.Unary.All using (All; []; _∷_)
+open import Data.List.Membership.Propositional.Properties using (∈-++⁺ˡ)
 open import Data.List.Relation.Unary.Any using (here; there)
-open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
-open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _*_; -_; _≤_; _⊔_; nonNegative)
+open import Data.Product.Base using (_,_; proj₁; proj₂)
+open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _*_; -_; _≤_; _⊔_)
 import Data.Rational.Properties as Q
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong₂; subst)
 
 ------------------------------------------------------------------------
 -- Total support value
@@ -124,47 +124,27 @@ wid-hull u {x ∷ A} {y ∷ B} AB BA = cong₂ _+_ (one u) (one (neg u))
 ------------------------------------------------------------------------
 -- Weighted sum over a finite list of directions
 
-Weights : Set
-Weights = List (Point × ℚ)
-
-NonNeg : Weights → Set
-NonNeg = All (λ d → 0ℚ ≤ proj₂ d)
+open WeightedSum ℚ-domain {Point} public using (Weights; NonNeg)
+open WeightedSum ℚ-domain {Point} hiding (Weights; NonNeg)
 
 wDir : Weights → List Point → ℚ
-wDir [] A = 0ℚ
-wDir ((u , c) ∷ D) A = c * wid u A + wDir D A
-
-private
-  nn : ∀ {c} → 0ℚ ≤ c → ∀ {x y} → x ≤ y → c * x ≤ c * y
-  nn {c} 0≤c = Q.*-monoˡ-≤-nonNeg c {{nonNegative 0≤c}}
-
-  split : ∀ a b c → a * (b + c) ≡ a * b + a * c
-  split = solve-∀
+wDir D A = weighted D (λ u → wid u A)
 
 wDir-hull : ∀ D {A B} → (∀ {x} → InHull A x → InHull B x) → (∀ {x} → InHull B x → InHull A x) → wDir D A ≡ wDir D B
-wDir-hull [] _ _ = refl
-wDir-hull ((u , c) ∷ D) AB BA = cong₂ _+_ (cong (c *_) (wid-hull u AB BA)) (wDir-hull D AB BA)
+wDir-hull D AB BA = weighted-cong D λ u → wid-hull u AB BA
 
 wDir-point : ∀ D x → wDir D (x ∷ []) ≡ 0ℚ
-wDir-point [] x = refl
-wDir-point ((u , c) ∷ D) x = trans (cong₂ _+_ (trans (cong (c *_) (wid-point u x)) (Q.*-zeroʳ c)) (wDir-point D x)) (Q.+-identityˡ 0ℚ)
-
-wDir-mono : ∀ {D} → NonNeg D → ∀ {A B x} → x ∈ A → (∀ {p} → p ∈ A → p ∈ B) → wDir D A ≤ wDir D B
-wDir-mono [] x∈A AB = Q.≤-refl
-wDir-mono {(u , c) ∷ D} (0≤c ∷ nd) x∈A AB = Q.+-mono-≤ (nn 0≤c (wid-mono u x∈A AB)) (wDir-mono nd x∈A AB)
+wDir-point D x = weighted-zero D λ u → wid-point u x
 
 wDir-[] : ∀ D → wDir D [] ≡ 0ℚ
-wDir-[] [] = refl
-wDir-[] ((u , c) ∷ D) = trans (cong₂ _+_ (trans (cong (c *_) (Q.+-identityˡ 0ℚ)) (Q.*-zeroʳ c)) (wDir-[] D)) (Q.+-identityˡ 0ℚ)
+wDir-[] D = weighted-zero D λ _ → Q.+-identityˡ 0ℚ
+
+wDir-mono : ∀ {D} → NonNeg D → ∀ {A B x} → x ∈ A → (∀ {p} → p ∈ A → p ∈ B) → wDir D A ≤ wDir D B
+wDir-mono nd x∈A AB = weighted-mono nd λ u → wid-mono u x∈A AB
 
 wDir-sub : ∀ {D} → NonNeg D → ∀ {A B I x} → x ∈ I → (∀ {y} → y ∈ I → y ∈ A) → (∀ {y} → y ∈ I → y ∈ B) →
   wDir D (A ++ B) + wDir D I ≤ wDir D A + wDir D B
-wDir-sub [] x∈I IA IB = Q.≤-refl
-wDir-sub {(u , c) ∷ D} (0≤c ∷ nd) {A} {B} {I} x∈I IA IB =
-  ≤-cast (rearr (c * wid u (A ++ B)) (wDir D (A ++ B)) (c * wid u I) (wDir D I)) (rearr (c * wid u A) (wDir D A) (c * wid u B) (wDir D B)) (Q.+-mono-≤ head (wDir-sub nd x∈I IA IB))
-  where
-  head : c * wid u (A ++ B) + c * wid u I ≤ c * wid u A + c * wid u B
-  head = ≤-cast (sym (split c _ _)) (sym (split c _ _)) (nn 0≤c (wid-sub u x∈I IA IB))
+wDir-sub nd x∈I IA IB = weighted-mono₂ nd λ u → wid-sub u x∈I IA IB
 
 ------------------------------------------------------------------------
 -- The ListPrice
@@ -174,8 +154,8 @@ module _ (D : Weights) (nd : NonNeg D) where
 
   wDir-add : ∀ x A → wDir D A ≤ wDir D (x ∷ A)
   wDir-add x [] = Q.≤-reflexive (trans (wDir-[] D) (sym (wDir-point D x)))
-  wDir-add x (y ∷ A) = wDir-mono nd (here refl) there
+  wDir-add x (y ∷ A) = wDir-mono nd {y ∷ A} {x ∷ y ∷ A} (here refl) there
 
   wDir-ListPrice : ListPrice (wDir D)
   wDir-ListPrice = FS.step-ListPrice (wDir D) (λ {A} {B} → wDir-hull D {A} {B}) (wDir-point D) wDir-add
-    (λ x∈I I⊆AB _ → wDir-sub nd x∈I (λ m → proj₁ (I⊆AB m)) (λ m → proj₂ (I⊆AB m)))
+    (λ {A} {B} {I} x∈I I⊆AB _ → wDir-sub nd {A} {B} {I} x∈I (λ m → proj₁ (I⊆AB m)) (λ m → proj₂ (I⊆AB m)))

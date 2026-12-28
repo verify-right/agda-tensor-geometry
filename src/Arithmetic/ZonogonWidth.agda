@@ -17,16 +17,16 @@ open import Arithmetic.ChainSpread using (absSum)
 open import Arithmetic.ConvexSplit using (Point)
 open import Arithmetic.DirectionalWidth using (supp; maxOf; wid; wDir; Weights; neg)
 open import Arithmetic.PolygonWidthIdentity using (h; h-char; width-identity; ½)
-open import Arithmetic.ProjectionChain using (Polygon; edges; vertices; dot)
+open import Arithmetic.ProjectionChain using (edges; vertices; dot)
+open import Arithmetic.RationalOrderedDomain using (ℚ-domain)
 open import Arithmetic.SupportFunction using (IsMax)
-open import Data.List.Base using (List; []; _∷_; map)
+open import Arithmetic.WeightedSum ℚ-domain using (weighted; weighted-edges)
+open import Data.List.Base using (List; []; _∷_; map; foldr)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Relation.Unary.All as All using (All)
 open import Data.List.Relation.Unary.Any using (here)
-open import Data.Product.Base using (_,_; proj₁; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _*_; ∣_∣)
 import Data.Rational.Properties as Q
-open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 
 private
@@ -46,35 +46,15 @@ wid-vertices P p u = trans (cong₂ _+_ (supp-vertices u P p) (supp-vertices (ne
 
 -- Per-edge cost of a weight list.
 cab : Weights → Point → ℚ
-cab [] e = 0ℚ
-cab ((u , c) ∷ D) e = c * ∣ dot u e ∣ + cab D e
+cab D e = weighted D (λ u → ∣ dot u e ∣)
 
 sumL : List ℚ → ℚ
-sumL [] = 0ℚ
-sumL (a ∷ as) = a + sumL as
+sumL = foldr _+_ 0ℚ
 
-private
-  rearr : ∀ a b x y → (a + b) + (x + y) ≡ (a + x) + (b + y)
-  rearr = solve-∀
-
-  comb : ∀ k c a s → c * (k * a) + k * s ≡ k * (c * a + s)
-  comb = solve-∀
-
-sum-cab-nil : ∀ es → sumL (map (cab []) es) ≡ 0ℚ
-sum-cab-nil [] = refl
-sum-cab-nil (e ∷ es) = trans (Q.+-identityˡ _) (sum-cab-nil es)
-
--- Σᵢ cab ((u,c) ∷ D) eᵢ = c · Σᵢ|⟨u,eᵢ⟩| + Σᵢ cab D eᵢ.
-sum-cab : ∀ c u D es → sumL (map (cab ((u , c) ∷ D)) es) ≡ c * absSum (map (dot u) es) + sumL (map (cab D) es)
-sum-cab c u D [] = sym (cong₂ _+_ (Q.*-zeroʳ c) refl)
-sum-cab c u D (e ∷ es) =
-  trans (cong ((c * ∣ dot u e ∣ + cab D e) +_) (sum-cab c u D es))
-  (trans (rearr (c * ∣ dot u e ∣) (cab D e) (c * absSum (map (dot u) es)) (sumL (map (cab D) es)))
-         (cong₂ _+_ (sym (Q.*-distribˡ-+ c ∣ dot u e ∣ (absSum (map (dot u) es)))) refl))
+absSum-map : ∀ u es → absSum (map (dot u) es) ≡ sumL (map (λ e → ∣ dot u e ∣) es)
+absSum-map u []       = refl
+absSum-map u (e ∷ es) = cong (∣ dot u e ∣ +_) (absSum-map u es)
 
 wDir-vertices : ∀ D P p → wDir D (vertices p (edges P)) ≡ ½ * sumL (map (cab D) (edges P))
-wDir-vertices [] P p = sym (trans (cong (½ *_) (sum-cab-nil (edges P))) (Q.*-zeroʳ ½))
-wDir-vertices ((u , c) ∷ D) P p =
-  trans (cong₂ _+_ (cong (c *_) (wid-vertices P p u)) (wDir-vertices D P p))
-  (trans (comb ½ c (absSum (map (dot u) (edges P))) (sumL (map (cab D) (edges P))))
-         (cong (½ *_) (sym (sum-cab c u D (edges P)))))
+wDir-vertices D P p = weighted-edges D ½ (λ u e → ∣ dot u e ∣) (edges P) λ u →
+  trans (wid-vertices P p u) (cong (½ *_) (absSum-map u (edges P)))
