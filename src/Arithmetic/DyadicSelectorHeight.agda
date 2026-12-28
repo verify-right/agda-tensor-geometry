@@ -78,10 +78,11 @@ private
   block {A = A} {B} a b j with Sel-dsum {A = λ j i → A i j} {B = λ j i → B i j} a b j
   ... | u , e = u , λ i → trans (transpose-sum A B i j) (e i)
 
-  blocks : (z : Zip _+_ ds es fs) (w : Zip _+_ xs ys zs) {As : Maps xs ds} {Bs : Maps ys es} →
+
+blocks : (z : Zip _+_ ds es fs) (w : Zip _+_ xs ys zs) {As : Maps xs ds} {Bs : Maps ys es} →
     Columns As → Columns Bs → Columns (dsumMaps z w As Bs)
-  blocks end end [] [] = []
-  blocks (leg z) (leg w) (a ∷ as) (b ∷ bs) = block a b ∷ blocks z w as bs
+blocks end end [] [] = []
+blocks (leg z) (leg w) (a ∷ as) (b ∷ bs) = block a b ∷ blocks z w as bs
 
 columns-copies : ∀ m {As : Maps es ds} → Columns As → Columns (copiesMaps m As)
 columns-copies zero [] = []

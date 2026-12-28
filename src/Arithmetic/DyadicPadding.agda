@@ -107,10 +107,12 @@ module Padding {d e ds es fs} (z : Zip _+_ ds es fs)
       (R.+-identityʳ _))) , SelMaps-left w)
     (restricts-along (inrLegs w) (direct-inr z (Z (d ∷ ds)) Y) , project w)
 
-  unpad : Tests padX padY → Tests X Y
-  unpad = transport-tests (SelRestricts-projL z X (Z _))
-    (restricts (right w) (λ i → sym (trans (cong (Q._+ act (right w) Y i) (act-zero (left w) i))
+  embed-supply : ColRestricts Y padY
+  embed-supply = (restricts (right w) (λ i → sym (trans (cong (Q._+ act (right w) Y i) (act-zero (left w) i))
       (R.+-identityˡ _))) , include-right w)
+
+  unpad : Tests padX padY → Tests X Y
+  unpad = transport-tests (SelRestricts-projL z X (Z _)) embed-supply
 
   paper→padded : Definition51 X Y → padX ⪯M padY
   paper→padded (_ , _ , _ , _ , t) = tests→comparison (pad t)
