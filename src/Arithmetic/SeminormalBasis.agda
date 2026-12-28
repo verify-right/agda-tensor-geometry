@@ -136,13 +136,17 @@ module _ (cs : Shape) (P : Partition cs) where
     (trans (cong (λ w → lookup w (cellOf cs P t x)) (proj₂ (standardAt-complete (cell cs) (proj₁ t) st)))
       (TPB.at-entry (cell cs) rowBound (cell-inj cs) (proj₁ t) x))
 
+  private
+    -- standard tableaux with the same cells have the same seminormal vector; s is a variable here, so that
+    -- `standardAt` is not evaluated
+    seminormal-cells : ∀ (s t : StandardCT cs P) → (∀ m → cellOf cs P (proj₁ s) m ≡ cellOf cs P (proj₁ t) m) →
+      ∀ l → Seminormal cs P (proj₁ t) l → ∀ r → seminormal cs P s r ≡ monic cs P (proj₁ t) l r
+    seminormal-cells (s , ss) (t , st) same l sem = seminormal-contents cs P s t ss st
+      (λ m → cong (λ k → + col k ℤ.- + row k) (same m))
+      (proj₁ (seminormal-vector cs P s ss)) l (proj₂ (seminormal-vector cs P s ss)) sem
+
   index-value : ∀ t l → Seminormal cs P (proj₁ t) l → ∀ r → basis (index t) r ≡ monic cs P (proj₁ t) l r
-  index-value (t , st) l sem = seminormal-contents cs P (proj₁ s) t (proj₂ s) st
-    (λ m → cong (λ k → + col k ℤ.- + row k) (index-cell (t , st) m))
-    (proj₁ (seminormal-vector cs P (proj₁ s) (proj₂ s))) l (proj₂ (seminormal-vector cs P (proj₁ s) (proj₂ s))) sem
-    where
-    s : StandardCT cs P
-    s = tableauAt (index (t , st))
+  index-value t = seminormal-cells (tableauAt (index t)) t (index-cell t)
 
   ----------------------------------------------------------------------
   -- Coordinates
