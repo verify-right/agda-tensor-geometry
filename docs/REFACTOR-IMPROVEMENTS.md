@@ -80,6 +80,7 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | `Matrix.Concat`: `vcat` and `hcat` over any set of entries, with block, elimination, interchange and transposition laws | seven definitions of stacked or adjoined matrices, two copies of the dot product of joined rows | linear-algebra `858b739`, `5f2ee24`; `02654f3` | +168 −180, linear-algebra +342 −338 |
 | `Algebra.CoordinateSystem` (agda-linear-algebra): coordinate systems on any type with a sum, a zero and an action of a field | two copies of the invariance of dimension, `Algebra.CoordinateDimension` for truncated series and `Algebra.KCoordinateDimension` for vectors over K | linear-algebra `9bad4f7`; tensor-geometry: the commit that adds this row | −190, +127 |
 | `Arithmetic.WeightedSum`: sums Σ c · f u over weighted directions respect zero, sums, scalar multiples and order | an induction for each law in `DirectionalWidth`, `DirectionalWidthK`, `ZonogonWidth` and `ZonogonWidthDir` | tensor-geometry: the commit that adds this row | −223, +151 |
+| `Arithmetic.A10AllFinal.a10-all‴`; `Arithmetic.CutExtractionSharp.cor-3-3-sharp` | a second proof of Lemma A.10 in `A10AllFinal2`, now an instance; a second proof of Corollary 3.3 in `CutExtractionCorollary`, now a consequence of the sharper bound | tensor-geometry: the commit that adds this row | −207, +63 |
 
 The commits up to 24 December made the libraries 657 lines smaller. Of these lines, 632 come from `6c871ca`, which removed a second copy of a theory.
 The gain elsewhere is reuse, not length.
@@ -103,6 +104,7 @@ by pattern, so approximate.
 | One proof of the Garnir vanishing theorem (`Arithmetic.GarnirAssemblySetoid.garnir-vanishing-lists`) | +54 −91 (−37) | −6 | unchanged: 6 s for `GarnirAssemblySetoid` and `PolytabloidVector` | the theorem for lists of signed endomorphisms, without tableau data; the versions for equal and for pointwise equal permutations are instances |
 | Coordinate systems over any space of vectors (linear-algebra `9bad4f7`) | +127 −190 (−63) | −22 | unchanged: `KCoordinateDimension` 2.8 s before, 4.4 s after; `JetCokernel` 9.7 s, 8.7 s | `dimension-mono`: a coarser relation has no larger dimension; `dimension-unique` follows from it |
 | Laws of weighted sums over directions (`Arithmetic.WeightedSum`) | +151 −223 (−72) | −20 | 3 s to 7 s before; 6 s to 9 s after, with several checks running at once | one linearity and one monotonicity law for all four directional widths; a new width needs only its own function of the direction |
+| Lemma A.10 and Corollary 3.3 each proved once (`A10AllFinal2`, `CutExtractionCorollary`) | +63 −207 (−144) | −18 | `A10AllFinal2` 58 s, 4.7 GB → 10 s, 1.7 GB; `A10AllFinal` 33 s → about 41 s, because it now holds `flat-cmp-wrap`, and needs a 6 GB heap; `CutExtractionCorollary` 7 s → 8 s | the exponent k·k follows from the sharper bound; `flat-cmp` of `A10AllFinal` is derived from the price law e{p, q} ≤ 0 |
 
 ## Checking time
 

@@ -31,7 +31,6 @@ module Arithmetic.A10LawsWL (cx cy ρ : ℚ) (0<ρ : 0ℚ <ℚ ρ) (x : Vec) (xs
 
 open import Algebra.Structures using (IsCommutativeRing)
 open import Arithmetic.A10Collinear using (module Line)
-import Arithmetic.A10AllFinal2
 import Arithmetic.A10AllFinal5
 import Arithmetic.WidthFlat as WF
 open import Arithmetic.A10Collinear⁺ using (module Line⁺)
@@ -72,7 +71,6 @@ private
 
   module A = Assemble Rad Rad-embedding cx cy ρ 0<ρ
   module Ln = Line Rad Rad-embedding cx cy ρ 0<ρ
-  module F2 = Arithmetic.A10AllFinal2 cx cy ρ 0<ρ x xs inbox RS RB
   module F5 = Arithmetic.A10AllFinal5 cx cy ρ 0<ρ x xs inbox RS RB
   module WP = WP0 G Lg Sc D Len.homogeneous ℓ isℓ
   module WPH = WPH0 G Lg Sc D Len.homogeneous ℓ isℓ rad-total-length

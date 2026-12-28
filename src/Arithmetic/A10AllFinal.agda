@@ -23,6 +23,7 @@ open import Arithmetic.A10Collinear using (module Line)
 open import Arithmetic.A10Collinear⁺ using (module Line⁺)
 open import Arithmetic.A10Finite using (RatHull; Measured; InSquare; far-set)
 open import Arithmetic.A10Limit using (module Unique)
+import Arithmetic.A10FlatGen as FlatGen
 open import Arithmetic.A10Trace using (farT⁺)
 open import Relation.Binary.Construct.Closure.ReflexiveTransitive using (_◅_) renaming (ε to nil)
 open import Arithmetic.Halving using (DistribOverSum)
@@ -101,12 +102,14 @@ private
   ... | yes a = yes (λ m → All.lookup a m)
   ... | no ¬a = no (λ h → ¬a (All.tabulate h))
 
+private module FG = FlatGen Rad Rad-embedding rad-total-length D ℓ isℓ
+
 module OS δL lp = Over G Lg Sc D Len.homogeneous ℓ isℓ rad-total-length δL lp
 
 -- Opaque, so that the checker does not normalise the field types of `Hyps`.
 opaque
   FlatCmpT : ∀ δL → LP.ListPrice G δL → Set
-  FlatCmpT δL lp = ∀ ε (0<ε : 0ℚ <ℚ ε) → RD._≤_ (OS.eL δL lp S) (OS.eL δL lp (far-set cx cy ρ 0<ρ S ε 0<ε))
+  FlatCmpT δL lp = FG.FlatCmp δL lp cx cy ρ 0<ρ S
 
 opaque
   Hy‴T : ∀ δL → (lp : LP.ListPrice G δL) → Set
@@ -114,6 +117,18 @@ opaque
 
   hy‴ : ∀ {δL} {lp : LP.ListPrice G δL} → Hy‴T δL lp → Over‴.Hyp‴ G Lg Sc D Len.homogeneous ℓ isℓ rad-total-length δL lp
   hy‴ h = h
+
+-- PairWire: the price of two points is at least their distance, eL {p, q} ≤ 0 (Theorem A.1(d)).
+opaque
+  PairWireT : ∀ δL → LP.ListPrice G δL → Set
+  PairWireT δL lp = FG.Wire δL lp
+
+-- The comparison e S ≤ e S′ for collinear S follows from PairWire. It is proved here, next to the types it
+-- unfolds: from another module Agda compares two copies of them, which takes over 40 s.
+opaque
+  unfolding FlatCmpT PairWireT Hy‴T
+  flat-cmp-wrap : ∀ δL (lp : LP.ListPrice G δL) → Hy‴T δL lp → PairWireT δL lp → ¬ NonCollinear S → FlatCmpT δL lp
+  flat-cmp-wrap δL lp h w ¬nc = FG.flat-gen δL lp h w cx cy ρ 0<ρ x xs ¬nc
 
 record Hyps‴ : Set₁ where
   field
