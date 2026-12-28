@@ -16,6 +16,8 @@
 --   duality-iff      with `Duality U` (the converse, a hypothesis here), (a, x) is certified iff F a ≤ x for all
 --                    spectra F obeying U.
 --
+-- `Duality` below omits the root rule, the finiteness hypothesis and the strict inequality of the source theorem;
+-- the faithful form is `Tensor.RootBoundCertificate.StrictDuality`.
 -- Counterpart of the easy direction of the implication relation `(a, x) ≼ U` in `New/Seed/Tensor/Duality.lean`
 -- (`Tensor.isAsympRestriction_mono`, `isAsympRestriction_of_mem`, and the `add` constructor for ⊠). There `≼` is
 -- asymptotic and the bounds are real numbers x with exp x; here the bounds lie in an ordered monoid, and
