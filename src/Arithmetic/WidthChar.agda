@@ -22,7 +22,8 @@ open import Arithmetic.ConvexSplit using (Point)
 open import Arithmetic.Halving using (DistribOverSum; halve)
 open import Arithmetic.LengthLaws
 open import Arithmetic.OrderedGroup using (OrderedAbelianGroup; Scaling)
-open import Arithmetic.PolygonPerimeter using (Per; module Width) 
+open import Arithmetic.PolygonPerimeter using (Per)
+open import Arithmetic.WidthCharSetoid using (BodySetoid)
 open import Data.List.Base using (List; []; _∷_)
 import Data.Rational.Base as R
 open import Level using () renaming (zero to lzero)
@@ -43,21 +44,14 @@ record BodyAlgebra (G : OrderedAbelianGroup lzero lzero) (L : LengthLaws G) : Se
     point    : W pt ≡ 0#
     segment  : ∀ {e a} → IsLen e a → W (seg e) ≡ a
 
-  Z : List Point → Body
-  Z []       = pt
-  Z (e ∷ es) = seg e ⊕ Z es
+-- A body algebra is a body setoid for ≈ = ≡: the zonogon width Z, W-zonogon,
+-- twice-W and R27 are those of Arithmetic.WidthCharSetoid.BodySetoid, which
+-- holds the single proof. W-zonogon : W (Z es) ≡ p, twice-W and R27 are
+-- unchanged statements with ≈ = _≡_.
+fromBodyAlgebra : ∀ {G L} → BodyAlgebra G L → BodySetoid G L
+fromBodyAlgebra B = record
+  { Body = Body; _≈_ = _≡_; _⊕_ = _⊕_; ⊖_ = ⊖_; pt = pt; seg = seg; W = W
+  ; W-cong = cong W; additive = additive; reflect = reflect; point = point; segment = segment }
+  where open BodyAlgebra B
 
-  -- W of the zonogon is the sum of the edge lengths.
-  W-zonogon : ∀ {es p} → Per G L es p → W (Z es) ≡ p
-  W-zonogon Per.nil = point
-  W-zonogon (Per.cons l r) = trans (additive _ _) (cong₂ _+_ (segment l) (W-zonogon r))
-
-  -- R27, conditional on the zonogon identity K ⊕ ⊖K = Z es.
-  twice-W : ∀ {K es p} → K ⊕ (⊖ K) ≡ Z es → Per G L es p → W K + W K ≡ p
-  twice-W {K} eq P = trans (cong (W K +_) (sym (reflect K)))
-    (trans (sym (additive K (⊖ K))) (trans (cong W eq) (W-zonogon P)))
-
-  module _ (S : Scaling G) (D : DistribOverSum G S) where
-    open Scaling S
-    R27 : ∀ {K es p} → K ⊕ (⊖ K) ≡ Z es → Per G L es p → W K ≡ R.½ ⊙ p
-    R27 eq P = halve G S D (twice-W eq P)
+module BodyAlgebraLaws {G L} (B : BodyAlgebra G L) = BodySetoid (fromBodyAlgebra B)
