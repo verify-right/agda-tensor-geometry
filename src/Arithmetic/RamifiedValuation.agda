@@ -4,8 +4,8 @@
 -- RamifiedSum and RamifiedProduct, and derives that the product has no
 -- zero divisors. Source: OpenAI, Simultaneous adelic comparison and
 -- arithmetic tensor geometry (see RamifiedNodeDistance for the link).
--- Not formalized here: the ring laws of `product` and its isomorphism with
--- ℤ[X]/(Xᵇ − p); the interface speaks only about the explicit operations.
+-- The interface speaks only about the explicit operations. The ring laws of
+-- `product` and its isomorphism with ℤ[X]/(Xᵇ − p) are in RamifiedRing.
 open import Data.Nat.Base using (ℕ; suc)
 open import Data.Nat.Primality using (Prime)
 module Arithmetic.RamifiedValuation (q : ℕ) (prime : Prime (suc (suc q))) (k : ℕ) where
