@@ -24,13 +24,8 @@ open import Ring.IntegerSolver R using (solve; _:=_; _:+_; _:*_)
 open import Tensor.Finite (CommutativeRing.commutativeSemiring R) using (Matrix; sum; I)
 import Tensor.WeightedDiagonal R as WD
 
-pow : ℕ → Carrier
-pow zero = 1#
-pow (suc n) = π * pow n
-
-pow-+ : ∀ m n → pow (m ℕ.+ n) ≈ pow m * pow n
-pow-+ zero n = sym (*-identityˡ (pow n))
-pow-+ (suc m) n = trans (*-cong refl (pow-+ m n)) (sym (*-assoc π (pow m) (pow n)))
+open import Algebra.PowerFactor (CommutativeRing.commutativeSemiring R) using (module Power)
+open Power π using (pow; pow-+) public
 
 OrderLe : ℕ → Carrier → Set (c ⊔ ℓ)
 OrderLe b w = Σ[ k ∈ ℕ ] Σ[ u ∈ Carrier ] Σ[ u′ ∈ Carrier ]

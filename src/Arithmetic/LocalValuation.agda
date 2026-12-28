@@ -3,7 +3,7 @@
 --
 -- Every non-zero x ∈ ℤ_(p) is p^k · u with u a unit of ℤ_(p) (`decompose-local`): write x = m/n with p ∤ n,
 -- take m = p^k · u₀ from `Arithmetic.IntegerValuation`, and u = u₀/n.  The generic laws of
--- `Arithmetic.UniformizerOrder` apply to R = ℤ_(p), π = p, because p ≠ 0, p is not a unit (a
+-- `Algebra.UniformizerOrder` apply to R = ℤ_(p), π = p, because p ≠ 0, p is not a unit (a
 -- fraction m/n with p·(m/n) = 1 would give p ∣ n), and ℚ has no zero divisors.  Hence the
 -- exponent k = v_p(x) is unique (`order-unique`) and
 --     v_p(xy) = v_p(x) + v_p(y)                                     (`order-*`),
@@ -68,7 +68,7 @@ private
   domain′ : ∀ x y → R._≈_ (x R.* y) R.0# → R._≈_ x R.0# ⊎ R._≈_ y R.0#
   domain′ x y e = ℚP.p*q≡0⇒p≡0∨q≡0 e
 
-open import Arithmetic.UniformizerOrder R π π≉0′ nonunit′ domain′ public
+open import Algebra.UniformizerOrder R π π≉0′ nonunit′ domain′ public
 open import Tensor.PowerWeightedDiagonal R π using (pow; OrderLe)
 
 private

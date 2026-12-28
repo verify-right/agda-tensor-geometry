@@ -46,7 +46,7 @@ open import Arithmetic.PairedContent R using (weighted; weighted-cauchy-binet)
 open import Tensor.PowerWeightedDiagonal R π using (pow; OrderLe)
 import Arithmetic.IdealQuotient R π as IQ
 open import Matrix.Base (CommutativeRing.semiring IQ.quotient) using () renaming (I to Iq)
-open import Arithmetic.UniformizerOrder R π π≉0 nonunit domain using (pow≉0)
+open import Algebra.UniformizerOrder R π π≉0 nonunit domain using (pow≉0)
 open import Algebra.Properties.Ring ring using (-0#≈0#)
 open import Ring.IntegerSolver R using (solve; _:=_; _:+_; _:*_; :-_)
 
