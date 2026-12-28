@@ -17,7 +17,7 @@ open import Data.Product.Base using (∃; _,_; _×_)
 open import Matrix.Base semiring
 open import Matrix.BlockCat semiring using (hcat; vcat; hcat-vcat)
 open import Matrix.Equivalence R using (Invertible; inverse; right)
-open import Freyd.Presentation semiring using (_⊞_; ·-distribˡ-⊞)
+open import Matrix.Addition semiring using (_⊞_; ·-distribˡ-⊞)
 open import Matrix.SumIndependence R using (InSpan; hcat-split)
 
 -- span A ⊆ span B.

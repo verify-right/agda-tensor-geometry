@@ -42,7 +42,7 @@ import Relation.Binary.PropositionalEquality as P
 open P using (_≡_)
 open import Matrix.Base semiring
 open import Matrix.BlockCat semiring using (hcat; vcat; hcat-vcat; ·-hcat; vcat-·; hcat-cong; vcat-cong)
-open import Freyd.Presentation semiring using (_⊞_; ⊞-cong; ⊞-assoc; ⊞-comm; ·-distribʳ-⊞; ·-distribˡ-⊞)
+open import Matrix.Addition semiring using (_⊞_; ⊞-cong; ⊞-assoc; ⊞-comm; ·-distribʳ-⊞; ·-distribˡ-⊞)
 open import Matrix.Kronecker commutativeSemiring using (sum-combine; sum-product)
 open import Algebra.Properties.CommutativeSemigroup +-commutativeSemigroup using () renaming (medial to +-medial)
 open import Algebra.Properties.CommutativeSemigroup *-commutativeSemigroup using () renaming (medial to *-medial)

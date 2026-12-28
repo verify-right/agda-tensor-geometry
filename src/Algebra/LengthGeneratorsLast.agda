@@ -19,7 +19,7 @@ open import Matrix.BlockCat semiring
 open import Matrix.BlockDiagonal R using (bd-I)
 open import Matrix.BlockTriangularDeterminant R using (ut)
 open import Matrix.Determinant R using (det; det-identity)
-open import Freyd.Presentation semiring using (_⊞_; ⊞-cong)
+open import Matrix.Addition semiring using (_⊞_; ⊞-cong)
 open import Freyd.RingBridge R using (zero-·)
 open import Matrix.Equivalence R using (Equivalent; Invertible; inverse; left; right; left-factor; right-factor; left-invertible; right-invertible; certificate; invertible-I)
 import Algebra.EuclideanSmith R E M as S

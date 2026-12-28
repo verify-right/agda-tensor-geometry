@@ -26,9 +26,8 @@ open import Algebra.Properties.Group +-group using (inverseˡ-unique)
 open import Algebra.Properties.AbelianGroup +-abelianGroup using (⁻¹-∙-comm)
 open import Matrix.Base semiring
 open import Matrix.BlockCat semiring using (hcat; vcat; hcat-vcat; hcat-↑ˡ; hcat-↑ʳ; vcat-↑ˡ; vcat-↑ʳ; fin-cases)
-open import Freyd.Cokernel semiring using (sum-split)
-open import Freyd.RingBridge R using (negM)
-open import Freyd.SplitExact R using (negM-·ʳ)
+open import Algebra.FinSumBlocks +-monoid using () renaming (sum-+ to sum-split)
+open import Matrix.Negation ring using (negM; negM-·ʳ)
 
 -- The columns of A are linearly independent: A has trivial kernel.
 Independent : ∀ {m n} → Matrix m n → Set (c ⊔ ℓ)

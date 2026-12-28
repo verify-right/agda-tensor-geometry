@@ -27,7 +27,7 @@ open import Matrix.BlockCat semiring
 open import Matrix.BlockTriangularDeterminant R using (ut)
 open import Matrix.Determinant R using (det; det-identity)
 open import Matrix.Equivalence R using (Equivalent)
-open import Freyd.Presentation semiring using (_⊞_; ⊞-cong; ⊞-comm; ·-distribʳ-⊞; ·-distribˡ-⊞)
+open import Matrix.Addition semiring using (_⊞_; ⊞-cong; ⊞-comm; ·-distribʳ-⊞; ·-distribˡ-⊞)
 open import Freyd.RingBridge R using (zero-·; negM)
 open import Freyd.Kernel R using (WeakKernel; neg-cancelˡ)
 import Freyd.RowIntersection R as RI

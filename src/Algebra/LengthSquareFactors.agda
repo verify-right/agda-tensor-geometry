@@ -16,7 +16,7 @@ open import Data.Fin.Base using (Fin; _↑ʳ_)
 open import Data.Product.Base using (_,_; proj₁; proj₂; ∃)
 open import Matrix.Base semiring using (Matrix; _·_; _≋_; ≋-refl; ≋-sym; ≋-trans; ·-cong; sum-cong-≋; sum-zero)
 open import Matrix.BlockCat semiring
-open import Freyd.Presentation semiring using (_⊞_; ⊞-cong)
+open import Matrix.Addition semiring using (_⊞_; ⊞-cong)
 import Algebra.EuclideanSmith R E M as S
 open import Algebra.SmithTopRows R using (top-rows; through-top; top-through; smith-zero-rows)
 

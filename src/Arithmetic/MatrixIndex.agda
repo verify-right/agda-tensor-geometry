@@ -14,7 +14,6 @@ open import Algebra.Morphism.Bundles using (GroupHomomorphism)
 import Algebra.Construct.Pointwise as Pointwise
 private
   R = CommutativeRing.semiring Z.+-*-commutativeRing
-open import Algebra.Properties.Semiring.Sum R using (∑-distrib-+)
 open import Matrix.Base R
 open import Matrix.Ring (CommutativeRing.ring Z.+-*-commutativeRing) using (sum-neg)
 open import Matrix.Equivalence Z.+-*-commutativeRing
@@ -33,13 +32,7 @@ columns n = Pointwise.abelianGroup (Fin n) (Pointwise.abelianGroup (Fin 1) Z.+-0
 
 module C n = AbelianGroup (columns n)
 
-infixl 6 _⊞_
-_⊞_ : ∀ {m} → Matrix m 1 → Matrix m 1 → Matrix m 1
-X ⊞ Y = λ i j → X i j + Y i j
-
-add : ∀ {m n} (A : Matrix m n) X Y → A · (X ⊞ Y) ≋ A · X ⊞ A · Y
-add A X Y i j = trans (sum-cong-≋ (λ l → Z.*-distribˡ-+ (A i l) (X l j) (Y l j)))
-  (∑-distrib-+ (λ l → A i l * X l j) (λ l → A i l * Y l j))
+open import Matrix.Addition R public using (_⊞_) renaming (·-distribˡ-⊞ to add)
 
 action : ∀ {m n} → Matrix m n → GroupHomomorphism (C.rawGroup n) (C.rawGroup m)
 action {m} {n} A = record

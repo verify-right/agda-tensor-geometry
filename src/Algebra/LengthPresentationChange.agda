@@ -14,7 +14,7 @@ open import Matrix.Base semiring using (Matrix; sum-cong-≋; sum-zero; _·_; _�
 open import Matrix.BlockCat semiring
 open import Matrix.BlockDiagonal R using (bd; bd-I)
 open import Matrix.BlockTriangularDeterminant R using (ut)
-open import Freyd.Presentation semiring using (_⊞_; ⊞-cong)
+open import Matrix.Addition semiring using (_⊞_; ⊞-cong)
 open import Freyd.RingBridge R using (zero-·)
 open import Matrix.Equivalence R using (Equivalent; Invertible; inverse; left; right)
 

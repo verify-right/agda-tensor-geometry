@@ -22,7 +22,7 @@ open import Data.List.Membership.Propositional using (_∉_)
 open import Relation.Binary.Bundles using (Setoid)
 open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Matrix.Base semiring using (Matrix; _≋_; _·_; ≋-refl; ≋-sym; ≋-trans)
-open import Freyd.Presentation semiring using (_⊞_; ⊞-assoc)
+open import Matrix.Addition semiring using (_⊞_; ⊞-assoc)
 open import Matrix.SparseFactor R
 open import Algebra.PoMonoid
 open import Algebra.PoMonoidInstances using (_×-po_)

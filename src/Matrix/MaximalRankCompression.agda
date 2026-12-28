@@ -29,8 +29,7 @@ open import Data.List.Membership.Propositional using (_∉_)
 open import Data.Product.Base using (_,_)
 open import Matrix.Base semiring
 open import Matrix.BlockCat semiring using (hcat; vcat; hcat-vcat; ·-hcat; vcat-·; vcat-cong; hcat-cong; fin-cases; vcat-↑ˡ; vcat-↑ʳ)
-open import Freyd.Presentation semiring using (_⊞_; ⊞-cong)
-open import Freyd.RingBridge R using (zero-·)
+open import Matrix.Addition semiring using (_⊞_; ⊞-cong; zero-·)
 open import Matrix.SparseFactor R
 open import Relation.Binary.Reasoning.Setoid setoid
 

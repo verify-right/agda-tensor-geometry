@@ -9,12 +9,8 @@ open import Algebra.Properties.Ring ring using (-‿distribˡ-*; -‿distribʳ-*
 open import Data.Nat.Base as ℕ using (ℕ)
 open import Matrix.Base semiring using (Matrix; _≋_)
 open import Matrix.Kronecker commutativeSemiring using (_⊗_)
-
-_⊞_ : ∀ {m n} → Matrix m n → Matrix m n → Matrix m n
-(A ⊞ B) i j = A i j + B i j
-
-⊟_ : ∀ {m n} → Matrix m n → Matrix m n
-(⊟ A) i j = - A i j
+open import Matrix.Addition semiring public using (_⊞_)
+open import Matrix.Negation ring public using () renaming (negM to ⊟_)
 
 module _ {m n p q : ℕ} where
   ⊗-+ˡ : (A B : Matrix m n) (C : Matrix p q) → ((A ⊞ B) ⊗ C) ≋ ((A ⊗ C) ⊞ (B ⊗ C))

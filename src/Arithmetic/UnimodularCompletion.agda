@@ -35,7 +35,7 @@ open import Matrix.BlockCat (CommutativeRing.semiring ZP.+-*-commutativeRing)
   using (hcat; vcat; ·-hcat; hcat-vcat; hcat-⊞; hcat-cong; hcat-eta; lcols; rcols)
 open import Matrix.BlockDiagonal ZP.+-*-commutativeRing using (bd; bd-invertible)
 open import Matrix.IdentityBlocks (CommutativeRing.semiring ZP.+-*-commutativeRing) using (I-same)
-open import Freyd.Presentation (CommutativeRing.semiring ZP.+-*-commutativeRing) using (_⊞_)
+open import Matrix.Addition (CommutativeRing.semiring ZP.+-*-commutativeRing) using (_⊞_)
 open import Integer.Smith using (Smith; no-rows; no-cols; zeros; pivot; Result; smith)
 open import Arithmetic.SmithDeterminant using (unit)
 

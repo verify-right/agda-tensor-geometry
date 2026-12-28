@@ -14,8 +14,8 @@ open CommutativeRing R
 open import Matrix.SparseFactor R
 open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋; sum-zero; _·_; _≋_; ≋-refl; ≋-sym; ≋-trans)
 open import Matrix.BlockCat semiring using (vcat; hcat; vcat-↑ˡ; vcat-↑ʳ; hcat-↑ˡ; hcat-↑ʳ; fin-cases)
-open import Freyd.Presentation semiring using (_⊞_)
-open import Freyd.Cokernel semiring using (sum-split)
+open import Matrix.Addition semiring using (_⊞_)
+open import Algebra.FinSumBlocks +-monoid using () renaming (sum-+ to sum-split)
 open import Data.Nat.Base as ℕ using (ℕ; _≤_; z≤n)
 import Data.Nat.Properties as ℕP
 open import Data.Fin.Base using (Fin; _↑ˡ_; _↑ʳ_; splitAt)

@@ -48,12 +48,7 @@ open import Arithmetic.EnergyPolarization using (_-ᴹ_; Σ²; Σ²-+; Σ²-*)
 open import Integer.TwoError using (Split; add; module Split)
 open ≡-Reasoning
 
--- Entrywise sum of two integer matrices of the same shape. No such
--- primitive exists yet in `Matrix.Base`/`Matrix.Kronecker`; `_-ᴹ_` is
--- `Arithmetic.EnergyPolarization`'s (reused, not redefined).
-infixl 6 _+ᴹ_
-_+ᴹ_ : ∀ {m n} → Matrix m n → Matrix m n → Matrix m n
-(X +ᴹ Y) i j = X i j + Y i j
+open import Matrix.Addition (CommutativeSemiring.semiring R) public using () renaming (_⊞_ to infixl 6 _+ᴹ_)
 
 private
   -- (x+y)² + (x−y)² = 2x² + 2y², a commutative ring identity.
