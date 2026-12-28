@@ -12,8 +12,8 @@ module Tensor.SymmetricRestriction where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_)
 import Data.Nat.Properties as NP
-open import Relation.Binary.PropositionalEquality using (_≡_; refl)
-open import Tensor.RestrictionSpectrum using (RestrictionAlgebra)
+open import Relation.Binary.PropositionalEquality using (_≡_)
+open import Tensor.RestrictionSpectrum using (RestrictionAlgebra; OrderedMonoid)
 
 record SymmetricMonoidal (A : RestrictionAlgebra) : Set where
   open RestrictionAlgebra A
@@ -22,6 +22,13 @@ record SymmetricMonoidal (A : RestrictionAlgebra) : Set where
     ⊠-assoc  : ∀ a b c → ((a ⊠ b) ⊠ c) ≲ (a ⊠ (b ⊠ c))
     ⊠-unitʳ  : ∀ a → (a ⊠ ⟨ 1 ⟩) ≲ a
     ⊠-unitʳ⁻ : ∀ a → a ≲ (a ⊠ ⟨ 1 ⟩)
+
+-- The product of values is commutative and associative.
+record CommutativeValues (M : OrderedMonoid) : Set where
+  open OrderedMonoid M
+  field
+    ·-assoc : ∀ x y z → (x · y) · z ≡ x · (y · z)
+    ·-comm  : ∀ x y → x · y ≡ y · x
 
 module Laws (A : RestrictionAlgebra) (S : SymmetricMonoidal A) where
   open RestrictionAlgebra A
