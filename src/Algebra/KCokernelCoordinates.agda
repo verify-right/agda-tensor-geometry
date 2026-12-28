@@ -78,7 +78,7 @@ act-O M i = sumᴷ-zero _ _ (λ j → zeroʳ (M i j))
 act-assoc : ∀ {m k n} (P : KB.Matrix m k) (Q : KB.Matrix k n) (x : Col n) →
   act (P KB.· Q) x ≋ act P (act Q x)
 act-assoc {k = k} {n} P Q x i =
-  trans (sumᴷ-cong n (λ j → trans (*-cong (sym (sumᴷ≈sum k _)) refl) (sym (sumᴷ-scaleʳ k (x j) _))))
+  trans (sumᴷ-cong n (λ j → sym (sumᴷ-scaleʳ k (x j) _)))
   (trans (sumᴷ-comm n k _)
          (sumᴷ-cong k (λ l → trans (sumᴷ-cong n (λ j → *-assoc (P i l) (Q l j) (x j))) (sumᴷ-scale n (P i l) _))))
 
