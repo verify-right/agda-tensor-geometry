@@ -26,7 +26,7 @@ open import Data.Integer.Base as ℤ using (ℤ; +_)
 import Data.Integer.Properties as ZP
 open import Data.List.Base using (List)
 open import Data.List.Relation.Unary.All using (All)
-open import Data.Nat.Base using (ℕ) renaming (_<_ to _<ℕ_)
+open import Data.Nat.Base using () renaming (_<_ to _<ℕ_)
 import Data.Nat.Properties as ℕP
 open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using ([_,_]′)

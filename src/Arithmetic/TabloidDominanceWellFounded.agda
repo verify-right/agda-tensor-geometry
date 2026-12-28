@@ -11,7 +11,7 @@ module Arithmetic.TabloidDominanceWellFounded where
 
 import Algebra.Properties.CommutativeMonoid.Sum as Sum
 open import Data.Fin.Base using (Fin; zero; suc)
-open import Data.Nat.Base using (ℕ; _+_; _≤_; _<_; z≤n)
+open import Data.Nat.Base using (ℕ; _≤_; _<_; z≤n)
 import Data.Nat.Induction as ℕI
 import Data.Nat.Properties as ℕP
 open import Data.Product.Base using (_,_)

@@ -52,7 +52,7 @@ open import Arithmetic.JucysMurphyCommonEigenvector
 open import Arithmetic.JucysMurphyTabloid using (jucysMurphy; jucysMurphy-coordinate)
 open import Arithmetic.PolytabloidContentTriangular using (tabloidOf; contentOf)
 open import Arithmetic.RowDescent using (Partition)
-open import Arithmetic.StandardPolytabloidBasis using (M; polytabloidOf; combination)
+open import Arithmetic.StandardPolytabloidBasis using (polytabloidOf; combination)
 open import Arithmetic.TabloidDominance using (Tabloid; _◁_)
 import Arithmetic.TabloidModule as TM
 

@@ -36,7 +36,7 @@ import Data.Vec.Properties as VecP
 open import Induction.WellFounded using (Acc; acc)
 open import Relation.Binary.Definitions using (Tri; tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality
-  using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst; subst₂)
+  using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst)
 open import Relation.Nullary using (¬_)
 
 open import Arithmetic.ColumnReadOrder using (Shape; size; cell; module Tableaux)
