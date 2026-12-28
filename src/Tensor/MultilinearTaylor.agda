@@ -22,6 +22,7 @@ open import Data.Product.Base using (_×_; _,_)
 open import Data.Unit.Base using (⊤; tt)
 open import Level using (Lift; lift)
 open import Tensor.Finite R
+open import Probability.Joint R using (E-swap)
 open import Tensor.PartitionMask
 open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (∑-distrib-+)
 open import Relation.Binary.Reasoning.Setoid setoid
@@ -125,23 +126,13 @@ pc-cong {[]}     _           _        e = e
 pc-cong {d ∷ ds} (true  , m) (a , as) e (i , is) = pc-cong m as (λ js → e (i , js)) is
 pc-cong {d ∷ ds} (false , m) (a , as) e = pc-cong m as (contract-cong a e)
 
--- Exchange of two sums with a scalar.
-private
-  swap : ∀ {m n} (x : Fin m → Carrier) (c : Fin n → Carrier) (u : Fin n → Fin m → Carrier) →
-    sum {m} (λ j → x j * sum {n} (λ i → c i * u i j)) ≈ sum {n} (λ i → c i * sum {m} (λ j → x j * u i j))
-  swap {m} {n} x c u = begin
-    sum {m} (λ j → x j * sum {n} (λ i → c i * u i j))  ≈⟨ sum-cong-≋ {m} (λ j → *-distribˡ-sum {n} (x j) (λ i → c i * u i j)) ⟩
-    sum {m} (λ j → sum {n} (λ i → x j * (c i * u i j))) ≈⟨ ∑-comm {m} {n} (λ j i → x j * (c i * u i j)) ⟩
-    sum {n} (λ i → sum {m} (λ j → x j * (c i * u i j))) ≈⟨ sum-cong-≋ {n} (λ i → trans (sum-cong-≋ {m} (λ j → trans (sym (*-assoc _ _ _)) (trans (*-cong (*-comm (x j) (c i)) refl) (*-assoc _ _ _)))) (sym (*-distribˡ-sum {m} (c i) (λ j → x j * u i j)))) ⟩
-    sum {n} (λ i → c i * sum {m} (λ j → x j * u i j)) ∎
-
 -- Partial contraction is linear.
 pc-lin : ∀ {ds} (S : Mask ds) (a : Vecs ds) {n} (c : Fin n → Carrier) (U : Fin n → Tensor ds) →
   pc S a (λ js → sum {n} (λ i → c i * U i js)) ≈ᵗ λ is → sum {n} (λ i → c i * pc S a (U i) is)
 pc-lin {[]}     _           _        c U _ = refl
 pc-lin {d ∷ ds} (true  , m) (a , as) c U (i , is) = pc-lin m as c (λ k → slice i (U k)) is
 pc-lin {d ∷ ds} (false , m) (a , as) {n} c U is = trans
-  (pc-cong m as (λ js → swap a c (λ k j → U k (j , js))) is)
+  (pc-cong m as (λ js → E-swap a c (λ j k → U k (j , js))) is)
   (pc-lin m as c (λ k → contract a (U k)) is)
 
 eval-mix : ∀ {ds} (T : Tensor ds) (S : Mask ds) (a h : Vecs ds) → evalT T (mix S a h) ≈ evalT (pc S a T) (restr S h)

@@ -25,8 +25,8 @@ open import Relation.Binary.Reasoning.Setoid setoid
 open import Tensor.Finite commutativeSemiring using (Tensor; Maps; _∷_; []; act)
 open import Tensor.Restriction commutativeSemiring using (Restricts; restricts)
 open import Matrix.Base semiring
-  using (Matrix; _≋_; _·_; I; _ᵀ; sum; sum-cong-≋; ∑-comm; *-distribˡ-sum; *-distribʳ-sum; delta-left; delta-right)
-open import Arithmetic.PairwiseWitness commutativeSemiring using (E₁₂; E₁₃; wide; tall; contract₂)
+  using (Matrix; _≋_; _·_; I; _ᵀ; sum; sum-cong-≋; delta-left; delta-right)
+open import Arithmetic.PairwiseWitness commutativeSemiring using (E₁₂; E₁₃; wide; tall; contract₂; two-leg)
 open import Ring.IntegerSolver R using (solve; _:=_; _:+_; _:*_; :-_; con)
 open import Data.Integer.Base using (+_)
 
@@ -74,27 +74,6 @@ adj₂-left N s h (suc zero) (suc zero) = trans (sum₂ (λ l → adj₂ N s (su
 inv₂ : (N : Matrix 2 2) → ¬ (det₂ N ≈ 0#) → Σ (Matrix 2 2) λ A → ((A · N) · I ᵀ) ≋ I
 inv₂ N nz = adj₂ N s , λ i j → trans (·Iᵀ (adj₂ N s · N) i j) (adj₂-left N s (proj₂ (inv nz)) i j)
   where s = proj₁ (inv nz)
-
-private
-  swap3 : ∀ a b n → a * (b * n) ≈ (a * n) * b
-  swap3 a b n = begin
-    a * (b * n) ≈⟨ *-cong refl (*-comm b n) ⟩
-    a * (n * b) ≈⟨ sym (*-assoc a n b) ⟩
-    (a * n) * b ∎
-
-  -- Σₓ A a x · Σ_y B b y · N x y = ((A·N)·Bᵀ) a b (the same identity is private in Arithmetic.PairwiseWitness).
-  two-leg : ∀ {r s d₁ d₂} (A : Matrix r d₁) (B : Matrix s d₂) (N : Matrix d₁ d₂) a b →
-            sum {d₁} (λ x → A a x * sum {d₂} (λ y → B b y * N x y)) ≈ ((A · N) · B ᵀ) a b
-  two-leg {d₁ = d₁} {d₂} A B N a b = begin
-    sum {d₁} (λ x → A a x * sum {d₂} (λ y → B b y * N x y))
-      ≈⟨ sum-cong-≋ {d₁} (λ x → *-distribˡ-sum {d₂} (A a x) (λ y → B b y * N x y)) ⟩
-    sum {d₁} (λ x → sum {d₂} (λ y → A a x * (B b y * N x y)))
-      ≈⟨ ∑-comm {d₁} {d₂} (λ x y → A a x * (B b y * N x y)) ⟩
-    sum {d₂} (λ y → sum {d₁} (λ x → A a x * (B b y * N x y)))
-      ≈⟨ sum-cong-≋ {d₂} (λ y → sum-cong-≋ {d₁} (λ x → swap3 (A a x) (B b y) (N x y))) ⟩
-    sum {d₂} (λ y → sum {d₁} (λ x → (A a x * N x y) * B b y))
-      ≈⟨ sum-cong-≋ {d₂} (λ y → sym (*-distribʳ-sum {d₁} (B b y) (λ x → A a x * N x y))) ⟩
-    ((A · N) · B ᵀ) a b ∎
 
 -- Contraction of leg 3 with a covector v: N x y = Σ_k v k · T(x,y,k).
 contract₃ : ∀ {d₁ d₂ d₃} → Tensor (d₁ ∷ d₂ ∷ d₃ ∷ []) → (Fin d₃ → Carrier) → Matrix d₁ d₂

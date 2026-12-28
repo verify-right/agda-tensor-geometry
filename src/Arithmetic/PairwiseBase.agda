@@ -30,9 +30,10 @@ open import Data.List.Base using (List; []; _∷_; length; lookup; allFin)
 open import Data.Unit.Base using (tt)
 import Data.List.Relation.Unary.All as All
 open import Relation.Binary.Reasoning.Setoid setoid
-open import Matrix.Base semiring using (Matrix; _·_; _ᵀ; I; sum; sum-cong-≋; ∑-comm; *-distribˡ-sum; *-distribʳ-sum)
+open import Matrix.Base semiring using (Matrix; _·_; _ᵀ; I; sum; sum-cong-≋)
 open import Tensor.Finite commutativeSemiring using (Tensor; _∷_; []; act)
 open import Tensor.Restriction commutativeSemiring using (Restricts; restricts)
+open import Arithmetic.PairwiseWitness commutativeSemiring using (two-leg)
 open import Tensor.EPRPair commutativeSemiring using (EPRPair; I-≡ᵇ)
 open import Arithmetic.RankSeparation R _≟_ inv using (Vec; Sep)
 open import Arithmetic.PairwiseFromRank R _≟_ inv using (staircase; Sel; Earlier; col)
@@ -48,23 +49,6 @@ pivotCols T = proj₁ (pivots (lift3 T) zero)
 
 pivotCount : ∀ {d₁ d₂} → Tensor (d₁ ∷ d₂ ∷ []) → ℕ
 pivotCount T = length (pivotCols T)
-
-private
-  two-leg : ∀ {r d₁ d₂} (A : Matrix r d₁) (B : Matrix r d₂) (N : Matrix d₁ d₂) a b →
-            sum {d₁} (λ x → A a x * sum {d₂} (λ y → B b y * N x y)) ≈ ((A · N) · B ᵀ) a b
-  two-leg {d₁ = d₁} {d₂} A B N a b = begin
-    sum {d₁} (λ x → A a x * sum {d₂} (λ y → B b y * N x y))
-      ≈⟨ sum-cong-≋ {d₁} (λ x → *-distribˡ-sum {d₂} (A a x) (λ y → B b y * N x y)) ⟩
-    sum {d₁} (λ x → sum {d₂} (λ y → A a x * (B b y * N x y)))
-      ≈⟨ ∑-comm {d₁} {d₂} (λ x y → A a x * (B b y * N x y)) ⟩
-    sum {d₂} (λ y → sum {d₁} (λ x → A a x * (B b y * N x y)))
-      ≈⟨ sum-cong-≋ {d₂} (λ y → sum-cong-≋ {d₁} (λ x → swap3 (A a x) (B b y) (N x y))) ⟩
-    sum {d₂} (λ y → sum {d₁} (λ x → (A a x * N x y) * B b y))
-      ≈⟨ sum-cong-≋ {d₂} (λ y → sym (*-distribʳ-sum {d₁} (B b y) (λ x → A a x * N x y))) ⟩
-    ((A · N) · B ᵀ) a b ∎
-    where
-    swap3 : ∀ a b n → a * (b * n) ≈ (a * n) * b
-    swap3 a b n = trans (*-cong refl (*-comm b n)) (sym (*-assoc a n b))
 
 -- Leg maps (A, B) with A·N·Bᵀ = I restrict a matrix to the EPR pair of size r.
 two-wide : ∀ {r d₁ d₂} (T : Tensor (d₁ ∷ d₂ ∷ [])) (A : Matrix r d₁) (B : Matrix r d₂) →

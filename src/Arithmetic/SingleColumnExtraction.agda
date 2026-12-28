@@ -40,6 +40,7 @@ open import Tensor.Finite commutativeSemiring using (Tensor)
 open import Tensor.Restriction commutativeSemiring using (Restricts)
 import Arithmetic.ColumnFlush R _≟_ inv as CF
 import Arithmetic.TriangularLeftInverse R inv as TLI
+open import Probability.Joint commutativeSemiring using (E-swap)
 open import Arithmetic.PairwiseWitness commutativeSemiring using (E₁₃; tall; contract₂)
 
 private
@@ -88,14 +89,7 @@ module _ {d₁ d₂ d₃ n} (T : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) (σ : F
       sum {d₃} (λ s → I (σ l) s * (Φ · contract₂ T u) k s)
         ≈⟨ delta-left (σ l) (λ s → (Φ · contract₂ T u) k s) ⟩
       sum {d₁} (λ x → φ k x * sum {d₂} (λ y → u y * T (x , y , σ l , tt)))
-        ≈⟨ sum-cong-≋ {d₁} (λ x → *-distribˡ-sum {d₂} (φ k x) (λ y → u y * T (x , y , σ l , tt))) ⟩
-      sum {d₁} (λ x → sum {d₂} (λ y → φ k x * (u y * T (x , y , σ l , tt))))
-        ≈⟨ ∑-comm {d₁} {d₂} (λ x y → φ k x * (u y * T (x , y , σ l , tt))) ⟩
-      sum {d₂} (λ y → sum {d₁} (λ x → φ k x * (u y * T (x , y , σ l , tt))))
-        ≈⟨ sum-cong-≋ {d₂} (λ y → sum-cong-≋ {d₁} (λ x → trans (sym (*-assoc (φ k x) (u y) _))
-             (trans (*-cong (*-comm (φ k x) (u y)) refl) (*-assoc (u y) (φ k x) _)))) ⟩
-      sum {d₂} (λ y → sum {d₁} (λ x → u y * (φ k x * T (x , y , σ l , tt))))
-        ≈⟨ sum-cong-≋ {d₂} (λ y → sym (*-distribˡ-sum {d₁} (u y) (λ x → φ k x * T (x , y , σ l , tt)))) ⟩
+        ≈⟨ E-swap {d₁} {d₂} (φ k) u (λ x y → T (x , y , σ l , tt)) ⟩
       sum {d₂} (λ y → u y * G k l y) ∎
 
     affine : ∀ k → CF.Affine id ray (lin k)

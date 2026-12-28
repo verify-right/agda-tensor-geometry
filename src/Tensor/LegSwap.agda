@@ -21,6 +21,7 @@ open import Data.List.Base using ([]; _∷_)
 open import Relation.Binary.PropositionalEquality using (_≡_; cong; cong₂) renaming (refl to rfl)
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Tensor.Finite R
+open import Probability.Joint R using (E-swap)
 open import Tensor.Restriction R using (Restricts; restricts-congˡ; restricts-congʳ)
 open import Tensor.RestrictionCategory R using (restricts-map)
 
@@ -60,23 +61,10 @@ swapM (there s) (there t) (A ∷ As)     = A ∷ swapM s t As
 ------------------------------------------------------------------------
 -- Naturality
 
-private
-  swap-fac : ∀ x y z → x * (y * z) ≈ y * (x * z)
-  swap-fac x y z = trans (sym (*-assoc x y z)) (trans (*-congʳ (*-comm x y)) (*-assoc y x z))
-
 act-swap : ∀ {p es es′ fs gs} (s : Swap p es es′) (t : Swap p fs gs) (As : Maps es fs) (S : Tensor fs) →
   act (swapM s t As) (swapT t S) ≈ᵗ swapT s (act As S)
-act-swap here (here {a} {b}) (A ∷ B ∷ As) S (i , j , y) = begin
-  sum {b} (λ k → B i k * sum {a} (λ l → A j l * X l k))
-    ≈⟨ sum-cong-≋ {b} (λ k → *-distribˡ-sum {a} (B i k) _) ⟩
-  sum {b} (λ k → sum {a} (λ l → B i k * (A j l * X l k)))
-    ≈⟨ ∑-comm {b} {a} (λ k l → B i k * (A j l * X l k)) ⟩
-  sum {a} (λ l → sum {b} (λ k → B i k * (A j l * X l k)))
-    ≈⟨ sum-cong-≋ {a} (λ l → sum-cong-≋ {b} (λ k → swap-fac (B i k) (A j l) _)) ⟩
-  sum {a} (λ l → sum {b} (λ k → A j l * (B i k * X l k)))
-    ≈⟨ sum-cong-≋ {a} (λ l → sym (*-distribˡ-sum {b} (A j l) _)) ⟩
-  sum {a} (λ l → A j l * sum {b} (λ k → B i k * X l k)) ∎
-  where X = λ l k → act As (λ z → S (l , k , z)) y
+act-swap here (here {a} {b}) (A ∷ B ∷ As) S (i , j , y) =
+  E-swap {b} {a} (B i) (A j) (λ k l → act As (λ z → S (l , k , z)) y)
 act-swap (there s) (there t) (A ∷ As) S (i , y) =
   sum-cong-≋ (λ k → *-cong refl (act-swap s t As (tail-at S k) y))
 

@@ -23,6 +23,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; cong; cong₂; s
 import Relation.Binary.PropositionalEquality as ≡
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Tensor.Finite R
+open import Probability.Joint R using (E-swap)
 open import Tensor.Restriction R using (Restricts; restricts)
 
 data Snoc : Shape → Shape → ℕ → Set where
@@ -114,22 +115,12 @@ snocM-split (there (there s)) here (_ ∷ ())
 ------------------------------------------------------------------------
 -- Naturality
 
-private
-  swap-fac : ∀ x y z → x * (y * z) ≈ y * (x * z)
-  swap-fac x y z = trans (sym (*-assoc x y z)) (trans (*-congʳ (*-comm x y)) (*-assoc y x z))
-
 act-snoc : ∀ {es es′ e fs fs′ b} (s : Snoc es es′ e) (t : Snoc fs fs′ b) (As : Maps es′ fs′) (L : Matrix e b)
   (S : Tensor fs) → act (L ∷ As) (rotT t S) ≈ᵗ rotT s (act (snocM s t As L) S)
 act-snoc here      here      []        L S (k , tt) = refl
 act-snoc {e = e} {b = b} (there {d = e′} s) (there {d = f′} t) (A ∷ As) L S (k , j , y) = begin
   sum {b} (λ c → L k c * sum {f′} (λ i → A j i * act As (λ z → S (i , snocIx t z c)) y))
-    ≈⟨ sum-cong-≋ {b} (λ c → *-distribˡ-sum {f′} (L k c) _) ⟩
-  sum {b} (λ c → sum {f′} (λ i → L k c * (A j i * act As (λ z → S (i , snocIx t z c)) y)))
-    ≈⟨ ∑-comm {b} {f′} (λ c i → L k c * (A j i * act As (λ z → S (i , snocIx t z c)) y)) ⟩
-  sum {f′} (λ i → sum {b} (λ c → L k c * (A j i * act As (λ z → S (i , snocIx t z c)) y)))
-    ≈⟨ sum-cong-≋ {f′} (λ i → sum-cong-≋ {b} (λ c → swap-fac (L k c) (A j i) _)) ⟩
-  sum {f′} (λ i → sum {b} (λ c → A j i * (L k c * act As (λ z → S (i , snocIx t z c)) y)))
-    ≈⟨ sum-cong-≋ {f′} (λ i → sym (*-distribˡ-sum {b} (A j i) _)) ⟩
+    ≈⟨ E-swap {b} {f′} (L k) (A j) (λ c i → act As (λ z → S (i , snocIx t z c)) y) ⟩
   sum {f′} (λ i → A j i * sum {b} (λ c → L k c * act As (λ z → S (i , snocIx t z c)) y))
     ≈⟨ sum-cong-≋ {f′} (λ i → *-congˡ (act-snoc s t As L (tail-at S i) (k , y))) ⟩
   sum {f′} (λ i → A j i * act (snocM s t As L) (tail-at S i) (snocIx s y k)) ∎

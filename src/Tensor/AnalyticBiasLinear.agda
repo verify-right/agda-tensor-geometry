@@ -31,25 +31,17 @@ private
   Field : CommutativeRing _ _
   Field = record { isCommutativeRing = isField }
 
-open CommutativeRing Field using (*-comm; *-assoc; zeroʳ)
-open import Matrix.Base (CommutativeRing.semiring Field) using (sum; sum-cong-≋; sum-zero; ∑-comm; *-distribˡ-sum)
+open CommutativeRing Field using (zeroʳ)
+open import Matrix.Base (CommutativeRing.semiring Field) using (sum; sum-cong-≋; sum-zero)
 open import Tensor.Finite R using (Tensor)
-
-swap-scalar : ∀ x c t → x ⊗ (c ⊗ t) ≡ c ⊗ (x ⊗ t)
-swap-scalar x c t = trans (sym (*-assoc x c t)) (trans (cong (_⊗ t) (*-comm x c)) (*-assoc c x t))
+open import Probability.Joint R using (E-swap)
 
 evalT-lin : ∀ ds {n} (c : Fin n → Fin q) (T : Fin n → Tensor ds) (ys : Vecs ds) →
   evalT (λ is → sum {n} (λ i → c i ⊗ T i is)) ys ≡ sum {n} (λ i → c i ⊗ evalT (T i) ys)
 evalT-lin []       c T tt       = refl
 evalT-lin (d ∷ ds) {n} c T (x , ys) =
-  trans (evalT-cong {ds} swap ys) (evalT-lin ds c (λ i is → sum {d} (λ k → lookup x k ⊗ T i (k , is))) ys)
-  where
-  swap : ∀ is → sum {d} (λ k → lookup x k ⊗ sum {n} (λ i → c i ⊗ T i (k , is)))
-              ≡ sum {n} (λ i → c i ⊗ sum {d} (λ k → lookup x k ⊗ T i (k , is)))
-  swap is = trans (sum-cong-≋ {d} (λ k → *-distribˡ-sum {n} (lookup x k) (λ i → c i ⊗ T i (k , is))))
-           (trans (∑-comm {d} {n} (λ k i → lookup x k ⊗ (c i ⊗ T i (k , is))))
-           (trans (sum-cong-≋ {n} (λ i → sum-cong-≋ {d} (λ k → swap-scalar (lookup x k) (c i) (T i (k , is)))))
-                  (sum-cong-≋ {n} (λ i → sym (*-distribˡ-sum {d} (c i) (λ k → lookup x k ⊗ T i (k , is)))))))
+  trans (evalT-cong {ds} (λ is → E-swap {d} {n} (lookup x) c (λ k i → T i (k , is))) ys)
+        (evalT-lin ds c (λ i is → sum {d} (λ k → lookup x k ⊗ T i (k , is))) ys)
 
 -- Equal tables have equal zero counts.
 Zero-cong : ∀ {w ds} {F F′ : Map w ds} → (∀ o i → F o i ≡ F′ o i) → Zero F ≡ Zero F′

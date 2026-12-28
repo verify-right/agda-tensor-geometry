@@ -47,7 +47,8 @@ open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Field; module Solve)
 open CommutativeRing Field using (0#; +-identityʳ; +-identityˡ) renaming (_+_ to _+ᶠ_)
 import Matrix.Kronecker (CommutativeRing.commutativeSemiring Field) as KR
-open import Matrix.BlockCat (CommutativeRing.semiring Field) using (vcat; hcat; vcat-·; ·-hcat; hcat-vcat; vcat-cong; hcat-cong)
+open import Matrix.BlockCat (CommutativeRing.semiring Field) using (vcat; hcat; hcat-vcat)
+import Matrix.BlockSum (CommutativeRing.semiring Field) as BlockSum
 open import Matrix.BlockDiagonal Field using (bd-I)
 open import Freyd.RingBridge Field using (zero-·)
 open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_; module Product)
@@ -96,27 +97,17 @@ rank-mono {B = B} (L , R , e) = subst (_≤ Solve.rank B) (rank-cong e) (mono L 
 ------------------------------------------------------------------------
 -- Block diagonal sum
 
--- diag A B = [[A, 0], [0, B]]; for square blocks this is `Matrix.BlockDiagonal.bd`.
+-- diag A B = [[A, 0], [0, B]] with its laws from `Matrix.BlockSum`.
 diag : ∀ {a b c d} → Matrix a b → Matrix c d → Matrix (a + c) (b + d)
-diag {a} {b} {c} {d} A B = vcat (hcat A (KR.O {a} {d})) (hcat (KR.O {c} {b}) B)
+diag = BlockSum._⊕_
 
 diag-cong : ∀ {a b c d} {A A′ : Matrix a b} {B B′ : Matrix c d} → A ≈ A′ → B ≈ B′ → diag A B ≈ diag A′ B′
-diag-cong {a} {b} {c} {d} e f = vcat-cong (hcat-cong e (≈-refl {A = KR.O {a} {d}})) (hcat-cong (≈-refl {A = KR.O {c} {b}}) f)
+diag-cong = BlockSum.⊕-cong
 
 -- Block diagonals multiply blockwise.
 diag-∙ : ∀ {a b c d e f} (X : Matrix a b) (Y : Matrix c d) (Z : Matrix b e) (W : Matrix d f) →
   diag X Y ∙ diag Z W ≈ diag (X ∙ Z) (Y ∙ W)
-diag-∙ {a} {b} {c} {d} {e} {f} X Y Z W =
-  ≈-trans (vcat-· (hcat X (KR.O {a} {d})) (hcat (KR.O {c} {b}) Y) (diag Z W)) (vcat-cong top bottom)
-  where
-  top : hcat X (KR.O {a} {d}) ∙ diag Z W ≈ hcat (X ∙ Z) (KR.O {a} {f})
-  top i j = trans (hcat-vcat X KR.O (hcat Z KR.O) (hcat KR.O W) i j)
-    (trans (cong₂ _+ᶠ_ (·-hcat X Z KR.O i j) (zero-· {a} {d} (hcat KR.O W) i j))
-    (trans (+-identityʳ _) (hcat-cong (≈-refl {A = X ∙ Z}) (KR.·-zeroʳ {a} {b} {f} X) i j)))
-  bottom : hcat (KR.O {c} {b}) Y ∙ diag Z W ≈ hcat (KR.O {c} {e}) (Y ∙ W)
-  bottom i j = trans (hcat-vcat KR.O Y (hcat Z KR.O) (hcat KR.O W) i j)
-    (trans (cong₂ _+ᶠ_ (zero-· {c} {b} (hcat Z KR.O) i j) (·-hcat Y KR.O W i j))
-    (trans (+-identityˡ _) (hcat-cong (KR.·-zeroʳ {c} {d} {e} Y) (≈-refl {A = Y ∙ W}) i j)))
+diag-∙ = BlockSum.⊕-·
 
 diag-Id : ∀ a b → diag (Id a) (Id b) ≈ Id (a + b)
 diag-Id a b = ≈-trans (diag-cong (Id≋I a) (Id≋I b)) (≈-trans (bd-I {a} {b}) (≈-sym (Id≋I (a + b))))

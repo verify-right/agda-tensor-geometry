@@ -31,6 +31,7 @@ open import Data.Unit.Base using (tt)
 open import Data.Unit.Polymorphic using () renaming (⊤ to ⊤ᶜ)
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Tensor.Finite R
+open import Probability.Joint R using (E-swap)
 open import Tensor.Restriction R using (Restricts; restricts)
 open import Tensor.PartitionMask using (Mask)
 open import Tensor.MaskShape
@@ -89,19 +90,11 @@ cOut-sum-scale {d ∷ ds} (false , N)  (true  , L)  δ (φ , φs) {n} a U js = b
   sum {d} (λ i → φ i * cOut N L δ φs (λ b → sum {n} (λ k → a k * U k (i , b))) js)
     ≈⟨ sum-cong-≋ {d} (λ i → *-cong refl (cOut-sum-scale N L δ φs a (λ k → tail-at (U k) i) js)) ⟩
   sum {d} (λ i → φ i * sum {n} (λ k → a k * X i k))
-    ≈⟨ sum-cong-≋ {d} (λ i → *-distribˡ-sum {n} (φ i) (λ k → a k * X i k)) ⟩
-  sum {d} (λ i → sum {n} (λ k → φ i * (a k * X i k)))
-    ≈⟨ sum-cong-≋ {d} (λ i → sum-cong-≋ {n} (λ k → swap (φ i) (a k) (X i k))) ⟩
-  sum {d} (λ i → sum {n} (λ k → a k * (φ i * X i k)))
-    ≈⟨ ∑-comm {d} {n} (λ i k → a k * (φ i * X i k)) ⟩
-  sum {n} (λ k → sum {d} (λ i → a k * (φ i * X i k)))
-    ≈⟨ sum-cong-≋ {n} (λ k → sym (*-distribˡ-sum {d} (a k) (λ i → φ i * X i k))) ⟩
+    ≈⟨ E-swap {d} {n} φ a X ⟩
   sum {n} (λ k → a k * sum {d} (λ i → φ i * X i k)) ∎
   where
   X : Fin d → Fin n → Carrier
   X i k = cOut N L δ φs (tail-at (U k) i) js
-  swap : ∀ x y z → x * (y * z) ≈ y * (x * z)
-  swap x y z = trans (sym (*-assoc x y z)) (trans (*-cong (*-comm x y) refl) (*-assoc y x z))
 
 ------------------------------------------------------------------------
 -- Restriction

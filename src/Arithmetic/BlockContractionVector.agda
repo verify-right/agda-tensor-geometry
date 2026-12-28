@@ -52,12 +52,13 @@ import Arithmetic.ColumnFlush Field _≟_ inv′ as CF
 open import Arithmetic.PairwiseFromRank Field _≟_ inv′ using (col; cols; Earlier; kills-earlier)
 open import Arithmetic.PairwiseFill Field _≟_ inv′ using (rk; Scalars; shrink; enumerate; active-sep; tall-ctx; module Enumeration)
 open import Arithmetic.PairwiseCount using (supp)
-open import Arithmetic.PairwiseWitness (CommutativeRing.commutativeSemiring Field) using (contract₂; E₁₃)
+open import Arithmetic.PairwiseWitness (CommutativeRing.commutativeSemiring Field) using (contract₂; E₁₃; two-leg)
 open import Tensor.Restriction (CommutativeRing.commutativeSemiring Field) using (Restricts; restricts; maps; witness)
 open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using (_∷_; []; act)
-open import Matrix.Base (CommutativeRing.semiring Field) using (_·_; I; _ᵀ; sum; sum-cong-≋; ∑-comm; *-distribˡ-sum; *-distribʳ-sum; _≋_)
+open import Matrix.Base (CommutativeRing.semiring Field) using (_·_; I; _ᵀ; sum; sum-cong-≋; _≋_)
+open import Probability.Joint (CommutativeRing.commutativeSemiring Field) using (E-swap)
 open import Relation.Binary.Reasoning.Setoid (CommutativeRing.setoid Field)
-open CommutativeRing Field using (*-comm; *-assoc; *-cong)
+open CommutativeRing Field using (*-cong)
 
 ------------------------------------------------------------------------
 -- Rank of a matrix with a left and right factor that give the identity
@@ -87,27 +88,6 @@ rank-identity-through {r} A N C h =
 ------------------------------------------------------------------------
 -- The leg-2 row of a restriction to E₁₃ is a contracting vector
 
-private
-  pull : ∀ u c t → u * (c * t) ≡ c * (u * t)
-  pull u c t = trans (sym (*-assoc u c t)) (trans (*-cong (*-comm u c) refl) (*-assoc c u t))
-
-  swap3 : ∀ a b n → a * (b * n) ≡ (a * n) * b
-  swap3 a b n = trans (*-cong refl (*-comm b n)) (sym (*-assoc a n b))
-
-  -- Σₓ A a x · Σ_y B b y · N x y = ((A·N)·Bᵀ) a b.
-  two-leg : ∀ {r s d₁ d₂} (A : Matrix r d₁) (B : Matrix s d₂) (N : Matrix d₁ d₂) a b →
-            sum {d₁} (λ x → A a x * sum {d₂} (λ y → B b y * N x y)) ≡ ((A · N) · B ᵀ) a b
-  two-leg {d₁ = d₁} {d₂} A B N a b = begin
-    sum {d₁} (λ x → A a x * sum {d₂} (λ y → B b y * N x y))
-      ≈⟨ sum-cong-≋ {d₁} (λ x → *-distribˡ-sum {d₂} (A a x) (λ y → B b y * N x y)) ⟩
-    sum {d₁} (λ x → sum {d₂} (λ y → A a x * (B b y * N x y)))
-      ≈⟨ ∑-comm {d₁} {d₂} (λ x y → A a x * (B b y * N x y)) ⟩
-    sum {d₂} (λ y → sum {d₁} (λ x → A a x * (B b y * N x y)))
-      ≈⟨ sum-cong-≋ {d₂} (λ y → sum-cong-≋ {d₁} (λ x → swap3 (A a x) (B b y) (N x y))) ⟩
-    sum {d₂} (λ y → sum {d₁} (λ x → (A a x * N x y) * B b y))
-      ≈⟨ sum-cong-≋ {d₂} (λ y → sym (*-distribʳ-sum {d₁} (B b y) (λ x → A a x * N x y))) ⟩
-    ((A · N) · B ᵀ) a b ∎
-
 -- A restriction T ≳ E₁₃(r) is a vector u in leg 2 and matrices A, C with A·(contract₂ T u)·Cᵀ = I.
 restricts-E₁₃ : ∀ {r d₁ d₂ d₃} (T : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) → Restricts T (E₁₃ r) →
   Σ (Fin d₂ → Carrier) λ u → Σ (Matrix r d₁) λ A → Σ (Matrix r d₃) λ C → ((A · contract₂ T u) · C ᵀ) ≋ I
@@ -116,25 +96,12 @@ restricts-E₁₃ {r} {d₁} {d₂} {d₃} T (restricts (A ∷ B ∷ C ∷ []) w
   u : Fin d₂ → Carrier
   u y = B Fin.zero y
 
-  swap : ∀ x c → sum {d₂} (λ y → u y * sum {d₃} (λ k → C c k * T (x , y , k , tt)))
-               ≡ sum {d₃} (λ k → C c k * contract₂ T u x k)
-  swap x c = begin
-    sum {d₂} (λ y → u y * sum {d₃} (λ k → C c k * T (x , y , k , tt)))
-      ≈⟨ sum-cong-≋ {d₂} (λ y → *-distribˡ-sum {d₃} (u y) (λ k → C c k * T (x , y , k , tt))) ⟩
-    sum {d₂} (λ y → sum {d₃} (λ k → u y * (C c k * T (x , y , k , tt))))
-      ≈⟨ ∑-comm {d₂} {d₃} (λ y k → u y * (C c k * T (x , y , k , tt))) ⟩
-    sum {d₃} (λ k → sum {d₂} (λ y → u y * (C c k * T (x , y , k , tt))))
-      ≈⟨ sum-cong-≋ {d₃} (λ k → sum-cong-≋ {d₂} (λ y → pull (u y) (C c k) (T (x , y , k , tt)))) ⟩
-    sum {d₃} (λ k → sum {d₂} (λ y → C c k * (u y * T (x , y , k , tt))))
-      ≈⟨ sum-cong-≋ {d₃} (λ k → sym (*-distribˡ-sum {d₂} (C c k) (λ y → u y * T (x , y , k , tt)))) ⟩
-    sum {d₃} (λ k → C c k * contract₂ T u x k) ∎
-
   h : ((A · contract₂ T u) · C ᵀ) ≋ I
   h a c = begin
     ((A · contract₂ T u) · C ᵀ) a c
       ≈⟨ sym (two-leg A C (contract₂ T u) a c) ⟩
     sum {d₁} (λ x → A a x * sum {d₃} (λ k → C c k * contract₂ T u x k))
-      ≈⟨ sum-cong-≋ {d₁} (λ x → *-cong refl (sym (swap x c))) ⟩
+      ≈⟨ sum-cong-≋ {d₁} (λ x → *-cong refl (sym (E-swap {d₂} {d₃} u (C c) (λ y k → T (x , y , k , tt))))) ⟩
     sum {d₁} (λ x → A a x * sum {d₂} (λ y → u y * sum {d₃} (λ k → C c k * T (x , y , k , tt))))
       ≈⟨ w (a , Fin.zero , c , tt) ⟩
     I a c ∎
