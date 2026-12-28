@@ -1,6 +1,6 @@
 name: Agda
 
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
@@ -27,15 +27,29 @@ jobs:
             printf '\n%s\n' "$RUNNER_TEMP/$1/$1.agda-lib" >> "$AGDA_DIR/libraries"
           }
           register agda-refactor-shapes 186a5f30f1a856b048721f6e278d5d81630559c7
-          register agda-probability 34c446990a62571e9d84ff4a7f6ea43d808ab2bc
-          register agda-polynomial-algebra e82536ec341076a14f2dfde0383e8c1881fc0851
-          register agda-linear-algebra 478ad4acde439dd4d7c3d8241f8d91f2b0247d0e
           register agda-number-theory f0ec40721085ace9d78243c4e5c16d5d9f2ad64e
+          register agda-polynomial-algebra e82536ec341076a14f2dfde0383e8c1881fc0851
+          register agda-probability 34c446990a62571e9d84ff4a7f6ea43d808ab2bc
+          register agda-linear-algebra 478ad4acde439dd4d7c3d8241f8d91f2b0247d0e
+          register agda-module-theory 3c2a3cfd86567b3c3ebcc3671cc129f657c05128
+          register agda-convex-geometry 64c0e7993aeb24bd37f0155e87013e19bd0cf4df
 
       - uses: actions/cache@v4
         with:
           path: ${{ steps.agda.outputs.agda-dir }}/libraries.d/agda-stdlib-2.4.1/_build
           key: agda-2.9.0-stdlib-2.4.1
+
+      # Agda validates each stored interface against the hashes of its source and imports,
+      # so only changed modules and their clients are checked again. A manual run
+      # ("Run workflow") does not use the stored interfaces and checks everything.
+      - uses: actions/cache@v4
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          path: |
+            _build
+            ${{ runner.temp }}/agda-*/_build
+          key: interfaces-2.9.0-${{ github.run_id }}
+          restore-keys: interfaces-2.9.0-
 
       - name: Check the library
         run: find src -name '*.agda' -print0 | xargs -0 -t -n1 agda --safe --without-K +RTS -M8G -RTS
