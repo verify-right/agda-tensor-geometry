@@ -30,10 +30,10 @@ open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (yes; no; does)
 open import Data.Nat.Base using (_+_; _*_; suc; zero)
 import Data.Nat.Properties as ℕP
-open import Finite.Partition using (sum-product)
+open import Probability.FibreSum ℕP.+-*-commutativeSemiring using (product-table)
 open import Data.Nat.Solver using (module +-*-Solver)
 open import Data.Fin.Permutation using (permutation)
-open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid using (sum; sum-cong-≋; ∑-comm; sum-permute; sum-replicate-zero)
+open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid using (sum; sum-cong-≋; sum-permute; sum-replicate-zero)
 open import Fin.InjectiveSum using () renaming (Σ-const to sum-const)
 open import Relation.Difunctional using (Difunctional; Classes; classes)
 open import Algebra.Bundles using (AbelianGroup)
@@ -192,13 +192,11 @@ module Fibres (cl : Classes C) where
   -- |C| = n |K_A| |K_B|
   C-count : sum {a} (λ x → sum {b} (λ y → ind (C x y))) ≡ n * (KA * KB)
   C-count = trans (sum-cong-≋ {a} (λ x → sum-cong-≋ {b} (λ y → class-sum x y)))
-    (trans (sum-cong-≋ {a} (λ x → ∑-comm (λ y k → isk (π x) k * isk (ρ y) k)))
-      (trans (∑-comm (λ x k → sum {b} (λ y → isk (π x) k * isk (ρ y) k)))
-        (trans (sum-cong-≋ {n} (λ k → sum-product (λ x → isk (π x) k) (λ y → isk (ρ y) k)))
-          (trans (sum-cong-≋ {n} (λ k → cong₂ _*_
-                    (trans (sum-cong-≋ {a} (λ x → left-ind x k)) (left-count k))
-                    (trans (sum-cong-≋ {b} (λ y → right-ind y k)) (right-count k))))
-            (sum-const n (KA * KB))))))
+    (trans (product-table (λ x → isk (π x)) (λ y → isk (ρ y)))
+      (trans (sum-cong-≋ {n} (λ k → cong₂ _*_
+                (trans (sum-cong-≋ {a} (λ x → left-ind x k)) (left-count k))
+                (trans (sum-cong-≋ {b} (λ y → right-ind y k)) (right-count k))))
+        (sum-const n (KA * KB))))
 
   -- n · |C| = |X| · |Y|
   code-cut : n * sum {a} (λ x → sum {b} (λ y → ind (C x y)))
