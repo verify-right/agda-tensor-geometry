@@ -12,7 +12,7 @@
 module Arithmetic.PrimeRoots where
 
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
-open import Arithmetic.OrderedDomainLength using (Embedding)
+open import Arithmetic.OrderedDomainEmbedding using (Embedding)
 open import Arithmetic.RadicalOrderOver using (module Order)
 open import Arithmetic.RadicalTowerOrder using (Good; Indep; Pos; Level; tower)
 open import Data.Integer.Base using (+_)

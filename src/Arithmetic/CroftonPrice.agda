@@ -1,9 +1,9 @@
 {-# OPTIONS --safe --without-K #-}
--- Fractions over an ordered domain K, telescoping of sector weights, and the
--- formal logarithmic price of the finite Crofton construction.
+-- Telescoping of sector weights over an ordered domain K, and the formal
+-- logarithmic price of the finite Crofton construction.
 --
--- Weights live in K but K has no inverses, so a weight is a `Frac`: a pair
--- (num , den) with den ≠ 0, equal to (num′ , den′) when num·den′ = num′·den.
+-- Weights live in K but K has no inverses, so a weight is a fraction `Frac`
+-- (Arithmetic.OrderedDomainFraction).
 -- For a gap d ∈ ℚ² and a ray A of length ℓA ≠ 0 put
 --
 --   φ_d(A) = (ι cross(A,d) , ℓA).
@@ -33,6 +33,7 @@ open import Arithmetic.ConvexSplit using (Point)
 open import Arithmetic.CroftonWeight using (crossℚ; weightNum; weightDen)
 open import Arithmetic.EuclidLength using (norm²)
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
+import Arithmetic.OrderedDomainFraction as DF
 import Arithmetic.RationalEmbeddingLaws as EmbeddingLaws
 open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
 import Data.List.Base
@@ -43,8 +44,6 @@ open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.Rational.Base as ℚ using (ℚ) renaming (_+_ to _+ℚ_; _*_ to _*ℚ_; -_ to -ℚ_; _-_ to _-ℚ_)
 open import Algebra.Structures using (IsCommutativeRing)
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
-open import Data.Sum.Base using (inj₁; inj₂)
-open import Data.Empty using (⊥-elim)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
 
 -- Formal sums Σ w_i · log₂ r_i over any coefficient type.
@@ -60,97 +59,9 @@ module _ (K : OrderedDomain) (E : Embedding K) where
   open Lengths K E using (IsLenK)
   open IsLenK
 
-  record Frac : Set where
-    constructor _/_[_]
-    field
-      num den : Carrier
-      den≢0   : den ≢ 0#
+  open DF.Fractions K E public using
+    (Frac; _/_[_]; _≈_; ≈-refl; ≈-sym; ≈-trans; _⊞_; _⊟_; ⊟-cong; ⊞-congʳ; ⊟-telescope; 1≢0; fr)
   open Frac
-
-  infix 4 _≈_
-  _≈_ : Frac → Frac → Set
-  x ≈ y = num x * den y ≡ num y * den x
-
-  private
-    ×≢0 : ∀ {a b} → a ≢ 0# → b ≢ 0# → a * b ≢ 0#
-    ×≢0 a≠0 b≠0 p with no-zero-divisors p
-    ... | inj₁ z = a≠0 z
-    ... | inj₂ z = b≠0 z
-
-    cancel : ∀ {c x y} → c ≢ 0# → c * x ≡ c * y → x ≡ y
-    cancel {c} {x} {y} c≠0 h with no-zero-divisors {c} {x + - y} (trans (dist c x y) (trans (cong (λ t → t + - (c * y)) h) (+-inverseʳ (c * y))))
-      where dist : ∀ c x y → c * (x + - y) ≡ c * x + - (c * y)
-            dist = λ c x y → solve 3 (λ c x y → (c :* (x :+ (:- y))) := ((c :* x) :+ (:- (c :* y)))) refl c x y
-    ... | inj₁ z = ⊥-elim (c≠0 z)
-    ... | inj₂ z = trans (sym (cancelʳ x y)) (trans (cong (_+ y) z) (+-identityˡ y))
-      where cancelʳ : ∀ x y → x + - y + y ≡ x
-            cancelʳ = λ x y → solve 2 (λ x y → (((x :+ (:- y)) :+ y)) := x) refl x y
-
-  ≈-refl : ∀ {x} → x ≈ x
-  ≈-refl = refl
-
-  ≈-sym : ∀ {x y} → x ≈ y → y ≈ x
-  ≈-sym = sym
-
-  ≈-trans : ∀ {x y z} → x ≈ y → y ≈ z → x ≈ z
-  ≈-trans {x} {y} {z} p q = cancel (den≢0 y) (trans (e1 (num x) (den z) (den y)) (trans (cong (_* den z) p)
-      (trans (e2 (num y) (den x) (den z)) (trans (cong (den x *_) q) (e3 (den x) (num z) (den y))))))
-    where
-    e1 : ∀ a c b → b * (a * c) ≡ (a * b) * c
-    e1 = λ a c b → solve 3 (λ a c b → (b :* (a :* c)) := ((a :* b) :* c)) refl a c b
-    e2 : ∀ b a c → (b * a) * c ≡ a * (b * c)
-    e2 = λ b a c → solve 3 (λ b a c → ((b :* a) :* c) := (a :* (b :* c))) refl b a c
-    e3 : ∀ a c b → a * (c * b) ≡ b * (c * a)
-    e3 = λ a c b → solve 3 (λ a c b → (a :* (c :* b)) := (b :* (c :* a))) refl a c b
-
-  infixl 6 _⊞_ _⊟_
-  _⊞_ _⊟_ : Frac → Frac → Frac
-  x ⊞ y = (num x * den y + num y * den x) / (den x * den y) [ ×≢0 (den≢0 x) (den≢0 y) ]
-  x ⊟ y = (num x * den y + - (num y * den x)) / (den x * den y) [ ×≢0 (den≢0 x) (den≢0 y) ]
-
-  -- Congruence of ⊟ in both arguments.
-  ⊟-cong : ∀ {x x′ y y′} → x ≈ x′ → y ≈ y′ → x ⊟ y ≈ x′ ⊟ y′
-  ⊟-cong {x} {x′} {y} {y′} hx hy =
-    trans (re (num x) (den x′) (den y) (den y′) (num y) (den x))
-     (trans (cong₂ (λ a b → a * (den y * den y′) + - (b * (den x * den x′))) hx hy)
-       (re′ (num x′) (den x) (den y) (den y′) (num y′) (den x′)))
-    where
-    re : ∀ nx dx′ dy dy′ ny dx → (nx * dy + - (ny * dx)) * (dx′ * dy′)
-         ≡ (nx * dx′) * (dy * dy′) + - ((ny * dy′) * (dx * dx′))
-    re = λ nx dx′ dy dy′ ny dx → solve 6 (λ nx dx′ dy dy′ ny dx → ((nx :* dy) :+ (:- (ny :* dx))) :* (dx′ :* dy′)
-         := ((nx :* dx′) :* (dy :* dy′)) :+ (:- ((ny :* dy′) :* (dx :* dx′)))) refl nx dx′ dy dy′ ny dx
-    re′ : ∀ nx′ dx dy dy′ ny′ dx′ → (nx′ * dx) * (dy * dy′) + - ((ny′ * dy) * (dx * dx′))
-          ≡ (nx′ * dy′ + - (ny′ * dx′)) * (dx * dy)
-    re′ = λ nx′ dx dy dy′ ny′ dx′ → solve 6 (λ nx′ dx dy dy′ ny′ dx′ → ((nx′ :* dx) :* (dy :* dy′)) :+ (:- ((ny′ :* dy) :* (dx :* dx′)))
-         := ((nx′ :* dy′) :+ (:- (ny′ :* dx′))) :* (dx :* dy)) refl nx′ dx dy dy′ ny′ dx′
-
-  -- c ⊞ − respects ≈.
-  ⊞-congʳ : ∀ {c a b} → a ≈ b → c ⊞ a ≈ c ⊞ b
-  ⊞-congʳ {c} {a} {b} h =
-    trans (re (num c) (den a) (den c) (num a) (den b))
-     (trans (cong (λ t → (num c * den a) * (den c * den b) + (den c * den c) * t) h′)
-       (re′ (num c) (den b) (den c) (num b) (den a)))
-    where
-    h′ : num a * den b ≡ num b * den a
-    h′ = h
-    re : ∀ nc da dc na db → (nc * da + na * dc) * (dc * db) ≡ (nc * da) * (dc * db) + (dc * dc) * (na * db)
-    re = λ nc da dc na db → solve 5 (λ nc da dc na db → ((nc :* da) :+ (na :* dc)) :* (dc :* db)
-           := ((nc :* da) :* (dc :* db)) :+ ((dc :* dc) :* (na :* db))) refl nc da dc na db
-    re′ : ∀ nc db dc nb da → (nc * da) * (dc * db) + (dc * dc) * (nb * da)
-           ≡ (nc * db + nb * dc) * (dc * da)
-    re′ = λ nc db dc nb da → solve 5 (λ nc db dc nb da → ((nc :* da) :* (dc :* db)) :+ ((dc :* dc) :* (nb :* da))
-           := ((nc :* db) :+ (nb :* dc)) :* (dc :* da)) refl nc db dc nb da
-
-  -- (x − y) + (y − z) = x − z
-  ⊟-telescope : ∀ x y z → (x ⊟ y) ⊞ (y ⊟ z) ≈ x ⊟ z
-  ⊟-telescope x y z = go (num x) (num y) (num z) (den x) (den y) (den z)
-    where
-    go : ∀ nx ny nz dx dy dz →
-      ((nx * dy + - (ny * dx)) * (dy * dz) + (ny * dz + - (nz * dy)) * (dx * dy)) * (dx * dz)
-      ≡ (nx * dz + - (nz * dx)) * ((dx * dy) * (dy * dz))
-    go = λ nx ny nz dx dy dz → solve 6 (λ nx ny nz dx dy dz →
-      ((((nx :* dy) :+ (:- (ny :* dx))) :* (dy :* dz)) :+ (((ny :* dz) :+ (:- (nz :* dy))) :* (dx :* dy))) :* (dx :* dz)
-      := ((nx :* dz) :+ (:- (nz :* dx))) :* ((dx :* dy) :* (dy :* dz))) refl nx ny nz dx dy dz
 
   ------------------------------------------------------------------
   -- Rays, the boundary function φ and chains of sectors
@@ -191,15 +102,6 @@ module _ (K : OrderedDomain) (E : Embedding K) where
 
   ------------------------------------------------------------------
   -- Wire: the endpoint values of φ_e at ±J e, and the half-circle weight
-
-  1≢0 : 1# ≢ 0#
-  1≢0 h = 1≢0ℚ (ι-inj0 (trans ι-1 h))
-    where 1≢0ℚ : ℚ.1ℚ ≢ ℚ.0ℚ
-          1≢0ℚ ()
-
-  -- the constant fraction a/1
-  fr : Carrier → Frac
-  fr a = a / 1# [ 1≢0 ]
 
   module Wire (e₁ e₂ : ℚ) (ℓ : Carrier) (lE : IsLenK (e₁ , e₂) ℓ) (ℓ≢0 : ℓ ≢ 0#) where
     e = e₁ , e₂

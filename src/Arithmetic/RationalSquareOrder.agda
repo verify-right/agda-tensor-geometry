@@ -4,7 +4,6 @@
 -- of a + b√d is decided from comparisons of a² and d b².
 module Arithmetic.RationalSquareOrder where
 
-open import Arithmetic.EuclidLength using (sqrt-monotone)
 open import Data.Empty using (⊥-elim)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _*_; -_; _≤_; _<_; NonNegative; nonNegative; Positive; positive)

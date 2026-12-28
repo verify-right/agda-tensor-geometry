@@ -22,7 +22,7 @@ open import Arithmetic.NoInfinitesimals using (NoInfinitesimals)
 open import Arithmetic.NoInfinitesimalsTower using (Bounded; radical-noinf; radical-bounded)
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
 import Arithmetic.RationalEmbeddingLaws as EmbeddingLaws
-open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
+open import Arithmetic.OrderedDomainEmbedding using (Embedding; additiveGroup)
 open import Arithmetic.OrderedGroup using (OrderedAbelianGroup)
 open import Arithmetic.RadicalTower using (ℕ→ℚ)
 open import Arithmetic.RadicalTowerOrder using (Good; tower; Level)
@@ -43,7 +43,7 @@ module Over (K : OrderedDomain) (E : Embedding K) where
   open EmbeddingLaws K E public using (ι-neg; ι-inj)
   open S using (solve; _:+_; _:*_; :-_; _:=_)
   G : OrderedAbelianGroup _ _
-  G = Lengths.group K E
+  G = additiveGroup K
   open import Algebra.Properties.CommutativeMonoid.Mult (OrderedAbelianGroup.commutativeMonoid G)
     using (_×_; ×-distrib-+)
 

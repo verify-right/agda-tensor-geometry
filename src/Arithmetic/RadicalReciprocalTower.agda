@@ -17,7 +17,8 @@
 module Arithmetic.RadicalReciprocalTower where
 
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
-open import Arithmetic.OrderedDomainLength using (Embedding)
+open import Arithmetic.OrderedDomainEmbedding using (Embedding)
+open import Arithmetic.OrderedDomainInverse public using (Inverse)
 open import Arithmetic.RadicalIrrStep using (Irr)
 open import Arithmetic.RadicalOrderOver using (module Order)
 open import Arithmetic.RadicalTowerOrder using (Level; Good; tower; next; Pos; Indep)
@@ -28,12 +29,6 @@ open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; 1/_; ≢-nonZero)
 import Data.Rational.Properties as Q
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
-
-record Inverse (K : OrderedDomain) : Set where
-  open OrderedDomain K using (Carrier; _*_; 0#; 1#)
-  field
-    inv : ∀ d → d ≢ 0# → Carrier
-    inv-r : ∀ d (nz : d ≢ 0#) → d * inv d nz ≡ 1#
 
 -- ℚ
 ℚ-inverse : Inverse ℚ-domain

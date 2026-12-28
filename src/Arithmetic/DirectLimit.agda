@@ -30,7 +30,7 @@
 module Arithmetic.DirectLimit where
 
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
-open import Arithmetic.OrderedDomainLength using (Embedding)
+open import Arithmetic.OrderedDomainEmbedding using (Embedding)
 open import Arithmetic.RadicalLift using (OHom)
 open import Arithmetic.RadicalLiftInjective using (Injective; reflects)
 open import Data.Bool.Base using (Bool; true; false; T; not)

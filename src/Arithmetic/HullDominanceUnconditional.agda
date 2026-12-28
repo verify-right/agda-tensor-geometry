@@ -19,6 +19,7 @@ import Arithmetic.HullWidthLam as HL
 open import Arithmetic.HullPolygon using (HullRep)
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
 open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
+open import Arithmetic.OrderedDomainInverse using (Inverse)
 import Arithmetic.PrimeVecInverseDivMap as ID
 import Arithmetic.PrimeVecWeightEv as W
 import Arithmetic.PrimeWeightRank as PW
@@ -34,7 +35,7 @@ import Data.Integer.Base
 import Data.Nat.Base
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; subst)
 
-module _ (K : OrderedDomain) (E : Embedding K) (Rc : ID.Reciprocal K E)
+module _ (K : OrderedDomain) (E : Embedding K) (Rc : Inverse K)
          (tl : ∀ v → Σ (OrderedDomain.Carrier K) (Lengths.IsLenK K E v))
          (lam : ℕ → OrderedDomain.Carrier K) where
   open OrderedDomain K using (Carrier; 0#; 1#; _≤_; _+_; _*_; ≤-refl; ≤-reflexive; mul⁺)

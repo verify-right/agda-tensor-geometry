@@ -15,6 +15,7 @@ module Arithmetic.PrimeVecInverseDivMap where
 import Arithmetic.CroftonPrice as CP
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
 open import Arithmetic.OrderedDomainLength using (Embedding)
+open import Arithmetic.OrderedDomainInverse using (Inverse)
 import Arithmetic.PrimeVecWeightEv as W
 open import Data.Integer.Base using (+_)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
@@ -25,14 +26,8 @@ module _ (K : OrderedDomain) (E : Embedding K) where
   open S using (solve; _:+_; _:*_; :-_; _:=_; con)
   open CP.Frac
 
-  -- a reciprocal on nonzero elements
-  record Reciprocal : Set where
-    field
-      inv : ∀ d → d ≢ 0# → Carrier
-      inv-r : ∀ d (nz : d ≢ 0#) → d * inv d nz ≡ 1#
-
-  module _ (Rc : Reciprocal) where
-    open Reciprocal Rc
+  module _ (Rc : Inverse K) where
+    open Inverse Rc
 
     private
       Frac = CP.Frac K E

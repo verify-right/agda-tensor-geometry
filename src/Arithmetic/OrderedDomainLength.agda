@@ -1,7 +1,7 @@
 {-# OPTIONS --safe --without-K #-}
 -- Euclidean lengths of rational vectors with values in an ordered domain K.
 --
--- An `Embedding K` is a monotone ring homomorphism ι : ℚ → K that reflects 0.
+-- ℚ maps to K by an `Embedding K` (Arithmetic.OrderedDomainEmbedding).
 -- `IsLen v a` says 0 ≤ a and a² = ι ‖v‖². The laws of Arithmetic.LengthLaws
 -- (uniqueness, negation, Minkowski) and the hypotheses of
 -- Arithmetic.LengthHomogeneity hold for every such K. The proof is the one of
@@ -19,6 +19,8 @@ open import Arithmetic.EuclidLength using (norm²; dot; lagrange)
 open import Arithmetic.LengthHomogeneity using (Homogeneous)
 open import Arithmetic.LengthLaws using (LengthLaws; neg)
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
+open import Arithmetic.OrderedDomainEmbedding using (additiveGroup)
+open import Arithmetic.OrderedDomainEmbedding public using (Embedding)
 open import Arithmetic.OrderedGroup using (OrderedAbelianGroup; Scaling)
 open import Arithmetic.RationalOrderedDomain using (ℚ-domain)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
@@ -29,17 +31,6 @@ open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Level using () renaming (zero to lzero)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 
-record Embedding (K : OrderedDomain) : Set where
-  open OrderedDomain K
-  field
-    ι      : ℚ → Carrier
-    ι-0    : ι 0ℚ ≡ 0#
-    ι-1    : ι 1ℚ ≡ 1#
-    ι-+    : ∀ x y → ι (x +ℚ y) ≡ ι x + ι y
-    ι-*    : ∀ x y → ι (x *ℚ y) ≡ ι x * ι y
-    ι-≤    : ∀ {x y} → x ≤ℚ y → ι x ≤ ι y
-    ι-inj0 : ∀ {x} → ι x ≡ 0# → x ≡ 0ℚ
-
 module Lengths (K : OrderedDomain) (E : Embedding K) where
   open OrderedDomain K
   open Lemmas K
@@ -48,11 +39,7 @@ module Lengths (K : OrderedDomain) (E : Embedding K) where
   private module QL = Lemmas ℚ-domain
 
   group : OrderedAbelianGroup lzero lzero
-  group = record
-    { Carrier = Carrier ; _≤_ = _≤_ ; _+_ = _+_ ; 0# = 0# ; -_ = -_
-    ; +-assoc = +-assoc ; +-comm = +-comm ; +-identityˡ = +-identityˡ
-    ; +-inverseʳ = +-inverseʳ ; ≤-reflexive = ≤-reflexive
-    ; ≤-trans = ≤-trans ; ≤-antisym = ≤-antisym ; +-mono-≤ = +-mono-≤ }
+  group = additiveGroup K
 
   -- a is a length of v: a ≥ 0 and a² = ι ‖v‖².
   record IsLenK (v : Point) (a : Carrier) : Set where

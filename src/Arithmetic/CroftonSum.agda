@@ -25,6 +25,7 @@ module Arithmetic.CroftonSum where
 open import Arithmetic.ConvexSplit using (Point)
 import Arithmetic.CroftonPrice as CP
 import Arithmetic.CroftonRay as CR
+import Arithmetic.OrderedDomainFraction as DF
 open import Arithmetic.CroftonSectors using (adj; _⊞_)
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
 open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
@@ -33,76 +34,19 @@ open import Data.Empty using (⊥-elim)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
-open import Data.Integer.Base using (+_)
 open import Data.Rational.Base using (ℚ; 0ℚ) renaming (_<_ to _<ℚ_)
 import Data.Rational.Properties as QP
 open import Relation.Nullary.Decidable using (Dec; yes; no)
 open import Relation.Nullary.Negation.Core using (¬_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 
 module _ (K : OrderedDomain) (E : Embedding K) where
   open OrderedDomain K
   open Lemmas K
   open Embedding E
-  open S using (solve; _:+_; _:*_; :-_; _:=_; con)
-  open CP.Frac
-  Frac = CP.Frac K E
-  infix 4 _≈_
-  infixl 6 _⊞F_ _⊟F_
-  _≈_ = CP._≈_ K E
-  _⊞F_ _⊟F_ : Frac → Frac → Frac
-  _⊞F_ = CP._⊞_ K E
-  _⊟F_ = CP._⊟_ K E
-  fr = CP.fr K E
-  ≈-refl : ∀ {x} → x ≈ x
-  ≈-refl {x} = CP.≈-refl K E {x}
-  ≈-trans : ∀ {x y z} → x ≈ y → y ≈ z → x ≈ z
-  ≈-trans {x} {y} {z} = CP.≈-trans K E {x} {y} {z}
-  ⊞-congʳ : ∀ {c a b} → a ≈ b → c ⊞F a ≈ c ⊞F b
-  ⊞-congʳ {c} {a} {b} = CP.⊞-congʳ K E {c} {a} {b}
-
-  ⊞F-comm : ∀ x y → x ⊞F y ≈ y ⊞F x
-  ⊞F-comm x y = go (num x) (num y) (den x) (den y)
-    where
-    go : ∀ a b c d → (a * d + b * c) * (d * c) ≡ (b * c + a * d) * (c * d)
-    go = λ a b c d → solve 4 (λ a b c d → ((a :* d) :+ (b :* c)) :* (d :* c) := ((b :* c) :+ (a :* d)) :* (c :* d)) refl a b c d
-
-  ⊞F-congˡ : ∀ {a b c} → a ≈ b → a ⊞F c ≈ b ⊞F c
-  ⊞F-congˡ {a} {b} {c} h = ≈-trans {a ⊞F c} {c ⊞F a} {b ⊞F c} (⊞F-comm a c)
-    (≈-trans {c ⊞F a} {c ⊞F b} {b ⊞F c} (⊞-congʳ {c} {a} {b} h) (⊞F-comm c b))
-
-  ⊞F-cong : ∀ {x x′ y y′} → x ≈ x′ → y ≈ y′ → x ⊞F y ≈ x′ ⊞F y′
-  ⊞F-cong {x} {x′} {y} {y′} hx hy =
-    ≈-trans {x ⊞F y} {x ⊞F y′} {x′ ⊞F y′} (⊞-congʳ {x} {y} {y′} hy) (⊞F-congˡ {x} {x′} {y′} hx)
-
-  ⊞F-assoc : ∀ x y z → (x ⊞F y) ⊞F z ≈ x ⊞F (y ⊞F z)
-  ⊞F-assoc x y z = go (num x) (num y) (num z) (den x) (den y) (den z)
-    where
-    go : ∀ a b c p q r →
-      ((a * q + b * p) * r + c * (p * q)) * (p * (q * r)) ≡ (a * (q * r) + (b * r + c * q) * p) * ((p * q) * r)
-    go = λ a b c p q r → solve 6 (λ a b c p q r →
-      ((((a :* q) :+ (b :* p)) :* r) :+ (c :* (p :* q))) :* (p :* (q :* r))
-      := ((a :* (q :* r)) :+ (((b :* r) :+ (c :* q)) :* p)) :* ((p :* q) :* r)) refl a b c p q r
-
-  -- x + 0 = x
-  ⊞F-zeroʳ : ∀ x → x ⊞F fr 0# ≈ x
-  ⊞F-zeroʳ x = go (num x) (den x)
-    where
-    go : ∀ a d → (a * 1# + 0# * d) * d ≡ a * (d * 1#)
-    go = λ a d → solve 2 (λ a d → (((a :* con (+ 1)) :+ (con (+ 0) :* d)) :* d) := (a :* (d :* con (+ 1)))) refl a d
-
-  ⊟F-self : ∀ x → x ⊟F x ≈ fr 0#
-  ⊟F-self x = go (num x) (den x)
-    where
-    go : ∀ a d → (a * d + - (a * d)) * 1# ≡ 0# * (d * d)
-    go = λ a d → solve 2 (λ a d → (((a :* d) :+ (:- (a :* d))) :* con (+ 1)) := (con (+ 0) :* (d :* d))) refl a d
-
-  -- constant fraction a/1 minus −a/1 is (a+a)/1
-  ⊟-fr : ∀ a → fr a ⊟F fr (- a) ≈ fr (a + a)
-  ⊟-fr a = go a
-    where
-    go : ∀ a → (a * 1# + - ((- a) * 1#)) * 1# ≡ (a + a) * (1# * 1#)
-    go = λ a → solve 1 (λ a → (((a :* con (+ 1)) :+ (:- ((:- a) :* con (+ 1)))) :* con (+ 1)) := ((a :+ a) :* (con (+ 1) :* con (+ 1)))) refl a
+  open DF.Fractions K E public using (Frac; _≈_; fr; ≈-refl; ≈-trans; ⊞-congʳ; ⊟-fr)
+    renaming (_⊞_ to _⊞F_; _⊟_ to _⊟F_; ⊞-comm to ⊞F-comm; ⊞-congˡ to ⊞F-congˡ; ⊞-cong to ⊞F-cong;
+              ⊞-assoc to ⊞F-assoc; ⊞-identityʳ to ⊞F-zeroʳ; ⊟-self to ⊟F-self)
 
   module WithTotal (tl : ∀ v → Σ Carrier (Lengths.IsLenK K E v)) where
     open CR.WithTotal K E tl using (φV)

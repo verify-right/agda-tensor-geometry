@@ -4,7 +4,7 @@
 -- Both follow from additivity and from ι x = 0 ⇒ x = 0:
 -- ι (−x) + ι x = ι 0 = 0, and ι x = ι y gives ι (x − y) = 0.
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
-open import Arithmetic.OrderedDomainLength using (Embedding)
+open import Arithmetic.OrderedDomainEmbedding using (Embedding)
 
 module Arithmetic.RationalEmbeddingLaws (K : OrderedDomain) (E : Embedding K) where
 

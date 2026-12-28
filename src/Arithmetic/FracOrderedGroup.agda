@@ -1,7 +1,7 @@
 {-# OPTIONS --safe --without-K #-}
 -- The fractions over an ordered domain K form an ordered abelian group.
 --
--- A fraction num/den (den ≠ 0, Arithmetic.CroftonPrice.Frac) is nonnegative when
+-- A fraction num/den (den ≠ 0, Arithmetic.OrderedDomainFraction.Frac) is nonnegative when
 -- 0 ≤ num·den.  Together with ⊞, ⊟ and equality ≈ (cross-multiplication) this is an
 -- `OrderedAbGroup`.  The key step is that 0 ≤ t·d² implies 0 ≤ t for d ≠ 0, which uses only
 -- totality of the order and the absence of zero divisors.
@@ -9,11 +9,10 @@ module Arithmetic.FracOrderedGroup where
 
 open import Algebra.Bundles using (AbelianGroup)
 open import Algebra.Structures using (IsAbelianGroup)
-import Arithmetic.CroftonPrice as CP
-import Arithmetic.CroftonSum as CS
 open import Arithmetic.OrderedAbGroup
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
-open import Arithmetic.OrderedDomainLength using (Embedding)
+open import Arithmetic.OrderedDomainEmbedding using (Embedding)
+import Arithmetic.OrderedDomainFraction as DF
 open import Data.Empty using (⊥-elim)
 open import Data.Integer.Base using (+_)
 open import Data.Product.Base using (_,_)
@@ -23,22 +22,22 @@ open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym
 module _ (K : OrderedDomain) (E : Embedding K) where
   open OrderedDomain K
   open Lemmas K
-  open CP.Frac
-  open CP using (_/_[_])
+  open DF.Frac
+  open DF using (_/_[_])
   open S using (solve; _:+_; _:*_; :-_; _:=_; con)
   private
-    Frac = CP.Frac K E
+    Frac = DF.Frac K E
     infix 4 _≈_
-    _≈_ = CP._≈_ K E
+    _≈_ = DF._≈_ K E
     infixl 6 _⊞_
-    _⊞_ = CP._⊞_ K E
-    fr = CP.fr K E
+    _⊞_ = DF._⊞_ K E
+    fr = DF.fr K E
     ≈-refl : ∀ {x} → x ≈ x
-    ≈-refl {x} = CP.≈-refl K E {x}
+    ≈-refl {x} = DF.≈-refl K E {x}
     ≈-sym : ∀ {x y} → x ≈ y → y ≈ x
-    ≈-sym {x} {y} = CP.≈-sym K E {x} {y}
+    ≈-sym {x} {y} = DF.≈-sym K E {x} {y}
     ≈-trans : ∀ {x y z} → x ≈ y → y ≈ z → x ≈ z
-    ≈-trans {x} {y} {z} = CP.≈-trans K E {x} {y} {z}
+    ≈-trans {x} {y} {z} = DF.≈-trans K E {x} {y} {z}
 
   negF : Frac → Frac
   negF x = (- num x) / den x [ den≢0 x ]
@@ -98,7 +97,7 @@ module _ (K : OrderedDomain) (E : Embedding K) where
     ... | inj₂ b = ⊥-elim (den≢0 x b)
 
   ⊞-identityˡ : ∀ x → fr 0# ⊞ x ≈ x
-  ⊞-identityˡ x = ≈-trans {fr 0# ⊞ x} {x ⊞ fr 0#} {x} (CS.⊞F-comm K E (fr 0#) x) (CS.⊞F-zeroʳ K E x)
+  ⊞-identityˡ x = ≈-trans {fr 0# ⊞ x} {x ⊞ fr 0#} {x} (DF.⊞-comm K E (fr 0#) x) (DF.⊞-identityʳ K E x)
 
   ⊞-inverseʳ : ∀ x → x ⊞ negF x ≈ fr 0#
   ⊞-inverseʳ x = go (num x) (den x)
@@ -107,7 +106,7 @@ module _ (K : OrderedDomain) (E : Embedding K) where
     go = λ a d → solve 2 (λ a d → ((a :* d) :+ ((:- a) :* d)) :* con (+ 1) := con (+ 0) :* (d :* d)) refl a d
 
   ⊞-inverseˡ : ∀ x → negF x ⊞ x ≈ fr 0#
-  ⊞-inverseˡ x = ≈-trans {negF x ⊞ x} {x ⊞ negF x} {fr 0#} (CS.⊞F-comm K E (negF x) x) (⊞-inverseʳ x)
+  ⊞-inverseˡ x = ≈-trans {negF x ⊞ x} {x ⊞ negF x} {fr 0#} (DF.⊞-comm K E (negF x) x) (⊞-inverseʳ x)
 
   negF-cong : ∀ {x y} → x ≈ y → negF x ≈ negF y
   negF-cong {x} {y} h = trans (solve 3 (λ a d e → ((:- a) :* e) := (:- (a :* e))) refl (num x) (den x) (den y))
@@ -122,12 +121,12 @@ module _ (K : OrderedDomain) (E : Embedding K) where
           { isSemigroup = record
             { isMagma = record
               { isEquivalence = record { refl = λ {x} → ≈-refl {x} ; sym = λ {x} {y} → ≈-sym {x} {y} ; trans = λ {x} {y} {z} → ≈-trans {x} {y} {z} }
-              ; ∙-cong = λ {x} {x′} {y} {y′} → CS.⊞F-cong K E {x} {x′} {y} {y′} }
-            ; assoc = CS.⊞F-assoc K E }
-          ; identity = ⊞-identityˡ , CS.⊞F-zeroʳ K E }
+              ; ∙-cong = λ {x} {x′} {y} {y′} → DF.⊞-cong K E {x} {x′} {y} {y′} }
+            ; assoc = DF.⊞-assoc K E }
+          ; identity = ⊞-identityˡ , DF.⊞-identityʳ K E }
         ; inverse = ⊞-inverseˡ , ⊞-inverseʳ
         ; ⁻¹-cong = λ {x} {y} → negF-cong {x} {y} }
-      ; comm = CS.⊞F-comm K E }
+      ; comm = DF.⊞-comm K E }
     }
 
   fracOrdered : OrderedAbGroup

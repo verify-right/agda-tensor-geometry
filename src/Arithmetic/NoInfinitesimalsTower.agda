@@ -20,7 +20,7 @@ module Arithmetic.NoInfinitesimalsTower where
 
 open import Arithmetic.NoInfinitesimals using (NoInfinitesimals; ℚ-group; ℚ-noinf)
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
-open import Arithmetic.OrderedDomainLength using (Embedding; module Lengths)
+open import Arithmetic.OrderedDomainEmbedding using (Embedding; additiveGroup)
 open import Arithmetic.RadicalOrderOver using (module Order)
 open import Arithmetic.RadicalTowerOrder using (Level; Pos; Indep; Good; base; next; tower)
 open import Arithmetic.RationalOrderedDomain using (ℚ-domain)
@@ -265,7 +265,7 @@ tower-NB (p ∷ ps) (G , pos , Ip) = next-NB (tower ps G) p pos Ip (tower-NB ps 
 
 -- Every tower level satisfies NoInfinitesimals and is bounded by rationals.
 radical-noinf : ∀ ps (G : Good ps) →
-  NoInfinitesimals (Lengths.group (Level.K (tower ps G)) (Level.embedding (tower ps G)))
+  NoInfinitesimals (additiveGroup (Level.K (tower ps G)))
                    (Embedding.ι (Level.embedding (tower ps G)))
 radical-noinf ps G = proj₁ (tower-NB ps G)
 

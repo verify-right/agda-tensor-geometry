@@ -15,7 +15,7 @@ module Arithmetic.RadicalLiftInjective where
 
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
 import Arithmetic.RationalEmbeddingLaws as EmbeddingLaws
-open import Arithmetic.OrderedDomainLength using (Embedding)
+open import Arithmetic.OrderedDomainEmbedding using (Embedding)
 open import Arithmetic.RadicalLift using (OHom; module Step; Roots; tower-hom)
 open import Arithmetic.RadicalTowerOrder using (Level; Pos; Indep; Good; tower)
 open import Data.List.Base using (List; []; _∷_)

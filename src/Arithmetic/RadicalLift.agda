@@ -20,7 +20,7 @@
 module Arithmetic.RadicalLift where
 
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
-open import Arithmetic.OrderedDomainLength using (Embedding)
+open import Arithmetic.OrderedDomainEmbedding using (Embedding)
 open import Arithmetic.RadicalOrderOver using (module Order)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
@@ -119,7 +119,7 @@ module Step (K M : OrderedDomain) (H : OHom K M) (p : OrderedDomain.Carrier K)
 -- Lifting along a tower
 
 open import Arithmetic.NoInfinitesimals using (NoInfinitesimals; half; half+half; half-pos)
-open import Arithmetic.OrderedDomainLength using (module Lengths)
+open import Arithmetic.OrderedDomainEmbedding using (additiveGroup)
 open import Arithmetic.RadicalTowerOrder using (Level; Pos; Indep; Good; base; next; tower)
 open import Arithmetic.RationalOrderedDomain using (ℚ-domain)
 open import Data.List.Base using (List; []; _∷_)
@@ -171,7 +171,7 @@ tower-hom (p ∷ ps) (G , pos , Ip) M E (r , rs) = tower-step (tower ps G) p pos
 -- used: if ι_K q ≤ x, then ι_M q ≤ f x ≤ ι_M (q/2), which is impossible.
 module Transfer (K M : OrderedDomain) (EK : Embedding K) (EM : Embedding M) (H : OHom K M)
   (comm : ∀ q → OHom.f H (Embedding.ι EK q) ≡ Embedding.ι EM q)
-  (NI : NoInfinitesimals (Lengths.group K EK) (Embedding.ι EK)) where
+  (NI : NoInfinitesimals (additiveGroup K) (Embedding.ι EK)) where
   open OrderedDomain M
   open Lemmas M
   open Embedding EM

@@ -9,7 +9,6 @@
 -- No decision of r = 0 is made: the inverse is defined on r together with a proof r ≢ 0.
 module Arithmetic.RadicalUnionReciprocal where
 
-import Arithmetic.PrimeVecInverseDivMap as ID
 open import Arithmetic.OrderedDomain using (OrderedDomain)
 open import Arithmetic.RadicalReciprocalTower using (Inverse; tower-inverse)
 open import Arithmetic.RadicalUnion
@@ -37,5 +36,5 @@ Rad-inverse-r r nz = rep-≡ (M.rep-op (self r) (norm-rep (lvl r) _))
   (subst (Rep (lvl r) 1L) (sym (Inverse.inv-r (stage-inverse (lvl r)) (val r) (val-nz r nz))) (O.rep-elt (lvl r)))
 
 -- the hypothesis of Arithmetic.PrimeVecRadEv
-Rad-reciprocal : ID.Reciprocal Rad Rad-embedding
+Rad-reciprocal : Inverse Rad
 Rad-reciprocal = record { inv = Rad-inverse ; inv-r = Rad-inverse-r }

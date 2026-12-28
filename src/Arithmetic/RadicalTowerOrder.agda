@@ -20,7 +20,7 @@
 module Arithmetic.RadicalTowerOrder where
 
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
-open import Arithmetic.OrderedDomainLength using (Embedding)
+open import Arithmetic.OrderedDomainEmbedding using (Embedding)
 open import Arithmetic.RadicalIrrStep using (Irr; module Step)
 open import Arithmetic.RationalOrderedDomain using (ℚ-domain)
 open import Data.List.Base using (List; []; _∷_)

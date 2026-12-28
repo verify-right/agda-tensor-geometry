@@ -17,6 +17,7 @@ import Arithmetic.CroftonThreeSitePrice as T3
 import Arithmetic.HullWidthGlue as HG
 open import Arithmetic.OrderedDomain using (OrderedDomain; module Lemmas)
 open import Arithmetic.OrderedDomainLength using (Embedding)
+open import Arithmetic.OrderedDomainInverse using (Inverse)
 import Arithmetic.PrimeVecInverseDivMap as ID
 import Arithmetic.PrimeVecWeightEv as W
 open import Data.Integer.Base using (+_)
@@ -24,12 +25,12 @@ open import Data.List.Base using (List; []; _∷_)
 import Data.Rational.Base as ℚ
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 
-module _ (K : OrderedDomain) (E : Embedding K) (Rc : ID.Reciprocal K E) where
+module _ (K : OrderedDomain) (E : Embedding K) (Rc : Inverse K) where
   open OrderedDomain K using (Carrier; 0#; 1#; _+_; _*_)
   open Lemmas K
   open S using (solve; _:+_; _:*_; :-_; _:=_; con)
   open Embedding E using (ι; ι-1; ι-+)
-  open ID.Reciprocal Rc
+  open Inverse Rc
   open W.DivMap (ID.divMap K E Rc) using (q; q-cong; q-⊞; q-0)
   private
     fr = CP.fr K E
