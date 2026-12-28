@@ -85,6 +85,18 @@ The gain elsewhere is reuse, not length.
 Reuse differs. `PointGroup` has 17 clients and the `foldMap` laws 12, while `FoldMapVec`, `AffineMonoid` and `FirstAlongFold`
 have one each.
 
+## Refactors of 27 and 28 December in numbers
+
+Lines of Agda source in all repositories, without documentation. Declarations: added minus removed type signatures, counted
+by pattern, so approximate.
+
+| Refactor | Lines | Declarations | Checking time | New theorems or uses |
+|---|---|---|---|---|
+| Change of index as a span; products of sums (`5ca0951` and four library commits) | +765 −981 (−216) | −42 | unchanged: 8 s and 8 s for the three modules with comparable runs | one law for restriction, determinant and rank under a change of index; a product of sums is a sum over words, in any commutative semiring |
+| `Matrix.Concat` (`02654f3`, linear-algebra `858b739`, `5f2ee24`, qec `9a6e9b1`) | +526 −523 (+3) | −22 | unchanged: 17 s and 18 s for the three modules with comparable runs | interchange and transposition laws; the block transpose follows from them |
+| One proof of x^q = x in a finite field (math `463c80b`) | +2 −154 (−152) | −18 | not measured | none; a copy removed |
+| `let` instead of `with`, fewer copied members (`8fed52c`) | +23 −23 (0) | −2 | `CutGrowthPrefix` 128 s → 7 s, 8.4 GB → 1.4 GB; `EPRMaskGrowthGeneral` 313 s → 9 s | none; statements unchanged |
+
 ## Checking time
 
 One module with its imports already checked, Agda 2.10.0 (`281cb2a545`). Single runs, so differences of a second or two mean
