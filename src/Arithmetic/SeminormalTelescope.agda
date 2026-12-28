@@ -20,7 +20,9 @@
 -- For `telescoped` the factors (s − r)/(s − r + 1), r < s, have the product 1/(s + 1); over all boxes this gives 1/(a!)ᵏ.
 --
 -- Numerical test: `examples/python/seminormal_telescoping.py`.
--- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, §6; setting: Chen–Yuan, arXiv:2611.28474v2
+-- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, revised version https://arxiv.org/abs/math/0503040,
+-- Prop. 6.1.  The ratio 1 − 1/D² of the squared norms follows from it and from orthogonality; the product is not stated there.
+-- Setting: Chen–Yuan, arXiv:2611.28474v2
 -- (theorem numbers not checked here).
 module Arithmetic.SeminormalTelescope where
 

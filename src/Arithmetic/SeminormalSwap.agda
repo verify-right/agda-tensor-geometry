@@ -18,7 +18,8 @@
 -- Nᵢ ⟨g, g⟩ = ⟨g, Fᵢ⟩².  From ⟨g, h⟩ = 0 and ⟨σh, σh⟩ = N_j one gets ⟨g, g⟩ = (Δ² − 1) N_j.  Combine and cancel Nᵢ ≠ 0.
 --
 -- The order i < j matters: with the roles exchanged the equation is false (`examples/python/seminormal_gram.py`).
--- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605; G. E. Murphy, J. Algebra 69 (1981) 287–297.
+-- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605; G. E. Murphy, J. Algebra 69 (1981) 287–297
+-- (not checked against the text).
 -- Setting: Chen–Yuan, arXiv:2611.28474v2 (theorem numbers not checked here).
 module Arithmetic.SeminormalSwap where
 

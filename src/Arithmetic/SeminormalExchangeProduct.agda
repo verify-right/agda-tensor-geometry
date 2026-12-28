@@ -21,8 +21,9 @@
 --     so the factor of row k′ is ratio (g + 1) against ratio g, with g = (e′ − e) + (k − k′) ≥ 2.  `ratio-suc` gives
 --     ratio (g + 1) = (1 − 1/g²) · ratio g.
 -- Numerical test: `examples/python/seminormal_exchange_direct.py`.
--- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, §6 (the content-difference swap formula);
--- setting: Chen–Yuan, arXiv:2611.28474v2 (theorem numbers not checked here).
+-- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, revised version https://arxiv.org/abs/math/0503040,
+-- Prop. 6.1.  The ratio 1 − 1/D² of the squared norms follows from it and from orthogonality; the product is not stated there.
+-- Setting: Chen–Yuan, arXiv:2611.28474v2 (theorem numbers not checked here).
 module Arithmetic.SeminormalExchangeProduct where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _∸_; _<_)
