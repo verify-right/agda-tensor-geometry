@@ -26,7 +26,8 @@ open import Relation.Binary.Lattice.Structures using (IsLattice)
 open import Relation.Binary.Lattice.Definitions using (Supremum; Infimum)
 open import Level using (0ℓ)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; module Solve; Kernel)
-open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack; stack-kernel; stack-top; stack-bottom)
+open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack-kernel; stack-top; stack-bottom)
+open import Matrix.Concat using (vcat)
 open import Presentation.Join isField inverse nontrivial using (joinC; join-upperˡ; join-upperʳ; join-least)
 open import LinearAlgebra.RankMono isField inverse nontrivial using (nullity-mono)
 open import Presentation.RankZero isField inverse nontrivial using (rank-zero)
@@ -53,7 +54,7 @@ _≈_ : Sub → Sub → Set
 A ≈ B = A ≤ B × B ≤ A
 
 _∧_ _∨_ : Sub → Sub → Sub
-(_ , R) ∧ (_ , S) = _ , stack R S
+(_ , R) ∧ (_ , S) = _ , vcat R S
 (_ , R) ∨ (_ , S) = _ , joinC R S
 
 -- Inclusion is decidable: ker R ⊆ ker S iff the rows of S are combinations of the rows of R.
@@ -102,9 +103,9 @@ reverse R S inc eq v kv i = trans (dot-cong (R i) (λ j → sym (generators-span
   (trans (sym (Product.assoc R (K S) i y)) (dot-zeroRow ((R ∙ K S) i) y (rank-zero (R ∙ K S) r0 i)))
   where
   y = λ l → dot (Coord S l) v
-  stack-eq : Solve.nullity (stack S R) ≡ Solve.nullity R
-  stack-eq = ≤-antisym (nullity-mono (stack S R) R (λ x k → stack-bottom S R x k))
-                       (nullity-mono R (stack S R) (λ x k → stack-kernel S R x (inc x k) k))
+  stack-eq : Solve.nullity (vcat S R) ≡ Solve.nullity R
+  stack-eq = ≤-antisym (nullity-mono (vcat S R) R (λ x k → stack-bottom S R x k))
+                       (nullity-mono R (vcat S R) (λ x k → stack-kernel S R x (inc x k) k))
   r0 : Solve.rank (R ∙ K S) ≡ 0
   r0 = +-cancelʳ-≡ (Solve.nullity R) _ _
          (trans (cong (Solve.rank (R ∙ K S) ℕ.+_) (sym stack-eq)) (trans (gap-rank S R) (sym eq)))

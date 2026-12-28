@@ -15,24 +15,17 @@ module Presentation.SignedParallel {q : ℕ}
 
 open import Data.Nat.Base as ℕ using ()
 open import Data.Fin.Base using (splitAt; _↑ˡ_; _↑ʳ_)
-open import Data.Fin.Properties using (_≟_; splitAt-↑ˡ; splitAt-↑ʳ)
+open import Data.Fin.Properties using (_≟_)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
-open import Data.Sum.Base using ([_,_])
-open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; cong₂)
+open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong₂)
 open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong; _≐_)
-open import Presentation.Join isField inverse nontrivial using (sum-split)
+open import Presentation.Join isField inverse nontrivial using (dot-++)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (dot-sym)
-open import Presentation.Compose isField inverse nontrivial using (vcat)
+open import Data.Vec.Functional using (_++_)
+open import Data.Vec.Functional.Properties using (lookup-++ˡ; lookup-++ʳ)
 import Presentation.Image isField inverse nontrivial as Image
-open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field) using (sum-cong-≋)
 open CommutativeRing Field using (_*_; 0#; +-identityˡ; +-identityʳ) renaming (_+_ to _⊞_)
-
-dot-vcat : ∀ {a b} (p : Row a) (r : Row b) (w : Row (a ℕ.+ b)) →
-  dot (vcat p r) w ≡ dot p (λ j → w (j ↑ˡ b)) ⊞ dot r (λ j → w (a ↑ʳ j))
-dot-vcat {a} {b} p r w = trans (sum-split a (λ j → vcat p r j * w j))
-  (cong₂ _⊞_ (sum-cong-≋ (λ j → cong (λ f → f * w (j ↑ˡ b)) (cong [ p , r ] (splitAt-↑ˡ a j b))))
-             (sum-cong-≋ (λ j → cong (λ f → f * w (a ↑ʳ j)) (cong [ p , r ] (splitAt-↑ʳ a b j)))))
 
 DualP : ∀ {a b} → (Row a → Row b → Set) → Row a → Row b → Set
 DualP R u v = ∀ x y → R x y → dot x u ≡ dot y v
@@ -49,41 +42,41 @@ module _ {a₁ b₁ a₂ b₂ : ℕ} (R₁ : Row a₁ → Row b₁ → Set) (R�
   Par : Row (a₁ ℕ.+ a₂) → Row (b₁ ℕ.+ b₂) → Set
   Par x y = R₁ (λ j → x (j ↑ˡ a₂)) (λ j → y (j ↑ˡ b₂)) × R₂ (λ j → x (a₁ ↑ʳ j)) (λ j → y (b₁ ↑ʳ j))
 
-  vl : ∀ {a b} (p : Row a) (r : Row b) → (λ j → vcat p r (j ↑ˡ b)) ≐ p
-  vl {a} {b} p r j = cong [ p , r ] (splitAt-↑ˡ a j b)
+  vl : ∀ {a b} (p : Row a) (r : Row b) → (λ j → (p ++ r) (j ↑ˡ b)) ≐ p
+  vl {a} {b} p r j = lookup-++ˡ p r j
 
-  vr : ∀ {a b} (p : Row a) (r : Row b) → (λ j → vcat p r (a ↑ʳ j)) ≐ r
-  vr {a} {b} p r j = cong [ p , r ] (splitAt-↑ʳ a b j)
+  vr : ∀ {a b} (p : Row a) (r : Row b) → (λ j → (p ++ r) (a ↑ʳ j)) ≐ r
+  vr {a} {b} p r j = lookup-++ʳ p r j
 
   -- (⇐)
-  par-dual : ∀ u₁ v₁ u₂ v₂ → DualP R₁ u₁ v₁ → DualP R₂ u₂ v₂ → DualP Par (vcat u₁ u₂) (vcat v₁ v₂)
+  par-dual : ∀ u₁ v₁ u₂ v₂ → DualP R₁ u₁ v₁ → DualP R₂ u₂ v₂ → DualP Par (u₁ ++ u₂) (v₁ ++ v₂)
   par-dual u₁ v₁ u₂ v₂ d₁ d₂ x y (r₁ , r₂) =
-    trans (dot-sym x (vcat u₁ u₂)) (trans (dot-vcat u₁ u₂ x)
+    trans (dot-sym x (u₁ ++ u₂)) (trans (dot-++ u₁ u₂ x)
       (trans (cong₂ _⊞_ (trans (dot-sym u₁ _) (trans (d₁ _ _ r₁) (dot-sym _ v₁))) (trans (dot-sym u₂ _) (trans (d₂ _ _ r₂) (dot-sym _ v₂))))
-        (trans (sym (dot-vcat v₁ v₂ y)) (dot-sym (vcat v₁ v₂) y))))
+        (trans (sym (dot-++ v₁ v₂ y)) (dot-sym (v₁ ++ v₂) y))))
 
   private
-    lead : ∀ {m n} (x₁ : Row m) (u₁ : Row m) (u₂ : Row n) → dot (vcat x₁ (zr {n})) (vcat u₁ u₂) ≡ dot x₁ u₁
-    lead {m} {n} x₁ u₁ u₂ = trans (dot-sym (vcat x₁ zr) (vcat u₁ u₂)) (trans (dot-vcat u₁ u₂ (vcat x₁ zr))
+    lead : ∀ {m n} (x₁ : Row m) (u₁ : Row m) (u₂ : Row n) → dot (x₁ ++ (zr {n})) (u₁ ++ u₂) ≡ dot x₁ u₁
+    lead {m} {n} x₁ u₁ u₂ = trans (dot-sym (x₁ ++ zr) (u₁ ++ u₂)) (trans (dot-++ u₁ u₂ (x₁ ++ zr))
       (trans (cong₂ _⊞_ (dot-cong u₁ (vl {m} {n} x₁ zr)) (trans (dot-cong u₂ (vr {m} {n} x₁ zr)) (Image.dot-zeroVec u₂)))
         (trans (+-identityʳ _) (dot-sym u₁ x₁))))
 
-    trail : ∀ {m n} (x₂ : Row n) (u₁ : Row m) (u₂ : Row n) → dot (vcat (zr {m}) x₂) (vcat u₁ u₂) ≡ dot x₂ u₂
-    trail {m} {n} x₂ u₁ u₂ = trans (dot-sym (vcat zr x₂) (vcat u₁ u₂)) (trans (dot-vcat u₁ u₂ (vcat zr x₂))
+    trail : ∀ {m n} (x₂ : Row n) (u₁ : Row m) (u₂ : Row n) → dot ((zr {m}) ++ x₂) (u₁ ++ u₂) ≡ dot x₂ u₂
+    trail {m} {n} x₂ u₁ u₂ = trans (dot-sym (zr ++ x₂) (u₁ ++ u₂)) (trans (dot-++ u₁ u₂ (zr ++ x₂))
       (trans (cong₂ _⊞_ (trans (dot-cong u₁ (vl {m} {n} zr x₂)) (Image.dot-zeroVec u₁)) (dot-cong u₂ (vr {m} {n} zr x₂)))
         (trans (+-identityˡ _) (dot-sym u₂ x₂))))
 
   -- (⇒), under the hypotheses that Rᵢ is extensional and contains (0,0).
   par-dual⇒₁ : Ext R₁ → Ext R₂ → R₂ zr zr → ∀ u₁ v₁ u₂ v₂ →
-    DualP Par (vcat u₁ u₂) (vcat v₁ v₂) → DualP R₁ u₁ v₁
+    DualP Par (u₁ ++ u₂) (v₁ ++ v₂) → DualP R₁ u₁ v₁
   par-dual⇒₁ e₁ e₂ z u₁ v₁ u₂ v₂ d x y r =
-    trans (sym (lead x u₁ u₂)) (trans (d (vcat x zr) (vcat y zr)
+    trans (sym (lead x u₁ u₂)) (trans (d (x ++ zr) (y ++ zr)
       (e₁ (λ j → sym (vl {a₁} {a₂} x zr j)) (λ j → sym (vl {b₁} {b₂} y zr j)) r , e₂ (λ j → sym (vr {a₁} {a₂} x zr j)) (λ j → sym (vr {b₁} {b₂} y zr j)) z))
       (lead y v₁ v₂))
 
   par-dual⇒₂ : Ext R₁ → Ext R₂ → R₁ zr zr → ∀ u₁ v₁ u₂ v₂ →
-    DualP Par (vcat u₁ u₂) (vcat v₁ v₂) → DualP R₂ u₂ v₂
+    DualP Par (u₁ ++ u₂) (v₁ ++ v₂) → DualP R₂ u₂ v₂
   par-dual⇒₂ e₁ e₂ z u₁ v₁ u₂ v₂ d x y r =
-    trans (sym (trail x u₁ u₂)) (trans (d (vcat zr x) (vcat zr y)
+    trans (sym (trail x u₁ u₂)) (trans (d (zr ++ x) (zr ++ y)
       (e₁ (λ j → sym (vl {a₁} {a₂} zr x j)) (λ j → sym (vl {b₁} {b₂} zr y j)) z , e₂ (λ j → sym (vr {a₁} {a₂} zr x j)) (λ j → sym (vr {b₁} {b₂} zr y j)) r))
       (trail y v₁ v₂))

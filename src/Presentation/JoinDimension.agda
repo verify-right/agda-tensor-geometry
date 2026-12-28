@@ -33,8 +33,9 @@ open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; do
 open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-neg)
 open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord; kernel-generators; coordinates-of-generators; generators-span)
 open import LinearAlgebra.KernelDimension isField inverse nontrivial using (kernel-nullity)
-open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack; stack-kernel; stack-top; stack-bottom)
-open import Presentation.Join isField inverse nontrivial using (catC; dot-cat; dot-add-vec; gen-kernel; joinC)
+open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack-kernel; stack-top; stack-bottom)
+open import Matrix.Concat using (vcat; hcat)
+open import Presentation.Join isField inverse nontrivial using (dot-cat; dot-add-vec; gen-kernel; joinC)
 import Presentation.Image isField inverse nontrivial as Image
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field)
   using (sum; sum-cong-≋)
@@ -43,7 +44,7 @@ open CommutativeRing Field using (_*_; -_; 0#; +-identityˡ; +-identityʳ; -‿i
 
 module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
   private
-    T = stack R S
+    T = vcat R S
     νR = Solve.nullity R
     νS = Solve.nullity S
     ν  = Solve.nullity T
@@ -52,7 +53,7 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
     KT = K T
     CT = Coord T
     J : Matrix n (νR ℕ.+ νS)
-    J = catC KR KS
+    J = hcat KR KS
 
     -- columns of K_T lie in ker R and ker S
     xk : Fin ν → Row n
@@ -74,11 +75,11 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
   EB : Matrix νS ν
   EB j k = - (Coord S ∙ KT) j k
   E : Matrix (νR ℕ.+ νS) ν
-  E = stack EA EB
+  E = vcat EA EB
   Z : Matrix ν νS
   Z _ _ = 0#
   D : Matrix ν (νR ℕ.+ νS)
-  D = catC (CT ∙ KR) Z
+  D = hcat (CT ∙ KR) Z
 
   evalE : Fin νR ⊎ Fin νS → Row ν
   evalE = [ EA , EB ]

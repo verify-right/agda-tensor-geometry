@@ -29,7 +29,8 @@ open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_)
 open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord; kernel-generators)
 open import LinearAlgebra.KernelFactor isField inverse nontrivial using (kernel-factor)
 open import LinearAlgebra.TensorKernel isField inverse nontrivial using (_≈_; ≈-sym; ∙-assoc; ∙-congʳ; zero-left)
-open import LinearAlgebra.RankSubspace isField inverse nontrivial using (stackM; stack-kernel)
+open import LinearAlgebra.RankSubspace isField inverse nontrivial using (stack-kernel)
+open import Matrix.Concat using (vcat)
 open import LinearAlgebra.RankMono isField inverse nontrivial using (nullity-mono)
 open import LinearAlgebra.RankSubmodular isField inverse nontrivial using (same-kernel)
 open import LinearAlgebra.KernelDimension isField inverse nontrivial using (rank≤rows)
@@ -98,7 +99,7 @@ module _ {n} (p : ℕ → ℕ) (H : ∀ i → Matrix (p i) n)
     i≤n = NP.<⇒≤ i<n
     IH = flag-equations i i≤n
     spec = pick-spec i i<n (i NP.<? n)
-    S = stackM (eqs α i) (α i)
+    S = vcat (eqs α i) (α i)
     inc : ∀ x → Kernel (H (suc i)) x → Kernel S x
     inc x kx = Equivalence.from (stack-kernel (eqs α i) (α i) x) (proj₂ IH x (nest i i<n x kx) , proj₁ spec x kx)
     S⊆F : ∀ x → Kernel S x → Kernel (H i) x
@@ -123,8 +124,8 @@ module _ {n} (p p′ : ℕ → ℕ) (H : ∀ i → Matrix (p i) n) (J : ∀ j �
          (dimJ : ∀ j → j ≤ n → Solve.nullity (J j) + j ≡ n) where
 
   intersection : ∀ i j → i ≤ n → j ≤ n →
-    Solve.nullity (stackM (H i) (J j)) ≡ table (α p H nestH dimH) (α p′ J nestJ dimJ) i j
-  intersection i j i≤n j≤n = same-kernel (stackM (H i) (J j)) (stackM (eqs a i) (eqs b j))
+    Solve.nullity (vcat (H i) (J j)) ≡ table (α p H nestH dimH) (α p′ J nestJ dimJ) i j
+  intersection i j i≤n j≤n = same-kernel (vcat (H i) (J j)) (vcat (eqs a i) (eqs b j))
     (λ x k → let kk = Equivalence.to (stack-kernel (H i) (J j) x) k in
        Equivalence.from (stack-kernel (eqs a i) (eqs b j) x)
          (proj₂ (flag-equations p H nestH dimH i i≤n) x (proj₁ kk) , proj₂ (flag-equations p′ J nestJ dimJ j j≤n) x (proj₂ kk)))

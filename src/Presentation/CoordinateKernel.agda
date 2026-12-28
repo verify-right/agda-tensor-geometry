@@ -34,7 +34,8 @@ open import Algebra.Properties.CommutativeMonoid.Sum ℕP.+-0-commutativeMonoid 
 open import Fin.InjectiveSum using () renaming (Σ-const to sum-const)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; Kernel; dot; module Solve)
 open import LinearAlgebra.KernelCount isField inverse using (Σrow; #; kernel?; kernel-count; #-cong)
-open import LinearAlgebra.RankSubspace isField inverse nontrivial using (stackM; stack-kernel)
+open import LinearAlgebra.RankSubspace isField inverse nontrivial using (stack-kernel)
+open import Matrix.Concat using (vcat)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; dot-row)
 open import Presentation.Image isField inverse nontrivial using (dot-zeroRow)
 open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-congˡ)
@@ -127,17 +128,17 @@ nullity-diag : ∀ {n} (mask : Fin n → Bool) → Solve.nullity (diag mask) ≡
 nullity-diag mask = nullity-of-vanish (diag mask) mask (diag-kernel mask)
 
 -- Two coordinate constraints together: the union of the masks.
-nullity-stack : ∀ {n} (M N : Fin n → Bool) → Solve.nullity (stackM (diag M) (diag N)) ≡ free (λ a → M a ∨ N a)
-nullity-stack M N = nullity-of-vanish (stackM (diag M) (diag N)) (λ a → M a ∨ N a) (λ x → mk⇔ (to x) (from x))
+nullity-stack : ∀ {n} (M N : Fin n → Bool) → Solve.nullity (vcat (diag M) (diag N)) ≡ free (λ a → M a ∨ N a)
+nullity-stack M N = nullity-of-vanish (vcat (diag M) (diag N)) (λ a → M a ∨ N a) (λ x → mk⇔ (to x) (from x))
   where
-  to : ∀ x → Kernel (stackM (diag M) (diag N)) x → Vanish (λ a → M a ∨ N a) x
+  to : ∀ x → Kernel (vcat (diag M) (diag N)) x → Vanish (λ a → M a ∨ N a) x
   to x k a e with Equivalence.to (stack-kernel (diag M) (diag N) x) k
   ... | km , kn = go (M a) refl
     where
     go : ∀ m → M a ≡ m → x a ≡ 0#
     go true em = Equivalence.to (diag-kernel M x) km a em
     go false em = Equivalence.to (diag-kernel N x) kn a (trans (sym (cong (_∨ N a) em)) e)
-  from : ∀ x → Vanish (λ a → M a ∨ N a) x → Kernel (stackM (diag M) (diag N)) x
+  from : ∀ x → Vanish (λ a → M a ∨ N a) x → Kernel (vcat (diag M) (diag N)) x
   from x v = Equivalence.from (stack-kernel (diag M) (diag N) x)
     ( Equivalence.from (diag-kernel M x) (λ a e → v a (cong (_∨ N a) e))
     , Equivalence.from (diag-kernel N x) (λ a e → v a (trans (cong (M a ∨_) e) (∨-true (M a)))) )
@@ -151,5 +152,5 @@ below : ∀ {n} → (Fin n → ℕ) → ℕ → Fin n → Bool
 below f i a = does (f a ℕP.<? i)
 
 coordinate-flags : ∀ {n} (u : Fin n → ℕ) i j →
-  Solve.nullity (stackM (diag (below toℕ i)) (diag (below u j))) ≡ free (λ a → below toℕ i a ∨ below u j a)
+  Solve.nullity (vcat (diag (below toℕ i)) (diag (below u j))) ≡ free (λ a → below toℕ i a ∨ below u j a)
 coordinate-flags u i j = nullity-stack (below toℕ i) (below u j)

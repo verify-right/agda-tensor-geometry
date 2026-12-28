@@ -25,7 +25,7 @@ open import Function.Bundles using (_⇔_; mk⇔)
 open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; module Solve)
 open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_; module Fibres; power-cancel)
-open import LinearAlgebra.RankSubspace isField inverse nontrivial using (stackM)
+open import Matrix.Concat using (vcat)
 open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K)
 open import LinearAlgebra.ConditionalInformation isField inverse nontrivial using (observation-count)
 
@@ -35,18 +35,18 @@ private
   q-positive (suc _) = _
 
 perfect-hiding : ∀ {a b n} (A : Matrix a n) (B : Matrix b n) →
-  Fibres.image (A ∙ K B) ≡ 1 ⇔ Solve.rank (stackM A B) ≡ Solve.rank B
+  Fibres.image (A ∙ K B) ≡ 1 ⇔ Solve.rank (vcat A B) ≡ Solve.rank B
 perfect-hiding A B = mk⇔ to from
   where
   count = observation-count A B
   instance
     nzq : N.NonZero q
     nzq = q-positive 𝟘
-  to : Fibres.image (A ∙ K B) ≡ 1 → Solve.rank (stackM A B) ≡ Solve.rank B
+  to : Fibres.image (A ∙ K B) ≡ 1 → Solve.rank (vcat A B) ≡ Solve.rank B
   to h = ≤-antisym (power-cancel _ _ (≤-reflexive (sym e))) (power-cancel _ _ (≤-reflexive e))
     where
-    e : q ^ Solve.rank B ≡ q ^ Solve.rank (stackM A B)
+    e : q ^ Solve.rank B ≡ q ^ Solve.rank (vcat A B)
     e = trans (sym (*-identityʳ _)) (trans (cong (q ^ Solve.rank B *_) (sym h)) count)
-  from : Solve.rank (stackM A B) ≡ Solve.rank B → Fibres.image (A ∙ K B) ≡ 1
+  from : Solve.rank (vcat A B) ≡ Solve.rank B → Fibres.image (A ∙ K B) ≡ 1
   from h = *-cancelˡ-≡ (Fibres.image (A ∙ K B)) 1 (q ^ Solve.rank B) {{m^n≢0 q (Solve.rank B)}}
     (trans count (trans (cong (q ^_) h) (sym (*-identityʳ _))))

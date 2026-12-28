@@ -33,8 +33,8 @@ open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_; mo
 open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord; generators-span)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; dot-col; rank-cong)
 open import LinearAlgebra.TensorKernel isField inverse nontrivial using (_≈_; ≈-trans; ≈-sym; ∙-assoc; ∙-congʳ)
-open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack)
-open import Presentation.Join isField inverse nontrivial using (catC; dot-cat)
+open import Matrix.Concat using (vcat; hcat)
+open import Presentation.Join isField inverse nontrivial using (dot-cat)
 open import Presentation.KernelRestriction isField inverse nontrivial using (rank-stack)
 import Presentation.Image isField inverse nontrivial as Image
 open CommutativeRing Field using (0#; +-identityˡ; +-identityʳ) renaming (_+_ to _⊞_)
@@ -45,9 +45,9 @@ module _ {m₁ m₂ n₁ n₂ : ℕ} (P : Matrix m₁ n₁) (Q : Matrix m₁ n�
     Z : Matrix m₂ n₁
     Z _ _ = 0#
     R₀ : Matrix m₂ (n₁ + n₂)
-    R₀ = catC Z R
+    R₀ = hcat Z R
     S : Matrix m₁ (n₁ + n₂)
-    S = catC P Q
+    S = hcat P Q
     KR = K R₀
     SK = S ∙ KR
 
@@ -70,12 +70,12 @@ module _ {m₁ m₂ n₁ n₂ : ℕ} (P : Matrix m₁ n₁) (Q : Matrix m₁ n�
     zero-dot r y z = trans (dot-cong r z) (Image.dot-zeroVec r)
 
     -- [A B]·E₁ and [A B]·E₂ for a column-concatenated matrix.
-    cat-E₁ : ∀ {m} (A : Matrix m n₁) (B : Matrix m n₂) i j → (catC A B ∙ E₁) i j ≡ A i j
+    cat-E₁ : ∀ {m} (A : Matrix m n₁) (B : Matrix m n₂) i j → (hcat A B ∙ E₁) i j ≡ A i j
     cat-E₁ A B i j = trans (dot-cat A B i (λ l → E₁ l j))
       (trans (cong₂ _⊞_ (trans (dot-cong (A i) (λ x → E₁-left x j)) (dot-col (A i) j))
                         (zero-dot (B i) _ (λ y → E₁-right y j)))
         (+-identityʳ _))
-    cat-E₂ : ∀ {m} (A : Matrix m n₁) (B : Matrix m n₂) i j → (catC A B ∙ E₂) i j ≡ B i j
+    cat-E₂ : ∀ {m} (A : Matrix m n₁) (B : Matrix m n₂) i j → (hcat A B ∙ E₂) i j ≡ B i j
     cat-E₂ A B i j = trans (dot-cat A B i (λ l → E₂ l j))
       (trans (cong₂ _⊞_ (zero-dot (A i) _ (λ x → E₂-left x j))
                         (trans (dot-cong (B i) (λ y → E₂-right y j)) (dot-col (B i) j)))
@@ -100,7 +100,7 @@ module _ {m₁ m₂ n₁ n₂ : ℕ} (P : Matrix m₁ n₁) (Q : Matrix m₁ n�
 
   -- The block-triangular matrix [[0 R]; [P Q]].
   triangular : Matrix (m₂ + m₁) (n₁ + n₂)
-  triangular = stack R₀ S
+  triangular = vcat R₀ S
 
   rank-triangular : Solve.rank P + Solve.rank R ≤ Solve.rank triangular
   rank-triangular = ≤-trans (+-mono-≤ rank-P rank-R)

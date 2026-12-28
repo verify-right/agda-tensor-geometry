@@ -151,7 +151,8 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
 
   -- Concatenating the blocks of an index set into one matrix.
   open import Lattice.IndicatorSum using (sumI)
-  open import Presentation.Join isField inverse nontrivial using (catC; dot-cat)
+  open import Presentation.Join isField inverse nontrivial using (dot-cat)
+  open import Matrix.Concat using (hcat)
   open import Data.Vec.Functional using (_++_)
   open import Data.Vec.Functional.Properties using (lookup-++ˡ; lookup-++ʳ)
   import Data.Nat.Base as ℕ
@@ -160,7 +161,7 @@ module _ (C : (k : Fin N) → Matrix n (r k)) where
     Matrix n (sumI P? (λ k → proj₁ (Cs k)))
   cat′ zero Cs P? = λ _ ()
   cat′ (suc M) Cs P? with P? f0
-  ... | yes _ = catC (proj₂ (Cs f0)) (cat′ M (λ k → Cs (fs k)) (λ k → P? (fs k)))
+  ... | yes _ = hcat (proj₂ (Cs f0)) (cat′ M (λ k → Cs (fs k)) (λ k → P? (fs k)))
   ... | no _ = cat′ M (λ k → Cs (fs k)) (λ k → P? (fs k))
 
   blocks : ∀ {p} {P : Fin N → Set p} (P? : ∀ k → Dec (P k)) → Matrix n (sumI P? r)

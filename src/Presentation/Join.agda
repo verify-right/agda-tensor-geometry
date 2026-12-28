@@ -1,7 +1,7 @@
 {-# OPTIONS --safe --without-K #-}
 -- Join of kernel-presented subspaces.
 --
--- For A = ker R and B = ker S in F^n, let J = [K_R | K_S] (n × (a+b), `catC`), the column
+-- For A = ker R and B = ker S in F^n, let J = [K_R | K_S] (n × (a+b), `hcat`), the column
 -- concatenation of the kernel generators. By `Presentation.Image`, the annihilator Nᵀ of J presents
 -- the column space of J, which is A + B:
 --     v ∈ ker Nᵀ  ⇔  ∃ u ∈ A, w ∈ B. v = u + w.                 (`join-intro`, `join-elim`)
@@ -18,13 +18,16 @@ module Presentation.Join {q : ℕ}
   (nontrivial : 𝟙 ≢ 𝟘) where
 
 open import Data.Nat.Base as ℕ using (zero; suc)
-open import Data.Fin.Base as Fin using (splitAt; _↑ˡ_; _↑ʳ_)
-open import Data.Fin.Properties using (_≟_; splitAt-↑ˡ; splitAt-↑ʳ)
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_])
+open import Data.Fin.Base as Fin using (_↑ˡ_; _↑ʳ_)
+open import Data.Fin.Properties using (_≟_)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; cong₂)
 open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot; dot-cong; module Solve; Kernel)
+open import Data.Vec.Functional using (_++_)
+open import Data.Vec.Functional.Properties using (lookup-++ˡ; lookup-++ʳ)
+open import Matrix.Concat using (hcat)
 open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K; Coord; generators-span)
 import Presentation.Image isField inverse nontrivial as Image
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field)
@@ -33,20 +36,20 @@ open import Algebra.FinSumBlocks (CommutativeRing.+-monoid Field) using (sum-+)
 open import Algebra.Properties.Semiring.Sum (CommutativeRing.semiring Field) using (*-distribˡ-sum)
 open CommutativeRing Field using (_*_; 0#; +-assoc; +-identityˡ; distribˡ) renaming (_+_ to _⊞_)
 
--- Column concatenation.
-catC : ∀ {n a b} → Matrix n a → Matrix n b → Matrix n (a ℕ.+ b)
-catC {a = a} U V i j = [ U i , V i ] (splitAt a j)
-
 -- Sums over a concatenated index set.
 sum-split : ∀ a {b} (f : Fin (a ℕ.+ b) → Fin q) →
   sum f ≡ sum (λ j → f (j ↑ˡ b)) ⊞ sum (λ j → f (a ↑ʳ j))
 sum-split a {b} = sum-+ a b
 
+dot-++ : ∀ {a b} (u : Row a) (v : Row b) (y : Row (a ℕ.+ b)) →
+  dot (u ++ v) y ≡ dot u (λ j → y (j ↑ˡ b)) ⊞ dot v (λ j → y (a ↑ʳ j))
+dot-++ {a} {b} u v y = trans (sum-split a (λ j → (u ++ v) j * y j))
+  (cong₂ _⊞_ (sum-cong-≋ (λ j → cong (_* y (j ↑ˡ b)) (lookup-++ˡ u v j)))
+             (sum-cong-≋ (λ j → cong (_* y (a ↑ʳ j)) (lookup-++ʳ u v j))))
+
 dot-cat : ∀ {n a b} (U : Matrix n a) (V : Matrix n b) i (y : Row (a ℕ.+ b)) →
-  dot (catC U V i) y ≡ dot (U i) (λ j → y (j ↑ˡ b)) ⊞ dot (V i) (λ j → y (a ↑ʳ j))
-dot-cat {a = a} {b} U V i y = trans (sum-split a (λ j → catC U V i j * y j))
-  (cong₂ _⊞_ (sum-cong-≋ (λ j → cong (λ t → [ U i , V i ] t * y (j ↑ˡ b)) (splitAt-↑ˡ a j b)))
-             (sum-cong-≋ (λ j → cong (λ t → [ U i , V i ] t * y (a ↑ʳ j)) (splitAt-↑ʳ a b j))))
+  dot (hcat U V i) y ≡ dot (U i) (λ j → y (j ↑ˡ b)) ⊞ dot (V i) (λ j → y (a ↑ʳ j))
+dot-cat U V i = dot-++ (U i) (V i)
 
 open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_; module Product)
 open import LinearAlgebra.KernelBasis isField inverse nontrivial using (kernel-generators)
@@ -66,7 +69,7 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
     νR = Solve.nullity R
     νS = Solve.nullity S
     J : Matrix n (νR ℕ.+ νS)
-    J = catC KR KS
+    J = hcat KR KS
 
   -- The constraints presenting ker R + ker S.
   joinC = Image.annihilator J
@@ -88,11 +91,11 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
   join-intro u w ku kw = Image.colspace⇒annihilated J _ (y , jy)
     where
     y : Row (νR ℕ.+ νS)
-    y j = [ (λ l → dot (Coord R l) u) , (λ l → dot (Coord S l) w) ] (splitAt νR j)
+    y = (λ l → dot (Coord R l) u) ++ (λ l → dot (Coord S l) w)
     y₁≡ : ∀ j → y (j ↑ˡ νS) ≡ dot (Coord R j) u
-    y₁≡ j = cong [ (λ l → dot (Coord R l) u) , (λ l → dot (Coord S l) w) ] (splitAt-↑ˡ νR j νS)
+    y₁≡ j = lookup-++ˡ (λ l → dot (Coord R l) u) (λ l → dot (Coord S l) w) j
     y₂≡ : ∀ j → y (νR ↑ʳ j) ≡ dot (Coord S j) w
-    y₂≡ j = cong [ (λ l → dot (Coord R l) u) , (λ l → dot (Coord S l) w) ] (splitAt-↑ʳ νR νS j)
+    y₂≡ j = lookup-++ʳ (λ l → dot (Coord R l) u) (λ l → dot (Coord S l) w) j
     jy : ∀ i → dot (J i) y ≡ u i ⊞ w i
     jy i = trans (dot-cat KR KS i y)
              (cong₂ _⊞_ (trans (dot-cong (KR i) y₁≡) (generators-span R u ku i))

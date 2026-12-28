@@ -33,8 +33,10 @@ open import LinearAlgebra.EncodeLinear isField _≟_ inverse using (dot-dot)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (dot-sym; Id; dot-row; _ᵀ)
 open import LinearAlgebra.DotAlgebra isField inverse nontrivial using (dot-neg) public
 open import LinearAlgebra.Factorization isField _≟_ inverse using (alternative; comb)
-open import Presentation.Join isField inverse nontrivial using (catC; dot-cat; dot-add-vec)
-open import Presentation.Compose isField inverse nontrivial using (vcat)
+open import Presentation.Join isField inverse nontrivial using (dot-cat; dot-add-vec)
+open import Matrix.Concat using (hcat)
+open import Data.Vec.Functional using (_++_)
+open import Data.Vec.Functional.Properties using (lookup-++ˡ; lookup-++ʳ)
 import Presentation.Image isField inverse nontrivial as Image
 import Presentation.Join isField inverse nontrivial as J
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field) using (sum-cong-≋)
@@ -75,10 +77,10 @@ module _ {m a b : ℕ} (A : Matrix m a) (B : Matrix m b) where
 
   private
     M : Matrix m (a ℕ.+ b)
-    M = catC A B
+    M = hcat A B
 
     g : Row a → Row b → Row (a ℕ.+ b)
-    g u v = vcat u (λ j → - v j)
+    g u v = u ++ (λ j → - v j)
 
     -- Entries of a row combination of the stacked matrix.
     comb-left : ∀ (l : Row m) j → comb l M (j ↑ˡ b) ≡ comb l A j
@@ -88,10 +90,10 @@ module _ {m a b : ℕ} (A : Matrix m a) (B : Matrix m b) where
     comb-right l j = dot-cong l (λ i → cong [ A i , B i ] (splitAt-↑ʳ a b j))
 
     g-left : ∀ u v j → g u v (j ↑ˡ b) ≡ u j
-    g-left u v j = cong [ u , (λ k → - v k) ] (splitAt-↑ˡ a j b)
+    g-left u v j = lookup-++ˡ u (λ k → - v k) j
 
     g-right : ∀ u v j → g u v (a ↑ʳ j) ≡ - v j
-    g-right u v j = cong [ u , (λ k → - v k) ] (splitAt-↑ʳ a b j)
+    g-right u v j = lookup-++ʳ u (λ k → - v k) j
 
   dual-complete : ∀ u v → Dual u v → DualWitness u v
   dual-complete u v d with alternative M (g u v)
@@ -150,10 +152,10 @@ split-fin {a} = +-elim a
 module _ {m a b : ℕ} (A : Matrix m a) (B : Matrix m b) where
   private
     M : Matrix m (a ℕ.+ b)
-    M = catC A B
+    M = hcat A B
 
     g : Row a → Row b → Row (a ℕ.+ b)
-    g u v = vcat u (λ j → - v j)
+    g u v = u ++ (λ j → - v j)
 
     MT : Matrix (a ℕ.+ b) m
     MT i l = M l i
@@ -168,10 +170,10 @@ module _ {m a b : ℕ} (A : Matrix m a) (B : Matrix m b) where
     comb-right l j = dot-cong l (λ i → cong [ A i , B i ] (splitAt-↑ʳ a b j))
 
     g-left : ∀ u v j → g u v (j ↑ˡ b) ≡ u j
-    g-left u v j = cong [ u , (λ k → - v k) ] (splitAt-↑ˡ a j b)
+    g-left u v j = lookup-++ˡ u (λ k → - v k) j
 
     g-right : ∀ u v j → g u v (a ↑ʳ j) ≡ - v j
-    g-right u v j = cong [ u , (λ k → - v k) ] (splitAt-↑ʳ a b j)
+    g-right u v j = lookup-++ʳ u (λ k → - v k) j
 
   -- The matrix presenting D(R) as a kernel.
   dualMatrix : Matrix (Solve.nullity (MT ᵀ)) (a ℕ.+ b)

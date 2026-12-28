@@ -2,7 +2,7 @@
 -- Nullity of a stacked system: nullity [R; S] = nullity (S·K_R).
 --
 -- Let K_R (n × ν) be the kernel generators of R (`LinearAlgebra.KernelBasis`). A vector x
--- with R x = 0 is K_R y with y = Coord_R x, and S x = (S K_R) y. So the kernel of the stack
+-- with R x = 0 is K_R y with y = Coord_R x, and S x = (S K_R) y. So the kernel of the vcat
 -- [R; S] is parametrized by the kernel of S·K_R: if K′, D′ are the generators and coordinates of
 -- S·K_R, then E = K_R·K′ and D = D′·Coord_R satisfy the hypotheses of
 -- `LinearAlgebra.KernelDimension.kernel-nullity` for H = [R; S].
@@ -34,7 +34,8 @@ open import LinearAlgebra.KernelDimension isField inverse nontrivial using (kern
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id)
 open import LinearAlgebra.TensorKernel isField inverse nontrivial
   using (_≈_; ≈-trans; ≈-sym; ∙-assoc; ∙-congʳ; ∙-congˡ; Id-left)
-open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack; stack-zero; stack-top; stack-bottom)
+open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack-zero; stack-top; stack-bottom)
+open import Matrix.Concat using (vcat)
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Field)
   using (sum-cong-≋) renaming (sum-replicate-zero to zeros)
 open CommutativeRing Field using (0#; zeroˡ)
@@ -61,10 +62,10 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
     D : Matrix (Solve.nullity SK) n
     D = D′ ∙ Coord R
 
-  stack-nullity : Solve.nullity (stack R S) ≡ Solve.nullity SK
-  stack-nullity = kernel-nullity (stack R S) E D HE DE span
+  stack-nullity : Solve.nullity (vcat R S) ≡ Solve.nullity SK
+  stack-nullity = kernel-nullity (vcat R S) E D HE DE span
     where
-    HE : ∀ i k → (stack R S ∙ E) i k ≡ 0#
+    HE : ∀ i k → (vcat R S ∙ E) i k ≡ 0#
     HE = stack-zero R S E (zero-∙ R KR K′ (kernel-generators R))
            (λ i k → trans (sym (∙-assoc S KR K′ i k)) (kernel-generators SK i k))
     DE : ∀ i k → (D ∙ E) i k ≡ Id _ i k
@@ -73,7 +74,7 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
                     (≈-trans (∙-congˡ K′ (coordinates-of-generators R)) (Id-left K′))))
                   (coordinates-of-generators SK))
 
-    span : ∀ x → Kernel (stack R S) x → ∀ j → dot (E j) (λ i → dot (D i) x) ≡ x j
+    span : ∀ x → Kernel (vcat R S) x → ∀ j → dot (E j) (λ i → dot (D i) x) ≡ x j
     span x ker j = trans (Product.assoc KR K′ j _) (trans (dot-cong (KR j) inner) (ex j))
       where
       y : Fin _ → Fin q
@@ -88,14 +89,14 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
       inner l = trans (dot-cong (K′ l) v-eq) (generators-span SK y ky l)
 
   -- rank [R; S] = rank R + rank (S·K_R).
-  rank-stack : Solve.rank (stack R S) ≡ Solve.rank R ℕ.+ Solve.rank SK
+  rank-stack : Solve.rank (vcat R S) ≡ Solve.rank R ℕ.+ Solve.rank SK
   rank-stack = +-cancelʳ-≡ (Solve.nullity SK) _ _ eq
     where
     open ≡-Reasoning
-    eq : Solve.rank (stack R S) ℕ.+ Solve.nullity SK ≡ (Solve.rank R ℕ.+ Solve.rank SK) ℕ.+ Solve.nullity SK
+    eq : Solve.rank (vcat R S) ℕ.+ Solve.nullity SK ≡ (Solve.rank R ℕ.+ Solve.rank SK) ℕ.+ Solve.nullity SK
     eq = begin
-      Solve.rank (stack R S) ℕ.+ Solve.nullity SK ≡⟨ cong (Solve.rank (stack R S) ℕ.+_) (sym stack-nullity) ⟩
-      Solve.rank (stack R S) ℕ.+ Solve.nullity (stack R S) ≡⟨ Solve.rank-nullity (stack R S) ⟩
+      Solve.rank (vcat R S) ℕ.+ Solve.nullity SK ≡⟨ cong (Solve.rank (vcat R S) ℕ.+_) (sym stack-nullity) ⟩
+      Solve.rank (vcat R S) ℕ.+ Solve.nullity (vcat R S) ≡⟨ Solve.rank-nullity (vcat R S) ⟩
       n ≡⟨ sym (Solve.rank-nullity R) ⟩
       Solve.rank R ℕ.+ Solve.nullity R ≡⟨ cong (Solve.rank R ℕ.+_) (sym (Solve.rank-nullity SK)) ⟩
       Solve.rank R ℕ.+ (Solve.rank SK ℕ.+ Solve.nullity SK) ≡⟨ sym (+-assoc (Solve.rank R) (Solve.rank SK) (Solve.nullity SK)) ⟩
@@ -103,5 +104,5 @@ module _ {m s n : ℕ} (R : Matrix m n) (S : Matrix s n) where
 
   -- Directed gap of kernels: dim ker R − dim (ker R ∩ ker S) = rank (S·K_R).
   -- (ker R ∩ ker S = ker [R; S], so this is `rel (ker R) (ker S)` for the dimension valuation.)
-  gap-rank : Solve.rank SK ℕ.+ Solve.nullity (stack R S) ≡ Solve.nullity R
+  gap-rank : Solve.rank SK ℕ.+ Solve.nullity (vcat R S) ≡ Solve.nullity R
   gap-rank = trans (cong (Solve.rank SK ℕ.+_) stack-nullity) (Solve.rank-nullity SK)
