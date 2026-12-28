@@ -14,6 +14,9 @@
 -- partition function is linear in the replaced group. Which vertex models satisfy the hypothesis is not treated:
 -- the asymptotic statement for the Boolean crossing (abc-lean `PlaneNet.eventually_exists_thinCycles`) concerns
 -- approximation by many thin cycles, not an exact identity.
+-- The hypothesis is not automatic: for q ≥ 2 the tensors `crossing`, `smoothing` and `smoothing′` are linearly
+-- independent (the labellings (0,1,0,1), (0,0,1,1), (0,1,1,0) separate them), so the identity-wire crossing is
+-- not a combination of its smoothings.
 -- Source: abc-lean `New/Seed/Uncrossing/{Network,ThinCycles}.lean`.
 open import Algebra.Bundles using (CommutativeSemiring)
 open import Data.Nat.Base using (ℕ; zero; suc)
