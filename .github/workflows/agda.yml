@@ -29,10 +29,11 @@ jobs:
           register agda-refactor-shapes 186a5f30f1a856b048721f6e278d5d81630559c7
           register agda-number-theory f0ec40721085ace9d78243c4e5c16d5d9f2ad64e
           register agda-polynomial-algebra e82536ec341076a14f2dfde0383e8c1881fc0851
-          register agda-probability 34c446990a62571e9d84ff4a7f6ea43d808ab2bc
+          register agda-probability ae8d25aa4fb67822b1af6098e5007852eca7b00b
           register agda-linear-algebra 478ad4acde439dd4d7c3d8241f8d91f2b0247d0e
-          register agda-module-theory 3c2a3cfd86567b3c3ebcc3671cc129f657c05128
+          register agda-module-theory 12376f8b1d206cb0bf224fc68bb7ea5b43370a25
           register agda-convex-geometry 64c0e7993aeb24bd37f0155e87013e19bd0cf4df
+          register agda-fermions d7e3dd7878986bf41c5c27b80c85a344ca25dd24
 
       - uses: actions/cache@v4
         with:
