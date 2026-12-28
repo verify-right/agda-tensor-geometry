@@ -1,8 +1,8 @@
 {-# OPTIONS --safe --without-K #-}
 -- Elimination of a polynomial overhead from a power inequality.
 --
--- Problem.  Asymptotic arguments (rate transfer for tensor rank, double blocking in
--- Chen–Yuan, arXiv:2611.28474v2) produce bounds of the form  x ≤ (n+1)^(D/n) · y  for
+-- The proof of Theorem 2.2 in Christandl et al. (https://arxiv.org/abs/2411.15789v2)
+-- absorbs a polynomial term count. Here x ≤ (n+1)^(D/n) · y is assumed for
 -- all large n, where (n+1)^D counts the terms of a decomposition and D is fixed.  The
 -- factor (n+1)^(D/n) tends to 1, so the bound should give x ≤ y.  In natural numbers
 -- the roots are cleared:
@@ -26,9 +26,8 @@
 -- against 2^t) and `GeometricRankGap.core-gap` (the factor 2 per y steps).  It does not
 -- replace them.  `CRTLoss.absorb` bounds a prime-count overhead by 2^(m·g), which is the
 -- same absorption in the exponent; stating its clients through `overhead-elim-bounded`
--- (P n = the count, D fixed) is possible but not done here.  The interface for a
--- Chen–Yuan modulus: supply D, N, a term-count bound P n ≤ (n+1)^D for n ≥ N, and
--- the cleared inequality; `overhead-gap` gives the explicit n that refutes y < x.
+-- (P n = the count, D fixed) is possible. Given a polynomial bound and the
+-- cleared inequality, `overhead-gap` gives an explicit n refuting y < x.
 --
 -- This is a constructive (ℕ, no reals or limits) form of the standard fact that
 -- polynomial factors do not change exponential growth rates.  No axioms.

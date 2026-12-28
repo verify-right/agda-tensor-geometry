@@ -6,7 +6,7 @@
 -- letters i < m.  The rate statement for each S_i is known only at one block length
 -- L_i:  F(S_i^{⊗L_i}) ≤ X_i.
 --
--- Argument (Chen–Yuan arXiv:2611.28474v2, double blocking; theorem numbers not checked).
+-- Related argument in Christandl et al., Theorem 2.2, https://arxiv.org/abs/2411.15789v2.
 -- 1. Sort the word by letter.  `Tensor.AdmissibleRegrouping2.word-bound` gives
 --    F(C) ≤ ∏ᵢ F(S_i^{⊗ kᵢ}), kᵢ = number of occurrences of i.
 -- 2. Write kᵢ = qᵢ·L_i + rᵢ with rᵢ ≤ L_i.  `Tensor.AdmissibleRateBound2.rate-bound` gives

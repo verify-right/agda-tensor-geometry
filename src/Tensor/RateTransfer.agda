@@ -23,8 +23,8 @@
 -- proved: existence of the certificates, and the double-blocking step that derives the
 -- per-term bound F Cᵢ ≤ yⁿ from a rate bound on the factors Sᵢ at a different block
 -- length ℓᵢ.  That step needs permuting n-blocks and uses (iii); it is not part of this
--- module (see the corrected proof in the review report §C.4, source Chen–Yuan
--- arXiv:2611.28474v2 for the analogous overhead absorption).  The Sym^n term count
+-- module. See Christandl et al., Theorem 2.2 (https://arxiv.org/abs/2411.15789v2).
+-- The Sym^n term count
 -- p(n) ≤ C(d+n−1, n) via `Arithmetic.SlotCount.slots≡choose` is a bound on `length`
 -- supplied by the client, because it concerns the span dimension, not F.
 --
