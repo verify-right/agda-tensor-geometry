@@ -33,8 +33,9 @@ open CommutativeSemiring R hiding (zero)
 open import Tensor.Finite R
 open import Tensor.Decomposition R
 open Exact
+open import Tensor.Rank R using (exact-kron)
 open import Tensor.Legwise using (Zip; module Ops)
-open Ops R using (kron; pair; product-law)
+open Ops R using (kron)
 open import Data.Nat.Base as N using (ℕ; _≤_)
 open import Data.List.Base using (List; []; _∷_)
 open import Data.Fin.Base using (Fin) renaming (zero to fz)
@@ -71,8 +72,7 @@ add-rank (exact f p) (exact g q) = exact (append f g) λ i →
 
 kron-rank : ∀ {ds es fs r s} {S : Tensor ds} {T : Tensor es} (z : Zip N._*_ ds es fs) →
   Exact S r → Exact T s → Exact (kron z S T) (r N.* s)
-kron-rank z (exact f p) (exact g q) = exact (flatten λ i j → pair z (f i) (g j)) λ x →
-  trans (product-law z f g x) (*-cong (p _) (q _))
+kron-rank = exact-kron
 
 ------------------------------------------------------------------------
 -- (iii) swapping the first two legs

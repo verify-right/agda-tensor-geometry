@@ -34,7 +34,8 @@ open import Data.List.Base as List using (List)
 open import Tensor.Finite R
 open import Tensor.Legwise using (Zip; end; leg)
 open Tensor.Legwise.Ops R using (direct; left; right)
-open import Tensor.Restriction R using (Restricts; restricts)
+open import Tensor.Restriction R using (Restricts)
+open import Tensor.RestrictionProduct R using (restricts-map₂)
 open import Matrix.Base semiring using (delta-right)
 open import Matrix.BlockCat semiring using (fin-cases; vcat; hcat; vcat-↑ˡ; vcat-↑ʳ; hcat-↑ˡ; hcat-↑ʳ)
 open import Freyd.Cokernel semiring using (sum-split)
@@ -214,5 +215,4 @@ direct-cong z p q x = +-cong (act-cong {As = left z} ≋ᵐ-refl p x) (act-cong 
 restricts-direct : ∀ {es′ es″ es ds′ ds″ ds} (ze : Zip _+ₙ_ es′ es″ es) (zd : Zip _+ₙ_ ds′ ds″ ds)
   {S : Tensor ds′} {S′ : Tensor es′} {T : Tensor ds″} {T′ : Tensor es″} →
   Restricts S S′ → Restricts T T′ → Restricts (direct zd S T) (direct ze S′ T′)
-restricts-direct ze zd {S} {T = T} (restricts As p) (restricts Bs q) =
-  restricts (blkMaps ze zd As Bs) (λ x → trans (act-direct ze zd As Bs S T x) (direct-cong ze p q x))
+restricts-direct ze zd = restricts-map₂ (blkMaps ze zd) (direct zd) (direct ze) (direct-cong ze) (act-direct ze zd)

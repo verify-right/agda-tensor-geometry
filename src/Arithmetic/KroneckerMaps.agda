@@ -18,7 +18,8 @@ open import Data.Unit.Base using (tt)
 import Relation.Binary.PropositionalEquality as E
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Tensor.Finite R
-open import Tensor.Restriction R using (Restricts; restricts)
+open import Tensor.Restriction R using (Restricts)
+open import Tensor.RestrictionProduct R using (restricts-map₂)
 open import Tensor.Legwise using (Zip; end; leg; unpair)
 open Tensor.Legwise.Ops R using (kron)
 open import Matrix.Kronecker R using (sum-combine; sum-product)
@@ -65,10 +66,5 @@ act-kron (leg {d = e} {e = e′} ze) (leg {d = d} {e = d′} zd) (A ∷ As) (B �
 restricts-kron : ∀ {ds ds′ gs es es′ fs} (zd : Zip N._*_ ds ds′ gs) (ze : Zip N._*_ es es′ fs)
   {X : Tensor ds} {Y : Tensor ds′} {U : Tensor es} {V : Tensor es′} →
   Restricts X U → Restricts Y V → Restricts (kron zd X Y) (kron ze U V)
-restricts-kron zd ze {X} {Y} (restricts As p) (restricts Bs q) =
-  restricts (kronMaps ze zd As Bs) λ k →
-    trans (act-kron ze zd As Bs X Y k) (kron-cong ze p q k)
-  where
-  kron-cong : ∀ {es es′ fs} (z : Zip N._*_ es es′ fs) {U U′ : Tensor es} {V V′ : Tensor es′} →
-    U ≈ᵗ U′ → V ≈ᵗ V′ → kron z U V ≈ᵗ kron z U′ V′
-  kron-cong z p q k = *-cong (p (proj₁ (unpair z k))) (q (proj₂ (unpair z k)))
+restricts-kron zd ze = restricts-map₂ (kronMaps ze zd) (kron zd) (kron ze)
+  (λ p q k → *-cong (p (proj₁ (unpair ze k))) (q (proj₂ (unpair ze k)))) (act-kron ze zd)
