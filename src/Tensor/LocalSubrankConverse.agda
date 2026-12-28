@@ -158,9 +158,8 @@ module _ {d k : ℕ} (A′ B′ : Matrix d k) (v : Fin k → Carrier) (b : ℕ) 
                  (det-column-scale {d} (λ _ → pow b) N)
 
     detW≢0 : ¬ det {d} (weighted A′ B′ vS) ≈ 0#
-    detW≢0 h with domain _ _ (trans (sym detW) h)
-    ... | inj₁ h′ = detN≢0 h′
-    ... | inj₂ h′ = ∏-nonzero {d} (λ _ → pow b) (λ _ → pow≉0 b) h′
+    detW≢0 h = [ detN≢0 , ∏-nonzero {d} (λ _ → pow b) (λ _ → pow≉0 b) ]′
+      (domain (det {d} N) (∏ {d} (λ _ → pow b)) (trans (sym detW) h))
 
     F : Word k d → Carrier
     F K = (minor A′ (allFin d) K * ∏ (λ i → vS (lookup K i))) * minor B′ (allFin d) K

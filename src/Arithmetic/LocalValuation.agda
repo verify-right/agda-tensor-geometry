@@ -18,7 +18,7 @@ module Arithmetic.LocalValuation (q : ℕ) (pp : Prime (suc (suc q))) where
 open import Data.Nat.Base as ℕ using (zero; suc; _≤_; _^_)
 open import Data.Nat.Divisibility using (_∣_; divides; ∣-trans; n∣m*n; m∣m*n)
 open import Data.Empty using (⊥; ⊥-elim)
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_]′)
 open import Data.Product.Base using (Σ-syntax; _×_; _,_)
 open import Data.Integer.Base as ℤ using (ℤ; +_; -[1+_])
 import Data.Integer.Properties as ℤP
@@ -80,27 +80,30 @@ private
   rearr : ∀ a b c d → (a ℚ.* b) ℚ.* (c ℚ.* d) ≡ (c ℚ.* a) ℚ.* (b ℚ.* d)
   rearr = solve-∀
 
+  numerator≢0 : ∀ xv m n → xv ℚ.* ι n ≡ ι m → ¬ xv ≡ ℚ.0ℚ → ¬ ι n ≡ ℚ.0ℚ → ¬ m ≡ + 0
+  numerator≢0 xv m n ex nz n≢0 m0 = [ nz , n≢0 ]′ (ℚP.p*q≡0⇒p≡0∨q≡0 {xv} {ι n} (trans ex (cong ι m0)))
+
+  quotient-value : ∀ x n n′ a b → x ℚ.* n ≡ a ℚ.* b → n′ ℚ.* n ≡ ℚ.1ℚ → x ≡ a ℚ.* (b ℚ.* n′)
+  quotient-value x n n′ a b ex inv = trans (sym (ℚP.*-identityʳ x))
+    (trans (cong (x ℚ.*_) (sym (trans (ℚP.*-comm n n′) inv)))
+      (trans (sym (ℚP.*-assoc x n n′)) (trans (cong (ℚ._* n′) ex) (ℚP.*-assoc a b n′))))
+
+  -- If x · n = p^e · u with u and n units, then x = p^e · (u · n⁻¹) has order e.
+  order-quotient : ∀ e (x n u : R.Carrier) → val x ℚ.* val n ≡ val (pow e) ℚ.* val u
+    → Σ[ u′ ∈ R.Carrier ] val u′ ℚ.* val u ≡ ℚ.1ℚ → Σ[ n′ ∈ R.Carrier ] val n′ ℚ.* val n ≡ ℚ.1ℚ → Order e x
+  order-quotient e x n u ex (u′ , u′u) (n′ , n′n) = u R.* n′ , u′ R.* n
+    , trans (rearr (val u) (val n′) (val u′) (val n)) (trans (cong₂ ℚ._*_ u′u n′n) (ℚP.*-identityˡ ℚ.1ℚ))
+    , quotient-value (val x) (val n) (val n′) (val (pow e)) (val u) ex n′n
+
   -- x = m/(k+1) with m = p^e · u, p ∤ u, p ∤ k+1.
   decompose-frac : ∀ xv m k (c : ¬ p ∣ suc k) (ex : xv ℚ.* ι (+ suc k) ≡ ι m) (mem : Local p pp xv)
     → ¬ xv ≡ ℚ.0ℚ → Σ[ e ∈ ℕ ] Order e (xv ,ₛ mem)
-  decompose-frac xv m k c ex mem nz with IV.decompose m m≢0
+  decompose-frac xv m k c ex mem nz = from (IV.decompose m (numerator≢0 xv m (+ suc k) ex nz (ι≢0 (λ ()))))
     where
-    m≢0 : ¬ m ≡ + 0
-    m≢0 m0 with ℚP.p*q≡0⇒p≡0∨q≡0 {xv} {ι (+ suc k)} (trans ex (cong ι m0))
-    ... | inj₁ x0 = nz x0
-    ... | inj₂ n0 = ι≢0 (λ ()) n0
-  ... | IV.decomposition e u eq cop with LS.unitℤ p pp u (λ d → cop (ℤD.∣ᵤ⇒∣ {+ p} {u} d)) | unit p pp k c
-  ... | ui , uiu | ninv , ninvn = e , fromℤ p pp u R.* ninv , ui R.* fromℤ p pp (+ suc k)
-    , trans (rearr (ι u) (val ninv) (val ui) (ι (+ suc k)))
-        (trans (cong₂ ℚ._*_ uiu ninvn) (ℚP.*-identityˡ ℚ.1ℚ))
-    , trans (sym (ℚP.*-identityʳ xv))
-        (trans (cong (xv ℚ.*_) (sym (trans (ℚP.*-comm (ι (+ suc k)) (val ninv)) ninvn)))
-          (trans (sym (ℚP.*-assoc xv (ι (+ suc k)) (val ninv)))
-            (trans (cong (ℚ._* val ninv) ex)
-              (trans (cong (λ t → ι t ℚ.* val ninv) eq)
-                (trans (cong (ℚ._* val ninv) (ι-* (+ (p ^ e)) u))
-                  (trans (ℚP.*-assoc (ι (+ (p ^ e))) (ι u) (val ninv))
-                    (cong (ℚ._* (ι u ℚ.* val ninv)) (sym (val-pow e)))))))))
+    from : IV.Decomposition m → Σ[ e ∈ ℕ ] Order e (xv ,ₛ mem)
+    from (IV.decomposition e u eq cop) = e , order-quotient e (xv ,ₛ mem) (fromℤ p pp (+ suc k)) (fromℤ p pp u)
+      (trans ex (trans (cong ι eq) (trans (ι-* (+ (p ^ e)) u) (cong (ℚ._* ι u) (sym (val-pow e))))))
+      (LS.unitℤ p pp u (λ d → cop (ℤD.∣ᵤ⇒∣ {+ p} {u} d))) (unit p pp k c)
 
 decompose-local : ∀ x → ¬ R._≈_ x R.0# → Σ[ e ∈ ℕ ] Order e x
 decompose-local (xv ,ₛ (m , zero , c , ex)) nz = ⊥-elim (c (divides 0 refl))
@@ -108,12 +111,20 @@ decompose-local (xv ,ₛ mem@(m , suc k , c , ex)) nz = decompose-frac xv m k c 
 
 -- v_p(w) ≤ b, or w ∈ p^(b+1)·ℤ_(p).
 classify : ∀ b x → OrderLe b x ⊎ Σ[ z ∈ R.Carrier ] R._≈_ x (pow (suc b) R.* z)
-classify b x with val x ℚP.≟ ℚ.0ℚ
-... | yes x0 = inj₂ (R.0# , trans x0 (sym (R.zeroʳ (pow (suc b)))))
-... | no nz with decompose-local x nz
-...   | k , ord@(u , u′ , uu′ , ex) with k ℕP.≤? b
-...     | yes k≤b = inj₁ (k , u , u′ , k≤b , uu′ , ex)
-...     | no k≰b = inj₂ (order-divides {suc b} {k} {x} ord (ℕP.≰⇒> k≰b))
+classify b x = by-zero (val x ℚP.≟ ℚ.0ℚ)
+  where
+  Split = OrderLe b x ⊎ Σ[ z ∈ R.Carrier ] R._≈_ x (pow (suc b) R.* z)
+
+  by-bound : ∀ k → Order k x → Dec (k ≤ b) → Split
+  by-bound k (u , u′ , uu′ , ex) (yes k≤b) = inj₁ (k , u , u′ , k≤b , uu′ , ex)
+  by-bound k ord (no k≰b) = inj₂ (order-divides {suc b} {k} {x} ord (ℕP.≰⇒> k≰b))
+
+  by-order : Σ[ k ∈ ℕ ] Order k x → Split
+  by-order (k , ord) = by-bound k ord (k ℕP.≤? b)
+
+  by-zero : Dec (val x ≡ ℚ.0ℚ) → Split
+  by-zero (yes x0) = inj₂ (R.0# , trans x0 (sym (R.zeroʳ (pow (suc b)))))
+  by-zero (no nz) = by-order (decompose-local x nz)
 
 -- The data of the uniformizer p in ℤ₍ₚ₎, for clients that apply the generic theory.
 uniformizer = π

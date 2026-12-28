@@ -58,7 +58,7 @@ open import Arithmetic.TableauBlocks using (cell-inj)
 import Arithmetic.TableauPosBridge as TPB
 open import Arithmetic.TabloidDominance using (Tabloid)
 open import Arithmetic.YoungSeminormalForm using
-  (axialDistance; Exchanged; axial-inverse; Action; row-neighbours; column-neighbours; raise; lower;
+  (axialDistance; cellOf; Exchanged; axial-inverse; Action; row-neighbours; column-neighbours; raise; lower;
    seminormal-form)
 
 private
@@ -298,39 +298,60 @@ module _ (cs : Shape) (P : Partition cs) {x y : Fin (size cs)} (xy : toℕ y ≡
     (cong (inverseDistance i ℚ.* v i r ℚ.+_)
       (trans (exchanged-part i j ex r) (cong (ℚ._* v j r) (sym (matrix-exchanged i j ex)))))
 
+  private
+    lowerTerms : ∀ u → Standard (proj₁ u) → _
+    lowerTerms u su = proj₁ (seminormal-vector cs P u su)
+
+    -- c is the value of (x y) · f at r if it has the right value in each of the four cases.
+    -- The tableau t and the function f are variables, so checking the cases evaluates no tableau.
+    by-cases : ∀ t (f : Tabloid ℓ n → ℚ) ρ r c → Action cs P xy t f ρ →
+      (row (cellOf cs P t x) ≡ row (cellOf cs P t y) → c ≡ 1ℚ ℚ.* f r) →
+      (col (cellOf cs P t x) ≡ col (cellOf cs P t y) → c ≡ ℚ.- 1ℚ ℚ.* f r) →
+      (row (cellOf cs P t y) <ℕ row (cellOf cs P t x) → ∀ u su → Exchanged cs P x y t u →
+        c ≡ ρ ℚ.* f r ℚ.+ 1ℚ ℚ.* monic cs P u (lowerTerms u su) r) →
+      (row (cellOf cs P t x) <ℕ row (cellOf cs P t y) → ∀ u su → Exchanged cs P x y t u →
+        c ≡ ρ ℚ.* f r ℚ.+ (1ℚ ℚ.+ ℚ.- (ρ ℚ.* ρ)) ℚ.* monic cs P u (lowerTerms u su) r) →
+      f (r ∘ T) ≡ c
+    by-cases t f ρ r c (row-neighbours e h) R _ _ _ = trans (h r) (trans (sym (QP.*-identityˡ (f r))) (sym (R e)))
+    by-cases t f ρ r c (column-neighbours e h) _ C _ _ = trans (h r) (trans (minus (f r)) (sym (C e)))
+    by-cases t f ρ r c (raise lt u su ex h) _ _ U _ = trans (h (lowerTerms u su) (proj₂ (seminormal-vector cs P u su)) r)
+      (trans (cong (ρ ℚ.* f r ℚ.+_) (sym (QP.*-identityˡ (monic cs P u (lowerTerms u su) r)))) (sym (U lt u su ex)))
+    by-cases t f ρ r c (lower lt u su ex h) _ _ _ L =
+      trans (h (lowerTerms u su) (proj₂ (seminormal-vector cs P u su)) r) (sym (L lt u su ex))
+
+    -- the value of the matrix row if t_i is exchanged with t_k; k and q = v_k(r) are variables
+    exchanged-entry : ∀ i r k q m → ExchangedAt i k → v k r ≡ q → transpositionMatrix i k ≡ m →
+      combine v (transpositionMatrix i) r ≡ inverseDistance i ℚ.* v i r ℚ.+ m ℚ.* q
+    exchanged-entry i r k q m ex value entry = trans (exchanged-action i k ex r)
+      (cong (inverseDistance i ℚ.* v i r ℚ.+_) (cong₂ ℚ._*_ entry value))
+
+    -- the same for a standard tableau u, which is t_k for k = index u
+    exchanged-value : ∀ i r u (su : Standard (proj₁ u)) → Exchanged cs P x y (proj₁ (tableauAt cs P i)) u → ∀ m →
+      (∀ j → ExchangedAt i j → transpositionMatrix i j ≡ m) →
+      combine v (transpositionMatrix i) r ≡ inverseDistance i ℚ.* v i r ℚ.+ m ℚ.* monic cs P u (lowerTerms u su) r
+    exchanged-value i r u su ex m entry = exchanged-entry i r (index cs P (u , su)) _ m exk
+      (index-value cs P (u , su) (lowerTerms u su) (proj₂ (seminormal-vector cs P u su)) r) (entry _ exk)
+      where
+      exk : ExchangedAt i (index cs P (u , su))
+      exk z = trans (index-cell cs P (u , su) z) (ex z)
+
+    row-case : ∀ i r → row (cellAt cs P i x) ≡ row (cellAt cs P i y) → combine v (transpositionMatrix i) r ≡ 1ℚ ℚ.* v i r
+    row-case i r e = alone i 1ℚ (inverseDistance-row i e) (λ j → row-not-exchanged i j e) r
+
+    column-case : ∀ i r → col (cellAt cs P i x) ≡ col (cellAt cs P i y) → combine v (transpositionMatrix i) r ≡ ℚ.- 1ℚ ℚ.* v i r
+    column-case i r e = alone i (ℚ.- 1ℚ) (inverseDistance-column i e) (λ j → column-not-exchanged i j e) r
+
+    action : ∀ i → Action cs P xy (proj₁ (tableauAt cs P i)) (v i) (inverseDistance i)
+    action i = seminormal-form cs P xy (proj₁ (tableauAt cs P i)) (proj₂ (tableauAt cs P i))
+      (lowerTerms (proj₁ (tableauAt cs P i)) (proj₂ (tableauAt cs P i)))
+      (proj₂ (seminormal-vector cs P (proj₁ (tableauAt cs P i)) (proj₂ (tableauAt cs P i))))
+      (inverseDistance i) (inverseDistance-inverse i)
+
   matrix-action : ∀ i r → basis cs P i (r ∘ PC.transpose x y) ≡ combine (basis cs P) (transpositionMatrix i) r
-  matrix-action i r = go (seminormal-form cs P xy t st l sem ρ (inverseDistance-inverse i))
-    where
-    t = proj₁ (tableauAt cs P i)
-    st = proj₂ (tableauAt cs P i)
-    l = proj₁ (seminormal-vector cs P t st)
-    sem = proj₂ (seminormal-vector cs P t st)
-    ρ = inverseDistance i
-
-    exchangedAt : ∀ u (su : Standard (proj₁ u)) → Exchanged cs P x y t u → ExchangedAt i (index cs P (u , su))
-    exchangedAt u su ex z = trans (index-cell cs P (u , su) z) (ex z)
-
-    value : ∀ u (su : Standard (proj₁ u)) → monic cs P u (proj₁ (seminormal-vector cs P u su)) r ≡ v (index cs P (u , su)) r
-    value u su = sym (index-value cs P (u , su) (proj₁ (seminormal-vector cs P u su)) (proj₂ (seminormal-vector cs P u su)) r)
-
-    go : Action cs P xy t (v i) ρ → v i (r ∘ T) ≡ combine v (transpositionMatrix i) r
-    go (row-neighbours e h) = trans (h r) (trans (sym (QP.*-identityˡ (v i r)))
-      (sym (alone i 1ℚ (inverseDistance-row i e) (λ j → row-not-exchanged i j e) r)))
-    go (column-neighbours e h) = trans (h r) (trans (minus (v i r))
-      (sym (alone i (ℚ.- 1ℚ) (inverseDistance-column i e) (λ j → column-not-exchanged i j e) r)))
-    go (raise lt u su ex h) = trans (h (proj₁ (seminormal-vector cs P u su)) (proj₂ (seminormal-vector cs P u su)) r)
-      (trans (cong (ρ ℚ.* v i r ℚ.+_) (trans (value u su) (trans (sym (QP.*-identityˡ (v k r)))
-          (cong (ℚ._* v k r) (sym (matrix-raise i k exk lt))))))
-        (sym (exchanged-action i k exk r)))
-      where
-      k = index cs P (u , su)
-      exk = exchangedAt u su ex
-    go (lower lt u su ex h) = trans (h (proj₁ (seminormal-vector cs P u su)) (proj₂ (seminormal-vector cs P u su)) r)
-      (trans (cong (ρ ℚ.* v i r ℚ.+_) (cong₂ ℚ._*_ (sym (matrix-lower i k exk lt)) (value u su)))
-        (sym (exchanged-action i k exk r)))
-      where
-      k = index cs P (u , su)
-      exk = exchangedAt u su ex
+  matrix-action i r = by-cases (proj₁ (tableauAt cs P i)) (v i) (inverseDistance i) r (combine v (transpositionMatrix i) r) (action i)
+    (row-case i r) (column-case i r)
+    (λ lt u su ex → exchanged-value i r u su ex 1ℚ (λ j exj → matrix-raise i j exj lt))
+    (λ lt u su ex → exchanged-value i r u su ex (1ℚ ℚ.+ ℚ.- (inverseDistance i ℚ.* inverseDistance i)) (λ j exj → matrix-lower i j exj lt))
 
   matrix-represents : Represents (basis cs P) transpositionMatrix (λ r → r ∘ PC.transpose x y)
   matrix-represents = represents matrix-action

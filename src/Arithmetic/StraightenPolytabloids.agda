@@ -40,7 +40,7 @@ open import Function.Bundles using (Inverse)
 open import Level using (Level)
 open import Relation.Binary.PropositionalEquality
 open import Relation.Nullary.Decidable using (yes; no)
-open import Relation.Nullary using (¬_)
+open import Relation.Nullary using (¬_; Dec)
 
 open import Arithmetic.StraighteningSetoid using (ZModuleₛ; Straight; Step)
 open import Arithmetic.ZActionModule using (ZAction; toZModule; functionAction)
@@ -61,7 +61,7 @@ open import Arithmetic.ShuffleTransversalGeneral using (H₀; H₀-Hok; Hok)
 open import Arithmetic.ShuffleFactorisation using (A; BlockPres)
 open import Arithmetic.ColumnGroup
   using (ColumnGroup; ColumnGroup-unique; ColumnGroup-cols; ∘-ColumnGroup; inv-ColumnGroup-right; ∈-ColumnGroup; Cok)
-open import Arithmetic.RowDescent using (Partition; colLen-mono; cell-bound; row-descent)
+open import Arithmetic.RowDescent using (Descent; Partition; colLen-mono; cell-bound; row-descent)
 import Arithmetic.GarnirGeometry as Geo
 open import Arithmetic.GarnirConjFixes using (conj-fixes-colstd)
 import Arithmetic.GarnirStep as GS
@@ -149,12 +149,13 @@ module _ {lc lv : Level} (cs : Shape) (P : Partition cs) (ρ : Representation (s
     word-act r t = trans (VecP.tabulate-∘ (Inverse.to (π r)) (Data.Vec.Base.lookup (word t)))
                          (cong (Data.Vec.Base.map (Inverse.to (π r))) (VecP.tabulate∘lookup (word t)))
 
-  -- The Garnir step at every column-standard, non-standard tableau
-  garnir-at : ∀ u → ¬ Standard (proj₁ u) → Step M e (λ s → Standard (proj₁ s)) _≺_ u
-  garnir-at (t , cst) ns with RowStandard? t
-  ... | yes rs = ⊥-elim (ns (cst , rs))
-  ... | no nrs with row-descent cs P t nrs
-  ... | c , x , y , cx , cy , rxy , ty<tx =
+  private
+    GarnirStep : ∀ t → ColumnStandard t → Set _
+    GarnirStep t cst = Step M e (λ s → Standard (proj₁ s)) _≺_ (t , cst)
+
+    -- the step at a given row descent
+    step-at : ∀ t (cst : ColumnStandard t) → Descent cs t → GarnirStep t cst
+    step-at t cst (c , x , y , cx , cy , rxy , ty<tx) =
         GS.Garnir.garnir-step cs ρ Z tf T (pos t) (TPB.pos-inj (cell cs) rowBound (cell-inj cs) t)
           c t cst x y cx cy rxy ty<tx c (suc c) (colLen cs c)
           (Geo.colA cs P rowBound c t cst x y cx cy rxy ty<tx)
@@ -171,14 +172,22 @@ module _ {lc lv : Level} (cs : Shape) (P : Partition cs) (ρ : Representation (s
           e (ZModuleₛ.refl M)
           (λ r → proj₁ (cf r))
           (λ r _ _ → proj₂ (cf r))
-    where
-    Av = vA cs c t cst x y cx cy rxy ty<tx
-    Bv = vB cs c t cst x y cx cy rxy ty<tx
-    Es = garnirEmb Av Bv (values-unique cs c t cst x y cx cy rxy ty<tx)
-    colA′ = Geo.colA cs P rowBound c t cst x y cx cy rxy ty<tx
-    colB′ = Geo.colB cs P rowBound c t cst x y cx cy rxy ty<tx
-    gt = garnir-term cs c t cst x y cx cy rxy ty<tx
-    cf = λ r → conj-fixes-colstd cs rowBound ρ T t (gt r) (extend Es r) (sym (word-act (extend Es r) t))
+      where
+      Av = vA cs c t cst x y cx cy rxy ty<tx
+      Bv = vB cs c t cst x y cx cy rxy ty<tx
+      Es = garnirEmb Av Bv (values-unique cs c t cst x y cx cy rxy ty<tx)
+      colA′ = Geo.colA cs P rowBound c t cst x y cx cy rxy ty<tx
+      colB′ = Geo.colB cs P rowBound c t cst x y cx cy rxy ty<tx
+      gt = garnir-term cs c t cst x y cx cy rxy ty<tx
+      cf = λ r → conj-fixes-colstd cs rowBound ρ T t (gt r) (extend Es r) (sym (word-act (extend Es r) t))
+
+    step-unless : ∀ t (cst : ColumnStandard t) → ¬ Standard t → Dec (RowStandard t) → GarnirStep t cst
+    step-unless t cst ns (yes rs) = ⊥-elim (ns (cst , rs))
+    step-unless t cst ns (no nrs) = step-at t cst (row-descent cs P t nrs)
+
+  -- The Garnir step at every column-standard, non-standard tableau
+  garnir-at : ∀ u → ¬ Standard (proj₁ u) → Step M e (λ s → Standard (proj₁ s)) _≺_ u
+  garnir-at (t , cst) ns = step-unless t cst ns (RowStandard? t)
 
   -- every polytabloid of a column-standard tableau is a ℤ-combination of standard ones
   straighten-all : ∀ u → Straight M e (λ s → Standard (proj₁ s)) _≺_ u
