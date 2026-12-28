@@ -23,7 +23,6 @@
 module Arithmetic.PolytabloidBoxExchange where
 
 import Algebra.Properties.CommutativeMonoid.Sum as Sum
-open import Data.Bool.Base using (true; false)
 open import Data.Empty using (⊥-elim)
 open import Data.Fin.Base using (Fin; toℕ)
 import Data.Fin.Permutation.Components as PC

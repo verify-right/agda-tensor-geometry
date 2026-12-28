@@ -171,7 +171,7 @@ module _ {n ℓ : ℕ} (pos : Fin n → Fin ℓ × ℕ) {L : ℕ → ℕ} (F : F
   module _ (x y : Fin n) (a<b : κ x < κ y) (y<x : y Fin.< x) (r : Tabloid ℓ n)
            (r-injective : ∀ v w → κ (PC.transpose x y v) ≡ κ (PC.transpose x y w) → r v ≡ r w → v ≡ w) where
     private
-      open Swap {ℓ} x y using (T; T-other; T-case; T-invol)
+      open Swap {ℓ} x y using (T; T-case; T-invol)
 
       a = κ x
       b = κ y
