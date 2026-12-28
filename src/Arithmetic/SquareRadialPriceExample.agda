@@ -19,7 +19,7 @@ open import Tensor.Finite +-*-commutativeSemiring using (Tensor)
 open import Arithmetic.StarRestriction +-*-commutativeSemiring using (star)
 import Arithmetic.SquareStarOrder +-*-commutativeSemiring as Order
 open Order using (Site; a; a′; b; b′; O)
-open import Arithmetic.SquareProductRestriction +-*-commutativeSemiring using (apply)
+open import Tensor.Reindex +-*-commutativeSemiring using (at)
 import Arithmetic.SquareRadialPrice +-*-commutativeSemiring (λ ()) as Radial
 open Radial.At 2 using (product; coordinates; wire₁; wire₂; wire₃; wire₄; module Prices)
 open Order.At 2 using (sitesFirst)
@@ -45,7 +45,7 @@ j₀ = suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc zero))))))))))
 star-entry : star legs (j₀ , suc zero , zero , suc zero , zero , tt) ≡ 0
 star-entry = refl
 
-product-entry : product (apply coordinates (j₀ , suc zero , zero , suc zero , zero , tt)) ≡ 0
+product-entry : product (at coordinates (j₀ , suc zero , zero , suc zero , zero , tt)) ≡ 0
 product-entry = refl
 
 open Prices +-0-commutativeMonoid _≤_ ≤-refl ≤-trans (λ p q → +-mono-≤ p q) price

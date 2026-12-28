@@ -36,7 +36,7 @@ open import Tensor.PartitionMask using (Mask)
 open import Tensor.Finite R using (Tensor; Index)
 open import Tensor.Restriction R using (Restricts; restricts-trans)
 open import Tensor.EPRMask R using (EprM; marks; allEq; Pshape)
-open import Arithmetic.IndexMaps R using (Fn; []; _∷_; idx; restricts-fn)
+open import Tensor.Reindex R using (Legs; []; _∷_; at; restricts-along)
 open import Arithmetic.CopyRestriction R using (unit; labels)
 open import Arithmetic.UnitReindex R using (unit-one)
 open import Arithmetic.TensorKronLaws R using (K; π₁; π₂)
@@ -63,12 +63,12 @@ Eo : ∀ {N} (v : Vec ℕ N) (P : Mask (toList v)) (m : ℕ) → Obj N
 Eo v P m = Pvec v P m , EV v P m
 
 -- A restriction witness for `EprM P m` is one for `EV v P m`.
-castF : ∀ {N m} (v : Vec ℕ N) (P : Mask (toList v)) → Fn (toList (Pvec v P m)) (Pshape (toList v) P m)
+castF : ∀ {N m} (v : Vec ℕ N) (P : Mask (toList v)) → Legs (toList (Pvec v P m)) (Pshape (toList v) P m)
 castF []       _           = []
 castF (d ∷ v)  (true  , P) = (λ i → i) ∷ castF v P
 castF (d ∷ v)  (false , P) = (λ i → i) ∷ castF v P
 
-idx-castF : ∀ {N m} (v : Vec ℕ N) (P : Mask (toList v)) (x : Index (toList (Pvec v P m))) → idx (castF v P) x ≡ castI v P x
+idx-castF : ∀ {N m} (v : Vec ℕ N) (P : Mask (toList v)) (x : Index (toList (Pvec v P m))) → at (castF v P) x ≡ castI v P x
 idx-castF []       _           tt       = ≡.refl
 idx-castF (d ∷ v)  (true  , P) (a , x) = cong (a ,_) (idx-castF v P x)
 idx-castF (d ∷ v)  (false , P) (a , x) = cong (a ,_) (idx-castF v P x)
@@ -76,24 +76,24 @@ idx-castF (d ∷ v)  (false , P) (a , x) = cong (a ,_) (idx-castF v P x)
 restricts-EV : ∀ {N m} (v : Vec ℕ N) (P : Mask (toList v)) {S : Tensor (toList v)} →
   Restricts S (EprM P m) → Restricts S (EV v P m)
 restricts-EV v P w = restricts-trans w
-  (restricts-fn (castF v P) (λ x → reflexive (cong (EprM _ _) (idx-castF v P x))))
+  (restricts-along (castF v P) (λ x → reflexive (cong (EprM _ _) (idx-castF v P x))))
 
 ------------------------------------------------------------------------
 -- Monotonicity
 
-injF : ∀ {N m n} (p : m ≤ n) (v : Vec ℕ N) (P : Mask (toList v)) → Fn (toList (Pvec v P m)) (toList (Pvec v P n))
+injF : ∀ {N m n} (p : m ≤ n) (v : Vec ℕ N) (P : Mask (toList v)) → Legs (toList (Pvec v P m)) (toList (Pvec v P n))
 injF p []       _           = []
 injF p (d ∷ v)  (true  , P) = (λ i → inject≤ i p) ∷ injF p v P
 injF p (d ∷ v)  (false , P) = (λ i → i) ∷ injF p v P
 
 marks-inj : ∀ {N m n} (p : m ≤ n) (v : Vec ℕ N) (P : Mask (toList v)) (x : Index (toList (Pvec v P m))) →
-  marks P (castI v P (idx (injF p v P) x)) ≡ marks P (castI v P x)
+  marks P (castI v P (at (injF p v P) x)) ≡ marks P (castI v P x)
 marks-inj p []       _           tt       = ≡.refl
 marks-inj p (d ∷ v)  (true  , P) (a , x) = cong₂ L._∷_ (toℕ-inject≤ a p) (marks-inj p v P x)
 marks-inj p (d ∷ v)  (false , P) (a , x) = marks-inj p v P x
 
 mono : ∀ {N} (v : Vec ℕ N) (P : Mask (toList v)) {m n} → m ≤ n → Restricts (EV v P n) (EV v P m)
-mono v P p = restricts-fn (injF p v P)
+mono v P p = restricts-along (injF p v P)
   (λ x → reflexive (cong (λ l → if allEq l then 1# else 0#) (marks-inj p v P x)))
 
 ------------------------------------------------------------------------
@@ -147,13 +147,13 @@ private
   pairsV m n (d ∷ v)  (false , P) (_ , x) = pairsV m n v P x
 
 fromProd : ∀ {N} m n (v : Vec ℕ N) (P : Mask (toList v)) →
-  Fn (toList (zipWith _×ₙ_ (Pvec v P m) (Pvec v P n))) (toList (Pvec v P (m ×ₙ n)))
+  Legs (toList (zipWith _×ₙ_ (Pvec v P m) (Pvec v P n))) (toList (Pvec v P (m ×ₙ n)))
 fromProd m n []       _           = []
 fromProd m n (d ∷ v)  (true  , P) = (λ i → i) ∷ fromProd m n v P
 fromProd m n (d ∷ v)  (false , P) = (λ i → i) ∷ fromProd m n v P
 
 toProd : ∀ {N} m n (v : Vec ℕ N) (P : Mask (toList v)) →
-  Fn (toList (Pvec v P (m ×ₙ n))) (toList (zipWith _×ₙ_ (Pvec v P m) (Pvec v P n)))
+  Legs (toList (Pvec v P (m ×ₙ n))) (toList (zipWith _×ₙ_ (Pvec v P m) (Pvec v P n)))
 toProd m n []       _           = []
 toProd m n (d ∷ v)  (true  , P) = (λ i → i) ∷ toProd m n v P
 toProd m n (d ∷ v)  (false , P) = (λ i → i) ∷ toProd m n v P
@@ -163,14 +163,14 @@ private
   comb p = toℕ (combine (proj₁ p) (proj₂ p))
 
   marks-prod : ∀ {N} m n (v : Vec ℕ N) (P : Mask (toList v)) (x : Index (toList (zipWith _×ₙ_ (Pvec v P m) (Pvec v P n)))) →
-    marks P (castI v P (idx (fromProd m n v P) x)) ≡ map comb (pairsV m n v P x)
+    marks P (castI v P (at (fromProd m n v P) x)) ≡ map comb (pairsV m n v P x)
   marks-prod m n []       _           tt       = ≡.refl
   marks-prod m n (d ∷ v)  (true  , P) (i , x) =
     cong₂ L._∷_ (cong toℕ (≡.sym (combine-remQuot {m} n i))) (marks-prod m n v P x)
   marks-prod m n (d ∷ v)  (false , P) (_ , x) = marks-prod m n v P x
 
   marks-prod⁻ : ∀ {N} m n (v : Vec ℕ N) (P : Mask (toList v)) (j : Index (toList (Pvec v P (m ×ₙ n)))) →
-    marks P (castI v P j) ≡ map comb (pairsV m n v P (idx (toProd m n v P) j))
+    marks P (castI v P j) ≡ map comb (pairsV m n v P (at (toProd m n v P) j))
   marks-prod⁻ m n []       _           tt       = ≡.refl
   marks-prod⁻ m n (d ∷ v)  (true  , P) (i , x) =
     cong₂ L._∷_ (cong toℕ (≡.sym (combine-remQuot {m} n i))) (marks-prod⁻ m n v P x)
@@ -203,7 +203,7 @@ private
 
   -- The three marks lists in terms of one Boolean identity.
   allEq-prod : ∀ {N} m n (v : Vec ℕ N) (P : Mask (toList v)) (x : Index (toList (zipWith _×ₙ_ (Pvec v P m) (Pvec v P n)))) →
-    allEq (marks P (castI v P (idx (fromProd m n v P) x)))
+    allEq (marks P (castI v P (at (fromProd m n v P) x)))
       ≡ (allEq (marks P (castI v P (π₁ (Pvec v P m) (Pvec v P n) x))) ∧ allEq (marks P (castI v P (π₂ (Pvec v P m) (Pvec v P n) x))))
   allEq-prod m n v P x = ≡.trans (cong allEq (marks-prod m n v P x))
     (≡.trans (allEq-pairs (pairsV m n v P x))
@@ -211,20 +211,20 @@ private
 
   allEq-prod⁻ : ∀ {N} m n (v : Vec ℕ N) (P : Mask (toList v)) (j : Index (toList (Pvec v P (m ×ₙ n)))) →
     allEq (marks P (castI v P j))
-      ≡ (allEq (marks P (castI v P (π₁ (Pvec v P m) (Pvec v P n) (idx (toProd m n v P) j))))
-         ∧ allEq (marks P (castI v P (π₂ (Pvec v P m) (Pvec v P n) (idx (toProd m n v P) j)))))
+      ≡ (allEq (marks P (castI v P (π₁ (Pvec v P m) (Pvec v P n) (at (toProd m n v P) j))))
+         ∧ allEq (marks P (castI v P (π₂ (Pvec v P m) (Pvec v P n) (at (toProd m n v P) j)))))
   allEq-prod⁻ m n v P j = ≡.trans (cong allEq (marks-prod⁻ m n v P j))
-    (≡.trans (allEq-pairs (pairsV m n v P (idx (toProd m n v P) j)))
+    (≡.trans (allEq-pairs (pairsV m n v P (at (toProd m n v P) j)))
       (cong₂ _∧_ (≡.sym (cong allEq (marks-π₁ m n v P _))) (≡.sym (cong allEq (marks-π₂ m n v P _)))))
 
 mul : ∀ {N} (v : Vec ℕ N) (P : Mask (toList v)) m n →
   Restricts (EV v P (m ×ₙ n)) (K (Pvec v P m) (Pvec v P n) (EV v P m) (EV v P n))
-mul v P m n = restricts-fn (fromProd m n v P)
+mul v P m n = restricts-along (fromProd m n v P)
   (λ x → trans (reflexive (cong ind (allEq-prod m n v P x))) (ind-∧ _ _))
 
 mul⁻ : ∀ {N} (v : Vec ℕ N) (P : Mask (toList v)) m n →
   Restricts (K (Pvec v P m) (Pvec v P n) (EV v P m) (EV v P n)) (EV v P (m ×ₙ n))
-mul⁻ v P m n = restricts-fn (toProd m n v P)
+mul⁻ v P m n = restricts-along (toProd m n v P)
   (λ j → sym (trans (reflexive (cong ind (allEq-prod⁻ m n v P j))) (ind-∧ _ _)))
 
 ------------------------------------------------------------------------
@@ -248,22 +248,22 @@ private
   EV-one : ∀ {N} (v : Vec ℕ N) (P : Mask (toList v)) (x : Index (toList (Pvec v P 1))) → EV v P 1 x ≈ 1#
   EV-one v P x = reflexive (cong ind (allEq-zeros _ (marks-zero v P x)))
 
-  zeroF : ∀ {N} (v : Vec ℕ N) (P : Mask (toList v)) → Fn (toList (Pvec v P 1)) (labels 1 (toList (replicate N 1)))
+  zeroF : ∀ {N} (v : Vec ℕ N) (P : Mask (toList v)) → Legs (toList (Pvec v P 1)) (labels 1 (toList (replicate N 1)))
   zeroF []       _           = []
   zeroF (d ∷ v)  (true  , P) = (λ _ → zero) ∷ zeroF v P
   zeroF (d ∷ v)  (false , P) = (λ _ → zero) ∷ zeroF v P
 
-  zeroF⁻ : ∀ {N} (v : Vec ℕ N) (P : Mask (toList v)) → Fn (labels 1 (toList (replicate N 1))) (toList (Pvec v P 1))
+  zeroF⁻ : ∀ {N} (v : Vec ℕ N) (P : Mask (toList v)) → Legs (labels 1 (toList (replicate N 1))) (toList (Pvec v P 1))
   zeroF⁻ []       _           = []
   zeroF⁻ (d ∷ v)  (true  , P) = (λ _ → zero) ∷ zeroF⁻ v P
   zeroF⁻ (d ∷ v)  (false , P) = (λ _ → zero) ∷ zeroF⁻ v P
 
   one-core : ∀ {k} (v : Vec ℕ (suc k)) (P : Mask (toList v)) → Restricts (unit 1 (base k)) (EV v P 1)
-  one-core {k} v P = restricts-fn (zeroF v P)
-    (λ x → trans (unit-one 1 (toList (replicate k 1)) (idx (zeroF v P) x)) (sym (EV-one v P x)))
+  one-core {k} v P = restricts-along (zeroF v P)
+    (λ x → trans (unit-one 1 (toList (replicate k 1)) (at (zeroF v P) x)) (sym (EV-one v P x)))
 
   one-core⁻ : ∀ {k} (v : Vec ℕ (suc k)) (P : Mask (toList v)) → Restricts (EV v P 1) (unit 1 (base k))
-  one-core⁻ {k} v P = restricts-fn (zeroF⁻ v P)
+  one-core⁻ {k} v P = restricts-along (zeroF⁻ v P)
     (λ x → trans (EV-one v P _) (sym (unit-one 1 (toList (replicate k 1)) x)))
 
 one : ∀ {k} (v : Vec ℕ (suc k)) (P : Mask (toList v)) → Restricts (Δ k 1) (EV v P 1)

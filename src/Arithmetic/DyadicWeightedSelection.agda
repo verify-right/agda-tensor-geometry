@@ -14,7 +14,7 @@
 -- contributes:
 --     act (oneCopyMaps dec s ρ) (copies m T) j = ρ (enc j) · T s,
 -- where ρ is the weight on the first leg and every other leg has weight 1.
--- This is the weighted counterpart of `Arithmetic.IndexSelection.act-sel`; with ρ = 1 it is the selection by
+-- This is the weighted counterpart of `Tensor.Reindex.act-graph`; with ρ = 1 it is the selection by
 -- the pivot composed with the copy numbering.
 -- Use: step "one copy per output index" in the proof of Lemma 5.2 of "Arithmetic tensor geometry" (OpenAI,
 -- Dec. 2026, https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf).

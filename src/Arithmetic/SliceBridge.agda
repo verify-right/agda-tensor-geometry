@@ -34,7 +34,7 @@ private
 open import Data.Fin.Properties using (_≟_)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (module Solve)
 open import LinearAlgebra.RankPreimage isField inverse nontrivial using (rank-cong)
-open import Tensor.CutFlattenProduct isField inverse nontrivial using (reindex-rank)
+open import LinearAlgebra.RankReindex isField inverse nontrivial using (rank-reindex-≤)
 open import Tensor.CutFlatten isField inverse nontrivial using (flatten)
 open import Tensor.IndexFin using (size; enum; ix; enum-ix)
 open import Tensor.Finite S using (Tensor; Index)
@@ -86,7 +86,7 @@ block-bridge : ∀ (ds ls : List ℕ) (b : ℕ) (T : Tensor (ds ++ (ls ++ (b ∷
     ≤ rankCut (Kp ds ls b) (slice (lsMask ds ls b) (selIx ds ls b (enum ls l)) T)
 block-bridge ds ls b T l =
   ≤-trans (≤-reflexive (rank-cong {X = block {ds} {ls} {b} T l} {Y = λ x y → flatten {Rows₂ ds ls b} {Cols₂ ds ls b} V (f x) (g y)} eq))
-          (reindex-rank f g (flatten {Rows₂ ds ls b} {Cols₂ ds ls b} V))
+          (rank-reindex-≤ f g (flatten {Rows₂ ds ls b} {Cols₂ ds ls b} V))
   where
   S₁ : Tensor (Unsel (ds ++ (ls ++ (b ∷ []))) (lsMask ds ls b))
   S₁ = slice (lsMask ds ls b) (selIx ds ls b (enum ls l)) T

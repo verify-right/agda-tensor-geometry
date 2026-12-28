@@ -19,6 +19,7 @@ open CommutativeRing S
 open SumP +-commutativeMonoid using (sum; sum-cong-≋)
 open import Algebra.FinSumSupport +-monoid public using (sum-single) renaming (sum-zeros to sum-zero)
 import Algebra.FinSum as FinSum
+open import Algebra.WordSum as WordSum using (IsWordSum)
 open Det S using (box; box-cong; box-const-zero)
 
 private variable m d n : ℕ
@@ -35,9 +36,12 @@ module Additive {c′ ℓ′} (T : CommutativeRing c′ ℓ′) (φ : Carrier �
   sum-add = FinSum.hom T.+-monoid φ φ+ φ0
 
   box-add : (F : Vec (Fin m) d → Carrier) → φ (box F) T.≈ TB.box (λ σ → φ (F σ))
-  box-add {d = zero} F = T.refl
-  box-add {m = m} {d = suc d} F = T.trans (sum-add (λ a → box (λ v → F (a ∷ v))))
-    (TS.sum-cong-≋ {m} (λ a → box-add (λ σ → F (a ∷ σ))))
+  -- The word sum over S is taken up to _≡_, so that φ need not respect _≈_.
+  box-add {m = m} {d = d} = WordSum.hom (P.setoid Carrier) T.setoid {S = λ d → box {d = d}} strict (TB.box-rules {m})
+    (λ _ → TS.sum-cong-≋ {m}) φ (λ e → T.reflexive (P.cong φ e)) (λ _ → sum-add) d
+    where
+    strict : IsWordSum (P.setoid Carrier) [] (_∷_ {A = Fin m}) (λ _ → sum) (λ d → box {d = d})
+    strict = record { at-nil = λ _ → P.refl ; at-cons = λ _ _ → P.refl }
 
 box-zero : (F : Vec (Fin m) d → Carrier) → (∀ σ → F σ ≈ 0#) → box F ≈ 0#
 box-zero {d = d} F h = trans (box-cong {d = d} {F = F} {G = λ _ → 0#} h) (box-const-zero {d = d})

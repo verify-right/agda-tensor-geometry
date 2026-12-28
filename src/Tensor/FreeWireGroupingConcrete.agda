@@ -36,7 +36,7 @@ open import Tensor.Legwise using (Zip; end; leg)
 open Tensor.Legwise.Ops R using (kron)
 open import Tensor.Restriction R using (Restricts; restricts; restricts-refl; restricts-trans; restricts-congʳ)
 open import Arithmetic.CopyRestriction R using (Family; []; _∷_; at; unit; labels; copies; copy-restricts; ⟨_⟩⊗_; unit-entry; diagonal)
-open import Arithmetic.IndexMaps R using (Fn; idx; restricts-fn) renaming ([] to []ᶠ; _∷_ to _∷ᶠ_)
+open import Tensor.Reindex R using (Legs; restricts-along) renaming (at to atᶠ; [] to []ᶠ; _∷_ to _∷ᶠ_)
 open import Arithmetic.LegZip using (zipV)
 open import Arithmetic.TensorKronLaws R using (K; restricts-K-comm)
 open import Arithmetic.KroneckerMaps R using (restricts-kron)
@@ -217,25 +217,25 @@ up-sum (suc k) (d ∷ v)      T (i , xs) =
 -- The diagonal tensor of the algebra is `unit` on any shape with k+1 legs
 
 private
-  idFn : ∀ {n} m (v w : Vec ℕ n) → Fn (labels m (toList v)) (labels m (toList w))
+  idFn : ∀ {n} m (v w : Vec ℕ n) → Legs (labels m (toList v)) (labels m (toList w))
   idFn m []      []      = []ᶠ
   idFn m (d ∷ v) (e ∷ w) = (λ i → i) ∷ᶠ idFn m v w
 
   dg-id : ∀ {n} m (v w : Vec ℕ n) (i : Fin m) is →
-    value (diagonal (toList w) i) (idx (idFn m v w) is) ≈ value (diagonal (toList v) i) is
+    value (diagonal (toList w) i) (atᶠ (idFn m v w) is) ≈ value (diagonal (toList v) i) is
   dg-id m []      []      i tt       = refl
   dg-id m (d ∷ v) (e ∷ w) i (j , js) = *-cong refl (dg-id m v w i js)
 
   unit-id : ∀ {n} m (v w : Vec ℕ (suc n)) x →
-    unit m (toList w) (idx (idFn m v w) x) ≈ unit m (toList v) x
+    unit m (toList w) (atᶠ (idFn m v w) x) ≈ unit m (toList v) x
   unit-id m (d ∷ v) (e ∷ w) (i , is) =
-    trans (unit-entry {m} {e} {toList w} i (idx (idFn m v w) is))
+    trans (unit-entry {m} {e} {toList w} i (atᶠ (idFn m v w) is))
       (trans (dg-id m v w i is) (sym (unit-entry {m} {d} {toList v} i is)))
 
 -- ⟨m⟩ of the algebra restricts to `unit m` on the shape of any vector with k+1 legs.
 bridge : ∀ k m (v : Vec ℕ (suc k)) → Restricts (Δ k m) (unit m (toList v))
 bridge k m v = restricts-trans (cast← (labels-replicate (suc k) m 1) (unit m (base k)))
-  (restricts-fn (idFn m v (replicate (suc k) 1)) (unit-id m v (replicate (suc k) 1)))
+  (restricts-along (idFn m v (replicate (suc k) 1)) (unit-id m v (replicate (suc k) 1)))
 
 ------------------------------------------------------------------------
 -- The sandwich

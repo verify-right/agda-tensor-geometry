@@ -39,7 +39,7 @@ open Tensor.Legwise.Ops R using (kron)
 open import Tensor.Decomposition R using (value)
 open import Arithmetic.Preflat using (TensorWorld)
 open import Arithmetic.CopyRestriction R using (unit; labels; diagonal)
-open import Arithmetic.IndexMaps R
+open import Tensor.Reindex R using (Legs; []; _∷_; at; restricts-along)
 open import Arithmetic.PreflatWorld R _≟_ inv 1≉0 k
 open import Arithmetic.TriangleSelection R using (triangle; three)
 open import Matrix.IdentityBlocks (CommutativeSemiring.semiring R) using (I-same)
@@ -88,22 +88,22 @@ emb-kron p q r z X Y = kron-zip z (E.trans p (E.sym q)) X Y
 ------------------------------------------------------------------------
 -- ⟨m⟩ on any shape of length k+1
 
-idFn : ∀ {m} ds es → length ds ≡ length es → Fn (labels m ds) (labels m es)
+idFn : ∀ {m} ds es → length ds ≡ length es → Legs (labels m ds) (labels m es)
 idFn []       []       _ = []
 idFn (d ∷ ds) (e ∷ es) p = (λ i → i) ∷ idFn ds es (suc-injective p)
 
 diag-idFn : ∀ {m} ds es (p : length ds ≡ length es) (i : Fin m) j →
-  value (diagonal es i) (idx (idFn ds es p) j) ≈ value (diagonal ds i) j
+  value (diagonal es i) (at (idFn ds es p) j) ≈ value (diagonal ds i) j
 diag-idFn []       []       p i tt       = refl
 diag-idFn (d ∷ ds) (e ∷ es) p i (j , js) = *-cong refl (diag-idFn ds es (suc-injective p) i js)
 
 unit-relabel : ∀ {m} ds es (p : length ds ≡ length es) j →
-  unit m es (idx (idFn ds es p) j) ≈ unit m ds j
+  unit m es (at (idFn ds es p) j) ≈ unit m ds j
 unit-relabel {m} ds es p j = sum-cong-≋ {m} (λ i → diag-idFn ds es p i j)
 
 emb-unit : ∀ m {ds} (p : length ds ≡ suc k) (q : length (labels m ds) ≡ suc k) →
   emb q (unit m ds) ≲ ⟨ m ⟩
-emb-unit m {ds} p q = restricts-fn (idFn ds shape₀ (E.trans p (E.sym (length-replicate (suc k)))))
+emb-unit m {ds} p q = restricts-along (idFn ds shape₀ (E.trans p (E.sym (length-replicate (suc k)))))
   (unit-relabel ds shape₀ _)
   where open import Data.List.Properties using (length-replicate)
 

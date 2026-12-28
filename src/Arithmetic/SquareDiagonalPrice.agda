@@ -12,7 +12,7 @@
 --
 -- This module proves, for the placement (a, a′, b, b′, O):
 --
---   * `kron-restricts-U`: `U` restricts to the product, by the coordinate maps
+--   * `kron-restricts-U`: `U` restricts to the product, by the coordinate graph
 --     `quotient 1` and `remainder (q · q)` of `Arithmetic.SquareDiagonalPairs.transport`
 --     (`transport-maps`), so the product costs at most `U`;
 --   * `product-nonzero`: the product has a nonzero entry, by
@@ -51,11 +51,11 @@ open import Tensor.Finite R using (Tensor)
 open import Tensor.Index using (Index)
 open import Tensor.Restriction R using (Restricts)
 open import Tensor.Zero R using (IsZero)
-open import Tensor.Legwise using (module Ops)
-open Ops R using (kron)
+open import Tensor.Legwise using (module Ops; pairIx)
+open Ops R using (kron; kron-pairIx)
 open import Arithmetic.SquareStar semiring using (I-diag)
 open import Arithmetic.SquarePairedTarget semiring using (output; U)
-open import Arithmetic.SquareProductRestriction R using (IndexMap; _∷_; []; apply; restricts-by; pairIx; kron-pairIx)
+open import Tensor.Reindex R using (Legs; []; _∷_; at; restricts-along)
 open import Arithmetic.SquareDiagonalPairs R
   using (pairₐ; pairᵦ; zip-pairs; productShape; transport; transport-agrees)
 open import Arithmetic.SquarePairProduct R one≉zero using (entry; matched-index; product-matched)
@@ -71,13 +71,13 @@ module At (q : ℕ) where
   product = kron (zip-pairs q) (pairₐ q) (pairᵦ q)
 
   -- `transport` as one coordinate map per leg.
-  transport-maps : IndexMap (productShape q) (output q)
+  transport-maps : Legs (productShape q) (output q)
   transport-maps =
     quotient {q · q} 1 ∷ quotient {q · q} 1 ∷ remainder {1} (q · q) ∷ remainder {1} (q · q) ∷ (λ x → x) ∷ []
 
   -- `U` restricts to the product: the product is `U` read through `transport`.
   kron-restricts-U : Restricts (U {q}) product
-  kron-restricts-U = restricts-by transport-maps (λ i → sym (transport-agrees q i))
+  kron-restricts-U = restricts-along transport-maps (transport-agrees q)
 
   -- The product has a nonzero entry.
   product-nonzero : Fin q → ¬ IsZero product

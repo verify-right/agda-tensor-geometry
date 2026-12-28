@@ -46,7 +46,7 @@ private
 
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Field; module Solve)
 open import LinearAlgebra.RankPreimage isField inverse nontrivial using (rank-cong)
-open import Tensor.CutFlattenProduct isField inverse nontrivial using (reindex-rank)
+open import LinearAlgebra.RankReindex isField inverse nontrivial using (rank-reindex-≤)
 open import Tensor.CutFlatten isField inverse nontrivial using (flatten)
 open import Tensor.IndexFin using (size; enum; ix; enum-ix)
 open import Tensor.Finite S using (Tensor; Index)
@@ -133,7 +133,7 @@ rank-bridge : ∀ (ds ls : List ℕ) (b : ℕ) (T : Tensor (ds ++ (ls ++ (b ∷ 
     ℕ.≤ rankCut (Nk ds ls b) (contract1 (ds ++ (ls ++ (b ∷ []))) (K ds ls b) (u ∘ lastIx ds ls b) T)
 rank-bridge ds ls b T u =
   ≤-trans (≤-reflexive (rank-cong {X = contract₂ (regroup {ds} {ls} {b} T) u} {Y = λ x l → flatten {Rows ds ls b} {Cols ds ls b} V (f x) (g l)} eq))
-          (reindex-rank f g (flatten {Rows ds ls b} {Cols ds ls b} V))
+          (rank-reindex-≤ f g (flatten {Rows ds ls b} {Cols ds ls b} V))
   where
   S₂ : Tensor (Unsel (ds ++ (ls ++ (b ∷ []))) (Uk ds ls b))
   S₂ = contract1 (ds ++ (ls ++ (b ∷ []))) (K ds ls b) (u ∘ lastIx ds ls b) T

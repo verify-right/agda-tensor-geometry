@@ -24,12 +24,12 @@ open import Arithmetic.HeightBoundedRestrictionEntry
 open import Arithmetic.HeightBoundedRestriction
 open import Arithmetic.DyadicRestrictionCoc
 open import Arithmetic.DyadicRestrictionOtimes2
-open import Arithmetic.DyadicRestrictionCopiesKron using (gL; gR; gLleg; gRleg; gLleg-↑ˡ; gLleg-↑ʳ; gRleg-↑ˡ; gRleg-↑ʳ; left-sel; right-sel; rc; rc-fst; rc-snd)
+open import Arithmetic.DyadicRestrictionCopiesKron using (gL; gR; gLleg; gRleg; gLleg-↑ˡ; gLleg-↑ʳ; gRleg-↑ˡ; gRleg-↑ʳ; left-sel; right-sel)
 open import Matrix.BlockCat (CommutativeSemiring.semiring CS) using (fin-cases)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts)
-open import Tensor.Legwise using (Zip; end; leg; unpair; module Ops)
-open Ops CS using (direct; kron)
+open import Tensor.Legwise using (Zip; end; leg; unpair; pairIx; pairIx-unpair; module Ops)
+open Ops CS using (direct; kron; kron-pairIx)
 
 ------------------------------------------------------------------------
 -- Leg sizes and the shapes computed from them
@@ -123,20 +123,20 @@ consM-map f g nothing  (just is) = refl
 consM-map f g nothing  nothing   = refl
 
 gapp-gL-τ : ∀ {ds es ps} (D : Dist ds es ps) (a : Index (shF D)) (b : Index ps) →
-  gapp (gL (zS D)) (τ D (rc (zK D) a b)) ≡ M.map (λ s → rc (zG D) s b) (gapp (gL (zF D)) a)
+  gapp (gL (zS D)) (τ D (pairIx (zK D) a b)) ≡ M.map (λ s → pairIx (zG D) s b) (gapp (gL (zF D)) a)
 gapp-gL-τ end tt tt = refl
 gapp-gL-τ (leg {d} {e} {p} D) (a₀ , as) (b₀ , bs) =
   trans (cong₂ consM (trans (cong (gLleg (d ×ₙ p) (e ×ₙ p)) (τleg-combine d e p a₀ b₀)) (gL-τ′ d e p a₀ b₀))
                      (gapp-gL-τ D as bs))
-        (consM-map (λ i → combine i b₀) (λ s → rc (zG D) s bs) (gLleg d e a₀) (gapp (gL (zF D)) as))
+        (consM-map (λ i → combine i b₀) (λ s → pairIx (zG D) s bs) (gLleg d e a₀) (gapp (gL (zF D)) as))
 
 gapp-gR-τ : ∀ {ds es ps} (D : Dist ds es ps) (a : Index (shF D)) (b : Index ps) →
-  gapp (gR (zS D)) (τ D (rc (zK D) a b)) ≡ M.map (λ s → rc (zH D) s b) (gapp (gR (zF D)) a)
+  gapp (gR (zS D)) (τ D (pairIx (zK D) a b)) ≡ M.map (λ s → pairIx (zH D) s b) (gapp (gR (zF D)) a)
 gapp-gR-τ end tt tt = refl
 gapp-gR-τ (leg {d} {e} {p} D) (a₀ , as) (b₀ , bs) =
   trans (cong₂ consM (trans (cong (gRleg (d ×ₙ p) (e ×ₙ p)) (τleg-combine d e p a₀ b₀)) (gR-τ′ d e p a₀ b₀))
                      (gapp-gR-τ D as bs))
-        (consM-map (λ j → combine j b₀) (λ s → rc (zH D) s bs) (gRleg d e a₀) (gapp (gR (zF D)) as))
+        (consM-map (λ j → combine j b₀) (λ s → pairIx (zH D) s bs) (gRleg d e a₀) (gapp (gR (zF D)) as))
 
 ------------------------------------------------------------------------
 -- Entries
@@ -152,29 +152,17 @@ maybe-map-mul : ∀ {A B : Set} (F : B → ℚ) (g : A → B) (h : A → ℚ) (w
 maybe-map-mul F g h w e (just s) = e s
 maybe-map-mul F g h w e nothing  = sym (QP.*-zeroˡ w)
 
--- The kron entry of a combined index.
-kron-rc : ∀ {ds es fs} (z : Zip _×ₙ_ ds es fs) (X : Tensor ds) (P : Tensor es) (s : Index ds) (b : Index es) →
-  kron z X P (rc z s b) ≡ X s ℚ.* P b
-kron-rc z X P s b = cong₂ (λ u v → X u ℚ.* P v) (rc-fst z s b) (rc-snd z s b)
-
--- The combined index recovers its factors.
-rc-unpair : ∀ {ds es fs} (z : Zip _×ₙ_ ds es fs) (x : Index fs) →
-  rc z (proj₁ (unpair z x)) (proj₂ (unpair z x)) ≡ x
-rc-unpair end tt = refl
-rc-unpair (leg {d} {e} z) (i , is) =
-  cong₂ _,_ (FP.combine-remQuot {d} e i) (rc-unpair z is)
-
 -- (X ⊕ X′) ⊗ P at x equals ((X ⊗ P) ⊕ (X′ ⊗ P)) at τ x.
 distrib-law : ∀ {ds es ps} (D : Dist ds es ps) (X : Tensor ds) (X′ : Tensor es) (P : Tensor ps) (a : Index (shF D)) (b : Index ps) →
-  direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D (rc (zK D) a b))
+  direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D (pairIx (zK D) a b))
   ≡ direct (zF D) X X′ a ℚ.* P b
 distrib-law D X X′ P a b =
-  trans (direct-entry (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D (rc (zK D) a b)))
+  trans (direct-entry (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D (pairIx (zK D) a b)))
   (trans (cong₂ ℚ._+_
            (trans (cong (maybe′ (kron (zG D) X P) 0ℚ) (gapp-gL-τ D a b))
-                  (maybe-map-mul (kron (zG D) X P) (λ s → rc (zG D) s b) X (P b) (λ s → kron-rc (zG D) X P s b) (gapp (gL (zF D)) a)))
+                  (maybe-map-mul (kron (zG D) X P) (λ s → pairIx (zG D) s b) X (P b) (λ s → kron-pairIx (zG D) X P s b) (gapp (gL (zF D)) a)))
            (trans (cong (maybe′ (kron (zH D) X′ P) 0ℚ) (gapp-gR-τ D a b))
-                  (maybe-map-mul (kron (zH D) X′ P) (λ s → rc (zH D) s b) X′ (P b) (λ s → kron-rc (zH D) X′ P s b) (gapp (gR (zF D)) a))))
+                  (maybe-map-mul (kron (zH D) X′ P) (λ s → pairIx (zH D) s b) X′ (P b) (λ s → kron-pairIx (zH D) X′ P s b) (gapp (gR (zF D)) a))))
          (sym (trans (cong (ℚ._* P b) (direct-entry (zF D) X X′ a)) (QP.*-distribʳ-+ (P b) (maybe′ X 0ℚ (gapp (gL (zF D)) a)) (maybe′ X′ 0ℚ (gapp (gR (zF D)) a))))))
 
 ------------------------------------------------------------------------
@@ -231,7 +219,7 @@ private
   law-at : ∀ {ds es ps} (D : Dist ds es ps) (X : Tensor ds) (X′ : Tensor es) (P : Tensor ps) (x : Index (shK D)) →
     direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D x) ≡ kron (zK D) (direct (zF D) X X′) P x
   law-at D X X′ P x =
-    trans (cong (λ q → direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D q)) (sym (rc-unpair (zK D) x)))
+    trans (cong (λ q → direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τ D q)) (sym (pairIx-unpair (zK D) x)))
           (distrib-law D X X′ P (proj₁ (unpair (zK D) x)) (proj₂ (unpair (zK D) x)))
 
 -- (X ⊗ P) ⊕ (X′ ⊗ P)  ⪰  (X ⊕ X′) ⊗ P

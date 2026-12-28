@@ -16,7 +16,7 @@ open import Data.Unit.Base using (tt)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 open import Tensor.Finite +-*-commutativeSemiring using (Tensor)
 import Arithmetic.SquareStarOrder +-*-commutativeSemiring as Order
-open import Arithmetic.SquareProductRestriction +-*-commutativeSemiring using (apply)
+open import Tensor.Reindex +-*-commutativeSemiring using (at)
 open import Arithmetic.SquarePriceTransport +-*-commutativeSemiring using (module Placed)
 import Arithmetic.SquareSourceAlive +-*-commutativeSemiring as Alive
 import Arithmetic.SquareSourcePrice +-*-commutativeSemiring (λ ()) as SourcePrice
@@ -39,7 +39,7 @@ entry-source : source C idx ≡ 5
 entry-source = refl
 
 -- The restricted product has the same entry.
-entry-product : product C (apply coordinates idx) ≡ 5
+entry-product : product C (at coordinates idx) ≡ 5
 entry-product = refl
 
 price : ∀ {ds} → (Fin (length ds) → Order.Site) → Tensor ds → ℕ

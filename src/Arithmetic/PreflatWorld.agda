@@ -43,7 +43,7 @@ open import Tensor.Legwise using (Zip; end; leg)
 open Tensor.Legwise.Ops R using (kron)
 open import Arithmetic.Preflat using (TensorWorld)
 open import Arithmetic.CopyRestriction R using (unit; labels; absorb-restricts)
-open import Arithmetic.IndexMaps R
+open import Tensor.Reindex R using (Legs; []; _∷_; at; restricts-along)
 open import Arithmetic.KroneckerMaps R using (restricts-kron)
 open import Arithmetic.UnitReindex R
 
@@ -108,11 +108,11 @@ find-nz (d ∷ ds) X h with ¬∀⇒∃¬ d (λ i → ∀ is → X (i , is) ≈ 
 ...   | is , n = (i , is) , n
 
 -- Selecting one entry on every leg.
-constFn : ∀ es ds → length es ≡ length ds → Index ds → Fn es ds
+constFn : ∀ es ds → length es ≡ length ds → Index ds → Legs es ds
 constFn []       []       _ tt       = []
 constFn (e ∷ es) (d ∷ ds) p (i , is) = (λ _ → i) ∷ constFn es ds (suc-injective p) is
 
-idx-const : ∀ es ds (p : length es ≡ length ds) (i₀ : Index ds) j → idx (constFn es ds p i₀) j ≡ i₀
+idx-const : ∀ es ds (p : length es ≡ length ds) (i₀ : Index ds) j → at (constFn es ds p i₀) j ≡ i₀
 idx-const []       []       p tt         tt       = E.refl
 idx-const (e ∷ es) (d ∷ ds) p (i , is₀) (j , js) = E.cong (i ,_) (idx-const es ds (suc-injective p) is₀ js)
 
@@ -122,11 +122,11 @@ unit-below′ : ∀ d ds (X : Tensor (d ∷ ds)) → length ds ≡ k → ¬ IsZe
 unit-below′ d ds X q nz with find-nz (d ∷ ds) X nz
 ... | i₀ , ne with inv ne
 ...   | y , xy = restricts-congʳ (λ j → trans (*-cong refl (refl)) (trans (*-comm y (X i₀)) (trans xy (sym (unit-one 0 (replicate k 0) j)))))
-                                (absorb-restricts y (restricts-fn F {X} {λ _ → X i₀} (λ j → reflexive (E.cong X (idx-const _ (d ∷ ds) lenp i₀ j)))))
+                                (absorb-restricts y (restricts-along F {X} {λ _ → X i₀} (λ j → reflexive (E.cong X (idx-const _ (d ∷ ds) lenp i₀ j)))))
   where
   lenp : length (labels 1 shape₀) ≡ length (d ∷ ds)
   lenp = E.cong suc (E.trans (E.trans (length-labels 1 (replicate k 0)) (length-replicate k)) (E.sym q))
-  F : Fn (labels 1 shape₀) (d ∷ ds)
+  F : Legs (labels 1 shape₀) (d ∷ ds)
   F = constFn _ _ lenp i₀
 
 ------------------------------------------------------------------------

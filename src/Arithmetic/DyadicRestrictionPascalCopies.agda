@@ -20,8 +20,8 @@ open import Arithmetic.HeightBoundedRestrictionEntry
 open import Arithmetic.HeightBoundedRestriction
 open import Arithmetic.DyadicRestrictionCoc
 open import Arithmetic.DyadicRestrictionOtimes2
-open import Arithmetic.DyadicRestrictionPowerDirect using (kron-rc; rc-unpair)
-open import Arithmetic.DyadicRestrictionCopiesKron using (rc; Qv; nf; dgv; eqQ; copies-nf)
+open import Arithmetic.DyadicRestrictionPowerDirect using ()
+open import Arithmetic.DyadicRestrictionCopiesKron using (Qv; nf; dgv; eqQ; copies-nf)
 open import Data.Unit.Base using (tt)
 open import Arithmetic.DyadicRestriction using (copies)
 open import Arithmetic.DyadicRestrictionKronComm using (qy; ty; nf-eta; qz; dgv-qz; SelRestricts-kron-comm; SelRestricts-kron-assocL; SelRestricts-kron-assocR)
@@ -36,8 +36,8 @@ open import Arithmetic.DyadicRestrictionPascal using (kronL; kronR; _⊕ₛ_; zS
 open import Arithmetic.DyadicRestrictionPascal2 using (_≈ₛ_; _,,_; ⊕ₛ-cong; ≈ₛ-trans; ≈ₛ-refl; ≈ₛ-sym; kronL-cong; kronR-cong)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts; Restricts)
-open import Tensor.Legwise using (Zip; end; leg; unpair; power-step; module Ops)
-open Ops CS using (kron; direct; power)
+open import Tensor.Legwise using (Zip; end; leg; unpair; pairIx; pairIx-unpair; power-step; module Ops)
+open Ops CS using (kron; direct; power; kron-pairIx)
 
 ------------------------------------------------------------------------
 -- Index map on one leg:  combine a (combine s t) ↦ combine s (combine a t).
@@ -71,7 +71,7 @@ pfCr′ m (leg {d} {e} z) (leg z′) = grc m d e ∷ pfCr′ m z z′
 
 gapp-pfCr′ : ∀ m {ds es fs fs′} (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ ds (map (m ×ₙ_) es) fs′)
   (a : Qv m fs) (s : Index ds) (t : Index es) →
-  gapp (pfCr′ m z z′) (nf m fs a (rc z s t)) ≡ just (rc z′ s (nf m es (qzr z a) t))
+  gapp (pfCr′ m z z′) (nf m fs a (pairIx z s t)) ≡ just (pairIx z′ s (nf m es (qzr z a) t))
 gapp-pfCr′ m end end tt tt tt = refl
 gapp-pfCr′ m (leg {d} {e} z) (leg z′) (a , as) (s , ss) (t , ts) =
   trans (cong₂ consM (grc-combine m d e a s t) (gapp-pfCr′ m z z′ as ss ts)) refl
@@ -87,21 +87,21 @@ SelRestricts-kron-copies-right m {ds} {es} {fs} z z′ X Y =
   where
   pf = pfCr′ m z z′
   at : ∀ (a : Qv m fs) (s : Index ds) (t : Index es) →
-    act (selMaps pf) (kron z′ X (copies m Y)) (nf m fs a (rc z s t)) ≡ copies m (kron z X Y) (nf m fs a (rc z s t))
+    act (selMaps pf) (kron z′ X (copies m Y)) (nf m fs a (pairIx z s t)) ≡ copies m (kron z X Y) (nf m fs a (pairIx z s t))
   at a s t =
     trans (act-sel pf _ _)
     (trans (cong (maybe′ (kron z′ X (copies m Y)) 0ℚ) (gapp-pfCr′ m z z′ a s t))
-    (trans (kron-rc z′ X (copies m Y) s (nf m es (qzr z a) t))
+    (trans (kron-pairIx z′ X (copies m Y) s (nf m es (qzr z a) t))
     (trans (cong (X s ℚ.*_) (copies-nf m es Y (qzr z a) t))
     (trans (comm-assoc (X s) (dgv m es (qzr z a)) (Y t))
-    (trans (cong₂ ℚ._*_ (dgv-qzr z a) (sym (kron-rc z X Y s t)))
-           (sym (copies-nf m fs (kron z X Y) a (rc z s t))))))))
+    (trans (cong₂ ℚ._*_ (dgv-qzr z a) (sym (kron-pairIx z X Y s t)))
+           (sym (copies-nf m fs (kron z X Y) a (pairIx z s t))))))))
   wit : act (selMaps pf) (kron z′ X (copies m Y)) ≈ᵗ copies m (kron z X Y)
   wit y =
     trans (cong (act (selMaps pf) _) (nf-eta m fs y))
-    (trans (cong (λ u → act (selMaps pf) (kron z′ X (copies m Y)) (nf m fs (qy m fs y) u)) (sym (rc-unpair z (ty m fs y))))
+    (trans (cong (λ u → act (selMaps pf) (kron z′ X (copies m Y)) (nf m fs (qy m fs y) u)) (sym (pairIx-unpair z (ty m fs y))))
     (trans (at (qy m fs y) (proj₁ (unpair z (ty m fs y))) (proj₂ (unpair z (ty m fs y))))
-    (trans (cong (copies m (kron z X Y)) (cong (nf m fs (qy m fs y)) (rc-unpair z (ty m fs y))))
+    (trans (cong (copies m (kron z X Y)) (cong (nf m fs (qy m fs y)) (pairIx-unpair z (ty m fs y))))
            (cong (copies m (kron z X Y)) (sym (nf-eta m fs y))))))
 
 ------------------------------------------------------------------------

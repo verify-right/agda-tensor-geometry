@@ -28,7 +28,7 @@ open import Arithmetic.DyadicRestrictionCopies using (leftMat; rightMat; leftMat
 open import Matrix.BlockCat (CommutativeSemiring.semiring CS) using (fin-cases)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts)
-open import Tensor.Legwise using (Zip; end; leg; unpair; module Ops)
+open import Tensor.Legwise using (Zip; end; leg; unpair; module Ops; pairIx; unpair-pairIx)
 open Ops CS using (direct; left; right; kron)
 
 ------------------------------------------------------------------------
@@ -267,18 +267,6 @@ cq : Zip _×ₙ_ ds es fs → ∀ {m m′} → Qv m ds → Qv m′ es → Qv (m 
 cq end tt tt = tt
 cq (leg z) (a , as) (b , bs) = combine a b , cq z as bs
 
-rc : Zip _×ₙ_ ds es fs → Index ds → Index es → Index fs
-rc end tt tt = tt
-rc (leg z) (s , ss) (t , ts) = combine s t , rc z ss ts
-
-rc-fst : ∀ (z : Zip _×ₙ_ ds es fs) s t → proj₁ (unpair z (rc z s t)) ≡ s
-rc-fst end tt tt = refl
-rc-fst (leg {d} {e} z) (s , ss) (t , ts) = cong₂ _,_ (cong proj₁ (FP.remQuot-combine s t)) (rc-fst z ss ts)
-
-rc-snd : ∀ (z : Zip _×ₙ_ ds es fs) s t → proj₂ (unpair z (rc z s t)) ≡ t
-rc-snd end tt tt = refl
-rc-snd (leg {d} {e} z) (s , ss) (t , ts) = cong₂ _,_ (cong proj₂ (FP.remQuot-combine s t)) (rc-snd z ss ts)
-
 ite-comb : ∀ {m m′} (a₀ c : Fin m) (b₀ d : Fin m′) (r u v : ℚ) → r ≡ u ℚ.* v →
   ite (combine a₀ b₀ FP.≟ combine c d) r 0ℚ ≡ ite (a₀ FP.≟ c) u 0ℚ ℚ.* ite (b₀ FP.≟ d) v 0ℚ
 ite-comb a₀ c b₀ d r u v e with a₀ FP.≟ c | b₀ FP.≟ d | combine a₀ b₀ FP.≟ combine c d
@@ -316,7 +304,7 @@ kronPf m m′ (leg {d} {e} z) (leg z′) = kleg m m′ d e ∷ kronPf m m′ z z
 
 kronPf-gapp : ∀ m m′ (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ (map (m ×ₙ_) ds) (map (m′ ×ₙ_) es) fs′) (x : Index fs′) →
   gapp (kronPf m m′ z z′) x ≡
-  just (nf (m ×ₙ m′) fs (cq z (qa m m′ z z′ x) (qb m m′ z z′ x)) (rc z (sa m m′ z z′ x) (tb m m′ z z′ x)))
+  just (nf (m ×ₙ m′) fs (cq z (qa m m′ z z′ x) (qb m m′ z z′ x)) (pairIx z (sa m m′ z z′ x) (tb m m′ z z′ x)))
 kronPf-gapp m m′ end end tt = refl
 kronPf-gapp m m′ (leg {d} {e} z) (leg z′) (i , is) rewrite kronPf-gapp m m′ z z′ is = refl
 
@@ -335,8 +323,8 @@ copies-kron {ds} {es} {fs} m m′ z z′ T T′ =
   eq x =
     trans (act-sel (kronPf m m′ z z′) (copies (m ×ₙ m′) (kron z T T′)) x)
     (trans (cong (maybe′ (copies (m ×ₙ m′) (kron z T T′)) 0ℚ) (kronPf-gapp m m′ z z′ x))
-    (trans (copies-nf (m ×ₙ m′) fs (kron z T T′) (cq z qA qB) (rc z sA tB))
-    (trans (cong₂ ℚ._*_ (dgv-comb z qA qB) (cong₂ ℚ._*_ (cong T (rc-fst z sA tB)) (cong T′ (rc-snd z sA tB))))
+    (trans (copies-nf (m ×ₙ m′) fs (kron z T T′) (cq z qA qB) (pairIx z sA tB))
+    (trans (cong₂ ℚ._*_ (dgv-comb z qA qB) (cong₂ ℚ._*_ (cong T (cong proj₁ (unpair-pairIx z sA tB))) (cong T′ (cong proj₂ (unpair-pairIx z sA tB)))))
     (trans (medialℚ (dgv m ds qA) (dgv m′ es qB) (T sA) (T′ tB))
     (sym (cong₂ ℚ._*_ (trans (cong (copies m T) (xa-eta m m′ z z′ x)) (copies-nf m ds T qA sA))
                       (trans (cong (copies m′ T′) (xb-eta m m′ z z′ x)) (copies-nf m′ es T′ qB tB))))))))

@@ -21,7 +21,7 @@ open import Arithmetic.SquarePairedTarget (CommutativeSemiring.semiring +-*-comm
 import Arithmetic.SquareDiagonalPrice +-*-commutativeSemiring (λ ()) as Diagonal
 open Diagonal.At 2 using (product; transport-maps; module Prices)
 open Order.At 2 using (sitesLast)
-open import Arithmetic.SquareProductRestriction +-*-commutativeSemiring using (apply)
+open import Tensor.Reindex +-*-commutativeSemiring using (at)
 
 weight : Site → ℕ
 weight a  = 1
@@ -49,5 +49,5 @@ value = refl
 matched : product (zero , zero , zero , zero , zero , tt) ≡ 1
 matched = refl
 
-through-transport : U {2} (apply transport-maps (zero , zero , zero , zero , zero , tt)) ≡ 1
+through-transport : U {2} (at transport-maps (zero , zero , zero , zero , zero , tt)) ≡ 1
 through-transport = refl

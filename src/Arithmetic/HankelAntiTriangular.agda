@@ -9,7 +9,8 @@ module Arithmetic.HankelAntiTriangular {c ℓ} (R : CommutativeRing c ℓ) where
 
 open CommutativeRing R using (Carrier; _≈_; _*_; _+_; 0#; 1#; refl; sym; trans; semiring; zeroˡ; zeroʳ; *-identityˡ; *-comm)
   renaming (*-cong to *-cong)
-open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋; _·_; _≋_; I; ≋-refl; ≋-sym; ≋-trans; ·-cong; ·-assoc; ·-identityʳ; delta-right)
+open import Matrix.Base semiring using (Matrix; sum; sum-cong-≋; _·_; _≋_; I; ≋-refl; ≋-sym; ≋-trans; ·-cong; ·-assoc; ·-identityʳ)
+open import Matrix.Selection semiring using (colsAt; select-cols)
 open import Algebra.FinSumSupport (CommutativeRing.+-monoid R) using (sum-zeros; sum-single)
 open import Matrix.IdentityBlocks semiring using (I-same; I-off)
 open import LinearAlgebra.UnitTriangularInverse R using (lower-inverse)
@@ -39,13 +40,13 @@ module _ (m : ℕ) (μ : ℕ → Carrier) (μ0 : ∀ n → n < m → μ n ≈ 0#
   H e f = μ (toℕ e ℕ.+ toℕ f)
 
   Rv : Matrix D D
-  Rv e f = I e (opposite f)
+  Rv = colsAt opposite
 
   K : Matrix D D
   K e f = H e (opposite f)
 
   K≋HR : K ≋ H · Rv
-  K≋HR e f = sym (delta-right (opposite f) (λ g → H e g))
+  K≋HR e f = sym (select-cols H opposite e f)
 
   e+opp : ∀ f → toℕ f ℕ.+ toℕ (opposite f) ≡.≡ m
   e+opp f = ≡.trans (≡.cong (toℕ f ℕ.+_) (FP.opposite-prop f)) (NP.m+[n∸m]≡n (NP.≤-pred (FP.toℕ<n f)))

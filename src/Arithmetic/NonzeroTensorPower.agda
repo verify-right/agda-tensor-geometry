@@ -26,20 +26,8 @@ open import Relation.Binary.PropositionalEquality as PE using (_≡_)
 open import Relation.Nullary using (¬_)
 open import Tensor.Finite R using (Tensor; Index)
 open import Tensor.Zero R using (IsZero)
-open import Tensor.Legwise using (Zip; end; leg; power-step; unpair; module Ops)
+open import Tensor.Legwise using (Zip; end; leg; power-step; unpair; module Ops; pairIx; unpair-pairIx)
 open Ops R using (power)
-
--- The legwise pairing of two indices.
-pack : ∀ {ds es fs} → Zip _×ₙ_ ds es fs → Index ds → Index es → Index fs
-pack end tt tt = tt
-pack (leg {d = d} {e = e} z) (i , is) (j , js) = combine {d} {e} i j , pack z is js
-
-pack-unpair : ∀ {ds es fs} (z : Zip _×ₙ_ ds es fs) (i : Index ds) (j : Index es) →
-  unpair z (pack z i j) ≡ (i , j)
-pack-unpair end tt tt = PE.refl
-pack-unpair (leg {e = e} z) (i , is) (j , js) =
-  PE.cong₂ (λ p q → (proj₁ p , proj₁ q) , (proj₂ p , proj₂ q))
-    (remQuot-combine {k = e} i j) (pack-unpair z is js)
 
 -- Repeat one index on every leg of the kth power.
 repeat : ∀ {ds} k → Index ds → Index (map (_^ k) ds)
@@ -48,12 +36,12 @@ repeat {ds} zero i = ones ds
   ones : ∀ ds → Index (map (_^ zero) ds)
   ones [] = tt
   ones (_ ∷ ds) = zero , ones ds
-repeat {ds} (suc k) i = pack (power-step ds k) i (repeat k i)
+repeat {ds} (suc k) i = pairIx (power-step ds k) i (repeat k i)
 
 -- The repeated index reads the source entry times the preceding power.
 at : ∀ {ds} (T : Tensor ds) k i →
   power T (suc k) (repeat (suc k) i) ≈ T i * power T k (repeat k i)
-at {ds} T k i rewrite pack-unpair (power-step ds k) i (repeat k i) = refl
+at {ds} T k i rewrite unpair-pairIx (power-step ds k) i (repeat k i) = refl
 
 module Powers (split : ∀ x y → x * y ≈ 0# → (x ≈ 0#) ⊎ (y ≈ 0#)) where
 

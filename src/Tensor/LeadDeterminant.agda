@@ -19,6 +19,8 @@ private module S = CommutativeRing P
 open Tensor.Coefficients (CommutativeRing.commutativeSemiring R) (CommutativeRing.commutativeSemiring P)
 open Laws L
 open Leading L
+open import Algebra.WordSum as WordSum using (IsWordSum)
+import Relation.Binary.PropositionalEquality as P≡
 open import Data.Nat.Base as N using (ℕ; zero; suc; _<_)
 open import Data.Fin.Base using (Fin)
 open import Data.Product.Base using (_,_; proj₁; proj₂)
@@ -73,8 +75,13 @@ term-lead {d = suc d} f g e (a ∷ σ) = times (e Data.Fin.Base.zero a) (term-le
 
 box-lead : ∀ {h m d} (F : Vec (Fin m) d → S.Carrier) (G : Vec (Fin m) d → Carrier) → (∀ σ → Lead h (F σ) (G σ)) →
   Lead h (DP.box F) (DR.box G)
-box-lead {d = zero} F G e = e []
-box-lead {d = suc d} F G e = total _ _ (λ a → box-lead (λ v → F (a ∷ v)) (λ v → G (a ∷ v)) (λ v → e (a ∷ v)))
+box-lead {h} {m} {d} F G = WordSum.related (P≡.setoid S.Carrier) (P≡.setoid Carrier) rules-P rules-R
+  (Lead h) (λ { P≡.refl P≡.refl l → l }) (λ _ → total _ _) d
+  where
+  rules-P : IsWordSum (P≡.setoid S.Carrier) [] (_∷_ {A = Fin m}) _ (λ d → DP.box {d = d})
+  rules-P = record { at-nil = λ _ → P≡.refl ; at-cons = λ _ _ → P≡.refl }
+  rules-R : IsWordSum (P≡.setoid Carrier) [] (_∷_ {A = Fin m}) _ (λ d → DR.box {d = d})
+  rules-R = record { at-nil = λ _ → P≡.refl ; at-cons = λ _ _ → P≡.refl }
 
 det-lead : ∀ {h d} (A : Fin d → Fin d → S.Carrier) (B : Fin d → Fin d → Carrier) → (∀ i j → Lead h (A i j) (B i j)) →
   Lead (d N.* h) (DP.det A) (DR.det B)

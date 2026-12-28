@@ -8,8 +8,8 @@
 -- (`zsel₂`, `zsel₃`), and restricts to zips of the row legs (`zIn`) and of the column legs (`zOut`).
 -- Then `unpair z` of a merged index merges the unpaired row and column indices (`unpair₁-merge`,
 -- `unpair₂-merge`).  The entries of the flattening are those of `Matrix.Kronecker._⊗_`
--- read at the index maps f, g (forward) and f′, g′ (backward), which `unpair`/`pairI` make mutually
--- inverse (`unpair-pairI`, `enum-idx`); `Arithmetic.RationalRankMono.rank-reindex` gives both inequalities
+-- read at the index maps f, g (forward) and f′, g′ (backward), which `unpair`/`pairIx` make mutually
+-- inverse (`unpair-pairIx`, `enum-idx`); `Arithmetic.RationalRankMono.rank-reindex` gives both inequalities
 -- and `Arithmetic.RationalRankKronecker.rank-⊗` the product.
 -- T. Eto, *The Integers We Thought We Knew*, v1, Definition 3.2 (law (mul)),
 -- https://hexagonmath.org/pdf/2612.04265v1#page=9 , for the flattening preflat.
@@ -27,7 +27,7 @@ import Data.Rational.Properties as Q
 open import Algebra.Bundles using (CommutativeRing)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Tensor.Index using (Shape; Index)
-open import Tensor.Legwise using (Zip; end; leg; unpair)
+open import Tensor.Legwise using (Zip; end; leg; unpair; pairIx; unpair-pairIx)
 import Tensor.Legwise
 open import Arithmetic.TensorFlattening
 open import Arithmetic.RationalRank using (Rank; unique)
@@ -60,18 +60,6 @@ zOut : ∀ {op ds es fs} (z : Zip op ds es fs) (bs : Sel ds) →
 zOut end tt = end
 zOut (leg z) (true , bs) = zOut z bs
 zOut (leg z) (false , bs) = leg (zOut z bs)
-
--- The inverse of `unpair`.
-pairI : ∀ {ds es fs} → Zip _×ₙ_ ds es fs → Index ds → Index es → Index fs
-pairI end tt tt = tt
-pairI (leg {d} {e} z) (j , x) (k , y) = combine j k , pairI z x y
-
-unpair-pairI : ∀ {ds es fs} (z : Zip _×ₙ_ ds es fs) x y → unpair z (pairI z x y) ≡ (x , y)
-unpair-pairI end tt tt = refl
-unpair-pairI (leg {d} {e} z) (j , x) (k , y) =
-  trans (cong (λ p → (proj₁ p , proj₁ (unpair z (pairI z x y))) , (proj₂ p , proj₂ (unpair z (pairI z x y))))
-          (remQuot-combine {d} {e} j k))
-    (cong (λ p → (j , proj₁ p) , (k , proj₂ p)) (unpair-pairI z x y))
 
 -- unpair of a merged index merges the unpaired parts.
 unpair₁-merge : ∀ {ds es fs} (z : Zip _×ₙ_ ds es fs) bs r c →
@@ -120,11 +108,11 @@ module _ {ds es fs} (z : Zip _×ₙ_ ds es fs) (bs : Sel ds) (S : Tensor ds) (T 
     g y = combine (idx _ (proj₁ (unpair zo (enum _ y)))) (idx _ (proj₂ (unpair zo (enum _ y))))
 
     f′ : Fin (size (inS ds bs) ×ₙ size (inS es bs₂)) → Fin (size (inS fs bs₃))
-    f′ x = idx _ (pairI zi (enum _ (proj₁ (remQuot {size (inS ds bs)} (size (inS es bs₂)) x)))
+    f′ x = idx _ (pairIx zi (enum _ (proj₁ (remQuot {size (inS ds bs)} (size (inS es bs₂)) x)))
                            (enum _ (proj₂ (remQuot {size (inS ds bs)} (size (inS es bs₂)) x))))
 
     g′ : Fin (size (outS ds bs) ×ₙ size (outS es bs₂)) → Fin (size (outS fs bs₃))
-    g′ y = idx _ (pairI zo (enum _ (proj₁ (remQuot {size (outS ds bs)} (size (outS es bs₂)) y)))
+    g′ y = idx _ (pairIx zo (enum _ (proj₁ (remQuot {size (outS ds bs)} (size (outS es bs₂)) y)))
                            (enum _ (proj₂ (remQuot {size (outS ds bs)} (size (outS es bs₂)) y))))
 
     forward : ∀ x y → (A ⊗ B) (f x) (g y) ≡ K x y
@@ -139,8 +127,8 @@ module _ {ds es fs} (z : Zip _×ₙ_ ds es fs) (bs : Sel ds) (S : Tensor ds) (T 
       (cong₂ (flatI bs₃ (kron z S T)) (enum-idx _ _) (enum-idx _ _))
       (trans (flat-kron z bs S T _ _)
         (cong₂ _*_
-          (cong₂ (flatI bs S) (cong proj₁ (unpair-pairI zi _ _)) (cong proj₁ (unpair-pairI zo _ _)))
-          (cong₂ (flatI bs₂ T) (cong proj₂ (unpair-pairI zi _ _)) (cong proj₂ (unpair-pairI zo _ _)))))
+          (cong₂ (flatI bs S) (cong proj₁ (unpair-pairIx zi _ _)) (cong proj₁ (unpair-pairIx zo _ _)))
+          (cong₂ (flatI bs₂ T) (cong proj₂ (unpair-pairIx zi _ _)) (cong proj₂ (unpair-pairIx zo _ _)))))
 
     cert⊗ : Rank (A ⊗ B) (rk bs S ×ₙ rk bs₂ T)
     cert⊗ = rank-⊗ (rk-cert bs S) (rk-cert bs₂ T)

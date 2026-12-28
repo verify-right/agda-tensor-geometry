@@ -32,6 +32,7 @@ open import Algebra.Properties.RingWithoutOne (Ring.ringWithoutOne ring) using (
 open import Algebra.Properties.Semiring.Sum semiring using (*-distribˡ-sum)
 open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (∑-distrib-+)
 open import Matrix.Base semiring using (Matrix; _·_; _≋_; ≋-refl; ≋-sym; ≋-trans; ·-cong; I; sum; sum-cong-≋; sum-zero; ·-assoc; delta-left; delta-right)
+open import Matrix.Selection semiring using (rowsAt; colsAt; select)
 open import Matrix.Determinant R using (det; D; det-cong)
 open import Matrix.Adjugate R using (adj; row-linear; unit; repeated-rows)
 open import LinearAlgebra.UnitTriangularInverse R using (det-unit-inverse)
@@ -197,10 +198,10 @@ coefficient-adj {n} S u v i = trans (*-congˡ (row-linear (tabulate S) i v))
 
 -- Selection matrices: (sel-rows p · A) = A[p,:], (A · sel-cols q) = A[:,q].
 sel-rows : ∀ {m r} → Vec (Fin m) r → Matrix r m
-sel-rows p b i = I (lookup p b) i
+sel-rows p = rowsAt (lookup p)
 
 sel-cols : ∀ {n r} → Vec (Fin n) r → Matrix n r
-sel-cols q j a = I j (lookup q a)
+sel-cols q = colsAt (lookup q)
 
 -- Two-sided certificate L·A·R = I_r and R′·… : L = rows p, R = columns q followed by the inverse u·adj S of the minor.
 certificate : ∀ {m n r} (A : Matrix m n) (p : Vec (Fin m) r) (q : Vec (Fin n) r) {u} →
@@ -215,8 +216,7 @@ certificate {r = r} A p q {u} du = ≋-trans (≋-sym (·-assoc LA Cs B)) (≋-t
   LA = sel-rows p · A
   Cs = sel-cols q
   LAC≋S : (LA · Cs) ≋ S
-  LAC≋S a b = trans (sum-cong-≋ (λ l → *-congʳ (delta-left (lookup p a) (λ i → A i l))))
-    (delta-right (lookup q b) (λ l → A (lookup p a) l))
+  LAC≋S = select (lookup p) A (lookup q)
   SB : (S · B) ≋ I
   SB = proj₂ (det-unit-inverse S u du)
   BS : (B · S) ≋ I

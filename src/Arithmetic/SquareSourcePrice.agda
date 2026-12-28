@@ -17,7 +17,7 @@
 -- `I x j` with the active vertex leg x of dimension L at position i, the
 -- other vertex legs of dimension 1, and the centre leg j of dimension L.  No
 -- permutation of the star of `Arithmetic.StarRestriction` is used.  The
--- restriction is by coordinate maps (`Arithmetic.SquareProductRestriction`):
+-- restriction is by coordinate graph (`Tensor.Reindex`):
 -- vertex leg x ↦ (primary x, node x, 1, 1, 1) and centre w ↦ (1, o, o′, p, p′).
 --
 -- Prices.  `Prices` takes a placed price on five legs and, at that arity only,
@@ -55,11 +55,11 @@ open import Tensor.Finite R using (Tensor)
 open import Tensor.Index using (Shape; Index)
 open import Tensor.Restriction R using (Restricts)
 open import Tensor.Zero R using (IsZero)
-open import Tensor.Legwise using (module Ops)
-open Ops R using (kron)
+open import Tensor.Legwise using (module Ops; pairIx)
+open Ops R using (kron; kron-pairIx)
 open import Arithmetic.SquareStar semiring using (I-diag)
 open import Arithmetic.SquareAlphabet R using (square)
-open import Arithmetic.SquareProductRestriction R using (IndexMap; _∷_; []; apply; restricts-by; pairIx; kron-pairIx)
+open import Tensor.Reindex R using (Legs; []; _∷_; at; restricts-along)
 open import Arithmetic.SquarePriceTransport R using (splice; skip; module Placed)
 open import Arithmetic.SquareRadialPrice R one≉zero using (shape5; zip5; z₁)
 import Arithmetic.SquareStarOrder R as Order
@@ -104,7 +104,7 @@ module At (q L : ℕ) where
   ------------------------------------------------------------------------
   -- The source as a restriction of the product
 
-  coordinates : IndexMap (vertex ∷ vertex ∷ vertex ∷ vertex ∷ wires ∷ [])
+  coordinates : Legs (vertex ∷ vertex ∷ vertex ∷ vertex ∷ wires ∷ [])
     (shape5 (q · (L · (1 · (1 · 1)))) (q · (1 · (L · (1 · 1))))
             (q · (1 · (1 · (L · 1)))) (q · (1 · (1 · (1 · L))))
             (1 · (L · (L · (L · L)))))
@@ -117,7 +117,7 @@ module At (q L : ℕ) where
     ∷ []
 
   product-entry : ∀ (C : Matrix q q) (a a′ b b′ : Fin vertex) (w : Fin wires) →
-    product C (apply coordinates (a , a′ , b , b′ , w , tt))
+    product C (at coordinates (a , a′ , b , b′ , w , tt))
       ≈ base C (primary a , primary a′ , primary b , primary b′ , z₁ , tt)
         * (I (node a) (o-part w) * (I (node a′) (o′-part w) * (I (node b) (p-part w) * I (node b′) (p′-part w))))
   product-entry C a a′ b b′ w =
@@ -136,10 +136,10 @@ module At (q L : ℕ) where
     i₁₂₃₄ = pairIx zip5 i₁ i₂₃₄
 
   source-restricts : (C : Matrix q q) → Restricts (product C) (source C)
-  source-restricts C = restricts-by coordinates λ { (a , a′ , b , b′ , w , tt) →
-    trans (*-congˡ ((*-assoc (I (node a) (o-part w)) (I (node a′) (o′-part w))
-                                 (I (node b) (p-part w) * I (node b′) (p′-part w)))))
-          (sym (product-entry C a a′ b b′ w)) }
+  source-restricts C = restricts-along coordinates λ { (a , a′ , b , b′ , w , tt) →
+    trans (product-entry C a a′ b b′ w)
+          (*-congˡ (sym (*-assoc (I (node a) (o-part w)) (I (node a′) (o′-part w))
+                                 (I (node b) (p-part w) * I (node b′) (p′-part w))))) }
 
   ------------------------------------------------------------------------
   -- Nonzero entries

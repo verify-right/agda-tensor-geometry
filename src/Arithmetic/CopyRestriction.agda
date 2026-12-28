@@ -67,6 +67,7 @@ import Relation.Binary.PropositionalEquality as E
 open import Relation.Binary.Reasoning.Setoid setoid
 open import Tensor.Finite R
 open import Tensor.Restriction R using (Restricts; restricts)
+open import Tensor.RestrictionCategory R using (restricts-map)
 open import Tensor.Decomposition R using (Pure; []; _∷_; value; eval)
 open import Tensor.Legwise using (Zip; end; leg)
 open Tensor.Legwise.Ops R using (kron)
@@ -223,8 +224,7 @@ absorb {d = d} a (A ∷ As) T (x , xs) =
 
 absorb-restricts : ∀ {e d es ds} (a : Carrier) {S : Tensor (d ∷ ds)} {T : Tensor (e ∷ es)} →
   Restricts S T → Restricts S (λ x → a * T x)
-absorb-restricts a {S} (restricts As p) =
-  restricts (scaleʰ a As) λ x → trans (absorb a As S x) (*-cong refl (p x))
+absorb-restricts a = restricts-map (scaleʰ a) (λ S → S) (λ T x → a * T x) (λ e x → *-cong refl (e x)) (absorb a)
 
 ------------------------------------------------------------------------
 -- E1 and E2 together: Σᵢ cᵢ (⊗_v A_{i,v}) T ≤ ⟨m⟩ ⊗ T.

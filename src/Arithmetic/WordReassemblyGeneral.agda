@@ -27,8 +27,9 @@ open import Arithmetic.WordCoordinates using (ones; zeros)
 open import Arithmetic.WordTagDelta R using (word; tagged-zero)
 open import Arithmetic.WordClassification R using (blockOf; emb-retract)
 open import Arithmetic.WordScatter R using (emb-injective)
+open import Tensor.Reindex R using (at)
 open import Arithmetic.GroupedWordProjection R using
-  (emb; embSel; selI; wordLeg; emb-word; blockShape; block; word-entry; word-zero; word-suc)
+  (emb; embSel; wordLeg; emb-word; blockShape; block; word-entry; word-zero; word-suc)
 open import Arithmetic.BinomialGrouping R using (sumWords)
 open import Arithmetic.WordReassembly R using (sumWords-single)
 
@@ -40,7 +41,7 @@ scatter (leg {d = d} {e} z) w =
 
 private
   selected : ∀ {ds es fs n} (z : Zip _+ₙ_ ds es fs) (w : Vec Bool n) y →
-    apply (scatter z w) y ≡ selI (embSel z w) y
+    apply (scatter z w) y ≡ at (embSel z w) y
   selected end w tt = E.refl
   selected (leg z) w (i , is) = E.cong (_ ,_) (selected z w is)
 

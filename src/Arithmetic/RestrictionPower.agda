@@ -15,7 +15,8 @@ import Relation.Binary.PropositionalEquality
 open import Tensor.Finite R
 open import Tensor.Legwise using (Zip; end; leg; power-step; unpair; module Ops)
 open Ops R using (kron; power)
-open import Tensor.Restriction R using (Restricts; restricts)
+open import Tensor.Restriction R using (Restricts)
+open import Tensor.RestrictionCategory R using (restricts-map)
 open import Matrix.Kronecker R using (sum-combine; sum-product)
 
 private variable ds es fs xs ys zs : Shape
@@ -80,5 +81,5 @@ power-cong {ds} e (suc k) i = *-cong (e (proj₁ p)) (power-cong e k (proj₂ p)
 
 restricts-power : {T : Tensor ds} {U : Tensor es} → Restricts T U →
   ∀ k → Restricts (power T k) (power U k)
-restricts-power {T = T} (restricts As h) k =
-  restricts (power-maps As k) λ i → trans (act-power As T k i) (power-cong h k i)
+restricts-power r k = restricts-map (λ As → power-maps As k) (λ T → power T k) (λ T → power T k)
+  (λ e → power-cong e k) (λ As T → act-power As T k) r

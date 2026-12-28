@@ -33,8 +33,9 @@ import LinearAlgebra.KroneckerRank isField inverse nontrivial as KRk
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; dot-row; dot-col)
 open import LinearAlgebra.TensorKernel isField inverse nontrivial using (_≈_; ∙-congˡ; ∙-congʳ; Id-left; Id-right)
 open import LinearAlgebra.RankPreimage isField inverse nontrivial using (rank-cong)
+open import LinearAlgebra.RankReindex isField inverse nontrivial using (rank-reindex-≤)
 open import Tensor.IndexFin using (size; enum; ix; enum-ix)
-open import Tensor.Legwise using (Zip)
+open import Tensor.Legwise using (Zip; pairIx)
 
 private
   Fld : CommutativeRing _ _
@@ -42,25 +43,10 @@ private
 open import Tensor.Finite (CommutativeRing.commutativeSemiring Fld) using (Tensor; Index)
 open import Tensor.CutRank (CommutativeRing.commutativeSemiring Fld) using (Factor)
 open import Tensor.CutRankProduct (CommutativeRing.commutativeSemiring Fld) using (kronCut; cat)
-open import Tensor.CutLowerBoundProduct isField inverse nontrivial using (pairIx; kron-pair)
+open import Tensor.CutLowerBoundProduct isField inverse nontrivial using (kron-pair)
 open import Tensor.CutFlatten isField inverse nontrivial using (flatten; rank-flatten-≤)
 open CommutativeRing Fld using (_*_)
 import Matrix.Kronecker (CommutativeRing.commutativeSemiring Fld) as KR
-
--- Selecting rows and columns does not increase rank.
-reindex-rank : ∀ {m n a b} (f : Fin a → Fin m) (g : Fin b → Fin n) (M : Matrix m n) →
-  Solve.rank (λ i j → M (f i) (g j)) ≤ Solve.rank M
-reindex-rank {m} {n} {a} {b} f g M =
-  ≤-trans (≤-trans (≤-reflexive (rank-cong eq)) (Product.rank-productʳ N C)) (rank-productˡ Sel M)
-  where
-  Sel : Matrix a m
-  Sel i k = Id m (f i) k
-  C : Matrix n b
-  C j l = Id n j (g l)
-  N : Matrix a n
-  N = Sel ∙ M
-  eq : (λ i j → M (f i) (g j)) ≈ (N ∙ C)
-  eq i l = sym (trans (dot-col (N i) (g l)) (dot-row (f i) (λ k → M k (g l))))
 
 module _ {ds es ds′ es′ fs gs}
   (zl : Zip _×ₙ_ ds ds′ fs) (zr : Zip _×ₙ_ es es′ gs)
@@ -92,7 +78,7 @@ module _ {ds es ds′ es′ fs gs}
   rank-flatten-kronCut =
     ≤-trans (≤-reflexive (sym (KRk.kronecker-rank A B)))
       (≤-trans (≤-reflexive (rank-cong (λ x y → sym (entry-eq (remQuot (size ds′) x) (remQuot (size es′) y)))))
-        (reindex-rank f g K))
+        (rank-reindex-≤ f g K))
 
   -- the product rank law, stated through factorizations
   rank-product-≤ : ∀ {r} → Factor {fs} {gs} r (kronCut zl zr S S′) →

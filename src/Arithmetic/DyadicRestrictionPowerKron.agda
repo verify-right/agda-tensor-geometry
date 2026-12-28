@@ -29,7 +29,7 @@ open import Arithmetic.DyadicRestrictionCoc
 open import Arithmetic.DyadicRestrictionOtimes2
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts)
-open import Tensor.Legwise using (Zip; end; leg; power-step; unpair; module Ops)
+open import Tensor.Legwise using (Zip; end; leg; power-step; unpair; module Ops; pairIx; unpair-pairIx)
 open Ops CS using (kron; power)
 open import Algebra.Properties.CommutativeSemigroup (CommutativeSemiring.*-commutativeSemigroup CS) using (medial)
 
@@ -99,38 +99,15 @@ gmap : (z : Zip _×ₙ_ ds es fs) (n : ℕ) → Index (mulShape z n) → Index (
 gmap end       n tt       = tt
 gmap (leg {d} {e} z) n (y , ys) = ψ d e n y , gmap z n ys
 
-pairIdx : (z : Zip _×ₙ_ ds es fs) (n : ℕ) → Index (map (_^ n) ds) → Index (map (_^ n) es) → Index (mulShape z n)
-pairIdx end       n tt       tt       = tt
-pairIdx (leg z) n (a , as) (b , bs) = combine a b , pairIdx z n as bs
-
-zipIdx : Zip _×ₙ_ ds es fs → Index ds → Index es → Index fs
-zipIdx end       tt       tt       = tt
-zipIdx (leg z) (a , as) (b , bs) = combine a b , zipIdx z as bs
-
 ------------------------------------------------------------------------
 -- Index lemmas
-
-unpair-pair : (z : Zip _×ₙ_ ds es fs) (n : ℕ) (a : Index (map (_^ n) ds)) (b : Index (map (_^ n) es)) →
-  unpair (powZip z n) (pairIdx z n a b) ≡ (a , b)
-unpair-pair end       n tt       tt       = refl
-unpair-pair (leg {d} {e} z) n (a , as) (b , bs) =
-  cong₂ _,_ (cong₂ _,_ (cong proj₁ (remQuot-combine {k = e ^ n} a b)) (cong proj₁ ih))
-            (cong₂ _,_ (cong proj₂ (remQuot-combine {k = e ^ n} a b)) (cong proj₂ ih))
-  where ih = unpair-pair z n as bs
-
-unpair-zip : (z : Zip _×ₙ_ ds es fs) (a : Index ds) (b : Index es) → unpair z (zipIdx z a b) ≡ (a , b)
-unpair-zip end       tt       tt       = refl
-unpair-zip (leg {d} {e} z) (a , as) (b , bs) =
-  cong₂ _,_ (cong₂ _,_ (cong proj₁ (remQuot-combine {k = e} a b)) (cong proj₁ ih))
-            (cong₂ _,_ (cong proj₂ (remQuot-combine {k = e} a b)) (cong proj₂ ih))
-  where ih = unpair-zip z as bs
 
 -- One step of the power, seen through the permutation.
 step-gmap : (z : Zip _×ₙ_ ds es fs) (n : ℕ) (x : Index (mulShape z (suc n))) →
   unpair (power-step fs n) (gmap z (suc n) x) ≡
-  ( zipIdx z (proj₁ (unpair (power-step ds n) (proj₁ (unpair (powZip z (suc n)) x))))
+  ( pairIx z (proj₁ (unpair (power-step ds n) (proj₁ (unpair (powZip z (suc n)) x))))
              (proj₁ (unpair (power-step es n) (proj₂ (unpair (powZip z (suc n)) x))))
-  , gmap z n (pairIdx z n (proj₂ (unpair (power-step ds n) (proj₁ (unpair (powZip z (suc n)) x))))
+  , gmap z n (pairIx (powZip z n) (proj₂ (unpair (power-step ds n) (proj₁ (unpair (powZip z (suc n)) x))))
                           (proj₂ (unpair (power-step es n) (proj₂ (unpair (powZip z (suc n)) x))))) )
 step-gmap end       n tt       = refl
 step-gmap (leg {d} {e} z) n (y , ys) =
@@ -149,9 +126,9 @@ power-kron-law : (z : Zip _×ₙ_ ds es fs) (n : ℕ) (X : Tensor ds) (X′ : Te
 power-kron-law z zero X X′ x = sym (QP.*-identityˡ _)
 power-kron-law {ds} {es} {fs} z (suc n) X X′ x =
   trans (cong (λ q → kron z X X′ (proj₁ q) ℚ.* power (kron z X X′) n (proj₂ q)) (step-gmap z n x))
-  (trans (cong₂ ℚ._*_ (cong (λ q → X (proj₁ q) ℚ.* X′ (proj₂ q)) (unpair-zip z a b))
-                     (trans (power-kron-law z n X X′ (pairIdx z n a₂ b₂))
-                            (cong (λ q → power X n (proj₁ q) ℚ.* power X′ n (proj₂ q)) (unpair-pair z n a₂ b₂))))
+  (trans (cong₂ ℚ._*_ (cong (λ q → X (proj₁ q) ℚ.* X′ (proj₂ q)) (unpair-pairIx z a b))
+                     (trans (power-kron-law z n X X′ (pairIx (powZip z n) a₂ b₂))
+                            (cong (λ q → power X n (proj₁ q) ℚ.* power X′ n (proj₂ q)) (unpair-pairIx (powZip z n) a₂ b₂))))
   (medial (X a) (X′ b) (power X n a₂) (power X′ n b₂)))
   where
   su = unpair (power-step ds n) (proj₁ (unpair (powZip z (suc n)) x))

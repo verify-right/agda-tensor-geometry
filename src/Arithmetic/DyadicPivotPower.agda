@@ -47,7 +47,7 @@ open import Arithmetic.HeightBoundedRestriction
 open import Arithmetic.DyadicRestrictionOtimes3 using (Bounded; Mag; Mag-Dy; Dy-power)
 open import Arithmetic.DyadicRestrictionSmallCopies using (ι-mono; mulMono; P-pos)
 open import Tensor.Finite CS
-open import Tensor.Legwise using (Zip; end; leg; unpair; power-step; module Ops)
+open import Tensor.Legwise using (Zip; end; leg; unpair; power-step; module Ops; pairIx; unpair-pairIx)
 open Ops CS using (kron; power)
 
 ------------------------------------------------------------------------
@@ -65,18 +65,6 @@ pw-inv {y} {i} yi (suc j) =
 
 ------------------------------------------------------------------------
 -- The repeated index
-
--- inverse of `unpair`
-pairIx : ∀ {ds es fs} → Zip _×ₙ_ ds es fs → Index ds → Index es → Index fs
-pairIx end tt tt = tt
-pairIx (leg {e = e} z) (a , as) (b , bs) = combine a b , pairIx z as bs
-
-unpair-pairIx : ∀ {ds es fs} (z : Zip _×ₙ_ ds es fs) (p : Index ds) (q : Index es) → unpair z (pairIx z p q) ≡ (p , q)
-unpair-pairIx end tt tt = refl
-unpair-pairIx (leg {e = e} z) (a , as) (b , bs) =
-  trans (cong (λ r → ((proj₁ r , proj₁ (unpair z (pairIx z as bs))) , (proj₂ r , proj₂ (unpair z (pairIx z as bs)))))
-           (FP.remQuot-combine a b))
-        (cong (λ r → ((a , proj₁ r) , (b , proj₂ r))) (unpair-pairIx z as bs))
 
 zeroIx : ∀ ds → Index (map (_^ 0) ds)
 zeroIx []       = tt

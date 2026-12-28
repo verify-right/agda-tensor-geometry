@@ -24,7 +24,8 @@ open import Tensor.Finite R using (Tensor; I)
 open import Tensor.Restriction R using (Restricts)
 open import Tensor.Legwise using (Zip; end; leg; unpair)
 open import Matrix.Kronecker R using (I-combine)
-open import Arithmetic.GroupedWordProjection R using (I-diag; I-off; select-restricts)
+open import Arithmetic.GroupedWordProjection R using (I-diag; I-off)
+open import Tensor.Reindex R using ([]; _∷_; restricts-along)
 open import Arithmetic.TriangleSelection R using (triangle; three)
 
 open import Tensor.Legwise using (module Ops)
@@ -96,7 +97,7 @@ module _ {a b n} (ι : Fin n → Fin (a · b)) (inj : ∀ {x y} → ι x ≡ ι 
             (sym (*-cong (I-split i i′) (*-cong (I-split j j′) (I-split k k′))))))
 
   kron-triangle : Restricts (kron (zip3 (a · a) (b · b)) (triangle a) (triangle b)) (triangle n)
-  kron-triangle = select-restricts (σ , σ , σ , tt) _ _ (λ { (x , y , z , tt) → entryP′ x y z })
+  kron-triangle = restricts-along (σ ∷ σ ∷ σ ∷ []) (λ { (x , y , z , tt) → entryP′ x y z })
     where
     entryP′ : ∀ x y z → kron (zip3 (a · a) (b · b)) (triangle a) (triangle b) (σ x , σ y , σ z , tt)
                 ≈ triangle n (x , y , z , tt)

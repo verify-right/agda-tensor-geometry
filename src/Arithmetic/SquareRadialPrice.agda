@@ -16,7 +16,7 @@
 --     product = wire₁ ⊗ (wire₂ ⊗ (wire₃ ⊗ wire₄))
 --
 -- has shape  L·(L·(L·L)) ∷ L·(1·(1·1)) ∷ …, and `radial-entry` shows that `star` is
--- the restriction of `product` along coordinate maps (`radial-restricts`), by
+-- the restriction of `product` along coordinate graph (`radial-restricts`), by
 -- `Arithmetic.SquareRadialStar.At.encode-delta`.  The restriction keeps the
 -- placement of the legs: the centre stays at O, the vertex legs at a, a′, b, b′.
 --
@@ -54,11 +54,11 @@ open import Tensor.Finite R using (Tensor; I)
 open import Tensor.Index using (Shape; Index)
 open import Tensor.Restriction R using (Restricts)
 open import Tensor.Zero R using (IsZero)
-open import Tensor.Legwise using (Zip; leg; end; module Ops)
-open Ops R using (kron)
+open import Tensor.Legwise using (Zip; leg; end; module Ops; pairIx)
+open Ops R using (kron; kron-pairIx)
 open import Arithmetic.SquareStar semiring using (I-diag)
 open import Arithmetic.StarRestriction R using (size; encode; decode; star)
-open import Arithmetic.SquareProductRestriction R using (IndexMap; _∷_; []; apply; restricts-by; pairIx; kron-pairIx)
+open import Tensor.Reindex R using (Legs; []; _∷_; at; restricts-along)
 import Arithmetic.SquareRadialStar R as Radial
 import Arithmetic.SquareStarOrder R as Order
 
@@ -108,7 +108,7 @@ module At (L : ℕ) where
     let d = decode legs j in
     combine (proj₁ d) (combine (proj₁ (proj₂ d)) (combine (proj₁ (proj₂ (proj₂ d))) (proj₁ (proj₂ (proj₂ (proj₂ d))))))
 
-  coordinates : IndexMap (shape5 (size legs) L L L L)
+  coordinates : Legs (shape5 (size legs) L L L L)
     (shape5 (L · (L · (L · L))) (L · (1 · (1 · 1))) (1 · (L · (1 · 1))) (1 · (1 · (L · 1))) (1 · (1 · (1 · L))))
   coordinates =
     centre-product
@@ -135,7 +135,7 @@ module At (L : ℕ) where
 
   -- Entry equality: the star is the product read through `coordinates`.
   radial-entry : ∀ j (ℓ₁ ℓ₂ ℓ₃ ℓ₄ : Fin L) →
-    star legs (j , ℓ₁ , ℓ₂ , ℓ₃ , ℓ₄ , tt) ≈ product (apply coordinates (j , ℓ₁ , ℓ₂ , ℓ₃ , ℓ₄ , tt))
+    star legs (j , ℓ₁ , ℓ₂ , ℓ₃ , ℓ₄ , tt) ≈ product (at coordinates (j , ℓ₁ , ℓ₂ , ℓ₃ , ℓ₄ , tt))
   radial-entry j ℓ₁ ℓ₂ ℓ₃ ℓ₄ =
     trans (reflexive (E.cong (I (encode legs (ℓ₁ , ℓ₂ , ℓ₃ , ℓ₄ , tt))) (E.sym (Radial.reassemble legs j))))
       (trans (encode-delta ℓ₁ ℓ₂ ℓ₃ ℓ₄ (proj₁ d) (proj₁ (proj₂ d)) (proj₁ (proj₂ (proj₂ d)))
@@ -145,7 +145,7 @@ module At (L : ℕ) where
     where d = decode legs j
 
   radial-restricts : Restricts product (star legs)
-  radial-restricts = restricts-by coordinates (λ { (j , ℓ₁ , ℓ₂ , ℓ₃ , ℓ₄ , tt) → radial-entry j ℓ₁ ℓ₂ ℓ₃ ℓ₄ })
+  radial-restricts = restricts-along coordinates (λ { (j , ℓ₁ , ℓ₂ , ℓ₃ , ℓ₄ , tt) → sym (radial-entry j ℓ₁ ℓ₂ ℓ₃ ℓ₄) })
 
   ------------------------------------------------------------------------
   -- Nonzero entries: every factor and the star have an entry equal to 1#

@@ -17,7 +17,8 @@ open import Relation.Binary.PropositionalEquality as E using (_≡_)
 open import Tensor.Finite R using (Tensor; I)
 open import Tensor.Restriction R using (Restricts)
 open import Arithmetic.CopyRestriction R using (unit; unit-entry)
-open import Arithmetic.GroupedWordProjection R using (I-diag; I-off; select-restricts)
+open import Arithmetic.GroupedWordProjection R using (I-diag; I-off)
+open import Tensor.Reindex R using ([]; _∷_; restricts-along)
 
 three : ℕ → Data.List.Base.List ℕ
 three n = n ∷ n ∷ n ∷ []
@@ -69,7 +70,6 @@ module Select {m n} (i j k : Fin m → Fin n)
         (sym (unit-entry {m} {1} {1 ∷ 1 ∷ []} a (b , c , tt))))
 
   extract : Restricts (triangle n) (label m)
-  extract = select-restricts {three m} {three (n · n)}
-    ((λ a → combine (i a) (j a)) , (λ b → combine (j b) (k b)) ,
-      (λ c → combine (i c) (k c)) , tt) (triangle n) (label m)
+  extract = restricts-along
+    ((λ a → combine (i a) (j a)) ∷ (λ b → combine (j b) (k b)) ∷ (λ c → combine (i c) (k c)) ∷ [])
     (λ { (a , b , c , tt) → entry a b c })

@@ -24,7 +24,7 @@ open import Data.Unit.Base using (tt)
 import Relation.Binary.PropositionalEquality as E
 open import Tensor.Finite R using (Tensor)
 open import Tensor.Restriction R using (Restricts; restricts-trans)
-open import Arithmetic.IndexMaps R using (Fn; []; _∷_; idx; restricts-fn)
+open import Tensor.Reindex R using (Legs; []; _∷_; at; restricts-along)
 open import Arithmetic.CopyRestriction R using (unit; labels)
 open import Arithmetic.UnitReindex R using (I-inject; unit-one)
 open import Arithmetic.TensorKronLaws R using (K)
@@ -51,22 +51,22 @@ private
   Eo m = dims m , E₁₃ m
 
   mono : ∀ {m n} → m ≤ n → Restricts (E₁₃ n) (E₁₃ m)
-  mono p = restricts-fn ((λ i → inject≤ i p) ∷ (λ i → i) ∷ (λ i → inject≤ i p) ∷ [])
+  mono p = restricts-along ((λ i → inject≤ i p) ∷ (λ i → i) ∷ (λ i → inject≤ i p) ∷ [])
     (λ { (a , _ , c , tt) → reflexive (I-inject p a c) })
 
   mul : ∀ m n → Restricts (E₁₃ (m ×ₙ n)) (K (dims m) (dims n) (E₁₃ m) (E₁₃ n))
-  mul m n = restricts-fn ((λ i → i) ∷ (λ _ → zero) ∷ (λ i → i) ∷ []) (λ { (a , _ , c , tt) → I-split {m} {n} a c })
+  mul m n = restricts-along ((λ i → i) ∷ (λ _ → zero) ∷ (λ i → i) ∷ []) (λ { (a , _ , c , tt) → I-split {m} {n} a c })
 
   mul⁻ : ∀ m n → Restricts (K (dims m) (dims n) (E₁₃ m) (E₁₃ n)) (E₁₃ (m ×ₙ n))
-  mul⁻ m n = restricts-fn ((λ i → i) ∷ (λ _ → zero) ∷ (λ i → i) ∷ []) (λ { (a , _ , c , tt) → sym (I-split {m} {n} a c) })
+  mul⁻ m n = restricts-along ((λ i → i) ∷ (λ _ → zero) ∷ (λ i → i) ∷ []) (λ { (a , _ , c , tt) → sym (I-split {m} {n} a c) })
 
   one-core : Restricts (unit 1 (toList (replicate 3 1))) (E₁₃ 1)
-  one-core = restricts-fn ((λ _ → zero) ∷ (λ _ → zero) ∷ (λ _ → zero) ∷ [])
-    (λ x → trans (unit-one 1 (toList (replicate 2 1)) (idx ((λ _ → zero) ∷ (λ _ → zero) ∷ (λ _ → zero) ∷ []) x))
+  one-core = restricts-along ((λ _ → zero) ∷ (λ _ → zero) ∷ (λ _ → zero) ∷ [])
+    (λ x → trans (unit-one 1 (toList (replicate 2 1)) (at ((λ _ → zero) ∷ (λ _ → zero) ∷ (λ _ → zero) ∷ []) x))
                  (sym (I-one (proj₁ x) (proj₁ (proj₂ (proj₂ x))))))
 
   one-core⁻ : Restricts (E₁₃ 1) (unit 1 (toList (replicate 3 1)))
-  one-core⁻ = restricts-fn ((λ _ → zero) ∷ (λ _ → zero) ∷ (λ _ → zero) ∷ [])
+  one-core⁻ = restricts-along ((λ _ → zero) ∷ (λ _ → zero) ∷ (λ _ → zero) ∷ [])
     (λ x → trans (I-one zero zero) (sym (unit-one 1 (toList (replicate 2 1)) x)))
 
   one : Restricts (Δ 2 1) (E₁₃ 1)

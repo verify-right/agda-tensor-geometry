@@ -25,6 +25,7 @@ open import Relation.Nullary using (¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing)
+open import Matrix.Selection (CommutativeRing.semiring ZP.+-*-commutativeRing) using (colsAt; select-cols)
 open import Matrix.Determinant ZP.+-*-commutativeRing using (det; det-mul; det-cong)
 open import Matrix.GramProjector ZP.+-*-commutativeRing using (gram; gram-det)
 open import Matrix.GramPositive ZP.+-*-commutativeRing using (rowsOf)
@@ -45,11 +46,11 @@ minor⇒rows {n} {a} B i j ne z = ne (trans (det-cong selected) (trans (det-mul 
   R : Matrix a a
   R x y = B (i x) y
   E : Matrix a a
-  E x y = I x (j y)
+  E = colsAt j
   rows : ∀ x y → R x y ≡ rowsOf B (tabulate i) x y
   rows x y = cong (λ l → B l y) (sym (lookup∘tabulate i x))
   selected : (λ x y → B (i x) (j y)) ≋ R · E
-  selected x y = sym (delta-right (j y) (λ l → R x l))
+  selected x y = sym (select-cols R j x y)
 
 -- A basis with trivial kernel has a nonzero Gram determinant.
 gram-nonzero : ∀ {n a} (B : Matrix n a) → Independent B → det (gram B) ≢ + 0

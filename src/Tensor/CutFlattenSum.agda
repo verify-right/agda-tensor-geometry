@@ -13,7 +13,7 @@
 -- Upper bound (`rank-flatten-direct-≤`, no nonemptiness): a cut factorization of T of size r and of U of size s
 -- give one of size r + s for the direct sum (`factor-direct`), using cut restriction (`factor-mono`) for the
 -- injections and `sum-split`.  Equality: `rank-flatten-direct`.
--- Matrix lemma uses `rank-diag` (Tensor.CutSpectrum) and `reindex-rank` (Tensor.CutFlattenProduct).
+-- Matrix lemma uses `rank-diag` (Tensor.CutSpectrum) and `rank-reindex-≤` (LinearAlgebra.RankReindex).
 open import Algebra.Structures using (IsCommutativeRing)
 open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin)
@@ -38,7 +38,7 @@ open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Field)
 open import Matrix.BlockCat (CommutativeRing.semiring Field) using (fin-cases; vcat-↑ˡ; vcat-↑ʳ; hcat-↑ˡ; hcat-↑ʳ; hcat)
 import Matrix.Kronecker (CommutativeRing.commutativeSemiring Field) as KR
-open import Tensor.CutFlattenProduct isField inverse nontrivial using (reindex-rank)
+open import LinearAlgebra.RankReindex isField inverse nontrivial using (rank-reindex-≤)
 open import Tensor.CutSpectrum isField inverse nontrivial using (diag; rank-diag)
 
 module _ {m n a b c d} (M : Matrix m n) (A : Matrix a b) (B : Matrix c d)
@@ -84,7 +84,7 @@ module _ {m n a b c d} (M : Matrix m n) (A : Matrix a b) (B : Matrix c d)
 
   rank-diag-≤ : Solve.rank A + Solve.rank B ≤ Solve.rank M
   rank-diag-≤ = ≤-trans (≤-reflexive (sym (rank-diag A B)))
-    (≤-trans (≤-reflexive (sym (rank-cong sel≈diag))) (reindex-rank f g M))
+    (≤-trans (≤-reflexive (sym (rank-cong sel≈diag))) (rank-reindex-≤ f g M))
 
 ------------------------------------------------------------------------
 -- Direct sums of tensors across a cut

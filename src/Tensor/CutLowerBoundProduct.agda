@@ -40,7 +40,7 @@ open import LinearAlgebra.Elimination isField _≟_ inverse using ()
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id)
 import Tensor.CutLowerBound isField inverse nontrivial as CLB
 import Tensor.Legwise
-open import Tensor.Legwise using (Zip; leg; end; unpair)
+open import Tensor.Legwise using (Zip; leg; end; unpair; pairIx; unpair-pairIx)
 
 private
   Fld : CommutativeRing _ _
@@ -54,18 +54,6 @@ open CommutativeRing Fld using (_*_; *-identityˡ; zeroˡ; zeroʳ; *-identityʳ)
 cat-CLB : ∀ {ds es} (i : Index ds) (j : Index es) → CLB.cat i j ≡ cat i j
 cat-CLB {[]} tt j = refl
 cat-CLB {d ∷ ds} (i , is) j = cong (i ,_) (cat-CLB is j)
-
--- Inverse of `unpair`.
-pairIx : ∀ {ds es fs} → Zip _×ₙ_ ds es fs → Index ds → Index es → Index fs
-pairIx end tt tt = tt
-pairIx (leg z) (j , js) (k , ks) = combine j k , pairIx z js ks
-
-unpair-pairIx : ∀ {ds es fs} (z : Zip _×ₙ_ ds es fs) (a : Index ds) (b : Index es) →
-  unpair z (pairIx z a b) ≡ (a , b)
-unpair-pairIx end tt tt = refl
-unpair-pairIx (leg {e = e} z) (j , js) (k , ks) =
-  cong₂ (λ p t → (proj₁ p , proj₁ t) , (proj₂ p , proj₂ t))
-    (remQuot-combine j k) (unpair-pairIx z js ks)
 
 uncat-cat : ∀ {ds es} (i : Index ds) (j : Index es) → uncat {ds} {es} (cat i j) ≡ (i , j)
 uncat-cat {[]} tt j = refl

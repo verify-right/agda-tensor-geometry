@@ -6,19 +6,15 @@
 --
 -- Assumption. e is injective: e i ≡ e j implies i ≡ j.
 --
--- This is the rectangular semiring form of the permutation identity
--- Pσ · Qσ ≋ I in Matrix.DeterminantReindex. Lang, Algebra, GTM 211, Ch. XIII §4
--- is the square source; the rectangular identity is elementary. Not a port of
--- a formal source.
+-- The matrices and the identity are those of Matrix.Selection.
 open import Algebra.Bundles using (CommutativeSemiring)
 module Arithmetic.SelectionScatter {c ℓ} (R : CommutativeSemiring c ℓ) where
 
 open CommutativeSemiring R hiding (zero)
 open import Data.Fin.Base using (Fin; zero; suc)
-open import Data.Fin.Properties using (_≟_)
-open import Relation.Nullary using (Dec; yes; no)
 open import Relation.Binary.PropositionalEquality as P using (_≡_; _≢_)
-open import Matrix.Base semiring using (Matrix; _·_; _≋_; I; sum; sum-cong-≋; sum-zero; delta-left)
+open import Matrix.Base semiring using (Matrix; _·_; _≋_; I; sum; sum-cong-≋; sum-zero)
+open import Matrix.Selection semiring using (rowsAt; colsAt; rowsAt-colsAt)
 import Algebra.FinSumSupport +-monoid as Support
 import Matrix.IdentityBlocks semiring as Identity
 
@@ -36,21 +32,14 @@ module Injective {m n} (e : Fin m → Fin n) (inj : ∀ {i j} → e i ≡ e j �
 
   -- Row i has its 1 in column e i.
   selection : Matrix m n
-  selection i j = I (e i) j
+  selection = rowsAt e
 
   -- Column i has its 1 in row e i.
   scatter : Matrix n m
-  scatter j i = I j (e i)
+  scatter = colsAt e
 
   selection-scatter : selection · scatter ≋ I
-  selection-scatter i k = trans (delta-left (e i) (λ j → I j (e k))) (same (e i ≟ e k))
-    where
-    on-diag : ∀ {p} {a b : Fin p} → a ≡ b → I a b ≈ 1#
-    on-diag {a = a} P.refl = I-diag a
-
-    same : Dec (e i ≡ e k) → I (e i) (e k) ≈ I i k
-    same (yes eq) = trans (on-diag eq) (sym (on-diag (inj eq)))
-    same (no ne)  = trans (I-off ne) (sym (I-off (λ eq → ne (P.cong e eq))))
+  selection-scatter = rowsAt-colsAt e inj
 
   -- Scatter applied on the left to the column v.
   extend : (Fin m → Carrier) → Fin n → Carrier

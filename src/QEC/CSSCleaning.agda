@@ -7,7 +7,7 @@
 --            columns reordered so that Ē comes first).
 -- `cleaning`: ℓ_X(E) + ℓ_Z(Ē) + rank H_X + rank H_Z = n, i.e. ℓ_X(E) + ℓ_Z(Ē) = k, the number of logical qudits.
 -- Its two sector laws are `support-rank-law`; the cross terms cancel because the restricted check matrix of one
--- sector is the transposed outside stabilizer matrix of the other (`rank-transpose`, `reindex-rank`).
+-- sector is the transposed outside stabilizer matrix of the other (`rank-transpose`, `rank-reindex-cols`).
 -- `erasure-criterion`: no X-logical is supported on E iff all k Z-logicals can be supported on Ē.
 -- Reference: S. Bravyi, B. Terhal, "A no-go theorem for a two-dimensional self-correcting quantum memory based on
 -- stabilizer codes", New J. Phys. 11 (2009) 043029 (the cleaning lemma, stated there for qubit stabilizer codes; lemma number not checked).
@@ -39,23 +39,8 @@ open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_; mo
 open import LinearAlgebra.TensorKernel isField inverse nontrivial using (_≈_; Id-right)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; _ᵀ; dot-sym; rank-transpose)
 open import LinearAlgebra.RankPreimage isField inverse nontrivial using (rank-cong)
+open import LinearAlgebra.RankReindex isField inverse nontrivial using (rank-reindex-cols)
 import LinearAlgebra.LogicalSupport isField inverse nontrivial as LS
-
-------------------------------------------------------------------------
--- Column reindexing preserves rank.
-
-reindex-≤ : ∀ {m n k} (M : Matrix m n) (π : Fin k → Fin n) → Solve.rank (λ i j → M i (π j)) ≤ Solve.rank M
-reindex-≤ {n = n} M π = subst (_≤ Solve.rank M) (rank-cong P-eq) (Product.rank-productʳ M P)
-  where
-  P : Matrix n _
-  P l j = Id n l (π j)
-  P-eq : (M ∙ P) ≈ (λ i j → M i (π j))
-  P-eq i j = Id-right M i (π j)
-
-reindex-rank : ∀ {m n k} (M : Matrix m n) (π : Fin k → Fin n) (ρ : Fin n → Fin k) → (∀ j → π (ρ j) ≡ j) →
-  Solve.rank (λ i j → M i (π j)) ≡ Solve.rank M
-reindex-rank M π ρ πρ = ≤-antisym (reindex-≤ M π)
-  (subst (_≤ _) (rank-cong (λ i j → cong (M i) (πρ j))) (reindex-≤ (λ i j → M i (π j)) ρ))
 
 ------------------------------------------------------------------------
 -- Swapping the two column blocks.
@@ -106,7 +91,7 @@ module CSS {a b e o : ℕ} (HX : Matrix a (e + o)) (HZ : Matrix b (e + o))
 
   private
     rank-BZ : Solve.rank BZ ≡ Solve.rank HZ
-    rank-BZ = reindex-rank HZ (swap e o) (unswap e o) (swap-unswap e o)
+    rank-BZ = rank-reindex-cols HZ (swap e o) (unswap e o) (swap-unswap e o)
 
     -- Z's restricted checks are the transpose of X's outside stabilizers, and vice versa.
     cross₁ : Solve.rank Z.restrictedBoundary ≡ Solve.rank X.outsideBoundaries

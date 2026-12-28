@@ -11,6 +11,7 @@ open import Data.Integer.Divisibility.Signed using (_∣_; ∣-refl; ∣n⇒∣m
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; sym; trans; subst)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring Z.+-*-commutativeRing)
+open import Matrix.Selection (CommutativeRing.semiring Z.+-*-commutativeRing) using (rowsAt; colsAt; select)
 open import Matrix.Corner Z.+-*-commutativeRing using (corner; corner-·; corner-cong; corner-I)
 open import Matrix.Equivalence Z.+-*-commutativeRing using (right-factor; right-invertible; inverse; left)
 open import Matrix.Determinant Z.+-*-commutativeRing using (det; det-mul; det-cong)
@@ -143,14 +144,10 @@ module Certificate {m n} {A : Matrix m n} (s : Result A) where
         (cong (_* det (W · R)) (trans (det-mul (L · S.J) D) (cong (det (L · S.J) *_) product))))
 
   minor : ∀ (i : Fin r → Fin m) (j : Fin r → Fin n) → + d ∣ det (λ a b → A (i a) (j b))
-  minor i j = subst (+ d ∣_) (det-cong selected) (divides L R)
+  minor i j = subst (+ d ∣_) (det-cong (select i A j)) (divides L R)
     where
-    L : Matrix r m
-    L a b = I (i a) b
-    R : Matrix n r
-    R a b = I a (j b)
-    selected : L · A · R ≋ (λ a b → A (i a) (j b))
-    selected a b = trans (delta-right (j b) ((L · A) a)) (delta-left (i a) (λ l → A l (j b)))
+    L = rowsAt i
+    R = colsAt j
 
   greatest : ∀ h → (∀ (i : Fin r → Fin m) (j : Fin r → Fin n) →
     h ∣ det (λ a b → A (i a) (j b))) → h ∣ + d

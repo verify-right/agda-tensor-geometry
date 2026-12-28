@@ -30,7 +30,7 @@ import Arithmetic.PreflatEmbedding ℚ-semiring ℚ-≟ ℚ-inv ℚ-1≉0 2 as E
 open E2.Triangle refl using (embᵗ; embᵗ-restr; embᵗ-kron; embᵗ-nz)
 open import Arithmetic.Preflat
 open import Arithmetic.TriangleSelection ℚ-semiring using (label; three)
-open import Arithmetic.IndexMaps ℚ-semiring using (restricts-fn)
+open import Tensor.Reindex ℚ-semiring using (restricts-along)
 import Arithmetic.PreflatGrouping as G
 import Arithmetic.PreflatTriangleWiring as Wire
 open TensorWorld world using (_≲_; ⟨_⟩; IsZero)
@@ -43,7 +43,7 @@ dec (obj ds _ X) with all0? ds X
 
 -- ⟨m⟩ ≲ emb (label m): the copy legs of `label m` are the identity relabelling of those of ⟨m⟩.
 label-⟨⟩ : ∀ m → ⟨ m ⟩ ≲ embᵗ (label m)
-label-⟨⟩ m = restricts-fn (E2.idFn {m} shape₀ (three 1) refl) (E2.unit-relabel {m} shape₀ (three 1) refl)
+label-⟨⟩ m = restricts-along (E2.idFn {m} shape₀ (three 1) refl) (E2.unit-relabel {m} shape₀ (three 1) refl)
 
 module Bound
   (M : CommutativeMonoid _ _) (let open CommutativeMonoid M)

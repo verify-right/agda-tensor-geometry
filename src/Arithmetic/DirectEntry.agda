@@ -26,16 +26,23 @@ open import Data.List.Base using (_∷_)
 open import Relation.Binary.PropositionalEquality using (_≡_)
 open import Tensor.Legwise using (Zip; end; leg)
 open import Tensor.Finite R using (Tensor; Index; act; sum; sum-cong-≋; sum-zero; delta-left)
+open import Tensor.Reindex R using (Legs; []; _∷_; at)
 open Tensor.Legwise.Ops R using (left; right; direct)
 
 -- Embedding of the left and right index blocks.
+inlLegs : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Legs ds fs
+inlLegs end             = []
+inlLegs (leg {e = e} z) = (_↑ˡ e) ∷ inlLegs z
+
+inrLegs : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Legs es fs
+inrLegs end             = []
+inrLegs (leg {d = d} z) = (d ↑ʳ_) ∷ inrLegs z
+
 inl : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Index ds → Index fs
-inl end tt = tt
-inl (leg {e = e} z) (i , is) = i ↑ˡ e , inl z is
+inl z = at (inlLegs z)
 
 inr : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Index es → Index fs
-inr end tt = tt
-inr (leg {d = d} z) (j , js) = d ↑ʳ j , inr z js
+inr z = at (inrLegs z)
 
 -- Some leg of the index lies in the left (resp. right) block.
 data HasLeft : ∀ {ds es fs} → Zip _+ₙ_ ds es fs → Index fs → Set where

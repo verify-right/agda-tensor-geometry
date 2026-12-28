@@ -28,6 +28,8 @@ import Data.Vec.Relation.Binary.Equality.DecPropositional as VecEq
 open import Function.Base using (_∘_)
 open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; cong; cong₂; sym; trans; subst)
+open import Algebra.WordSum as WordSum using (IsWordSum)
+import Relation.Binary.PropositionalEquality as P
 open import Algebra.Properties.Semiring.Sum ℕₚ.+-*-semiring using (sum-cong-≗; ∑-comm; *-distribˡ-sum) renaming (sum to ∑)
 open import Algebra.FinSumSupport ℕₚ.+-0-monoid public using () renaming (sum-zeros to ∑-zero)
 open import Algebra.FinSumSupport ℕₚ.+-0-monoid using (sum-single)
@@ -86,24 +88,21 @@ mutual
   slice : ∀ a k → (Vec ℕ (suc a) → ℕ) → Fin (suc k) → ℕ
   slice a k G y = sumVec a k (λ v → G (toℕ y ∷ v))
 
+-- A word sum with letters 0, …, k (`Algebra.WordSum`); its laws come from those of `∑`.
+rules : ∀ k → IsWordSum (P.setoid ℕ) [] (λ (y : Fin (suc k)) v → toℕ y ∷ v) (λ _ → ∑) (λ a → sumVec a k)
+rules k = record { at-nil = λ _ → refl ; at-cons = λ _ _ → refl }
+
+private module Words k = WordSum.Laws (P.setoid ℕ) (rules k) (λ _ → sum-cong-≗)
+
 sumVec-cong : ∀ a k {G H : Vec ℕ a → ℕ} → (∀ v → G v ≡ H v) → sumVec a k G ≡ sumVec a k H
-sumVec-cong zero    k e = e []
-sumVec-cong (suc a) k {G} {H} e = ∑≗ (slice a k G) (slice a k H) (λ y → sumVec-cong a k (λ v → e (toℕ y ∷ v)))
+sumVec-cong a k = Words.cong k a
 
 sumVec-∑ : ∀ a k {n} (f : Fin n → Vec ℕ a → ℕ) →
   sumVec a k (λ v → ∑ (λ j → f j v)) ≡ ∑ (λ j → sumVec a k (f j))
-sumVec-∑ zero    k f = refl
-sumVec-∑ (suc a) k f =
-  trans (∑≗ (slice a k (λ v → ∑ (λ j → f j v))) (λ y → ∑ (λ j → sumVec a k (λ v → f j (toℕ y ∷ v))))
-            (λ y → sumVec-∑ a k (λ j v → f j (toℕ y ∷ v))))
-        (∑-comm (λ (y : Fin (suc k)) (j : Fin _) → sumVec a k (λ v → f j (toℕ y ∷ v))))
+sumVec-∑ a k f = sym (Words.exchange k ∑ sum-cong-≗ (λ _ F → ∑-comm (λ j y → F y j)) a (λ v j → f j v))
 
 sumVec-scale : ∀ a k c (G : Vec ℕ a → ℕ) → sumVec a k (λ v → c * G v) ≡ c * sumVec a k G
-sumVec-scale zero    k c G = refl
-sumVec-scale (suc a) k c G =
-  trans (∑≗ (slice a k (λ v → c * G v)) (λ y → c * slice a k G y)
-            (λ y → sumVec-scale a k c (λ v → G (toℕ y ∷ v))))
-        (sym (*-distribˡ-sum c (slice a k G)))
+sumVec-scale a k c G = sym (Words.image k (c *_) (cong (c *_)) (λ _ → *-distribˡ-sum c) a G)
 
 sumVec-zero : ∀ a k → sumVec a k (λ _ → 0) ≡ 0
 sumVec-zero a k = sumVec-scale a k 0 (λ _ → 0)

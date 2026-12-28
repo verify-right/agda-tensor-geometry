@@ -17,15 +17,15 @@ open import Arithmetic.HeightBoundedRestrictionEntry
 open import Arithmetic.HeightBoundedRestriction
 open import Arithmetic.DyadicRestrictionCoc
 open import Arithmetic.DyadicRestrictionOtimes2
-open import Arithmetic.DyadicRestrictionPowerDirect using (kron-rc; rc-unpair; Dist; end; leg; shG; shH; zG; zH)
+open import Arithmetic.DyadicRestrictionPowerDirect using (Dist; end; leg; shG; shH; zG; zH)
 open import Arithmetic.DyadicRestrictionPowerDirect2 using (Stage; stage; baseDist)
-open import Arithmetic.DyadicRestrictionCopiesKron using (rc; Qv; nf; dgv; eqQ; copies-nf; ite)
+open import Arithmetic.DyadicRestrictionCopiesKron using (Qv; nf; dgv; eqQ; copies-nf; ite)
 open import Arithmetic.DyadicRestriction using (copies)
 open import Arithmetic.DyadicRestrictionKronComm using (qy; ty; nf-eta)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts; Restricts)
-open import Tensor.Legwise using (Zip; end; leg; unpair; module Ops)
-open Ops CS using (kron; direct; power)
+open import Tensor.Legwise using (Zip; end; leg; unpair; pairIx; pairIx-unpair; module Ops)
+open Ops CS using (kron; direct; power; kron-pairIx)
 
 ------------------------------------------------------------------------
 -- Part 1.  Index map on one leg: (a , s) , t  ↦  a , (s , t).
@@ -60,7 +60,7 @@ pfCl m (leg {d} {e} z) (leg z′) = gcl m d e ∷ pfCl m z z′
 
 gapp-pfCl : ∀ m {ds es fs fs′} (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ (map (m ×ₙ_) ds) es fs′)
   (a : Qv m ds) (s : Index ds) (t : Index es) →
-  gapp (pfCl m z z′) (rc z′ (nf m ds a s) t) ≡ just (nf m fs (qzl z a) (rc z s t))
+  gapp (pfCl m z z′) (pairIx z′ (nf m ds a s) t) ≡ just (nf m fs (qzl z a) (pairIx z s t))
 gapp-pfCl m end end tt tt tt = refl
 gapp-pfCl m (leg {d} {e} z) (leg z′) (a , as) (s , ss) (t , ts) =
   trans (cong₂ consM (gcl-combine m d e a s t) (gapp-pfCl m z z′ as ss ts)) refl
@@ -76,22 +76,22 @@ SelRestricts-copies-kron-left m {ds} {es} {fs} z z′ X Y =
   where
   pf = pfCl m z z′
   at : ∀ (a : Qv m ds) (s : Index ds) (t : Index es) →
-    act (selMaps pf) (copies m (kron z X Y)) (rc z′ (nf m ds a s) t) ≡ kron z′ (copies m X) Y (rc z′ (nf m ds a s) t)
+    act (selMaps pf) (copies m (kron z X Y)) (pairIx z′ (nf m ds a s) t) ≡ kron z′ (copies m X) Y (pairIx z′ (nf m ds a s) t)
   at a s t =
     trans (act-sel pf _ _)
     (trans (cong (maybe′ (copies m (kron z X Y)) 0ℚ) (gapp-pfCl m z z′ a s t))
-    (trans (copies-nf m fs (kron z X Y) (qzl z a) (rc z s t))
-    (trans (cong₂ ℚ._*_ (dgv-qzl z a) (kron-rc z X Y s t))
+    (trans (copies-nf m fs (kron z X Y) (qzl z a) (pairIx z s t))
+    (trans (cong₂ ℚ._*_ (dgv-qzl z a) (kron-pairIx z X Y s t))
     (trans (sym (assoc-mid (dgv m ds a) (X s) (Y t)))
     (trans (cong (ℚ._* Y t) (sym (copies-nf m ds X a s)))
-           (sym (kron-rc z′ (copies m X) Y (nf m ds a s) t)))))))
+           (sym (kron-pairIx z′ (copies m X) Y (nf m ds a s) t)))))))
   wit : act (selMaps pf) (copies m (kron z X Y)) ≈ᵗ kron z′ (copies m X) Y
   wit x =
-    trans (cong (act (selMaps pf) _) (sym (rc-unpair z′ x)))
-    (trans (cong (λ q → act (selMaps pf) (copies m (kron z X Y)) (rc z′ q (proj₂ (unpair z′ x)))) (nf-eta m ds (proj₁ (unpair z′ x))))
+    trans (cong (act (selMaps pf) _) (sym (pairIx-unpair z′ x)))
+    (trans (cong (λ q → act (selMaps pf) (copies m (kron z X Y)) (pairIx z′ q (proj₂ (unpair z′ x)))) (nf-eta m ds (proj₁ (unpair z′ x))))
     (trans (at (qy m ds (proj₁ (unpair z′ x))) (ty m ds (proj₁ (unpair z′ x))) (proj₂ (unpair z′ x)))
-    (trans (cong (λ q → kron z′ (copies m X) Y (rc z′ q (proj₂ (unpair z′ x)))) (sym (nf-eta m ds (proj₁ (unpair z′ x)))))
-           (cong (kron z′ (copies m X) Y) (rc-unpair z′ x)))))
+    (trans (cong (λ q → kron z′ (copies m X) Y (pairIx z′ q (proj₂ (unpair z′ x)))) (sym (nf-eta m ds (proj₁ (unpair z′ x)))))
+           (cong (kron z′ (copies m X) Y) (pairIx-unpair z′ x)))))
 
 ------------------------------------------------------------------------
 -- Part 2.  The Pascal rows.

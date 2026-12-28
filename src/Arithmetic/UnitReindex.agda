@@ -25,19 +25,19 @@ open import Tensor.Legwise using (Zip; end; leg)
 open Tensor.Legwise.Ops R using (kron; pair; product-law)
 open import Matrix.Kronecker R using (sum-combine; I-combine)
 open import Arithmetic.CopyRestriction R using (unit; labels; diagonal; unit-entry)
-open import Arithmetic.IndexMaps R
+open import Tensor.Reindex R using (Legs; []; _∷_; at; restricts-along)
 open import Tensor.Restriction R using (Restricts)
 
 ------------------------------------------------------------------------
 -- Injective relabeling of every alphabet
 
 -- The same function on every leg of labels.
-allFn : ∀ {m n} (f : Fin m → Fin n) ds → Fn (labels m ds) (labels n ds)
+allFn : ∀ {m n} (f : Fin m → Fin n) ds → Legs (labels m ds) (labels n ds)
 allFn f []       = []
 allFn f (d ∷ ds) = f ∷ allFn f ds
 
 diag-fn : ∀ {m n} (f : Fin m → Fin n) → (∀ x y → I (f x) (f y) ≈ I x y) →
-  ∀ ds (i : Fin m) is → value (diagonal ds (f i)) (idx (allFn f ds) is) ≈ value (diagonal ds i) is
+  ∀ ds (i : Fin m) is → value (diagonal ds (f i)) (at (allFn f ds) is) ≈ value (diagonal ds i) is
 diag-fn f hI []       i tt       = refl
 diag-fn f hI (d ∷ ds) i (j , js) = *-cong (hI i j) (diag-fn f hI ds i js)
 
@@ -48,35 +48,35 @@ I-inject (s≤s p) (suc x) zero    = E.refl
 I-inject (s≤s p) (suc x) (suc y) = I-inject p x y
 
 unit-inject : ∀ {m n} (p : m ≤ n) d ds x →
-  unit n (d ∷ ds) (idx (allFn (λ i → inject≤ i p) (d ∷ ds)) x) ≈ unit m (d ∷ ds) x
+  unit n (d ∷ ds) (at (allFn (λ i → inject≤ i p) (d ∷ ds)) x) ≈ unit m (d ∷ ds) x
 unit-inject {m} {n} p d ds (i , is) =
-  trans (unit-entry {n} {d} {ds} (inject≤ i p) (idx (allFn (λ i → inject≤ i p) ds) is))
+  trans (unit-entry {n} {d} {ds} (inject≤ i p) (at (allFn (λ i → inject≤ i p) ds) is))
     (trans (diag-fn (λ i → inject≤ i p) (λ x y → reflexive (I-inject p x y)) ds i is)
            (sym (unit-entry {m} {d} {ds} i is)))
 
 -- ⟨m⟩ is a restriction of ⟨n⟩ when m ≤ n.
 restricts-unit-inject : ∀ {m n} (p : m ≤ n) d ds → Restricts (unit n (d ∷ ds)) (unit m (d ∷ ds))
-restricts-unit-inject p d ds = restricts-fn (allFn (λ i → inject≤ i p) (d ∷ ds)) (unit-inject p d ds)
+restricts-unit-inject p d ds = restricts-along (allFn (λ i → inject≤ i p) (d ∷ ds)) (unit-inject p d ds)
 
 ------------------------------------------------------------------------
 -- ⟨m⟩ ⊗ ⟨n⟩ = ⟨m·n⟩
 
 -- The identification Fin (m·n) = Fin (m·n) on every leg, for any Kronecker shape fs.
-castZ : ∀ {m n} ds {fs} → Zip N._*_ (labels m ds) (labels n ds) fs → Fn fs (labels (m N.* n) ds)
+castZ : ∀ {m n} ds {fs} → Zip N._*_ (labels m ds) (labels n ds) fs → Legs fs (labels (m N.* n) ds)
 castZ []       end     = []
 castZ (d ∷ ds) (leg z) = (λ i → i) ∷ castZ ds z
 
-castZ′ : ∀ {m n} ds {fs} → Zip N._*_ (labels m ds) (labels n ds) fs → Fn (labels (m N.* n) ds) fs
+castZ′ : ∀ {m n} ds {fs} → Zip N._*_ (labels m ds) (labels n ds) fs → Legs (labels (m N.* n) ds) fs
 castZ′ []       end     = []
 castZ′ (d ∷ ds) (leg z) = (λ i → i) ∷ castZ′ ds z
 
 castZ-roundtrip : ∀ {m n} ds {fs} (z : Zip N._*_ (labels m ds) (labels n ds) fs) y →
-  idx (castZ ds z) (idx (castZ′ ds z) y) E.≡ y
+  at (castZ ds z) (at (castZ′ ds z) y) E.≡ y
 castZ-roundtrip []       end     tt       = E.refl
 castZ-roundtrip (d ∷ ds) (leg z) (i , is) = E.cong (i ,_) (castZ-roundtrip ds z is)
 
 pair-diag : ∀ {m n} ds {fs} (z : Zip N._*_ (labels m ds) (labels n ds) fs) (a : Fin m) (b : Fin n) x →
-  value (pair z (diagonal ds a) (diagonal ds b)) x ≈ value (diagonal ds (combine a b)) (idx (castZ ds z) x)
+  value (pair z (diagonal ds a) (diagonal ds b)) x ≈ value (diagonal ds (combine a b)) (at (castZ ds z) x)
 pair-diag []       end     a b tt       = refl
 pair-diag {m} {n} (d ∷ ds) (leg z) a b (i , is) = *-cong head (pair-diag ds z a b is)
   where
@@ -85,25 +85,25 @@ pair-diag {m} {n} (d ∷ ds) (leg z) a b (i , is) = *-cong head (pair-diag ds z 
                (reflexive (E.cong (I (combine a b)) (combine-remQuot {m} n i)))
 
 unit-kron : ∀ {m n} ds {fs} (z : Zip N._*_ (labels m ds) (labels n ds) fs) x →
-  kron z (unit m ds) (unit n ds) x ≈ unit (m N.* n) ds (idx (castZ ds z) x)
+  kron z (unit m ds) (unit n ds) x ≈ unit (m N.* n) ds (at (castZ ds z) x)
 unit-kron {m} {n} ds z x = trans (sym (product-law z (diagonal ds) (diagonal ds) x))
   (sum-cong-≋ {m N.* n} (λ k → trans
     (pair-diag ds z (proj₁ (remQuot {m} n k)) (proj₂ (remQuot {m} n k)) x)
-    (reflexive (E.cong (λ k′ → value (diagonal ds k′) (idx (castZ ds z) x)) (combine-remQuot {m} n k)))))
+    (reflexive (E.cong (λ k′ → value (diagonal ds k′) (at (castZ ds z) x)) (combine-remQuot {m} n k)))))
 
 unit-kron⁻ : ∀ {m n} ds {fs} (z : Zip N._*_ (labels m ds) (labels n ds) fs) y →
-  kron z (unit m ds) (unit n ds) (idx (castZ′ ds z) y) ≈ unit (m N.* n) ds y
-unit-kron⁻ ds z y = trans (unit-kron ds z (idx (castZ′ ds z) y))
+  kron z (unit m ds) (unit n ds) (at (castZ′ ds z) y) ≈ unit (m N.* n) ds y
+unit-kron⁻ ds z y = trans (unit-kron ds z (at (castZ′ ds z) y))
   (reflexive (E.cong (unit _ ds) (castZ-roundtrip ds z y)))
 
 -- ⟨m⟩ ⊗ ⟨n⟩ is a restriction of ⟨m·n⟩, and conversely.
 restricts-unit-kron : ∀ {m n} ds {fs} (z : Zip N._*_ (labels m ds) (labels n ds) fs) →
   Restricts (unit (m N.* n) ds) (kron z (unit m ds) (unit n ds))
-restricts-unit-kron ds z = restricts-fn (castZ ds z) (λ x → sym (unit-kron ds z x))
+restricts-unit-kron ds z = restricts-along (castZ ds z) (λ x → sym (unit-kron ds z x))
 
 restricts-unit-kron⁻ : ∀ {m n} ds {fs} (z : Zip N._*_ (labels m ds) (labels n ds) fs) →
   Restricts (kron z (unit m ds) (unit n ds)) (unit (m N.* n) ds)
-restricts-unit-kron⁻ ds z = restricts-fn (castZ′ ds z) (unit-kron⁻ ds z)
+restricts-unit-kron⁻ ds z = restricts-along (castZ′ ds z) (unit-kron⁻ ds z)
 
 ------------------------------------------------------------------------
 -- ⟨1⟩ and the all-zero entry of ⟨n+1⟩

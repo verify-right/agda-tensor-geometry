@@ -22,13 +22,12 @@ open import Arithmetic.HeightBoundedRestriction
 open import Arithmetic.DyadicRestrictionCoc
 open import Arithmetic.DyadicRestrictionOtimes2
 open import Arithmetic.DyadicRestrictionPowerDirect using
-  (Dist; end; leg; shG; shH; shK; shK′; zG; zH; zS; τυ-leg; υleg; τleg; τleg-combine; gL-τ′; gR-τ′; consM-map; kron-rc; rc-unpair
-  ; maybe-map-mul; direct-entry; pfτ; pfυ; gapp-pfτ; gapp-pfυ)
-open import Arithmetic.DyadicRestrictionCopiesKron using (rc; gL; gR; gLleg; gRleg)
+  (Dist; end; leg; shG; shH; shK; shK′; zG; zH; zS; τυ-leg; υleg; τleg; τleg-combine; gL-τ′; gR-τ′; consM-map; maybe-map-mul; direct-entry; pfτ; pfυ; gapp-pfτ; gapp-pfυ)
+open import Arithmetic.DyadicRestrictionCopiesKron using (gL; gR; gLleg; gRleg)
 open import Tensor.Finite CS
 open import Tensor.Restriction CS using (restricts; Restricts)
-open import Tensor.Legwise using (Zip; end; leg; power-step; unpair; module Ops)
-open Ops CS using (kron; direct; power)
+open import Tensor.Legwise using (Zip; end; leg; power-step; unpair; pairIx; pairIx-unpair; module Ops)
+open Ops CS using (kron; direct; power; kron-pairIx)
 import Matrix.Base (CommutativeSemiring.semiring CS) as MB
 
 ------------------------------------------------------------------------
@@ -60,13 +59,13 @@ pfKron end end [] = []
 pfKron (leg {d} {e} z) (leg {e = e′} z′) (g ∷ gs) = gk d e e′ g ∷ pfKron z z′ gs
 
 gapp-pfKron : ∀ {ds es es′ fs fs′} (z : Zip _×ₙ_ ds es fs) (z′ : Zip _×ₙ_ ds es′ fs′) (gs : Pf es′ es)
-  (s : Index ds) (t : Index es′) → gapp (pfKron z z′ gs) (rc z′ s t) ≡ M.map (rc z s) (gapp gs t)
+  (s : Index ds) (t : Index es′) → gapp (pfKron z z′ gs) (pairIx z′ s t) ≡ M.map (pairIx z s) (gapp gs t)
 gapp-pfKron end end [] tt tt = refl
 gapp-pfKron (leg {d} {e} z) (leg {e = e′} z′) (g ∷ gs) (a , ss) (b , ts) =
   trans (cong₂ consM
           (cong (λ r → M.map (combine (proj₁ r)) (g (proj₂ r))) (FP.remQuot-combine {d} {e′} a b))
           (gapp-pfKron z z′ gs ss ts))
-        (consM-map (combine a) (rc z ss) (g b) (gapp gs ts))
+        (consM-map (combine a) (pairIx z ss) (g b) (gapp gs ts))
 
 maybe-map-mul-left : ∀ {A B : Set} (F : B → ℚ) (g : A → B) (h : A → ℚ) (w : ℚ) → (∀ u → F (g u) ≡ w ℚ.* h u) →
   (m : Maybe A) → maybe′ F 0ℚ (M.map g m) ≡ w ℚ.* maybe′ h 0ℚ m
@@ -80,16 +79,16 @@ SelRestricts-kron-right z z′ X {P} {Q} r =
   where
   gs = selPf (proj₂ r)
   at : ∀ (s : Index _) (t : Index _) →
-    kron z′ X Q (rc z′ s t) ≡ maybe′ (kron z X P) 0ℚ (gapp (pfKron z z′ gs) (rc z′ s t))
-  at s t = trans (kron-rc z′ X Q s t)
+    kron z′ X Q (pairIx z′ s t) ≡ maybe′ (kron z X P) 0ℚ (gapp (pfKron z z′ gs) (pairIx z′ s t))
+  at s t = trans (kron-pairIx z′ X Q s t)
            (trans (cong (X s ℚ.*_) (sel-entry r t))
-           (trans (sym (maybe-map-mul-left (kron z X P) (rc z s) P (X s) (λ u → kron-rc z X P s u) (gapp gs t)))
+           (trans (sym (maybe-map-mul-left (kron z X P) (pairIx z s) P (X s) (λ u → kron-pairIx z X P s u) (gapp gs t)))
                   (cong (maybe′ (kron z X P) 0ℚ) (sym (gapp-pfKron z z′ gs s t)))))
   wit : act (selMaps (pfKron z z′ gs)) (kron z X P) ≈ᵗ kron z′ X Q
   wit y = trans (act-sel (pfKron z z′ gs) _ y)
-          (trans (cong (λ q → maybe′ (kron z X P) 0ℚ (gapp (pfKron z z′ gs) q)) (sym (rc-unpair z′ y)))
+          (trans (cong (λ q → maybe′ (kron z X P) 0ℚ (gapp (pfKron z z′ gs) q)) (sym (pairIx-unpair z′ y)))
           (trans (sym (at (proj₁ (unpair z′ y)) (proj₂ (unpair z′ y))))
-                 (cong (kron z′ X Q) (rc-unpair z′ y))))
+                 (cong (kron z′ X Q) (pairIx-unpair z′ y))))
 
 -- The same with the fixed factor on the right.
 gkl : ∀ d e e′ → (Fin e′ → Maybe (Fin e)) → Fin (e′ ×ₙ d) → Maybe (Fin (e ×ₙ d))
@@ -100,13 +99,13 @@ pfKronˡ end end [] = []
 pfKronˡ (leg {e} {d} z) (leg {e′} z′) (g ∷ gs) = gkl d e e′ g ∷ pfKronˡ z z′ gs
 
 gapp-pfKronˡ : ∀ {ds es es′ fs fs′} (z : Zip _×ₙ_ es ds fs) (z′ : Zip _×ₙ_ es′ ds fs′) (gs : Pf es′ es)
-  (t : Index es′) (s : Index ds) → gapp (pfKronˡ z z′ gs) (rc z′ t s) ≡ M.map (λ u → rc z u s) (gapp gs t)
+  (t : Index es′) (s : Index ds) → gapp (pfKronˡ z z′ gs) (pairIx z′ t s) ≡ M.map (λ u → pairIx z u s) (gapp gs t)
 gapp-pfKronˡ end end [] tt tt = refl
 gapp-pfKronˡ (leg {e} {d} z) (leg {e′} {d} z′) (g ∷ gs) (a , ts) (b , ss) =
   trans (cong₂ consM
           (cong (λ r → M.map (λ a′ → combine a′ (proj₂ r)) (g (proj₁ r))) (FP.remQuot-combine {e′} {d} a b))
           (gapp-pfKronˡ z z′ gs ts ss))
-        (consM-map (λ a′ → combine a′ b) (λ u → rc z u ss) (g a) (gapp gs ts))
+        (consM-map (λ a′ → combine a′ b) (λ u → pairIx z u ss) (g a) (gapp gs ts))
 
 SelRestricts-kron-left : ∀ {ds es es′ fs fs′} (z : Zip _×ₙ_ es ds fs) (z′ : Zip _×ₙ_ es′ ds fs′)
   (X : Tensor ds) {P : Tensor es} {Q : Tensor es′} → SelRestricts P Q → SelRestricts (kron z P X) (kron z′ Q X)
@@ -115,16 +114,16 @@ SelRestricts-kron-left z z′ X {P} {Q} r =
   where
   gs = selPf (proj₂ r)
   at : ∀ (t : Index _) (s : Index _) →
-    kron z′ Q X (rc z′ t s) ≡ maybe′ (kron z P X) 0ℚ (gapp (pfKronˡ z z′ gs) (rc z′ t s))
-  at t s = trans (kron-rc z′ Q X t s)
+    kron z′ Q X (pairIx z′ t s) ≡ maybe′ (kron z P X) 0ℚ (gapp (pfKronˡ z z′ gs) (pairIx z′ t s))
+  at t s = trans (kron-pairIx z′ Q X t s)
            (trans (cong (ℚ._* X s) (sel-entry r t))
-           (trans (sym (maybe-map-mul (kron z P X) (λ u → rc z u s) P (X s) (λ u → kron-rc z P X u s) (gapp gs t)))
+           (trans (sym (maybe-map-mul (kron z P X) (λ u → pairIx z u s) P (X s) (λ u → kron-pairIx z P X u s) (gapp gs t)))
                   (cong (maybe′ (kron z P X) 0ℚ) (sym (gapp-pfKronˡ z z′ gs t s)))))
   wit : act (selMaps (pfKronˡ z z′ gs)) (kron z P X) ≈ᵗ kron z′ Q X
   wit y = trans (act-sel (pfKronˡ z z′ gs) _ y)
-          (trans (cong (λ q → maybe′ (kron z P X) 0ℚ (gapp (pfKronˡ z z′ gs) q)) (sym (rc-unpair z′ y)))
+          (trans (cong (λ q → maybe′ (kron z P X) 0ℚ (gapp (pfKronˡ z z′ gs) q)) (sym (pairIx-unpair z′ y)))
           (trans (sym (at (proj₁ (unpair z′ y)) (proj₂ (unpair z′ y))))
-                 (cong (kron z′ Q X) (rc-unpair z′ y))))
+                 (cong (kron z′ Q X) (pairIx-unpair z′ y))))
 
 ------------------------------------------------------------------------
 -- (X ⊕ X′) ⊗ P ≅ (X ⊗ P) ⊕ (X′ ⊗ P) for arbitrary zips `z` (sum) and `zk` (product).
@@ -147,39 +146,39 @@ zkOf (leg z) (leg D) = leg (zkOf z D)
 
 gapp-gL-τz : ∀ {ds es ps fs ks} (D : Dist ds es ps) (z : Zip _+ₙ_ ds es fs) (zk : Zip _×ₙ_ fs ps ks)
   (a : Index fs) (b : Index ps) →
-  gapp (gL (zS D)) (τz D z zk (rc zk a b)) ≡ M.map (λ s → rc (zG D) s b) (gapp (gL z) a)
+  gapp (gL (zS D)) (τz D z zk (pairIx zk a b)) ≡ M.map (λ s → pairIx (zG D) s b) (gapp (gL z) a)
 gapp-gL-τz end end end tt tt = refl
 gapp-gL-τz (leg {d} {e} {p} D) (leg z) (leg zk) (a₀ , as) (b₀ , bs) =
   trans (cong₂ consM (trans (cong (gLleg (d ×ₙ p) (e ×ₙ p)) (τleg-combine d e p a₀ b₀)) (gL-τ′ d e p a₀ b₀))
                      (gapp-gL-τz D z zk as bs))
-        (consM-map (λ i → combine i b₀) (λ s → rc (zG D) s bs) (gLleg d e a₀) (gapp (gL z) as))
+        (consM-map (λ i → combine i b₀) (λ s → pairIx (zG D) s bs) (gLleg d e a₀) (gapp (gL z) as))
 
 gapp-gR-τz : ∀ {ds es ps fs ks} (D : Dist ds es ps) (z : Zip _+ₙ_ ds es fs) (zk : Zip _×ₙ_ fs ps ks)
   (a : Index fs) (b : Index ps) →
-  gapp (gR (zS D)) (τz D z zk (rc zk a b)) ≡ M.map (λ s → rc (zH D) s b) (gapp (gR z) a)
+  gapp (gR (zS D)) (τz D z zk (pairIx zk a b)) ≡ M.map (λ s → pairIx (zH D) s b) (gapp (gR z) a)
 gapp-gR-τz end end end tt tt = refl
 gapp-gR-τz (leg {d} {e} {p} D) (leg z) (leg zk) (a₀ , as) (b₀ , bs) =
   trans (cong₂ consM (trans (cong (gRleg (d ×ₙ p) (e ×ₙ p)) (τleg-combine d e p a₀ b₀)) (gR-τ′ d e p a₀ b₀))
                      (gapp-gR-τz D z zk as bs))
-        (consM-map (λ j → combine j b₀) (λ s → rc (zH D) s bs) (gRleg d e a₀) (gapp (gR z) as))
+        (consM-map (λ j → combine j b₀) (λ s → pairIx (zH D) s bs) (gRleg d e a₀) (gapp (gR z) as))
 
 distrib-law-z : ∀ {ds es ps fs ks} (D : Dist ds es ps) (z : Zip _+ₙ_ ds es fs) (zk : Zip _×ₙ_ fs ps ks)
   (X : Tensor ds) (X′ : Tensor es) (P : Tensor ps) (a : Index fs) (b : Index ps) →
-  direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τz D z zk (rc zk a b)) ≡ direct z X X′ a ℚ.* P b
+  direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τz D z zk (pairIx zk a b)) ≡ direct z X X′ a ℚ.* P b
 distrib-law-z D z zk X X′ P a b =
-  trans (direct-entry (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τz D z zk (rc zk a b)))
+  trans (direct-entry (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τz D z zk (pairIx zk a b)))
   (trans (cong₂ ℚ._+_
            (trans (cong (maybe′ (kron (zG D) X P) 0ℚ) (gapp-gL-τz D z zk a b))
-                  (maybe-map-mul (kron (zG D) X P) (λ s → rc (zG D) s b) X (P b) (λ s → kron-rc (zG D) X P s b) (gapp (gL z) a)))
+                  (maybe-map-mul (kron (zG D) X P) (λ s → pairIx (zG D) s b) X (P b) (λ s → kron-pairIx (zG D) X P s b) (gapp (gL z) a)))
            (trans (cong (maybe′ (kron (zH D) X′ P) 0ℚ) (gapp-gR-τz D z zk a b))
-                  (maybe-map-mul (kron (zH D) X′ P) (λ s → rc (zH D) s b) X′ (P b) (λ s → kron-rc (zH D) X′ P s b) (gapp (gR z) a))))
+                  (maybe-map-mul (kron (zH D) X′ P) (λ s → pairIx (zH D) s b) X′ (P b) (λ s → kron-pairIx (zH D) X′ P s b) (gapp (gR z) a))))
          (sym (trans (cong (ℚ._* P b) (direct-entry z X X′ a)) (QP.*-distribʳ-+ (P b) (maybe′ X 0ℚ (gapp (gL z) a)) (maybe′ X′ 0ℚ (gapp (gR z) a))))))
 
 law-at-z : ∀ {ds es ps fs ks} (D : Dist ds es ps) (z : Zip _+ₙ_ ds es fs) (zk : Zip _×ₙ_ fs ps ks)
   (X : Tensor ds) (X′ : Tensor es) (P : Tensor ps) (x : Index ks) →
   direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τz D z zk x) ≡ kron zk (direct z X X′) P x
 law-at-z D z zk X X′ P x =
-  trans (cong (λ q → direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τz D z zk q)) (sym (rc-unpair zk x)))
+  trans (cong (λ q → direct (zS D) (kron (zG D) X P) (kron (zH D) X′ P) (τz D z zk q)) (sym (pairIx-unpair zk x)))
         (distrib-law-z D z zk X X′ P (proj₁ (unpair zk x)) (proj₂ (unpair zk x)))
 
 τυz : ∀ {ds es ps fs ks} (D : Dist ds es ps) (z : Zip _+ₙ_ ds es fs) (zk : Zip _×ₙ_ fs ps ks) (y : Index (shK′ D)) →

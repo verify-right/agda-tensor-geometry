@@ -26,7 +26,8 @@ open import Relation.Nullary using (yes; no; ¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; subst)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring Q.+-*-commutativeRing)
-  using (Matrix; _·_; _≋_; I; delta-left; delta-right; ·-assoc; ·-identityˡ; ·-identityʳ; ·-cong; ≋-refl; ≋-sym; ≋-trans)
+  using (Matrix; _·_; _≋_; I; ·-assoc; ·-identityˡ; ·-identityʳ; ·-cong; ≋-refl; ≋-sym; ≋-trans)
+open import Matrix.Selection (CommutativeRing.semiring Q.+-*-commutativeRing) using (rowsAt; colsAt; select)
 open import Matrix.Determinant Q.+-*-commutativeRing using (det; det-cong; box; box-const-zero; box-cong)
 open import Matrix.CauchyBinet Q.+-*-commutativeRing using (restrict; increasing-weight)
 import Matrix.Compound Q.+-*-commutativeRing as C
@@ -145,22 +146,8 @@ invariant {m′ = m′} {n′ = n′} L L′ A R R′ li ri ra rx = ≤-antisym 
 ------------------------------------------------------------------------
 -- Reindexing
 
--- The 0/1 matrix of an index map: row i selects f i.
-select : ∀ {m n} → (Fin m → Fin n) → Matrix m n
-select f i l = I (f i) l
-
--- (select f · A · selectᵀ g) i j = A (f i) (g j).
-reindex-product : ∀ {m n m′ n′} (f : Fin m′ → Fin m) (g : Fin n′ → Fin n) (A : Matrix m n) →
-  ((select f · A) · (λ l j → I l (g j))) ≋ (λ i j → A (f i) (g j))
-reindex-product f g A i j = ≋-trans (·-cong left ≋-refl) right i j
-  where
-  left : (select f · A) ≋ (λ i l → A (f i) l)
-  left i l = delta-left (f i) (λ l′ → A l′ l)
-  right : ((λ i l → A (f i) l) · (λ l j → I l (g j))) ≋ (λ i j → A (f i) (g j))
-  right i j = delta-right (g j) (λ l → A (f i) l)
-
 -- Reindexing (duplicating, dropping, permuting rows and columns) does not increase rank.
 rank-reindex : ∀ {m n m′ n′ r s} (f : Fin m′ → Fin m) (g : Fin n′ → Fin n) (A : Matrix m n) →
   Rank A r → Rank (λ i j → A (f i) (g j)) s → s ≤ r
-rank-reindex f g A ra rs = mono (select f) A (λ l j → I l (g j)) ra
-  (rank-cong (≋-sym (reindex-product f g A)) rs)
+rank-reindex f g A ra rs = mono (rowsAt f) A (colsAt g) ra
+  (rank-cong (≋-sym (select f A g)) rs)

@@ -44,7 +44,7 @@ open import Arithmetic.GeneralCutStep isField inverse nontrivial using (pm)
 open import Arithmetic.PrefixCutRank isField inverse nontrivial using (rankCut-pm′)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Field; module Solve)
 open import LinearAlgebra.RankPreimage isField inverse nontrivial using (rank-cong)
-open import Tensor.CutFlattenProduct isField inverse nontrivial using (reindex-rank)
+open import LinearAlgebra.RankReindex isField inverse nontrivial using (rank-reindex-≤)
 open import Arithmetic.PairwiseBase Field _≟_ (λ {x} nz → inverse x nz) using (base2; pivotCount)
 open import Arithmetic.CutExtraction isField inverse nontrivial using (Thm; cross)
 
@@ -60,7 +60,7 @@ colIx a j = proj₁ (remQuot {a} 1 j)
 rank-base≤ : ∀ a b (T : Tensor (a ∷ b ∷ [])) → rankCut (pm (a ∷ []) (b ∷ [])) T ≤ pivotCount T
 rank-base≤ a b T = ≤-trans (≤-reflexive (trans (rankCut-pm′ (a ∷ []) (b ∷ []) T) (rank-flatten-regroup {a ∷ []} {[]} {b} T)))
   (≤-trans (≤-reflexive (rank-cong {X = flat (regroup {a ∷ []} {[]} {b} T)} {Y = λ i j → flat (lift3 T) i (colIx a j)} (λ i j → refl)))
-    (≤-trans (reindex-rank (λ i → i) (colIx a) (flat (lift3 T))) (≤-reflexive (pivotCount-rank T))))
+    (≤-trans (rank-reindex-≤ (λ i → i) (colIx a) (flat (lift3 T))) (≤-reflexive (pivotCount-rank T))))
 
 -- Theorem 3.2 for k = 2: the pivot count is the exponent of the single crossing pair.
 base-thm : ∀ a b (T : Tensor (a ∷ b ∷ [])) → Thm (a ∷ b ∷ []) (pm (a ∷ []) (b ∷ [])) T

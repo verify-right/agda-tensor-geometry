@@ -24,12 +24,12 @@ open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Relation.Nullary.Negation using (contradiction)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst)
 open import Tensor.Index using (Shape; Index)
-open import Tensor.Legwise using (Zip; end; leg; power-step)
+open import Tensor.Legwise using (Zip; end; leg; power-step; pairIx; unpair-pairIx)
 import Tensor.Legwise
 open import Arithmetic.ProductCarrier using (M; _∙_; ι; ι-∙; ι-mono; ∙-mono; ∙-comm; ∙-assoc)
 open import Algebra.Properties.CommutativeMonoid.Mult M using (_×_)
 open import Arithmetic.TensorFlattening using (QS; Sel; rk; rk-cert; size; inS)
-open import Arithmetic.TensorFlatteningKron using (zsel₂; zsel₃; rank-kron; pairI; unpair-pairI)
+open import Arithmetic.TensorFlatteningKron using (zsel₂; zsel₃; rank-kron)
 open import Arithmetic.TensorFlatteningPure using (rk-entry)
 open import Arithmetic.RationalRankKronecker using (*-nonzero)
 open import Arithmetic.RationalRankEntry using (rank-rows)
@@ -71,8 +71,8 @@ entry-of {ds} T nz with nonzero? ds T
 
 kron-entry : ∀ {ds es fs} (z : Zip _×ₙ_ ds es fs) {S : Tensor ds} {T : Tensor es} →
   HasEntry S → HasEntry T → HasEntry (kron z S T)
-kron-entry z {S} {T} (x , nx) (y , ny) = pairI z x y , λ e → *-nonzero nx ny
-  (trans (sym (cong (λ p → S (proj₁ p) * T (proj₂ p)) (unpair-pairI z x y))) e)
+kron-entry z {S} {T} (x , nx) (y , ny) = pairIx z x y , λ e → *-nonzero nx ny
+  (trans (sym (cong (λ p → S (proj₁ p) * T (proj₂ p)) (unpair-pairIx z x y))) e)
 
 ------------------------------------------------------------------------
 -- The product of four unit prices

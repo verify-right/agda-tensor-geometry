@@ -6,7 +6,7 @@
 -- Per leg the block inclusions are Lm d e : (d+e)×d and Rm d e : (d+e)×e.  A restriction between
 -- iterated direct sums reduces to identities between products of these matrices
 -- (`act-D`: act G (X ⊕ Y) = act (G·L) X + act (G·R) Y).  Reindexings are selection matrices,
--- with (sel f · M) j i = M (f j) i, and the monotone witness is the block-diagonal matrix.
+-- with (graph f · M) j i = M (f j) i, and the monotone witness is the block-diagonal matrix.
 -- Direct sums of tensors: Christandl, Vrana, Zuiddam, J. Amer. Math. Soc. 36 (2023), §2,
 -- https://arxiv.org/abs/1709.07851.
 open import Algebra.Bundles using (CommutativeSemiring)
@@ -31,7 +31,7 @@ open import Tensor.PartitionRankRestrict R using (act-+)
 open import Matrix.Base semiring using (delta-right; ·-assoc)
 open import Freyd.Cokernel semiring using (sum-split)
 open import Matrix.BlockCat semiring using (fin-cases)
-open import Arithmetic.IndexSelection R
+open import Tensor.Reindex R using (Legs; []; _∷_; at; graph; act-graph)
 open import Arithmetic.LegZip
 open import Relation.Binary.Reasoning.Setoid setoid
 
@@ -206,26 +206,26 @@ private
       (λ b → trans (cong-≡ (Rm d e) (swσ-inl d e b) k) (trans (Rm-inr {d} {e} b k) (sym (Lm-inl {e} {d} b k))))
       (λ a → trans (cong-≡ (Rm d e) (swσ-inr d e a) k) (trans (Rm-inl {d} {e} a k) (sym (Lm-inr {e} {d} a k)))) j)
 
-swap-maps : ∀ {n} (v w : Vec ℕ n) → IMaps (toList (Sh+ w v)) (toList (Sh+ v w))
-swap-maps [] [] = ε
-swap-maps (d ∷ v) (e ∷ w) = swσ d e ◂ swap-maps v w
+swap-maps : ∀ {n} (v w : Vec ℕ n) → Legs (toList (Sh+ w v)) (toList (Sh+ v w))
+swap-maps [] [] = []
+swap-maps (d ∷ v) (e ∷ w) = swσ d e ∷ swap-maps v w
 
 private
-  swap-L : ∀ {n} (v w : Vec ℕ n) → (sel (swap-maps v w) ⊙ Lᵛ v w) ≋ᵐ Rᵛ w v
+  swap-L : ∀ {n} (v w : Vec ℕ n) → (graph (swap-maps v w) ⊙ Lᵛ v w) ≋ᵐ Rᵛ w v
   swap-L [] [] = []
   swap-L (d ∷ v) (e ∷ w) = sw-L d e ∷ swap-L v w
 
-  swap-R : ∀ {n} (v w : Vec ℕ n) → (sel (swap-maps v w) ⊙ Rᵛ v w) ≋ᵐ Lᵛ w v
+  swap-R : ∀ {n} (v w : Vec ℕ n) → (graph (swap-maps v w) ⊙ Rᵛ v w) ≋ᵐ Lᵛ w v
   swap-R [] [] = []
   swap-R (d ∷ v) (e ∷ w) = sw-R d e ∷ swap-R v w
 
 -- X ⊕ Y ≥ Y ⊕ X
 restricts-D-comm : ∀ {n} (v w : Vec ℕ n) (X : Tensor (toList v)) (Y : Tensor (toList w)) →
   Restricts (D v w X Y) (D w v Y X)
-restricts-D-comm v w X Y = restricts (sel (swap-maps v w)) λ j → begin
-  act (sel (swap-maps v w)) (D v w X Y) j
-    ≈⟨ act-D (sel (swap-maps v w)) X Y j ⟩
-  act (sel (swap-maps v w) ⊙ Lᵛ v w) X j + act (sel (swap-maps v w) ⊙ Rᵛ v w) Y j
+restricts-D-comm v w X Y = restricts (graph (swap-maps v w)) λ j → begin
+  act (graph (swap-maps v w)) (D v w X Y) j
+    ≈⟨ act-D (graph (swap-maps v w)) X Y j ⟩
+  act (graph (swap-maps v w) ⊙ Lᵛ v w) X j + act (graph (swap-maps v w) ⊙ Rᵛ v w) Y j
     ≈⟨ +-cong (act-cong (swap-L v w) (λ _ → refl) j) (act-cong (swap-R v w) (λ _ → refl) j) ⟩
   act (Rᵛ w v) X j + act (Lᵛ w v) Y j
     ≈⟨ +-comm _ _ ⟩
@@ -371,49 +371,49 @@ module _ (d e f : ℕ) where
   BB₃ j i = trans (·-assoc (λ j′ → I (asσB j′)) (Rm d (e +ₙ f)) (Rm e f) j i)
     (bwd M₃ N₃ (proj₁ agree₃) (proj₁ (proj₂ agree₃)) (proj₂ (proj₂ agree₃)) j i)
 
-as-maps : ∀ {n} (u v w : Vec ℕ n) → IMaps (toList (Sh+ u (Sh+ v w))) (toList (Sh+ (Sh+ u v) w))
-as-maps [] [] [] = ε
-as-maps (d ∷ u) (e ∷ v) (f ∷ w) = asσF d e f ◂ as-maps u v w
+as-maps : ∀ {n} (u v w : Vec ℕ n) → Legs (toList (Sh+ u (Sh+ v w))) (toList (Sh+ (Sh+ u v) w))
+as-maps [] [] [] = []
+as-maps (d ∷ u) (e ∷ v) (f ∷ w) = asσF d e f ∷ as-maps u v w
 
-as-maps′ : ∀ {n} (u v w : Vec ℕ n) → IMaps (toList (Sh+ (Sh+ u v) w)) (toList (Sh+ u (Sh+ v w)))
-as-maps′ [] [] [] = ε
-as-maps′ (d ∷ u) (e ∷ v) (f ∷ w) = asσB d e f ◂ as-maps′ u v w
+as-maps′ : ∀ {n} (u v w : Vec ℕ n) → Legs (toList (Sh+ (Sh+ u v) w)) (toList (Sh+ u (Sh+ v w)))
+as-maps′ [] [] [] = []
+as-maps′ (d ∷ u) (e ∷ v) (f ∷ w) = asσB d e f ∷ as-maps′ u v w
 
 private
   AAL₁ : ∀ {n} (u v w : Vec ℕ n) →
-    ((sel (as-maps u v w) ⊙ Lᵛ (Sh+ u v) w) ⊙ Lᵛ u v) ≋ᵐ Lᵛ u (Sh+ v w)
+    ((graph (as-maps u v w) ⊙ Lᵛ (Sh+ u v) w) ⊙ Lᵛ u v) ≋ᵐ Lᵛ u (Sh+ v w)
   AAL₁ [] [] [] = []
   AAL₁ (d ∷ u) (e ∷ v) (f ∷ w) = AA₁ d e f ∷ AAL₁ u v w
 
   AAL₂ : ∀ {n} (u v w : Vec ℕ n) →
-    ((sel (as-maps u v w) ⊙ Lᵛ (Sh+ u v) w) ⊙ Rᵛ u v) ≋ᵐ (Rᵛ u (Sh+ v w) ⊙ Lᵛ v w)
+    ((graph (as-maps u v w) ⊙ Lᵛ (Sh+ u v) w) ⊙ Rᵛ u v) ≋ᵐ (Rᵛ u (Sh+ v w) ⊙ Lᵛ v w)
   AAL₂ [] [] [] = []
   AAL₂ (d ∷ u) (e ∷ v) (f ∷ w) = AA₂ d e f ∷ AAL₂ u v w
 
   AAL₃ : ∀ {n} (u v w : Vec ℕ n) →
-    (sel (as-maps u v w) ⊙ Rᵛ (Sh+ u v) w) ≋ᵐ (Rᵛ u (Sh+ v w) ⊙ Rᵛ v w)
+    (graph (as-maps u v w) ⊙ Rᵛ (Sh+ u v) w) ≋ᵐ (Rᵛ u (Sh+ v w) ⊙ Rᵛ v w)
   AAL₃ [] [] [] = []
   AAL₃ (d ∷ u) (e ∷ v) (f ∷ w) = AA₃ d e f ∷ AAL₃ u v w
 
   BBL₁ : ∀ {n} (u v w : Vec ℕ n) →
-    (sel (as-maps′ u v w) ⊙ Lᵛ u (Sh+ v w)) ≋ᵐ (Lᵛ (Sh+ u v) w ⊙ Lᵛ u v)
+    (graph (as-maps′ u v w) ⊙ Lᵛ u (Sh+ v w)) ≋ᵐ (Lᵛ (Sh+ u v) w ⊙ Lᵛ u v)
   BBL₁ [] [] [] = []
   BBL₁ (d ∷ u) (e ∷ v) (f ∷ w) = BB₁ d e f ∷ BBL₁ u v w
 
   BBL₂ : ∀ {n} (u v w : Vec ℕ n) →
-    ((sel (as-maps′ u v w) ⊙ Rᵛ u (Sh+ v w)) ⊙ Lᵛ v w) ≋ᵐ (Lᵛ (Sh+ u v) w ⊙ Rᵛ u v)
+    ((graph (as-maps′ u v w) ⊙ Rᵛ u (Sh+ v w)) ⊙ Lᵛ v w) ≋ᵐ (Lᵛ (Sh+ u v) w ⊙ Rᵛ u v)
   BBL₂ [] [] [] = []
   BBL₂ (d ∷ u) (e ∷ v) (f ∷ w) = BB₂ d e f ∷ BBL₂ u v w
 
   BBL₃ : ∀ {n} (u v w : Vec ℕ n) →
-    ((sel (as-maps′ u v w) ⊙ Rᵛ u (Sh+ v w)) ⊙ Rᵛ v w) ≋ᵐ Rᵛ (Sh+ u v) w
+    ((graph (as-maps′ u v w) ⊙ Rᵛ u (Sh+ v w)) ⊙ Rᵛ v w) ≋ᵐ Rᵛ (Sh+ u v) w
   BBL₃ [] [] [] = []
   BBL₃ (d ∷ u) (e ∷ v) (f ∷ w) = BB₃ d e f ∷ BBL₃ u v w
 
 -- (X ⊕ Y) ⊕ Z ≥ X ⊕ (Y ⊕ Z)
 restricts-D-assoc : ∀ {n} (u v w : Vec ℕ n) (X : Tensor (toList u)) (Y : Tensor (toList v)) (Z : Tensor (toList w)) →
   Restricts (D (Sh+ u v) w (D u v X Y) Z) (D u (Sh+ v w) X (D v w Y Z))
-restricts-D-assoc u v w X Y Z = restricts (sel (as-maps u v w)) λ j → begin
+restricts-D-assoc u v w X Y Z = restricts (graph (as-maps u v w)) λ j → begin
   act G (D (Sh+ u v) w (D u v X Y) Z) j
     ≈⟨ act-D G (D u v X Y) Z j ⟩
   act (G ⊙ Lᵛ (Sh+ u v) w) (D u v X Y) j + act (G ⊙ Rᵛ (Sh+ u v) w) Z j
@@ -426,12 +426,12 @@ restricts-D-assoc u v w X Y Z = restricts (sel (as-maps u v w)) λ j → begin
   act (Lᵛ u (Sh+ v w)) X j + (act (Rᵛ u (Sh+ v w) ⊙ Lᵛ v w) Y j + act (Rᵛ u (Sh+ v w) ⊙ Rᵛ v w) Z j)
     ≈⟨ +-cong refl (sym (act-D (Rᵛ u (Sh+ v w)) Y Z j)) ⟩
   D u (Sh+ v w) X (D v w Y Z) j ∎
-  where G = sel (as-maps u v w)
+  where G = graph (as-maps u v w)
 
 -- X ⊕ (Y ⊕ Z) ≥ (X ⊕ Y) ⊕ Z
 restricts-D-assoc′ : ∀ {n} (u v w : Vec ℕ n) (X : Tensor (toList u)) (Y : Tensor (toList v)) (Z : Tensor (toList w)) →
   Restricts (D u (Sh+ v w) X (D v w Y Z)) (D (Sh+ u v) w (D u v X Y) Z)
-restricts-D-assoc′ u v w X Y Z = restricts (sel (as-maps′ u v w)) λ j → begin
+restricts-D-assoc′ u v w X Y Z = restricts (graph (as-maps′ u v w)) λ j → begin
   act G (D u (Sh+ v w) X (D v w Y Z)) j
     ≈⟨ act-D G X (D v w Y Z) j ⟩
   act (G ⊙ Lᵛ u (Sh+ v w)) X j + act (G ⊙ Rᵛ u (Sh+ v w)) (D v w Y Z) j
@@ -444,7 +444,7 @@ restricts-D-assoc′ u v w X Y Z = restricts (sel (as-maps′ u v w)) λ j → b
   (act (Lᵛ (Sh+ u v) w ⊙ Lᵛ u v) X j + act (Lᵛ (Sh+ u v) w ⊙ Rᵛ u v) Y j) + act (Rᵛ (Sh+ u v) w) Z j
     ≈⟨ +-cong (sym (act-D (Lᵛ (Sh+ u v) w) X Y j)) refl ⟩
   D (Sh+ u v) w (D u v X Y) Z j ∎
-  where G = sel (as-maps′ u v w)
+  where G = graph (as-maps′ u v w)
 
 ------------------------------------------------------------------------
 -- Unit: the zero tensor on the shape (0, …, 0)
@@ -458,21 +458,21 @@ restricts-D-zero′ {n} v X = restricts (Lᵛ v (replicate n 0)) λ j →
   trans (sym (+-identityʳ _)) (+-cong refl (sym (act-zero (Rᵛ v (replicate n 0)) j)))
 
 private
-  ul-maps : ∀ {n} (v : Vec ℕ n) → IMaps (toList v) (toList (Sh+ v (replicate n 0)))
-  ul-maps [] = ε
-  ul-maps (d ∷ v) = (λ a → a ↑ˡ 0) ◂ ul-maps v
+  ul-maps : ∀ {n} (v : Vec ℕ n) → Legs (toList v) (toList (Sh+ v (replicate n 0)))
+  ul-maps [] = []
+  ul-maps (d ∷ v) = (λ a → a ↑ˡ 0) ∷ ul-maps v
 
-  ul-L : ∀ {n} (v : Vec ℕ n) → (sel (ul-maps v) ⊙ Lᵛ v (replicate n 0)) ≋ᵐ idMaps (toList v)
+  ul-L : ∀ {n} (v : Vec ℕ n) → (graph (ul-maps v) ⊙ Lᵛ v (replicate n 0)) ≋ᵐ idMaps (toList v)
   ul-L [] = []
   ul-L (d ∷ v) = (λ j i → trans (sel· (λ a → a ↑ˡ 0) (Lm d 0) j i) (Lm-inl {d} {0} j i)) ∷ ul-L v
 
 -- X ⊕ 𝟎 ≥ X
 restricts-D-zero : ∀ {n} (v : Vec ℕ n) (X : Tensor (toList v)) → Restricts (D v (replicate n 0) X (𝟎 n)) X
-restricts-D-zero {n} v X = restricts (sel (ul-maps v)) λ j → begin
-  act (sel (ul-maps v)) (D v (replicate n 0) X (𝟎 n)) j
-    ≈⟨ act-D (sel (ul-maps v)) X (𝟎 n) j ⟩
-  act (sel (ul-maps v) ⊙ Lᵛ v (replicate n 0)) X j + act (sel (ul-maps v) ⊙ Rᵛ v (replicate n 0)) (𝟎 n) j
-    ≈⟨ +-cong (act-cong (ul-L v) (λ _ → refl) j) (act-zero (sel (ul-maps v) ⊙ Rᵛ v (replicate n 0)) j) ⟩
+restricts-D-zero {n} v X = restricts (graph (ul-maps v)) λ j → begin
+  act (graph (ul-maps v)) (D v (replicate n 0) X (𝟎 n)) j
+    ≈⟨ act-D (graph (ul-maps v)) X (𝟎 n) j ⟩
+  act (graph (ul-maps v) ⊙ Lᵛ v (replicate n 0)) X j + act (graph (ul-maps v) ⊙ Rᵛ v (replicate n 0)) (𝟎 n) j
+    ≈⟨ +-cong (act-cong (ul-L v) (λ _ → refl) j) (act-zero (graph (ul-maps v) ⊙ Rᵛ v (replicate n 0)) j) ⟩
   act (idMaps (toList v)) X j + 0#
     ≈⟨ trans (+-identityʳ _) (act-id _ X j) ⟩
   X j ∎

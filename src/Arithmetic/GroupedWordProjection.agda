@@ -46,7 +46,7 @@ open import Data.Nat.Properties using (+-suc; m+n∸m≡n)
 open import Data.Fin.Base using (Fin; zero; suc; combine; remQuot; splitAt; _↑ˡ_; _↑ʳ_)
 open import Data.Fin.Properties using (remQuot-combine; splitAt-↑ˡ; splitAt-↑ʳ; _≟_)
 open import Data.Bool.Base using (Bool; true; false)
-open import Data.Empty using (⊥)
+open import Function.Base using (_∘_)
 open import Data.Unit.Base using (⊤; tt)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
@@ -55,9 +55,10 @@ open import Data.Vec.Base using (Vec; []; _∷_) renaming (map to vmap)
 open import Relation.Nullary using (yes; no; ¬_)
 open import Relation.Binary.PropositionalEquality as P using (_≡_; _≢_)
 open import Tensor.Legwise using (Zip; end; leg; power-step; unpair)
-open import Tensor.Finite R using (Tensor; Index; Shape; Maps; []; _∷_; act; tail-at; I; delta-left; sum-cong-≋)
+open import Tensor.Finite R using (Tensor; Index; Shape; I)
 import Matrix.IdentityBlocks semiring as Identity
-open import Tensor.Restriction R using (Restricts; restricts)
+open import Tensor.Reindex R using (Legs; []; _∷_; at; restricts-along; first; rest; at-η)
+open import Tensor.Restriction R using (Restricts)
 open import Tensor.Decomposition R using (value)
 open Tensor.Legwise.Ops R using (kron; direct; power)
 open import Arithmetic.WordCoordinates using (ones; zeros; merge)
@@ -66,34 +67,6 @@ open import Arithmetic.WordTagDelta R using (side; word; tagged-zero)
 open import Arithmetic.WordShuffleProduct R using (unpower; prodE; power-entry; shuffle-entry; ones≡degree)
 open import Arithmetic.CopyRestriction R using (copies; unit; diagonal; unit-entry; ⟨_⟩⊗_)
 open import Arithmetic.FermionBasis using (choose; decode; weight; unique)
-
-------------------------------------------------------------------------
--- Coordinate selections
-
--- One map Fin g → Fin f per leg.
-Sel : Shape → Shape → Set
-Sel []       []       = ⊤
-Sel (g ∷ gs) (f ∷ fs) = (Fin g → Fin f) × Sel gs fs
-Sel _        _        = ⊥
-
-selI : ∀ {gs fs} → Sel gs fs → Index gs → Index fs
-selI {[]}     {[]}     _       _        = tt
-selI {g ∷ gs} {f ∷ fs} (σ , s) (y , ys) = σ y , selI s ys
-
--- The selection as 0/1 matrices: row y has its 1 at column σ y.
-selMaps : ∀ {gs fs} → Sel gs fs → Maps gs fs
-selMaps {[]}     {[]}     _       = []
-selMaps {g ∷ gs} {f ∷ fs} (σ , s) = (λ y → I (σ y)) ∷ selMaps s
-
-act-sel : ∀ {gs fs} (s : Sel gs fs) (A : Tensor fs) y → act (selMaps s) A y ≈ A (selI s y)
-act-sel {[]}     {[]}     _       A tt       = refl
-act-sel {g ∷ gs} {f ∷ fs} (σ , s) A (y , ys) =
-  trans (sum-cong-≋ (λ x → *-cong refl (act-sel s (tail-at A x) ys)))
-        (delta-left (σ y) (λ x → A (x , selI s ys)))
-
-select-restricts : ∀ {gs fs} (s : Sel gs fs) (A : Tensor fs) (B : Tensor gs) →
-  (∀ y → A (selI s y) ≈ B y) → Restricts A B
-select-restricts s A B e = restricts (selMaps s) (λ y → trans (act-sel s A y) (e y))
 
 ------------------------------------------------------------------------
 -- One leg: block coordinates inside the coordinates of (d + e)^n
@@ -146,9 +119,9 @@ block : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) → Tensor ds → Tensor es →
 block z S T a b = kron (blockZip z a b) (power S a) (power T b)
 
 embSel : ∀ {ds es fs n} (z : Zip _+ₙ_ ds es fs) (w : Vec Bool n) →
-  Sel (blockShape z (ones w) (zeros w)) (map (_^ n) fs)
-embSel end     w = tt
-embSel (leg z) w = emb w , embSel z w
+  Legs (blockShape z (ones w) (zeros w)) (map (_^ n) fs)
+embSel end     w = []
+embSel (leg z) w = emb w ∷ embSel z w
 
 private
   -- Remove the first factor of a word-tagged block index.
@@ -170,16 +143,16 @@ private
 
   unpair-true : ∀ {ds es fs n} (z : Zip _+ₙ_ ds es fs) (w : Vec Bool n) y →
     let l = proj₁ (unpair (blockZip z (suc (ones w)) (zeros w)) y) in
-    unpair (power-step fs n) (selI (embSel z (true ∷ w)) y)
-      ≡ (inl z (proj₁ (unpair (power-step ds (ones w)) l)) , selI (embSel z w) (dropL z (ones w) (zeros w) y))
+    unpair (power-step fs n) (at (embSel z (true ∷ w)) y)
+      ≡ (inl z (proj₁ (unpair (power-step ds (ones w)) l)) , at (embSel z w) (dropL z (ones w) (zeros w) y))
   unpair-true end w tt = P.refl
   unpair-true {n = n} (leg {d = d} {e} z) w (x , xs) =
     pairs (remQuot-combine {k = (d +ₙ e) ^ n} _ _) (unpair-true z w xs)
 
   unpair-false : ∀ {ds es fs n} (z : Zip _+ₙ_ ds es fs) (w : Vec Bool n) y →
     let r = proj₂ (unpair (blockZip z (ones w) (suc (zeros w))) y) in
-    unpair (power-step fs n) (selI (embSel z (false ∷ w)) y)
-      ≡ (inr z (proj₁ (unpair (power-step es (zeros w)) r)) , selI (embSel z w) (dropR z (ones w) (zeros w) y))
+    unpair (power-step fs n) (at (embSel z (false ∷ w)) y)
+      ≡ (inr z (proj₁ (unpair (power-step es (zeros w)) r)) , at (embSel z w) (dropR z (ones w) (zeros w) y))
   unpair-false end w tt = P.refl
   unpair-false {n = n} (leg {d = d} {e} z) w (x , xs) =
     pairs (remQuot-combine {k = (d +ₙ e) ^ n} _ _) (unpair-false z w xs)
@@ -198,7 +171,7 @@ private
 
 -- The factor list of an embedded block index is the interleaving of its S- and T-factors.
 emb-unpower : ∀ {ds es fs n} (z : Zip _+ₙ_ ds es fs) (w : Vec Bool n) y →
-  unpower n (selI (embSel z w) y)
+  unpower n (at (embSel z w) y)
     ≡ merge w (vmap (inl z) (unpower (ones w) (proj₁ (unpair (blockZip z (ones w) (zeros w)) y))))
               (vmap (inr z) (unpower (zeros w) (proj₂ (unpair (blockZip z (ones w) (zeros w)) y))))
 emb-unpower z []          y = P.refl
@@ -221,9 +194,9 @@ module _ {d e ds es fs} (z : Zip _+ₙ_ ds es fs) (S : Tensor (d ∷ ds)) (T : T
 
   -- The entry of X^{⊗n} at an embedded block index is the block entry.
   word-entry : ∀ {n} (w : Vec Bool n) y →
-    power (direct Z S T) n (selI (embSel Z w) y) ≈ block Z S T (ones w) (zeros w) y
+    power (direct Z S T) n (at (embSel Z w) y) ≈ block Z S T (ones w) (zeros w) y
   word-entry {n} w y =
-    trans (shuffle-entry z S T w ls rs (selI (embSel Z w) y) (emb-unpower Z w y))
+    trans (shuffle-entry z S T w ls rs (at (embSel Z w) y) (emb-unpower Z w y))
           (*-cong (sym (power-entry S (ones w) l)) (sym (power-entry T (zeros w) r)))
     where
     l = proj₁ (unpair (blockZip Z (ones w) (zeros w)) y)
@@ -233,21 +206,21 @@ module _ {d e ds es fs} (z : Zip _+ₙ_ ds es fs) (S : Tensor (d ∷ ds)) (T : T
 
   word-restricts : ∀ {n} (w : Vec Bool n) →
     Restricts (power (direct Z S T) n) (block Z S T (ones w) (zeros w))
-  word-restricts w = select-restricts (embSel Z w) _ _ (word-entry w)
+  word-restricts w = restricts-along (embSel Z w) (word-entry w)
 
 ------------------------------------------------------------------------
 -- Synchronized copies
 
 -- Leg-length correspondence, needed to build a selection when there are no copies.
-data Legs : Shape → Shape → Set where
-  []  : Legs [] []
-  next : ∀ {g f gs fs} → Legs gs fs → Legs (g ∷ gs) (f ∷ fs)
+data SameOrder : Shape → Shape → Set where
+  []   : SameOrder [] []
+  next : ∀ {g f gs fs} → SameOrder gs fs → SameOrder (g ∷ gs) (f ∷ fs)
 
 -- Leg v of ⟨m⟩ ⊗ B carries (i_v, t_v); copy i_v selects with F i_v.
-copySel : ∀ {m gs fs} → Legs gs fs → (Fin m → Sel gs fs) → Sel (map (m *ₙ_) gs) fs
-copySel []                      F = tt
+copySel : ∀ {m gs fs} → SameOrder gs fs → (Fin m → Legs gs fs) → Legs (map (m *ₙ_) gs) fs
+copySel []                      F = []
 copySel {m} (next {g = g} L) F =
-  (λ y → proj₁ (F (proj₁ (remQuot {m} g y))) (proj₂ (remQuot {m} g y))) , copySel L (λ i → proj₂ (F i))
+  (λ y → first (F (proj₁ (remQuot {m} g y))) (proj₂ (remQuot {m} g y))) ∷ copySel L (rest ∘ F)
 
 -- Some copy label differs from i₀.
 data Off {m} (i₀ : Fin m) : ∀ {gs} → Index (map (m *ₙ_) gs) → Set where
@@ -269,32 +242,32 @@ private
   off-zero i₀ (here ne)  = trans (*-cong (I-off (λ eq → ne (P.sym eq))) refl) (zeroˡ _)
   off-zero i₀ (there o)  = trans (*-cong refl (off-zero i₀ o)) (zeroʳ _)
 
-  same-or-off : ∀ {m gs fs} (L : Legs gs fs) (i₀ : Fin m) (G : Fin m → Sel gs fs) ys →
+  same-or-off : ∀ {m gs fs} (L : SameOrder gs fs) (i₀ : Fin m) (G : Fin m → Legs gs fs) ys →
     Off i₀ ys ⊎ (value (diagonal gs i₀) (labelsOf gs ys) ≈ 1#
-                 × selI (copySel L G) ys ≡ selI (G i₀) (proj₂ (unpair (copies m gs) ys)))
+                 × at (copySel L G) ys ≡ at (G i₀) (proj₂ (unpair (copies m gs) ys)))
   same-or-off []                    i₀ G tt = inj₂ (refl , P.refl)
   same-or-off {m} (next {g = g} L) i₀ G (y , ys) with proj₁ (remQuot {m} g y) ≟ i₀
   ... | no ne = inj₁ (here ne)
-  ... | yes eq with same-or-off L i₀ (λ i → proj₂ (G i)) ys
+  ... | yes eq with same-or-off L i₀ (rest ∘ G) ys
   ...   | inj₁ o = inj₁ (there o)
   ...   | inj₂ (one , sel) =
     inj₂ ( trans (*-cong (trans (reflexive (P.cong (λ j → I i₀ j) eq)) (I-diag i₀)) one) (*-identityˡ 1#)
-         , P.cong₂ _,_ (P.cong (λ j → proj₁ (G j) (proj₂ (remQuot {m} g y))) eq) sel)
+         , P.trans (P.cong₂ _,_ (P.cong (λ j → first (G j) (proj₂ (remQuot {m} g y))) eq) sel) (P.sym (at-η (G i₀) _ _)))
 
 -- If each copy reproduces B and disagreeing labels give zeros of A, A restricts to ⟨m⟩ ⊗ B.
-sync-restricts : ∀ {m g gs f fs} (L : Legs (g ∷ gs) (f ∷ fs)) (A : Tensor (f ∷ fs)) (B : Tensor (g ∷ gs))
-  (F : Fin m → Sel (g ∷ gs) (f ∷ fs)) →
-  (∀ i t → A (selI (F i) t) ≈ B t) →
-  (∀ y ys → Off (proj₁ (remQuot {m} g y)) ys → A (selI (copySel L F) (y , ys)) ≈ 0#) →
+sync-restricts : ∀ {m g gs f fs} (L : SameOrder (g ∷ gs) (f ∷ fs)) (A : Tensor (f ∷ fs)) (B : Tensor (g ∷ gs))
+  (F : Fin m → Legs (g ∷ gs) (f ∷ fs)) →
+  (∀ i t → A (at (F i) t) ≈ B t) →
+  (∀ y ys → Off (proj₁ (remQuot {m} g y)) ys → A (at (copySel L F) (y , ys)) ≈ 0#) →
   Restricts A (⟨ m ⟩⊗ B)
-sync-restricts {m} {g} {gs} L@(next L′) A B F on off = select-restricts (copySel L F) A (⟨ m ⟩⊗ B) entry
+sync-restricts {m} {g} {gs} L@(next L′) A B F on off = restricts-along (copySel L F) entry
   where
-  entry : ∀ y → A (selI (copySel L F) y) ≈ (⟨ m ⟩⊗ B) y
-  entry (y , ys) with same-or-off L′ (proj₁ (remQuot {m} g y)) (λ i → proj₂ (F i)) ys
+  entry : ∀ y → A (at (copySel L F) y) ≈ (⟨ m ⟩⊗ B) y
+  entry (y , ys) with same-or-off L′ (proj₁ (remQuot {m} g y)) (rest ∘ F) ys
   ... | inj₁ o = trans (off y ys o) (sym (trans (*-cong (trans (unit-entry {m} {g} {gs} i₀ (labelsOf gs ys)) (off-zero i₀ o)) refl) (zeroˡ _)))
     where i₀ = proj₁ (remQuot {m} g y)
   ... | inj₂ (one , sel) =
-    trans (reflexive (P.cong (λ ts → A (proj₁ (F i₀) (proj₂ (remQuot {m} g y)) , ts)) sel))
+    trans (reflexive (P.cong A (P.trans (P.cong (first (F i₀) (proj₂ (remQuot {m} g y)) ,_) sel) (P.sym (at-η (F i₀) _ _)))))
     (trans (on i₀ (proj₂ (unpair (copies m (g ∷ gs)) (y , ys))))
            (sym (trans (*-cong (trans (unit-entry {m} {g} {gs} i₀ (labelsOf gs ys)) one) refl) (*-identityˡ _))))
     where i₀ = proj₁ (remQuot {m} g y)
@@ -303,15 +276,15 @@ sync-restricts {m} {g} {gs} L@(next L′) A B F on off = select-restricts (copyS
 -- Words of degree k
 
 -- Every leg of an embedded index carries the tag word w.
-Tagged : ∀ {ds es fs gs n} → Zip _+ₙ_ ds es fs → Sel gs (map (_^ n) fs) → Vec Bool n → Set
+Tagged : ∀ {ds es fs gs n} → Zip _+ₙ_ ds es fs → Legs gs (map (_^ n) fs) → Vec Bool n → Set
 Tagged {gs = []}     end                 _       w = ⊤
 Tagged {gs = _ ∷ _}  end                 ()      w
 Tagged {gs = []}     (leg z)             ()      w
-Tagged {gs = _ ∷ _} {n} (leg {d = d} {e} z) (σ , s) w = (∀ t → wordLeg {d} {e} n (σ t) ≡ w) × Tagged z s w
+Tagged {gs = _ ∷ _} {n} (leg {d = d} {e} z) s w = (∀ t → wordLeg {d} {e} n (first s t) ≡ w) × Tagged z (rest s) w
 
 private
   embAt : ∀ {ds es fs n} (z : Zip _+ₙ_ ds es fs) a b (w : Vec Bool n) → ones w ≡ a → zeros w ≡ b →
-    Sel (blockShape z a b) (map (_^ n) fs)
+    Legs (blockShape z a b) (map (_^ n) fs)
   embAt z _ _ w P.refl P.refl = embSel z w
 
   tagged-emb : ∀ {ds es fs n} (z : Zip _+ₙ_ ds es fs) (w : Vec Bool n) → Tagged z (embSel z w) w
@@ -321,7 +294,7 @@ private
   tagged-at : ∀ {ds es fs n} (z : Zip _+ₙ_ ds es fs) a b (w : Vec Bool n) p q → Tagged z (embAt z a b w p q) w
   tagged-at z _ _ w P.refl P.refl = tagged-emb z w
 
-  legs : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) a b n → Legs (blockShape z a b) (map (_^ n) fs)
+  legs : ∀ {ds es fs} (z : Zip _+ₙ_ ds es fs) a b n → SameOrder (blockShape z a b) (map (_^ n) fs)
   legs end     a b n = []
   legs (leg z) a b n = next (legs z a b n)
 
@@ -339,18 +312,18 @@ word-suc {fs = fs} z (suc k) x xs a =
 
 private
   -- A disagreeing copy label is a leg whose tag word differs from W i₀.
-  off-word : ∀ {ds es fs gs m n} (z : Zip _+ₙ_ ds es fs) (L : Legs gs (map (_^ n) fs))
+  off-word : ∀ {ds es fs gs m n} (z : Zip _+ₙ_ ds es fs) (L : SameOrder gs (map (_^ n) fs))
     (W : Fin m → Vec Bool n) (inj : ∀ i j → W i ≡ W j → i ≡ j)
-    (F : Fin m → Sel gs (map (_^ n) fs)) (tg : ∀ i → Tagged z (F i) (W i)) (i₀ : Fin m) ys →
-    Off i₀ ys → Σ (Fin (length fs)) (λ a → word z n (selI (copySel L F) ys) a ≢ W i₀)
+    (F : Fin m → Legs gs (map (_^ n) fs)) (tg : ∀ i → Tagged z (F i) (W i)) (i₀ : Fin m) ys →
+    Off i₀ ys → Σ (Fin (length fs)) (λ a → word z n (at (copySel L F) ys) a ≢ W i₀)
   off-word end () W inj F tg i₀ ys (here _)
   off-word {m = m} {n} (leg z) (next {g = g} L) W inj F tg i₀ (y , ys) (here ne) =
     zero , λ eq → ne (inj _ _ (P.trans (P.sym (proj₁ (tg j) t))
-                               (P.trans (P.sym (word-zero z n _ (selI (copySel L (λ i → proj₂ (F i))) ys))) eq)))
+                               (P.trans (P.sym (word-zero z n _ (at (copySel L (rest ∘ F)) ys))) eq)))
     where j = proj₁ (remQuot {m} g y)
           t = proj₂ (remQuot {m} g y)
   off-word {m = m} {n} (leg z) (next {g = g} L) W inj F tg i₀ (y , ys) (there o)
-    with off-word z L W inj (λ i → proj₂ (F i)) (λ i → proj₂ (tg i)) i₀ ys o
+    with off-word z L W inj (rest ∘ F) (λ i → proj₂ (tg i)) i₀ ys o
   ... | a , ne = suc a , λ eq → ne (P.trans (P.sym (word-suc z n _ _ a)) eq)
 
 private
@@ -372,7 +345,7 @@ module _ {d e ds es fs} (z : Zip _+ₙ_ ds es fs) (S : Tensor (d ∷ ds)) (T : T
     Z = leg {d = d} {e = e} z
 
     entry-at : ∀ {n} k l (w : Vec Bool n) p q t →
-      power (direct Z S T) n (selI (embAt Z k l w p q) t) ≈ block Z S T k l t
+      power (direct Z S T) n (at (embAt Z k l w p q) t) ≈ block Z S T k l t
     entry-at _ _ w P.refl P.refl t = word-entry z S T w t
 
   -- m distinct words with k ones and l zeros give m synchronized copies of S^{⊗k} ⊗ T^{⊗l}.
@@ -384,16 +357,16 @@ module _ {d e ds es fs} (z : Zip _+ₙ_ ds es fs) (S : Tensor (d ∷ ds)) (T : T
       (λ i → entry-at k l (W i) (p i) (q i))
       off
     where
-    F : Fin m → Sel (blockShape Z k l) (map (_^ n) (d +ₙ e ∷ fs))
+    F : Fin m → Legs (blockShape Z k l) (map (_^ n) (d +ₙ e ∷ fs))
     F i = embAt Z k l (W i) (p i) (q i)
     L = legs Z k l n
     tg : ∀ i → Tagged Z (F i) (W i)
     tg i = tagged-at Z k l (W i) (p i) (q i)
     off : ∀ y ys → Off (proj₁ (remQuot {m} (d ^ k *ₙ e ^ l) y)) ys →
-      power (direct Z S T) n (selI (copySel L F) (y , ys)) ≈ 0#
-    off y ys o with off-word z (legs z k l n) W inj (λ i → proj₂ (F i)) (λ i → proj₂ (tg i)) i₀ ys o
+      power (direct Z S T) n (at (copySel L F) (y , ys)) ≈ 0#
+    off y ys o with off-word z (legs z k l n) W inj (rest ∘ F) (λ i → proj₂ (tg i)) i₀ ys o
       where i₀ = proj₁ (remQuot {m} (d ^ k *ₙ e ^ l) y)
-    ... | a , ne = tagged-zero Z S T n (selI (copySel L F) (y , ys)) zero (suc a)
+    ... | a , ne = tagged-zero Z S T n (at (copySel L F) (y , ys)) zero (suc a)
       λ eq → ne (P.trans (P.sym (word-suc z n _ _ a))
                  (P.trans (P.sym eq) (P.trans (word-zero z n _ _) (proj₁ (tg i₀) t))))
       where i₀ = proj₁ (remQuot {m} (d ^ k *ₙ e ^ l) y)

@@ -28,10 +28,11 @@ open import Relation.Nullary using (¬_; yes; no)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Algebra.Bundles using (CommutativeRing)
 
+open import Algebra.WordSum as WordSum using ()
 private module R = CommutativeRing Z.+-*-commutativeRing
 
 open import Matrix.Base R.semiring using (I; delta-right)
-open import Matrix.Determinant Z.+-*-commutativeRing using (box; box-cong; box-scale)
+open import Matrix.Determinant Z.+-*-commutativeRing using (box; box-rules; box-cong; box-scale; box-add)
 open import Algebra.Properties.CommutativeMonoid.Sum R.+-commutativeMonoid using (sum; sum-cong-≋; ∑-distrib-+)
 open import Ring.IntegerSolver Z.+-*-commutativeRing using (solve; _:=_; _:+_; _:*_; :-_)
 open import Algebra.SelectedSum using (sum-nonneg; selected-sum)
@@ -48,12 +49,6 @@ private
 
 ------------------------------------------------------------------------
 -- e_ij and e_ji are adjoint
-
--- Word sums are additive.
-box-+ : ∀ {a d} (F G : Word a d → ℤ) → box {d = d} (λ w → F w + G w) ≡ box {d = d} F + box {d = d} G
-box-+ {d = zero} F G = refl
-box-+ {a} {suc d} F G = trans (sum-cong-≋ {a} (λ c → box-+ (λ q → F (c ∷ q)) (λ q → G (c ∷ q))))
-  (∑-distrib-+ (λ c → box {d = d} (λ q → F (c ∷ q))) (λ c → box {d = d} (λ q → G (c ∷ q))))
 
 private
   -- Σ_c δ_ci ⟨u, y_c⟩ = ⟨u, y_i⟩
@@ -74,13 +69,13 @@ adjoint {a} {suc d} i j x y = trans left (sym right)
   left : inner (E i j x) y ≡ inner (xₛ j) (yₛ i) + rest
   left = trans (sum-cong-≋ {a} (λ c → trans (box-cong {d = d} (λ q → solve 4 (λ δ s e t → (δ :* s :+ e) :* t := δ :* (s :* t) :+ e :* t)
              refl (I c i) (xₛ j q) (E i j (xₛ c) q) (yₛ c q)))
-           (box-+ {d = d} (λ q → I c i ⊗ (xₛ j q ⊗ yₛ c q)) (λ q → E i j (xₛ c) q ⊗ yₛ c q))))
+           (box-add {d = d} (λ q → I c i ⊗ (xₛ j q ⊗ yₛ c q)) (λ q → E i j (xₛ c) q ⊗ yₛ c q))))
     (trans (∑-distrib-+ (λ c → box {d = d} (λ q → I c i ⊗ (xₛ j q ⊗ yₛ c q))) (λ c → inner (E i j (xₛ c)) (yₛ c)))
       (cong₂ _+_ (pick i (xₛ j) yₛ) (sum-cong-≋ {a} (λ c → adjoint i j (xₛ c) (yₛ c)))))
   right : inner x (E j i y) ≡ inner (xₛ j) (yₛ i) + rest
   right = trans (sum-cong-≋ {a} (λ c → trans (box-cong {d = d} (λ q → solve 4 (λ δ s e t → t :* (δ :* s :+ e) := δ :* (s :* t) :+ t :* e)
               refl (I c j) (yₛ i q) (E j i (yₛ c) q) (xₛ c q)))
-            (box-+ {d = d} (λ q → I c j ⊗ (yₛ i q ⊗ xₛ c q)) (λ q → xₛ c q ⊗ E j i (yₛ c) q))))
+            (box-add {d = d} (λ q → I c j ⊗ (yₛ i q ⊗ xₛ c q)) (λ q → xₛ c q ⊗ E j i (yₛ c) q))))
     (trans (∑-distrib-+ (λ c → box {d = d} (λ q → I c j ⊗ (yₛ i q ⊗ xₛ c q))) (λ c → inner (xₛ c) (E j i (yₛ c))))
       (cong (_+ rest) (trans (pick j (yₛ i) xₛ) (box-cong {d = d} (λ q → Z.*-comm (yₛ i q) (xₛ j q))))))
 
@@ -88,8 +83,8 @@ adjoint {a} {suc d} i j x y = trans left (sym right)
 -- Sums of nonnegative terms over words
 
 box-nonneg : ∀ {a d} (F : Word a d → ℤ) → (∀ w → + 0 ≤ F w) → + 0 ≤ box {d = d} F
-box-nonneg {d = zero} F nn = nn []
-box-nonneg {d = suc d} F nn = sum-nonneg _ (λ c → box-nonneg (λ q → F (c ∷ q)) (λ q → nn (c ∷ q)))
+box-nonneg {a} {d} F = WordSum.Laws.closed R.setoid (box-rules {a}) (λ _ → sum-cong-≋)
+  (+ 0 ≤_) (λ e → subst (+ 0 ≤_) (sym e)) (λ _ → sum-nonneg _) d {F}
 
 -- One term is at most the sum.
 box-term : ∀ {a d} (F : Word a d → ℤ) → (∀ w → + 0 ≤ F w) → ∀ w → F w ≤ box {d = d} F

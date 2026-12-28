@@ -31,7 +31,7 @@ open import Algebra.Bundles using (CommutativeRing)
 private module R = CommutativeRing Z.+-*-commutativeRing
 
 open import Matrix.Base R.semiring using (Matrix; I)
-open import Matrix.Determinant Z.+-*-commutativeRing using (box-cong; box-scale; box-vanishes; term; det)
+open import Matrix.Determinant Z.+-*-commutativeRing using (box-add; box-cong; box-scale; box-vanishes; term; det)
 open import Matrix.Determinant.Triangular Z.+-*-commutativeRing using (unitriangular; lower; prod-one)
 open import Matrix.Determinant.Sign Z.+-*-commutativeRing using (ε)
 open import Ring.IntegerSolver Z.+-*-commutativeRing using (solve; _:=_; _:+_; _:*_)
@@ -43,7 +43,6 @@ open import Tensor.WordCovariance using (act-power-act)
 open import Tensor.SLAction using (Tensor; act-cong)
 open import Tensor.InvariantWeight using (E)
 open import Tensor.InvariantKernel using (unip; unipotent-fixed⇒killed)
-open import Tensor.InvariantLeadingWord using (box-+)
 open import Arithmetic.BeltRelation Z.+-*-commutativeRing using (lc)
 open import Arithmetic.SpechtVector using (rect; v)
 open import Arithmetic.SpechtStandardBasis using (InSpan)
@@ -99,7 +98,7 @@ act-power-lin : ∀ {a d} (g : Matrix a a) (s : ℤ) (x z : Tensor a d) (w : Wor
   act-power g (λ q → s ⊗ x q + z q) w ≡ s ⊗ act-power g x w + act-power g z w
 act-power-lin {d = d} g s x z w =
   trans (box-cong {d = d} (λ q → solve 4 (λ s x z t → (s :* x :+ z) :* t := s :* (x :* t) :+ z :* t) refl s (x q) (z q) (term (map g w) q)))
-  (trans (box-+ {d = d} (λ q → s ⊗ (x q ⊗ term (map g w) q)) (λ q → z q ⊗ term (map g w) q))
+  (trans (box-add {d = d} (λ q → s ⊗ (x q ⊗ term (map g w) q)) (λ q → z q ⊗ term (map g w) q))
     (cong (_+ act-power g z w) (box-scale {d = d} s (λ q → x q ⊗ term (map g w) q))))
 
 lc-fixed : ∀ {A : Set} {a d} (g : Matrix a a) (f : A → Tensor a d) → (∀ t w → act-power g (f t) w ≡ f t w) →
