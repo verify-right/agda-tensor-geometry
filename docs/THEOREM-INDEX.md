@@ -2359,3 +2359,13 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.RectangularTableauComparison` | `toStd-matches`, `fromStd-standard`, `fromStd-matches`, `matches-unique`, `matches-cells`, `cellProduct≡R` | The standard fillings of a rectangle as bijections from boxes (`StdTab`) and as words of cells (`ColumnReadOrder`) correspond, and the products of 1 − 1/D² agree. Reference: James, LNM 682 (1978), §3 and Definitions 8.1 |
 | `Arithmetic.SeminormalRectangleNorm` | `norm≡R`, `norm≡monic-norm`, `norm≡path-norm`, `tableauIndex-norm`, `pathIndex-norm` | On a rectangle with a rows and k columns the partition-shape norm ‖v_t‖² equals the norm of `SeminormalNorm` and of `SeminormalPathNorm`, with no change of normalisation; the common value is (a!)ᵏ R(t). The equality is one of numbers; no isometry between the two models is constructed |
 | `Arithmetic.YoungSubgroupOrder` | `matching-count`, `columnGroup-order`, `column-multiplicity` | ∏ m_c! permutations carry one colouring of Fin n to another with the same multiplicities m_c; the order of the column group of a tableau. Reference: Sagan, *The Symmetric Group*, §2.1 |
+
+## [Finite determinant and rate bounds](FiniteBounds.md)
+
+| Module | Checked results |
+|---|---|
+| [Matrix.IncidenceMinors](../src/Matrix/IncidenceMinors.agda) | `minors`, `incidence-minors` give total unimodularity over ℤ. |
+| [Arithmetic.RationalProductPower](../src/Arithmetic/RationalProductPower.agda) | `product`, `pad`, `blocks`, `compare-rates` clear denominators and compare powers. |
+| [Tensor.RationalBlocking](../src/Tensor/RationalBlocking.agda) | `word`, `power`, `double-limit` bound the word expansion and eliminate the two overheads under explicit hypotheses. |
+| [Tensor.RationalFlattening](../src/Tensor/RationalFlattening.agda) | `term-bound` applies the word estimate to a flattening term presented as a word. |
+| [Arithmetic.PriceGapObstruction](../src/Arithmetic/PriceGapObstruction.agda) | `no-doubling`, `no-rational-exp` exclude a total rational exponential with E(1) = 2. |
