@@ -83,9 +83,9 @@ coded = record
   split : ∀ a b → (∀ {x} → DC.member ⟦ a ⟧ x → DC.member ⟦ b ⟧ x) ⊎ (suc (dim (a ∧ b)) ≤ dim a)
   split (m , R) (s , S) with (m , R) ≤? (s , S)
   ... | inj₁ inc = inj₁ (λ {v} k → inc v k)
-  ... | inj₂ ¬inc = inj₂ (NP.≤∧≢⇒< (nullity-mono (stack R S) R (λ v k → stack-top R S v k))
-      (λ eq → ¬inc (λ v k → stack-bottom R S v (reverse (stack R S) R (λ w k′ → stack-top R S w k′) eq v k))))
-    where open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack)
+  ... | inj₂ ¬inc = inj₂ (NP.≤∧≢⇒< (nullity-mono (vcat R S) R (λ v k → stack-top R S v k))
+      (λ eq → ¬inc (λ v k → stack-bottom R S v (reverse (vcat R S) R (λ w k′ → stack-top R S w k′) eq v k))))
+    where open import Matrix.Concat using (vcat)
 
 vanishing : ∀ {m} (X : Sub) (As : Fin m → Sub) → GV.Acyc≥ Fn ⟦ X ⟧ (λ i → ⟦ As i ⟧) (1 ℕ.⊔ dim X)
 vanishing X As = CV.vanishing Fn coded X As
