@@ -20,7 +20,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans
 open import Relation.Binary.Construct.Closure.ReflexiveTransitive using (Star; ε; _◅_; _◅◅_)
 
 open import Matrix.Determinant Z.+-*-commutativeRing using (box-cong)
-open import Tensor.WordBasis using (inner)
+open import Word.Basis using (inner)
 open import Arithmetic.SpechtVector using (v)
 open import Arithmetic.SpechtStandard using (StdTab; tab; _≈π_)
 open import Arithmetic.SpechtStandardBasis using (v-cong)

@@ -38,8 +38,8 @@ open import Arithmetic.SeminormalVector using (rationalJucysMurphy)
 open import Arithmetic.TabloidDominance using (Tabloid)
 open import Arithmetic.TabloidDominanceGeneral using (module Swap)
 open import Stuhler.Rational using (self-nonneg; anisotropic)
-open import Tensor.WordBasis using (Perm; act; wix; wenum; wenum-wix)
-open import Tensor.WordPermutation using (act-perm)
+open import Word.Basis using (Perm; act; wix; wenum; wenum-wix)
+open import Word.Permutation using (act-perm)
 
 private
   module Q = Sum QP.+-0-commutativeMonoid

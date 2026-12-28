@@ -36,8 +36,8 @@ open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl; sym; trans; cong; subst)
 import Relation.Binary.Construct.On as On
 
-open import Tensor.WordBasis using (Word; wenum-wix)
-open import Tensor.SpechtColumns using (size)
+open import Word.Basis using (Word; wenum-wix)
+open import Word.SpechtColumns using (size)
 open import Arithmetic.SpechtVector
 open import Arithmetic.SpechtLeading using (_<ˡ_; lex-first; first-diff; rank; <ˡ⇒rank<; Sorted)
 open import Arithmetic.SpechtStandard
@@ -102,7 +102,7 @@ module _ {a d : ℕ} where
 
   rank-injective : ∀ {u v : Word a d} → rank u ≡ rank v → u ≡ v
   rank-injective {u} {v} e = trans (sym (wenum-wix u)) (trans (cong (wenum _) (toℕ-injective e)) (wenum-wix v))
-    where open import Tensor.WordBasis using (wenum)
+    where open import Word.Basis using (wenum)
 
   lex-cmp : ∀ (u v : Word a d) → u ≡ v ⊎ (u <ˡ v ⊎ v <ˡ u)
   lex-cmp u v with ≡-dec _≟_ u v

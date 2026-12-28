@@ -6,11 +6,11 @@
 -- `Matrix.Determinant.Sign` is zero on every word with a repeated letter (`ε-injective`) and is the
 -- sign of the sorting permutation otherwise. The single-column Leibniz identity is
 --     ε(u) = Σ_{p permutation word} ε(p) · [u = p]            (`leibniz`),
--- where [u = p] = `gram u p` is the Kronecker delta of the word basis (`Tensor.WordBasis`).
+-- where [u = p] = `gram u p` is the Kronecker delta of the word basis (`Word.Basis`).
 -- Both sides vanish when u has a repeated letter; otherwise the sum collapses to the term p = u
 -- (`Matrix.Determinant.weighted-units`). The sum over permutation words is the sum over all
 -- words (`box`) weighted by the decidable indicator `ind` of `Inj`.
--- Scope: permutations are represented by injective words, not by `Tensor.WordBasis.Perm`.
+-- Scope: permutations are represented by injective words, not by `Word.Basis.Perm`.
 -- Source: Leibniz formula for the determinant, e.g. Lang, Algebra, Ch. XIII §4.
 module Arithmetic.PermutationWordSum where
 
@@ -27,7 +27,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans
 
 open import Matrix.Determinant Z.+-*-commutativeRing using (box; weighted-units)
 open import Matrix.Determinant.Sign Z.+-*-commutativeRing using (ε)
-open import Tensor.WordBasis using (Word; gram)
+open import Word.Basis using (Word; gram)
 open import Arithmetic.SpechtVector using (ε-injective)
 
 -- The letters of u are pairwise distinct.

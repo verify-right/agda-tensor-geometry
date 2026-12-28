@@ -1,9 +1,9 @@
 {-# OPTIONS --safe --without-K #-}
 -- The group algebra ℤ[Perm] acting on tensors of the word basis; the Jucys–Murphy element X_m as an endomorphism.
 --
--- Setting. A tensor of V^{⊗d}, V = ℤ^a, is a coefficient function T : Word a d → ℤ (`Tensor.WordBasis`); the Specht
+-- Setting. A tensor of V^{⊗d}, V = ℤ^a, is a coefficient function T : Word a d → ℤ (`Word.Basis`); the Specht
 -- lattice of a shape is a ℤ-submodule of these (`Arithmetic.SpechtVector`). A permutation σ of the d positions
--- acts by (σ·T)(w) = T(σ·w) (`Tensor.WordBasis.act`); this is a left action. The group algebra element
+-- acts by (σ·T)(w) = T(σ·w) (`Word.Basis.act`); this is a left action. The group algebra element
 -- y = Σ cᵢ gᵢ ∈ ℤ[Perm] of `Arithmetic.PermGroupAlgebra`, whose gᵢ are arbitrary maps ℕ → ℕ, acts by
 --     (y ▷ T)(w) = Σᵢ cᵢ · T(w ∘ cl gᵢ),      cl g = clamp of g to Fin d  (`Arithmetic.FinPermExtension`).
 --
@@ -37,9 +37,9 @@ open import Data.Vec.Base using (lookup; tabulate)
 open import Data.Vec.Properties using (lookup∘tabulate; tabulate-cong)
 open import Relation.Binary.PropositionalEquality
 
-open import Tensor.WordBasis using (Word; act)
-import Tensor.WordBasis as W
-open import Tensor.WordPermutation using (inv)
+open import Word.Basis using (Word; act)
+import Word.Basis as W
+open import Word.Permutation using (inv)
 open import Arithmetic.PermGroupAlgebra
 open import Arithmetic.FinPermExtension hiding (Dp)
 import Arithmetic.FinPermExtension as F

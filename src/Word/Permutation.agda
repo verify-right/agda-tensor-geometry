@@ -2,14 +2,14 @@
 -- Invariance of the word sum under permutations of positions.
 --
 -- `box F = Σ_{w ∈ {1..a}^d} F(w)` (Matrix.Determinant.box) is a nested sum over `d` letters.
--- Reading a word as a number in base a (`Tensor.WordBasis.wix`/`wenum`) turns it into a sum over
+-- Reading a word as a number in base a (`Word.Basis.wix`/`wenum`) turns it into a sum over
 -- `Fin (a ^ d)` (`box-enum`, by `Matrix.Kronecker.sum-combine`). A permutation π of the d positions acts on
 -- words by `act`; conjugating by `wix`/`wenum` gives a permutation of `Fin (a ^ d)`, and the standard
 -- library lemma `sum-permute` yields
 --   * `box-act`:   Σ_w F(π·w) = Σ_w F(w),
 --   * `inner-act`: ⟨x∘(π·), y∘(π·)⟩ = ⟨x, y⟩, i.e. the action on coefficient functions is an isometry.
--- This closes the gap noted in `Tensor.WordBasis` (isometry on the Gram level only).
-module Tensor.WordPermutation where
+-- This closes the gap noted in `Word.Basis` (isometry on the Gram level only).
+module Word.Permutation where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _^_)
 open import Data.Fin.Base using (Fin; combine)
@@ -30,7 +30,7 @@ private module R = CommutativeRing Z.+-*-commutativeRing
 open import Matrix.Determinant Z.+-*-commutativeRing using (box; box-cong)
 open import Algebra.Properties.CommutativeMonoid.Sum R.+-commutativeMonoid using (sum; sum-cong-≋; sum-permute)
 import Matrix.Kronecker Z.+-*-commutativeSemiring as K
-open import Tensor.WordBasis using (Word; wix; wenum; wenum-wix; wix-wenum; inner; Perm; act)
+open import Word.Basis using (Word; wix; wenum; wenum-wix; wix-wenum; inner; Perm; act)
 
 wenum-combine : ∀ {a} d (i : Fin a) (j : Fin (a ^ d)) → wenum (suc d) (combine i j) ≡ i ∷ wenum d j
 wenum-combine {a} d i j = go (remQuot-combine {a} {a ^ d} i j)

@@ -43,8 +43,8 @@ open import Arithmetic.IntegerRational using (ι; isRingHomomorphism; injective)
 open import Matrix.Determinant.Hom Z.+-*-commutativeRing QP.+-*-commutativeRing ι isRingHomomorphism using (det-hom)
 import Matrix.Determinant Z.+-*-commutativeRing as DZ
 import Matrix.Determinant QP.+-*-commutativeRing as DQ
-open import Tensor.SpechtColumns using (size)
-open import Tensor.WordBasis using (inner)
+open import Word.SpechtColumns using (size)
+open import Word.Basis using (inner)
 open import Arithmetic.SpechtVector using (rect)
 open import Arithmetic.SpechtStandardSort using (std-det-G-positive)
 open import Arithmetic.StandardTableauList using (standardTableaux; distinct; module Standard)

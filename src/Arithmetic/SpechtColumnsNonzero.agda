@@ -19,8 +19,8 @@ open import Relation.Binary.Definitions using (Tri; tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
 
 open import Matrix.Determinant.Sign Z.+-*-commutativeRing using (ε; Pr; sgn; sgn-<; sgn->)
-open import Tensor.WordBasis using (Word)
-open import Tensor.SpechtColumns using (size; column-vector)
+open import Word.Basis using (Word)
+open import Word.SpechtColumns using (size; column-vector)
 open import Arithmetic.SpechtVector using (rect; box; ColumnsDistinct)
 
 private

@@ -1,17 +1,17 @@
 {-# OPTIONS --safe --without-K #-}
 -- The permutation action on words is a (right) action: composition and identity.
 --
--- A permutation p of the d positions acts on words by (p·w)ᵢ = w_{p i} (`Tensor.WordBasis.act`).
+-- A permutation p of the d positions acts on words by (p·w)ᵢ = w_{p i} (`Word.Basis.act`).
 -- Composing, (p·(q·w))ᵢ = (q·w)_{p i} = w_{q (p i)}, so p·(q·w) = (p ∘ₚ q)·w where the positions
 -- of p ∘ₚ q are `i ↦ q (p i)`. This is the law needed to read σ·v_τ = v_{σ∘τ} for Specht-type vectors
 -- v_τ = v ∘ (τ·). Elementary; no source beyond the definition of the action.
-module Tensor.WordActionCompose where
+module Word.ActionCompose where
 
 open import Data.Nat.Base using (ℕ)
 open import Data.Vec.Base using (lookup; tabulate)
 open import Data.Vec.Properties using (lookup∘tabulate; tabulate-cong; tabulate∘lookup)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
-open import Tensor.WordBasis using (Word; Perm; act)
+open import Word.Basis using (Word; Perm; act)
 
 -- act (p ∘ₚ q) = act p ∘ act q
 infixr 9 _∘ₚ_

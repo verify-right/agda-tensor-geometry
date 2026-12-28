@@ -11,11 +11,11 @@
 -- Results (alphabet size a, heights arbitrary, possibly unequal):
 --   * `norm-column-vector`: ‖v_h‖² = ∏ᵢ a(a−1)⋯(a−hᵢ+1)  (`ffprod`; zero when some hᵢ > a);
 --   * `norm-tableau-vector`: the same for every tableau, by invariance of the word sum under position
---     permutations (`Tensor.WordPermutation.box-act`).
+--     permutations (`Word.Permutation.box-act`).
 -- With all hᵢ = a the product is (a!)^k, and `Tensor.DeterminantTensorPower` gives covariance
 -- g^{⊗ka} v = det(g)^k v. Covariance for unequal heights (g acting on ℤ^a with hᵢ < a) is not stated here.
 -- Source: Specht vectors in Chen–Yuan, arXiv:2611.28474v2 (theorem numbers not checked here).
-module Tensor.SpechtColumns where
+module Word.SpechtColumns where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _+_)
 open import Data.List.Base using (List; []; _∷_)
@@ -31,10 +31,10 @@ private module R = CommutativeRing Z.+-*-commutativeRing
 open import Matrix.Determinant Z.+-*-commutativeRing using (box; box-cong; box-scale)
 open import Matrix.Determinant.Sign Z.+-*-commutativeRing using (ε)
 open import Ring.IntegerSolver Z.+-*-commutativeRing using (solve; _:=_; _:*_)
-open import Tensor.WordBasis using (Word; inner; Perm; act)
-open import Tensor.WordPermutation using (inner-act)
-open import Tensor.DeterminantTensor using (ff; box-ε²)
-open import Tensor.DeterminantTensorPower using (box-++; take-++; drop-++; split)
+open import Word.Basis using (Word; inner; Perm; act)
+open import Word.Permutation using (inner-act)
+open import Word.InjectiveCount using (ff; box-ε²)
+open import Word.Blocks using (box-++; take-++; drop-++; split)
 
 private
   _⊗_ : ℤ → ℤ → ℤ

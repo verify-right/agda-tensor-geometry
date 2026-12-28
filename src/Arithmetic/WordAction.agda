@@ -22,7 +22,7 @@ open import Data.Vec.Base using (lookup; tabulate)
 open import Data.Vec.Properties using (tabulate∘lookup; tabulate-cong)
 open import Relation.Binary.PropositionalEquality
 
-open import Tensor.WordBasis using (Word)
+open import Word.Basis using (Word)
 open import Arithmetic.PermGroupAlgebra using (Perm; _≈_; _∙_)
 open import Data.Fin.Base using (fromℕ<)
 open import Data.Fin.Properties using (fromℕ<-toℕ)

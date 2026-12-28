@@ -6,7 +6,7 @@
 -- on the words Vec (Fin a) d of length d has this symmetric bilinear form.
 -- The sum over words is `Matrix.Determinant.box`.  The form is the
 -- `Algebra.RankOneProjector.SymmetricForm` that `Algebra.RankOneIrreducible`
--- takes as input.  For R = ℤ it is `Tensor.WordBasis.inner`.
+-- takes as input.  For R = ℤ it is `Word.Basis.inner`.
 
 open import Algebra.Bundles using (CommutativeRing)
 open import Data.Nat.Base as ℕ using (ℕ)

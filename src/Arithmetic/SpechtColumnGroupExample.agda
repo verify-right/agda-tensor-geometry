@@ -9,12 +9,12 @@ open import Data.Vec.Base using (Vec; []; _∷_)
 open import Data.Integer.Base as ZB using (ℤ; +_; -[1+_])
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
-open import Tensor.WordBasis using (Word; Perm; gram)
-open import Tensor.WordActionCompose using (idₚ)
+open import Word.Basis using (Word; Perm; gram)
+open import Word.ActionCompose using (idₚ)
 open import Arithmetic.SpechtVector using (v)
 open import Arithmetic.SpechtColumnGroup using (colsum)
-open import Tensor.WordPermutation using (inv)
-open import Tensor.WordBasis using (act)
+open import Word.Permutation using (inv)
+open import Word.Basis using (act)
 
 -- The transposition of the positions 0 and 3.
 swap03 : Fin 4 → Fin 4

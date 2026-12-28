@@ -45,8 +45,8 @@ open import Arithmetic.SpechtStandardBasis using (module Basis)
 open import Arithmetic.SpechtVector using (rect)
 open import Arithmetic.StandardTableauList using (standardTableaux; distinct; complete)
 open import Arithmetic.YoungDiagram using (SYT)
-import Tensor.SpechtColumns as Columns
-open import Tensor.WordBasis using (Perm)
+import Word.SpechtColumns as Columns
+open import Word.Basis using (Perm)
 
 -- ∏_c h_c! = (a!)ᵏ for k columns of length a
 rect-factorials : ∀ a k → product (map _! (rect a k)) ≡ (a !) ^ k

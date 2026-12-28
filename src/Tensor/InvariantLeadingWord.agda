@@ -39,7 +39,7 @@ open import Algebra.SelectedSum using (sum-nonneg; selected-sum)
 open import Arithmetic.KaramataEquality using (0≤i*i)
 open import Arithmetic.LatticeWord using (letter; pre; pre-zero)
 open import Arithmetic.SpechtLeading using (_<ˡ_; here; there)
-open import Tensor.WordBasis using (Word; inner; I-diag; I-off)
+open import Word.Basis using (Word; inner; I-diag; I-off)
 open import Tensor.SLAction using (Tensor)
 open import Tensor.InvariantWeight using (E; cnt; E-cong; E-zero; h-formula)
 

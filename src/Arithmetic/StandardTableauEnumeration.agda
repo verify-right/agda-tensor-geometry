@@ -33,7 +33,7 @@ open import Relation.Nullary.Decidable using (_→?_)
 
 open import Arithmetic.ColumnReadOrder using (module Tableaux)
 open import Arithmetic.LabelEnumeration QP.+-*-commutativeRing using (lookup-injective)
-open import Tensor.WordBasis using (wix; wenum; wenum-wix; wix-wenum)
+open import Word.Basis using (wix; wenum; wenum-wix; wix-wenum)
 
 module _ {n : ℕ} (cell : Fin n → ℕ × ℕ) where
   open Tableaux cell

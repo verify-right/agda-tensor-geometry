@@ -48,8 +48,8 @@ open import Matrix.Determinant Z.+-*-commutativeRing using (det)
 open import Matrix.GramProjector Z.+-*-commutativeRing using (Cancel; left-adjugate)
 open import Algebra.Properties.CommutativeMonoid.Sum R.+-commutativeMonoid using (sum; sum-cong-≋; ∑-distrib-+; ∑-comm; sum-replicate-zero)
 open import Algebra.Properties.Semiring.Sum R.semiring using (*-distribˡ-sum; *-distribʳ-sum)
-open import Tensor.WordBasis using (Word; Perm)
-open import Tensor.SpechtColumns using (size; column-vector)
+open import Word.Basis using (Word; Perm)
+open import Word.SpechtColumns using (size; column-vector)
 open import Arithmetic.BeltRelation Z.+-*-commutativeRing using (lc; lc-cong; bind; lc-bind)
 open import Arithmetic.SpechtVector
 open import Arithmetic.SpechtStandard

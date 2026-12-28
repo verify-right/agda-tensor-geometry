@@ -20,7 +20,7 @@ open import Data.Integer.Base as ZB using (ℤ; +_; -[1+_])
 import Data.Integer.Properties as Z
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
-open import Tensor.WordBasis using (Perm)
+open import Word.Basis using (Perm)
 open import Arithmetic.SpechtStandard using (tab)
 open import Arithmetic.BeltRelation Z.+-*-commutativeRing using (lc)
 open import Arithmetic.BracketStraightening

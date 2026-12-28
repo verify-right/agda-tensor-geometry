@@ -43,8 +43,8 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans
 import Algebra.Properties.CommutativeMonoid.Sum Q.*-1-commutativeMonoid as ∏
 open import Algebra.RationalAMGM using (ν; ν-+; ν-*; qprod)
 open import Arithmetic.IntegerRational using (ι)
-open import Tensor.WordBasis using (Perm)
-open import Tensor.SpechtColumns using (size)
+open import Word.Basis using (Perm)
+open import Word.SpechtColumns using (size)
 open import Arithmetic.AdjacentSwap using (swap; swap-x; swap-y; swap-mono; swap-invol)
 open import Arithmetic.SpechtVector using (rect; box)
 open import Arithmetic.SpechtStandard using (StdTab; tab; col-inc; row-inc)

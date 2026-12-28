@@ -4,7 +4,7 @@
 -- For a permutation p of the d = k·a positions, the bracket tensor
 --     Δ_p(w) = Δ_a^{⊗k}(p·w) = ∏_{blocks} ε(letters of w at the positions of the block)
 -- is the Specht vector of the tableau whose columns are the blocks p(1..a), p(a+1..2a), … up to
--- the sign of sorting each block (`Tensor.SpechtColumns.tableau-vector`). Because the action
+-- the sign of sorting each block (`Word.SpechtColumns.tableau-vector`). Because the action
 -- g^{⊗d} commutes with position permutations (`Tensor.WordCovariance.act-power-act`) and
 -- multiplies Δ_a^{⊗k} by det(g)^k (`Tensor.DeterminantTensorPower.covariance-Δpow`):
 --   * `bracket-covariant`: g^{⊗d} Δ_p = det(g)^k · Δ_p for every integer matrix g;
@@ -28,7 +28,7 @@ private module R = CommutativeRing Z.+-*-commutativeRing
 
 open import Matrix.Determinant Z.+-*-commutativeRing using (det)
 open import Matrix.Base R.semiring using (Matrix)
-open import Tensor.WordBasis using (Word; Perm; act)
+open import Word.Basis using (Word; Perm; act)
 open import Tensor.DeterminantTensor using (act-power)
 open import Tensor.DeterminantTensorPower using (Δpow; powZ)
 open import Tensor.WordCovariance using (act-power-act)

@@ -37,9 +37,9 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans
 import Algebra.Properties.CommutativeMonoid.Sum Q.*-1-commutativeMonoid as ∏
 open import Algebra.RationalAMGM using (ν; ν-+; qprod)
 open import Arithmetic.IntegerRational using (ι; injective)
-open import Tensor.WordBasis using (Perm)
-open import Tensor.WordActionCompose using (idₚ)
-open import Tensor.SpechtColumns using (size)
+open import Word.Basis using (Perm)
+open import Word.ActionCompose using (idₚ)
+open import Word.SpechtColumns using (size)
 open import Arithmetic.AdjacentSwap using (swap; swap-mono; swap-invol; swap-x; swap-y)
 open import Arithmetic.SpechtVector using (rect; box; rowword; lookup-rowword; box-surjective)
 open import Arithmetic.SpechtStandard using (StdTab; tab; col-inc; row-inc; _≈π_; box-col-injective)

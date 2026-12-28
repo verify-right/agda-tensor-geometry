@@ -3,7 +3,7 @@
 --
 -- Setting. A rectangular tableau has `a` rows and `k` columns, d = k·a boxes. The boxes are numbered
 -- column by column: `box c r` is the box in column c, row r. A tableau is a bijection t from boxes to the
--- entries 1..d (`Tensor.WordBasis.Perm`; `t.π b` is the entry in box b).
+-- entries 1..d (`Word.Basis.Perm`; `t.π b` is the entry in box b).
 --
 --  * The word of t is ρ_t : entries → rows, ρ_t(e) = row of the box holding e (`rho`). It indexes the
 --    basis tensor w_t = e_{ρ_t} of V^{⊗d}, V = ℤ^a.
@@ -12,7 +12,7 @@
 --    over the columns of the sign ε of the letters of w placed in that column,
 --        v_t(w) = ∏_c ε(w_{t(c,0)}, …, w_{t(c,a−1)}),
 --    where ε vanishes on words with a repeated letter (`Matrix.Determinant.Sign`). This is
---    `Tensor.SpechtColumns.tableau-vector`; this module reuses it unchanged and does not prove the
+--    `Word.SpechtColumns.tableau-vector`; this module reuses it unchanged and does not prove the
 --    equality of the two descriptions of v_t. The results below are stated for the ε-form.
 --
 -- Results.
@@ -39,9 +39,9 @@ open import Relation.Nullary using (¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 
 open import Matrix.Determinant.Sign Z.+-*-commutativeRing using (ε; Pr; sgn; sgn-self; ε-identity)
-open import Tensor.WordBasis using (Word; Perm; act)
-open import Tensor.WordPermutation using (inv; act-inv)
-open import Tensor.SpechtColumns using (Shape; size; column-vector; tableau-vector; column-vector-++)
+open import Word.Basis using (Word; Perm; act)
+open import Word.Permutation using (inv; act-inv)
+open import Word.SpechtColumns using (Shape; size; column-vector; tableau-vector; column-vector-++)
 
 ------------------------------------------------------------------------
 -- Words with distinct letters

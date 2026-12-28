@@ -15,7 +15,7 @@
 --     reindexing of word sums by a bijection; it is not formalized here.)
 -- This is the elementary setting of the determinant tensor and Specht vectors of
 -- Chen–Yuan, arXiv:2611.28474v2 (theorem numbers not checked here).
-module Tensor.WordBasis where
+module Word.Basis where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _^_)
 open import Data.Fin.Base as Fin using (Fin; zero; suc; combine; remQuot)

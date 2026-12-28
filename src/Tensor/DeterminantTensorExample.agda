@@ -10,7 +10,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
 open import Matrix.Determinant Z.+-*-commutativeRing using (det)
 open import Matrix.Determinant.Sign Z.+-*-commutativeRing using (ε)
-open import Tensor.WordBasis using (Word; inner)
+open import Word.Basis using (Word; inner)
 open import Tensor.DeterminantTensor using (Δ; act-power)
 open import Tensor.DeterminantTensorPower using (Δpow)
 

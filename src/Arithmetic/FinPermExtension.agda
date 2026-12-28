@@ -2,7 +2,7 @@
 -- Extension of a permutation of Fin d to a map ℕ → ℕ, and the clamped restriction ℕ → ℕ to Fin d → Fin d.
 --
 -- Setting. `Arithmetic.PermGroupAlgebra` works with Perm = ℕ → ℕ; the word basis of
--- `Tensor.WordBasis` uses the records `Perm d` of mutually inverse maps of `Fin d`. This module connects them.
+-- `Word.Basis` uses the records `Perm d` of mutually inverse maps of `Fin d`. This module connects them.
 --   * `ext p`:    the extension of p : Perm d by the identity outside {0,…,d-1}.
 --   * `ext-id`, `ext-∘`, `ext-cong`, `ext-inv`: ext is a monoid homomorphism (pointwise equalities),
 --     with `_∘ₚ_`, `idₚ` the composition and identity of the records. Hence Perm d acts on any
@@ -22,9 +22,9 @@ open import Data.Empty using (⊥-elim)
 open import Relation.Nullary.Decidable using (Dec; yes; no)
 open import Relation.Binary.PropositionalEquality
 
-import Tensor.WordBasis as W
+import Word.Basis as W
 open W using (Perm)
-open import Tensor.WordPermutation using (inv)
+open import Word.Permutation using (inv)
 
 private
   module P = W.Perm

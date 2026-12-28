@@ -2,12 +2,12 @@
 -- The GL-action g^{⊗d} commutes with the permutation action on tensors.
 --
 -- A tensor is a coefficient function x : Word a d → ℤ. Positions act by (σ·x)(w) = x(σ·w)
--- (`Tensor.WordBasis.act`) and a matrix g by (g^{⊗d} x)(w) = Σ_v ∏ᵢ g(wᵢ,vᵢ) x(v)
+-- (`Word.Basis.act`) and a matrix g by (g^{⊗d} x)(w) = Σ_v ∏ᵢ g(wᵢ,vᵢ) x(v)
 -- (`Tensor.DeterminantTensor.act-power`).
 --   * `term-act`: ∏ᵢ g(w_{p i}, vᵢ) = ∏ⱼ g(wⱼ, v_{p⁻¹ j}), reindexing a product over positions
 --     (the product is a `sum` in the multiplicative monoid, permuted by `sum-permute`);
 --   * `act-power-act`: g^{⊗d}(σ·x) = (g^{⊗d} x)∘(σ·), from `term-act` and the invariance
---     `Tensor.WordPermutation.box-act` of the word sum;
+--     `Word.Permutation.box-act` of the word sum;
 --   * `tableau-vector-act`: σ·v_τ = v_{τ∘σ} for the permuted-tableau vector v_τ = v∘(τ·), by `act-∘`.
 -- Covariance of the column vector v itself under g (unequal heights) is not covered.
 module Tensor.WordCovariance where
@@ -28,11 +28,11 @@ private module R = CommutativeRing Z.+-*-commutativeRing
 open import Matrix.Determinant Z.+-*-commutativeRing using (box; box-cong; term)
 open import Matrix.Base R.semiring using (Matrix)
 open import Algebra.Properties.CommutativeMonoid.Sum R.*-commutativeMonoid using (sum; sum-permute; sum-cong-≋)
-open import Tensor.WordBasis using (Word; Perm; act)
-open import Tensor.WordPermutation using (box-act; inv; act-inv)
-open import Tensor.WordActionCompose using (_∘ₚ_; act-∘)
+open import Word.Basis using (Word; Perm; act)
+open import Word.Permutation using (box-act; inv; act-inv)
+open import Word.ActionCompose using (_∘ₚ_; act-∘)
 open import Tensor.DeterminantTensor using (act-power)
-open import Tensor.SpechtColumns using (Shape; size; column-vector; tableau-vector)
+open import Word.SpechtColumns using (Shape; size; column-vector; tableau-vector)
 
 private
   _⊗_ : ℤ → ℤ → ℤ

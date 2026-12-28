@@ -29,8 +29,8 @@ open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst; subst₂)
 
 open import Finite.Injection using (injective-surjective)
-open import Tensor.WordBasis using (Word; Perm)
-open import Tensor.SpechtColumns using (size)
+open import Word.Basis using (Word; Perm)
+open import Word.SpechtColumns using (size)
 open import Arithmetic.SpechtVector using (rect; rowword; box; lookup-rowword; rho)
 open import Arithmetic.SpechtStandard using (StdTab; tab; box-col-injective)
 

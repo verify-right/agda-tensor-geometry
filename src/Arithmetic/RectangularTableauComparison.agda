@@ -46,8 +46,8 @@ open import Arithmetic.SpechtStandard using (StdTab; tab; col-inc; row-inc; _≈
 open import Arithmetic.SpechtVector using (rect; box)
 open import Arithmetic.TableauBlocks using (cell-inj)
 import Arithmetic.TableauPosBridge as Bridge
-import Tensor.SpechtColumns as Columns
-open import Tensor.WordBasis using (Perm)
+import Word.SpechtColumns as Columns
+open import Word.Basis using (Perm)
 
 private
   module ∏ = Sum QP.*-1-commutativeMonoid

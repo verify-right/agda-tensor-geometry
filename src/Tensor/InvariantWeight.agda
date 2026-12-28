@@ -42,7 +42,7 @@ private module R = CommutativeRing Z.+-*-commutativeRing
 
 open import Matrix.Base R.semiring using (I)
 open import Ring.IntegerSolver Z.+-*-commutativeRing using (solve; _:=_; _:+_; _:*_; :-_; con)
-open import Tensor.WordBasis using (Word; I-diag; I-off)
+open import Word.Basis using (Word; I-diag; I-off)
 open import Tensor.SLAction using (Tensor)
 
 private

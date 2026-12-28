@@ -47,7 +47,7 @@ open import Arithmetic.SignedPermutationAction using (SPerm)
 open import Arithmetic.SignedPermutationList using (_≈ₛ_; mk≈; SPermSetoid)
 open import Arithmetic.TabloidDominance using (Tabloid)
 open import Arithmetic.TabloidInnerProduct using (form; form-cong; form-comm; form-+; form-*)
-open import Tensor.WordBasis using (wix; wenum; wenum-wix; wix-wenum)
+open import Word.Basis using (wix; wenum; wenum-wix; wix-wenum)
 
 open SPerm
 

@@ -40,8 +40,8 @@ open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst; subst₂)
 open import Algebra.Bundles using (CommutativeRing)
 
-open import Tensor.WordBasis using (Word; Perm; act; wix)
-open import Tensor.SpechtColumns using (size)
+open import Word.Basis using (Word; Perm; act; wix)
+open import Word.SpechtColumns using (size)
 open import Arithmetic.SpechtVector
 
 ------------------------------------------------------------------------

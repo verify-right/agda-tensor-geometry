@@ -23,8 +23,8 @@ open import Relation.Nullary.Decidable using (does; True; toWitness)
 open import Data.Bool.Base using (if_then_else_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
-open import Tensor.WordBasis using (Perm; wenum; wix)
-open import Tensor.SpechtColumns using (size)
+open import Word.Basis using (Perm; wenum; wix)
+open import Word.SpechtColumns using (size)
 open import Arithmetic.SpechtVector
 
 -- The entry n as an element of Fin (suc m) (truncated: callers pass n ≤ m).

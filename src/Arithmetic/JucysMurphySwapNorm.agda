@@ -14,7 +14,7 @@
 -- Proof of `cross-inner`.  X_y is self-adjoint (`Arithmetic.JucysMurphyEigenvector.jm-self-adjoint`), so
 -- ⟨X_y σT, T⟩ = ⟨σT, X_y T⟩ = β(y)⟨σT, T⟩.  By `jm-upper`, X_y σT = T + σ(X_x T) = T + β(x) σT, so
 -- ⟨X_y σT, T⟩ = ⟨T, T⟩ + β(x)⟨σT, T⟩.  Subtract.
--- `norm-intertwined` expands ⟨g, g⟩ bilinearly, with ⟨σT, σT⟩ = ⟨T, T⟩ (σ is an isometry, `Tensor.WordPermutation.inner-act`).
+-- `norm-intertwined` expands ⟨g, g⟩ bilinearly, with ⟨σT, σT⟩ = ⟨T, T⟩ (σ is an isometry, `Word.Permutation.inner-act`).
 module Arithmetic.JucysMurphySwapNorm where
 
 open import Data.Nat.Base as ℕ using (ℕ; suc)
@@ -24,8 +24,8 @@ import Data.Integer.Properties as Z
 open import Data.Integer.Solver using (module +-*-Solver)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 
-open import Tensor.WordBasis using (Word; act; inner)
-open import Tensor.WordPermutation using (inner-act)
+open import Word.Basis using (Word; act; inner)
+open import Word.Permutation using (inner-act)
 open import Arithmetic.JucysMurphyGroupAlgebra using (jmE)
 open import Arithmetic.JucysMurphyEigenvector using (inner-cong; inner-comm; inner-combination; jm-self-adjoint)
 import Arithmetic.JucysMurphySwap as S

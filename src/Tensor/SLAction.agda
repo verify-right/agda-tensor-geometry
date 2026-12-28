@@ -36,7 +36,7 @@ open import Algebra.Properties.CommutativeMonoid.Sum R.+-commutativeMonoid using
 open import Ring.IntegerSolver Z.+-*-commutativeRing using (solve; _:=_; _:*_)
 open import Shape.Category using (IsPresheaf)
 open import Tensor.Presheaf Z.+-*-commutativeRing using (power-presheaf)
-open import Tensor.WordBasis using (Word)
+open import Word.Basis using (Word)
 open import Tensor.DeterminantTensor using (act-power)
 open import Tensor.DeterminantTensorPower using (Δpow; powZ; covariance-Δpow)
 

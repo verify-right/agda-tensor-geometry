@@ -10,7 +10,7 @@
 -- `colsum a k f = Σ_{(p₁,…,p_k) ∈ (S_a)^k} ε(p₁)⋯ε(p_k) f(p₁ ++ … ++ p_k)` is defined by recursion on k,
 -- which is the factorisation of the sum over the product group C = S_a × C′ (`colsum-suc`).
 -- Results:
---   * `column-vector-colsum`: the ε-column product of `Tensor.SpechtColumns` is the signed sum of
+--   * `column-vector-colsum`: the ε-column product of `Word.SpechtColumns` is the signed sum of
 --     the basis coefficients, column-vector x = colsum (λ y → [x = y]), by the single-column Leibniz
 --     identity `Arithmetic.PermutationWordSum.leibniz` and `gram` of a concatenation (`gram-++`);
 --   * `v-eq-sum`: v_t(w) = Σ_{σ ∈ C_t} sgn(σ) [w = ρ_{σ·t}], with ρ_{σ·t} = act (inv t) y,
@@ -32,9 +32,9 @@ open import Matrix.Determinant Z.+-*-commutativeRing using (box; box-cong; box-s
 open import Matrix.Determinant.Sign Z.+-*-commutativeRing using (ε)
 open import Ring.IntegerSolver Z.+-*-commutativeRing using (solve; _:=_; _:*_)
 open import Matrix.Base (CommutativeRing.semiring Z.+-*-commutativeRing) using (I)
-open import Tensor.WordBasis using (Word; gram; Perm; act; gram-act)
-open import Tensor.WordPermutation using (inv; act-inv)
-open import Tensor.SpechtColumns using (size; column-vector; tableau-vector)
+open import Word.Basis using (Word; gram; Perm; act; gram-act)
+open import Word.Permutation using (inv; act-inv)
+open import Word.SpechtColumns using (size; column-vector; tableau-vector)
 open import Arithmetic.PermutationWordSum using (ind; leibniz)
 open import Arithmetic.SpechtVector using (rect; v)
 

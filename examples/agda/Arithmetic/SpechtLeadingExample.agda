@@ -24,7 +24,7 @@ open import Data.Empty using (⊥)
 open import Data.Bool.Base using (if_then_else_; not)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
-open import Tensor.WordBasis using (Perm; wenum; wix)
+open import Word.Basis using (Perm; wenum; wix)
 open import Arithmetic.SpechtVector
 
 private

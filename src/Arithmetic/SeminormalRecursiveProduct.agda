@@ -40,7 +40,7 @@ import Data.Rational.Properties as Q
 open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 open import Algebra.RationalAMGM using (qprod)
-open import Tensor.SpechtColumns using (size)
+open import Word.SpechtColumns using (size)
 open import Arithmetic.SpechtVector using (box) renaming (rect to columns)
 open import Arithmetic.YoungDiagram hiding (size)
 open import Arithmetic.GrowthPathFilling

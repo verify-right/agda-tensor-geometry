@@ -30,9 +30,9 @@ open import Matrix.Determinant.Transpose Z.+-*-commutativeRing using (det-transp
 open import Matrix.GramProjector Z.+-*-commutativeRing using (gram; gram-det)
 open import Matrix.GramPositive Z.+-*-commutativeRing using (rowsOf)
 open import Matrix.GramPositiveInstances using (module ℤ-gram)
-open import Tensor.WordBasis using (Word; Perm; inner; wix; wenum; wenum-wix)
-open import Tensor.WordPermutation using (box-enum)
-open import Tensor.SpechtColumns using (size)
+open import Word.Basis using (Word; Perm; inner; wix; wenum; wenum-wix)
+open import Word.Permutation using (box-enum)
+open import Word.SpechtColumns using (size)
 open import Arithmetic.SpechtVector
 open import Arithmetic.SpechtLeading
 

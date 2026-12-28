@@ -27,7 +27,7 @@ open import Algebra.Bundles using (CommutativeRing)
 open import Algebra.Properties.Semiring.Mult (CommutativeRing.semiring QP.+-*-commutativeRing) using (_×_)
 open import Arithmetic.IntegerRational using (ι; isRingHomomorphism; injective; +-homo; *-homo)
 open import Matrix.Determinant.Hom Z.+-*-commutativeRing QP.+-*-commutativeRing ι isRingHomomorphism using (box-hom)
-open import Tensor.WordBasis using (Word; inner)
+open import Word.Basis using (Word; inner)
 import Algebra.WordForm QP.+-*-commutativeRing a d as Q
 import Matrix.Determinant QP.+-*-commutativeRing as DQ
 

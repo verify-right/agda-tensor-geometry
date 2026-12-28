@@ -32,8 +32,8 @@ open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 open import Relation.Binary.Construct.Closure.ReflexiveTransitive using (Star; ε; _◅_)
 
-open import Tensor.WordBasis using (Perm)
-open import Tensor.SpechtColumns using (size)
+open import Word.Basis using (Perm)
+open import Word.SpechtColumns using (size)
 open import Arithmetic.SpechtVector using (rect; box; box-surjective)
 open import Arithmetic.SpechtStandard using (StdTab; tab; col-inc; row-inc; _≈π_)
 open import Arithmetic.AdjacentSwap

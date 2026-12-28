@@ -14,7 +14,7 @@ open import Data.List.Base using ([]; _∷_; map; tabulate; length)
 open import Data.Integer.Base using (+_; -[1+_])
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
-open import Tensor.WordBasis using (Perm)
+open import Word.Basis using (Perm)
 open import Arithmetic.SpechtVector using (v)
 open import Arithmetic.SpechtStandard using (tab)
 open import Arithmetic.StandardTableauList using (standardTableaux; module Standard)

@@ -24,7 +24,7 @@ open import Data.Bool.Base using (Bool; true; false; if_then_else_)
 open import Relation.Nullary using (¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
-open import Tensor.WordBasis using (Word)
+open import Word.Basis using (Word)
 open import Tensor.InvariantWeight using (E; cnt)
 
 T : Word 2 4 → ℤ
