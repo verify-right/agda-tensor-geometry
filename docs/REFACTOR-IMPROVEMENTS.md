@@ -77,6 +77,7 @@ No theorem was weakened, and no axiom was added. The mathematics is established;
 | The splice theorem takes the side as a Boolean; walks and rotations use the group of points | mirrored proofs | `b352ec3`, `84d67fc`, `a013b53`, `fead2ab` | +187 −347 |
 | Lemma A.10: ordered edge-cut lists and the collinear case, stated once; a weaker geometric hypothesis | repeated definitions and proofs | `1c5514e`, `53aaa2c` | +80 −205 |
 | Prime valuations, Bernoulli's inequality, truncated subtraction and five standard-library lemmas | second copies | `85b2e4f`, `02a3a68`, `02e5f49`, `8e8141d` | +50 −236 |
+| `Matrix.Concat`: `vcat` and `hcat` over any set of entries, with block, elimination, interchange and transposition laws | seven definitions of stacked or adjoined matrices, two copies of the dot product of joined rows | linear-algebra `858b739`, `5f2ee24`; `02654f3` | +168 −180, linear-algebra +342 −338 |
 
 The commits up to 24 December made the libraries 657 lines smaller. Of these lines, 632 come from `6c871ca`, which removed a second copy of a theory.
 The gain elsewhere is reuse, not length.

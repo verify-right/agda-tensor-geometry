@@ -23,12 +23,12 @@ open import Data.Nat.Properties using (+-assoc)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; module Solve)
 open import LinearAlgebra.ImageCount isField inverse nontrivial using (_∙_)
 open import LinearAlgebra.KernelBasis isField inverse nontrivial using (K)
-open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack)
+open import Matrix.Concat using (vcat)
 open import Presentation.KernelRestriction isField inverse nontrivial using (stack-nullity)
 
 module _ {m s n : ℕ} (H : Matrix m n) (π : Matrix s n) where
 
-  split-dimension : Solve.nullity H ≡ Solve.rank (π ∙ K H) + Solve.nullity (stack H π)
+  split-dimension : Solve.nullity H ≡ Solve.rank (π ∙ K H) + Solve.nullity (vcat H π)
   split-dimension = trans (sym (Solve.rank-nullity (π ∙ K H)))
     (cong (Solve.rank (π ∙ K H) +_) (sym (stack-nullity H π)))
 
@@ -43,16 +43,16 @@ data Flag (n : ℕ) : ℕ → ℕ → Set where
 
 stackAll : ∀ {m m′ n} → Matrix m n → Flag n m m′ → Matrix m′ n
 stackAll H []       = H
-stackAll H (π ∷ F)  = stackAll (stack H π) F
+stackAll H (π ∷ F)  = stackAll (vcat H π) F
 
 -- Σ_i rank (π_i ∙ K(H; π₁; …; π_{i−1})).
 gradedDimension : ∀ {m m′ n} → Matrix m n → Flag n m m′ → ℕ
 gradedDimension H []       = 0
-gradedDimension H (π ∷ F)  = Solve.rank (π ∙ K H) + gradedDimension (stack H π) F
+gradedDimension H (π ∷ F)  = Solve.rank (π ∙ K H) + gradedDimension (vcat H π) F
 
 graded-dimension-law : ∀ {m m′ n} (H : Matrix m n) (F : Flag n m m′) →
   Solve.nullity H ≡ gradedDimension H F + Solve.nullity (stackAll H F)
 graded-dimension-law H []      = refl
 graded-dimension-law H (π ∷ F) = trans (split-dimension H π)
-  (trans (cong (Solve.rank (π ∙ K H) +_) (graded-dimension-law (stack H π) F))
-         (sym (+-assoc (Solve.rank (π ∙ K H)) (gradedDimension (stack H π) F) _)))
+  (trans (cong (Solve.rank (π ∙ K H) +_) (graded-dimension-law (vcat H π) F))
+         (sym (+-assoc (Solve.rank (π ∙ K H)) (gradedDimension (vcat H π) F) _)))

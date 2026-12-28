@@ -50,7 +50,8 @@ open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Field
 open import LinearAlgebra.RankPreimage isField inverse nontrivial using (rank-same-kernel)
 open import LinearAlgebra.RankMono isField inverse nontrivial using (nullity-mono)
 open import LinearAlgebra.RankSum isField inverse nontrivial using (rank-stack)
-open import LinearAlgebra.RankSubspace isField inverse nontrivial using (stackM; stack-kernel)
+open import LinearAlgebra.RankSubspace isField inverse nontrivial using (stack-kernel)
+open import Matrix.Concat using (vcat)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (_ᵀ; rank-transpose)
 open import Tensor.RankPermutation isField inverse nontrivial using (dot-rowcong)
 open import Tensor.CutFlatten isField inverse nontrivial using (flatten; cat-uncat)
@@ -101,17 +102,17 @@ module _ {d₁ d₂ d₃ : ℕ} (U : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) (s 
     cols-at φ ku kv ‵fromℕ y = subst (λ t → dot φ (col U t y) ≡ 𝟘) (sym last) (kv y)
     cols-at φ ku kv (‵inj₁ {i = i} _) y = subst (λ t → dot φ (col U t y) ≡ 𝟘) (sym (inj i)) (flat-kernel (cutT p₀ U) ku i y)
 
-    stack-incl : ∀ φ → Kernel (stackM F₀ B) φ → Kernel (flat (cutT p₁ U)) φ
+    stack-incl : ∀ φ → Kernel (vcat F₀ B) φ → Kernel (flat (cutT p₁ U)) φ
     stack-incl φ k = kernel-flat (cutT p₁ U) (λ l y → cols-at φ (proj₁ (Equivalence.to (stack-kernel F₀ B φ) k))
                                                   (proj₂ (Equivalence.to (stack-kernel F₀ B φ) k)) (view l) y)
 
     rank-prefix≤ : Solve.rank (flat (cutT p₁ U)) ≤ Solve.rank F₀ ℕ.+ Solve.rank B
     rank-prefix≤ = ℕP.≤-trans rank≤stack (rank-stack F₀ B)
       where
-      rank≤stack : Solve.rank (flat (cutT p₁ U)) ≤ Solve.rank (stackM F₀ B)
-      rank≤stack = ℕP.+-cancelʳ-≤ (Solve.nullity (stackM F₀ B)) _ _
-        (ℕP.≤-trans (ℕP.+-monoʳ-≤ (Solve.rank (flat (cutT p₁ U))) (nullity-mono (stackM F₀ B) (flat (cutT p₁ U)) stack-incl))
-                    (ℕP.≤-reflexive (trans (Solve.rank-nullity (flat (cutT p₁ U))) (sym (Solve.rank-nullity (stackM F₀ B))))))
+      rank≤stack : Solve.rank (flat (cutT p₁ U)) ≤ Solve.rank (vcat F₀ B)
+      rank≤stack = ℕP.+-cancelʳ-≤ (Solve.nullity (vcat F₀ B)) _ _
+        (ℕP.≤-trans (ℕP.+-monoʳ-≤ (Solve.rank (flat (cutT p₁ U))) (nullity-mono (vcat F₀ B) (flat (cutT p₁ U)) stack-incl))
+                    (ℕP.≤-reflexive (trans (Solve.rank-nullity (flat (cutT p₁ U))) (sym (Solve.rank-nullity (vcat F₀ B))))))
 
   -- rᵢ = rank [M₀ … Mᵢ] − rank [M₀ … Mᵢ₋₁] ≤ rank Mᵢ.
   rk≤rank-slice : rk U s ≤ Solve.rank (λ x y → U (x , y , s , tt))

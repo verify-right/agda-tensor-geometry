@@ -32,7 +32,7 @@ open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _≤_; _^_) renaming (_+
 open import Data.List.Base using (List; []; _∷_)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 open import Data.Fin.Base using (Fin; splitAt)
-open import Data.Sum.Base using ([_,_]; inj₁; inj₂)
+open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Product.Base using (Σ; _,_)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ)
 import Data.Rational.Properties as QP
@@ -43,6 +43,7 @@ open import Tensor.Finite CS
 open import Tensor.Restriction CS using (Restricts; restricts; restricts-trans)
 open import Tensor.Legwise using (Zip; end; leg)
 open import Matrix.BlockCat (CommutativeSemiring.semiring CS) using (vcat; hcat)
+open import Matrix.Concat using (vcat-elim)
 open import Matrix.DirectSum QP.+-*-commutativeRing using (dsum; Zm)
 open import Arithmetic.RestrictionPower CS using (product-maps)
 import Data.Fin.Base as Fin
@@ -82,18 +83,12 @@ HtMat-· : ∀ {m k n} {A : Matrix m k} {B : Matrix k n} →
 HtMat-· {k = k} {A = A} {B} le hA hB i j = Ht-sum k le (λ l → Ht-* (hA i l) (hB l j))
 
 HtMat-vcat : ∀ {p q n} {A : Matrix p n} {B : Matrix q n} → HtMat h A → HtMat h B → HtMat h (vcat A B)
-HtMat-vcat {p = p} {A = A} {B} hA hB i j = go (splitAt p i)
-  where
-  go : ∀ t → Ht _ ([ (λ k → A k j) , (λ k → B k j) ] t)
-  go (inj₁ k) = hA k j
-  go (inj₂ k) = hB k j
+HtMat-vcat {h = h} {A = A} {B} hA hB = vcat-elim (λ r → ∀ j → Ht h (r j)) A B hA hB
 
 HtMat-hcat : ∀ {m p q} {A : Matrix m p} {B : Matrix m q} → HtMat h A → HtMat h B → HtMat h (hcat A B)
-HtMat-hcat {p = p} {A = A} {B} hA hB i j = go (splitAt p j)
-  where
-  go : ∀ t → Ht _ ([ (λ k → A i k) , (λ k → B i k) ] t)
-  go (inj₁ k) = hA i k
-  go (inj₂ k) = hB i k
+HtMat-hcat {p = p} hA hB i j with splitAt p j
+... | inj₁ k = hA i k
+... | inj₂ k = hB i k
 
 HtMat-Zm : ∀ {m n} → HtMat h (Zm {m} {n})
 HtMat-Zm {h = h} _ _ = Ht-0 h

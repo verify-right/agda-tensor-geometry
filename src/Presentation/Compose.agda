@@ -27,13 +27,10 @@ module Presentation.Compose {q : ℕ}
 open import Data.Fin.Properties using (_≟_; splitAt-↑ˡ; splitAt-↑ʳ)
 open import Algebra.Bundles using (CommutativeRing)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Row; Field; dot)
-open import LinearAlgebra.TensorKernelNullity isField inverse nontrivial using (stack)
+open import Data.Vec.Functional using (_++_)
+open import Matrix.Concat using (vcat)
 open import Presentation.Image isField inverse nontrivial using (annihilator; colspace⇒annihilated; annihilated⇒colspace)
 open CommutativeRing Field using (0#; -_; +-assoc; +-comm; +-identityˡ; +-identityʳ; -‿inverseˡ; -‿inverseʳ) renaming (_+_ to _⊞_)
-
--- Concatenation of vectors, matching `stack`.
-vcat : ∀ {a b} → Row a → Row b → Row (a ℕ.+ b)
-vcat {a} u w i = [ u , w ] (splitAt a i)
 
 private
   eq-neg : ∀ u w → u ⊞ w ≡ 0# → w ≡ - u
@@ -60,10 +57,10 @@ module _ {m n a b c : ℕ} (A : Matrix m a) (B : Matrix m b) (C : Matrix n b) (D
 
   -- The elimination system  M y = v(x,z).
   M : Matrix (m ℕ.+ n) b
-  M = stack B C
+  M = vcat B C
 
   v : Row a → Row c → Row (m ℕ.+ n)
-  v x z = vcat (λ i → - dot (A i) x) (λ i → - dot (D i) z)
+  v x z = (λ i → - dot (A i) x) ++ (λ i → - dot (D i) z)
 
   -- Composite presentation: N v(x,z) = 0 for the certified left annihilator N of M.
   Comp : Row a → Row c → Set
