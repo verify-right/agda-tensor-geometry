@@ -27,7 +27,7 @@ open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ)
 import Data.Rational.Properties as QP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Function.Base using (_∘_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; module ≡-Reasoning)
+open import Relation.Binary.PropositionalEquality using (_≡_; sym; trans; cong; cong₂; module ≡-Reasoning)
 
 import Algebra.Properties.CommutativeMonoid.Sum as Sum
 open import Arithmetic.JointEigenvectorProjection

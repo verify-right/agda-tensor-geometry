@@ -24,15 +24,15 @@ module Arithmetic.SeminormalBasis where
 
 open import Data.Fin.Base using (Fin)
 open import Data.Integer.Base as ℤ using (ℤ; +_)
-open import Data.List.Base using (List; []; _∷_)
+open import Data.List.Base using ([]; _∷_)
 open import Data.Nat.Base using (ℕ) renaming (_<_ to _<ℕ_)
 import Data.Nat.Properties as ℕP
-open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
+open import Data.Product.Base using (∃; _,_; proj₁; proj₂)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ)
 import Data.Rational.Properties as QP
 open import Data.Vec.Base using (lookup)
 open import Function.Base using (_∘_)
-open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; sym; trans; cong)
 
 open import Arithmetic.ColumnReadOrder using (Shape; size; cell; module Tableaux)
 open import Arithmetic.FunctionBasis

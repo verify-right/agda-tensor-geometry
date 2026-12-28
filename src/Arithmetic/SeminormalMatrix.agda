@@ -29,7 +29,7 @@ open import Data.Integer.Base as ℤ using (ℤ; +_)
 import Data.Integer.Tactic.RingSolver as ZRing
 open import Data.Nat.Base using (suc) renaming (_<_ to _<ℕ_)
 import Data.Nat.Properties as ℕP
-open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
+open import Data.Product.Base using (_,_; proj₁; proj₂)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ)
 import Data.Rational.Properties as QP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
@@ -40,7 +40,7 @@ open import Relation.Nullary using (¬_; Dec; yes; no)
 
 import Algebra.Properties.CommutativeMonoid.Sum as Sum
 open import Algebra.FinSumSupport QP.+-0-monoid using (sum-zeros; sum-single)
-open import Matrix.Base (CommutativeRing.semiring QP.+-*-commutativeRing) using (Matrix; *-distribˡ-sum)
+open import Matrix.Base (CommutativeRing.semiring QP.+-*-commutativeRing) using (Matrix)
 
 open import Arithmetic.ColumnReadOrder using (Shape; size; cell; module Tableaux)
 open import Arithmetic.FunctionBasis using (Represents; represents; combine)
@@ -50,7 +50,7 @@ open import Arithmetic.RowDescent using (Partition; colLen-mono; cell-bound)
 open import Arithmetic.SeminormalBasis using
   (dimension; tableauAt; cellAt; basis; cells-injective; index; index-cell; index-value;
    seminormalCoordinates; seminormalCoordinates-unique)
-open import Arithmetic.SeminormalSpan using (StandardCT; seminormal; transpose-spanned)
+open import Arithmetic.SeminormalSpan using (seminormal; transpose-spanned)
 open import Arithmetic.SeminormalVector using (monic; seminormal-vector)
 open import Arithmetic.JointEigenvectorProjection using (Spanned; spanned-term)
 open import Arithmetic.StandardConsecutiveEntries using (row-adjacent; column-adjacent)
@@ -58,7 +58,7 @@ open import Arithmetic.TableauBlocks using (cell-inj)
 import Arithmetic.TableauPosBridge as TPB
 open import Arithmetic.TabloidDominance using (Tabloid)
 open import Arithmetic.YoungSeminormalForm using
-  (cellOf; axialDistance; Exchanged; axial-inverse; Action; row-neighbours; column-neighbours; raise; lower;
+  (axialDistance; Exchanged; axial-inverse; Action; row-neighbours; column-neighbours; raise; lower;
    seminormal-form)
 
 private

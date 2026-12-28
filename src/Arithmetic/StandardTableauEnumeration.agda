@@ -23,7 +23,7 @@ open import Data.List.Relation.Unary.Any using (index)
 open import Data.List.Relation.Unary.Any.Properties using (lookup-index)
 open import Data.List.Relation.Unary.Unique.Propositional using (Unique)
 import Data.List.Relation.Unary.Unique.Propositional.Properties as UniqueP
-open import Data.Nat.Base using (ℕ; _^_)
+open import Data.Nat.Base using (ℕ)
 open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
 import Data.Rational.Properties as QP
 open import Data.Vec.Base as Vec using (Vec)

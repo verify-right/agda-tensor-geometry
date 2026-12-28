@@ -10,7 +10,7 @@
 
 module Arithmetic.PolytabloidNorm where
 
-open import Data.Bool.Base using (Bool; true; false)
+open import Data.Bool.Base using (true; false)
 open import Data.Empty using (⊥-elim)
 open import Data.Fin.Base using (Fin)
 open import Data.Integer.Base as ℤ using (ℤ; +_)
@@ -22,7 +22,7 @@ open import Data.List.Relation.Unary.Any using (here; there)
 import Data.List.Relation.Unary.Unique.Setoid as UniqueS
 open import Data.Nat.Base using (ℕ; suc; _^_)
 import Data.Nat.Properties as ℕP
-open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
+open import Data.Product.Base using (_×_; _,_)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ)
 import Data.Rational.Properties as QP
 open import Data.Vec.Base using (lookup; tabulate)
@@ -38,7 +38,7 @@ open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Algebra.FinSumSupport QP.+-0-monoid using (sum-single)
 open import Algebra.RationalAMGM using (ν; ν-+)
 open import Arithmetic.ColumnGroup using (ColumnGroup; ColumnGroup-∈; ColumnGroup-unique; Cok)
-open import Arithmetic.GarnirTableau using (rowOf; colOf; rowIn; src)
+open import Arithmetic.GarnirTableau using (rowIn; src)
 open import Arithmetic.IntegerRational using (ι; +-homo)
 open import Arithmetic.JucysMurphyAdjacentTransposition using (Extensional)
 open import Arithmetic.PermutationSign using (sgnB-cong)

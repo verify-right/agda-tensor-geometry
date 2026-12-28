@@ -21,7 +21,7 @@ module Arithmetic.SeminormalTabloidNorm where
 open import Data.Fin.Base using (Fin; toℕ)
 import Data.Fin.Permutation.Components as PC
 open import Data.Nat.Base using (suc) renaming (_<_ to _<ℕ_)
-open import Data.Product.Base using (∃; _,_; proj₁; proj₂)
+open import Data.Product.Base using (∃; _,_; proj₁)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ)
 import Data.Rational.Properties as QP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)

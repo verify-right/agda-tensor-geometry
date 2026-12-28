@@ -18,7 +18,7 @@ import Algebra.Properties.CommutativeMonoid.Sum as Sum
 open import Data.Empty using (⊥-elim)
 open import Data.Fin.Base using (Fin; punchIn)
 open import Data.Fin.Properties using (punchInᵢ≢i)
-open import Data.List.Base using (List; []; _∷_)
+open import Data.List.Base using ([]; _∷_)
 open import Data.List.Relation.Unary.All using (_∷_)
 open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
@@ -27,7 +27,7 @@ import Data.Rational.Properties as QP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Data.Sum.Base using (inj₂; [_,_]′)
 open import Function.Base using (_∘_; id)
-open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; sym; trans; cong)
 
 open import Arithmetic.FunctionBasis using (Independent; combine; combine-spanned)
 open import Arithmetic.JointEigenvectorProjection
