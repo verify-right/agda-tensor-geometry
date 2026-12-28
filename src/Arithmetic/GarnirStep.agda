@@ -28,7 +28,7 @@ open import Data.Bool.Base using (Bool; true; false; _xor_)
 open import Data.Fin.Base using (Fin; _<_)
 import Data.Fin.Base as Fin
 import Data.Fin.Permutation as FP
-open import Data.Integer.Base using (ℤ; _*_; -[1+_]) renaming (+_ to pos)
+open import Data.Integer.Base using (ℤ; -[1+_]) renaming (+_ to pos)
 open import Data.List.Base using (List; []; _∷_; map; length)
 import Data.List.Properties as ListP
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
@@ -42,10 +42,9 @@ open import Data.Nat.Base using (ℕ; suc; _+_) renaming (_<_ to _<ℕ_)
 import Data.Nat.Properties as ℕP
 open import Data.Maybe.Base using (just; nothing)
 open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
-open import Data.Sum.Base using (_⊎_)
 open import Function.Bundles using (Inverse)
-open import Level using (Level; _⊔_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
+open import Level using (Level)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; subst)
 open import Relation.Nullary using (¬_)
 
 open import Arithmetic.StraighteningSetoid using (ZModuleₛ; Comb; ⟦_⟧; scale; ⟦scale⟧; Step)
@@ -182,8 +181,59 @@ module Garnir {lc lv : Level} (cs : Shape) (ρ : Representation (size cs) lc lv)
     M = toZModule Z
     module MM = ZModuleₛ M
   open Representation ρ using (W; act; ·-resp; ·-id)
-  open Signed W using (SEnd)
+  open Signed W using (SEnd; signed-sum; sg)
   open Expansion ρ Z using (terms; expansion-comb)
+
+  -- The step from a vanishing Garnir sum, for any embedding E of the two blocks and any map `tab` from
+  -- shuffles to column-standard tableaux. The Garnir sets of a tableau enter only in `garnir-step`:
+  -- here E and `tab` are variables, so that they are not normalised.
+  module FromVanishing (u : CT) {a b : ℕ} (E : Emb (a + b) n) (tab : SPerm (Fin (a + b)) → CT)
+      (smaller : ∀ r → Incr a (Inverse.to (π r)) → ¬ (∀ z → Inverse.to (π r) z ≡ z) → tab r ≺ u)
+      (C : List (SPerm (Fin n)))
+      (e : CT → MM.V)
+      (e-u : e u MM.≈ polytabloid ρ T pos C)
+      (s : SPerm (Fin (a + b)) → Bool)
+      (fixes : ∀ r → Rok a b r → ¬ (sp FP.id ≈ₛ r) → ConjFixesAt ρ T pos C (extend E r) (s r) (e (tab r)))
+      (vanish : signed-sum (map act (map (extend E) (R₀ a b))) (polytabloid ρ T pos C) MM.≈ AbelianGroup.ε W)
+      where
+    private
+      Sₛ = SPermSetoid (a + b)
+
+      g : SPerm (Fin (a + b)) → SEnd
+      g r = act (extend E r)
+
+      idₑ : SPerm (Fin (a + b))
+      idₑ = sp FP.id
+
+    R′-ok : ∀ {R′} → Perm._↭_ Sₛ (R₀ a b) (idₑ ∷ R′) → All (Rok a b) R′
+    R′-ok perm = All.tail (PermP.All-resp-↭ Sₛ (Rok-resp a b) perm (R₀-Rok a b))
+
+    step-from : ∀ R′ → Perm._↭_ Sₛ (R₀ a b) (idₑ ∷ R′) → All (λ z → ¬ (idₑ ≈ₛ z)) R′ →
+      Step M e (λ v → Standard (proj₁ v)) _≺_ u
+    step-from R′ perm nes = scale M e (-[1+ 0 ]) (terms g tab e s R′) , small , MM.trans e-u eq
+      where
+      both : All (λ r → Rok a b r × ¬ (idₑ ≈ₛ r)) R′
+      both = All.zip (R′-ok perm , nes)
+
+      fx : All (λ r → SEnd.fun (g r) (polytabloid ρ T pos C) MM.≈ sg (s r) (e (tab r))) R′
+      fx = All.map (λ {r} (k , ne) → conj-fixes-step ρ T pos C {extend E r} {s r} {e (tab r)} (fixes r k ne)) both
+
+      perm′ : _↭ₑ_ W (map act (map (extend E) (R₀ a b))) (g idₑ ∷ map g R′)
+      perm′ = subst (λ G → _↭ₑ_ W (map act (map (extend E) (R₀ a b))) (g idₑ ∷ G))
+                    (sym (ListP.map-∘ {g = act} {f = extend E} R′))
+                    (map-act-↭ ρ (PermP.map⁺ Sₛ (SPermSetoid n) (extend-cong E) perm))
+
+      eq : polytabloid ρ T pos C MM.≈ ⟦_⟧ M e (scale M e (-[1+ 0 ]) (terms g tab e s R′))
+      eq = expansion-comb g tab e s (polytabloid ρ T pos C) (g idₑ)
+             (λ f → MM.trans (·-resp {extend E idₑ} {idₚ} (mk≈ (ext-id E) (sgnB-id (a + b))) f) (·-id f))
+             (sgnB-id (a + b)) (map act (map (extend E) (R₀ a b))) R′ perm′ fx vanish
+
+      small : All (λ p → proj₂ p ≺ u) (scale M e (-[1+ 0 ]) (terms g tab e s R′))
+      small = AllP.map⁺ (AllP.map⁺ (All.map
+                (λ {r} (k , ne) → smaller r (Rok-Incr a b {r} k) (nonid a b {r} k ne)) both))
+
+    step : Step M e (λ v → Standard (proj₁ v)) _≺_ u
+    step = let R′ , perm , nes = id-once a b in step-from R′ perm nes
 
   module _ (c : ℕ) (t : Tableau) (cst : ColumnStandard t) (x y : Fin n)
            (cx : col x ≡ c) (cy : col y ≡ suc c) (rxy : row x ≡ row y)
@@ -225,37 +275,8 @@ module Garnir {lc lv : Level} (cs : Shape) (ρ : Representation (size cs) lc lv)
       big : L <ℕ a + b
       big = subst (L <ℕ_) (sym ShapeBig) (ℕP.n<1+n L)
 
-      vanish = garnir-vanishing-tableau ρ T pos pos-inj a b E cA cB L colA colB boundA boundB
-                 big C C-cols uC ∘-closed inv H⊆C tf
-
       -- the Garnir expansion of e_t
       garnir-step : Step M e (λ u → Standard (proj₁ u)) _≺_ (t , cst)
-      garnir-step with id-once a b
-      ... | R′ , perm , nes = step-from R′ perm nes
-        where
-        R′-ok : ∀ R′ → Perm._↭_ (SPermSetoid (a + b)) (R₀ a b) (sp FP.id ∷ R′) → All (Rok a b) R′
-        R′-ok R′ perm with PermP.All-resp-↭ (SPermSetoid (a + b)) (Rok-resp a b) perm (R₀-Rok a b)
-        ... | _ ∷ ok = ok
-
-        step-from : ∀ R′ → Perm._↭_ (SPermSetoid (a + b)) (R₀ a b) (sp FP.id ∷ R′) →
-          All (λ z → ¬ (sp FP.id ≈ₛ z)) R′ → Step M e (λ u → Standard (proj₁ u)) _≺_ (t , cst)
-        step-from R′ perm nes = scale M e (-[1+ 0 ]) (terms (λ r → act (extend E r)) colstdCT e s R′)
-          , small , MM.trans e-t eq
-          where
-          ok = R′-ok R′ perm
-          both : All (λ r → Rok a b r × ¬ (sp FP.id ≈ₛ r)) R′
-          both = All.zip (ok , nes)
-          fx : All (λ r → AbelianGroup._≈_ W (SEnd.fun (act (extend E r)) (polytabloid ρ T pos C))
-                                (Signed.sg W (s r) (e (colstdCT r)))) R′
-          fx = All.map (λ {r} (k , ne) → conj-fixes-step ρ T pos C {extend E r} {s r} {e (colstdCT r)} (fixes r k ne)) both
-          perm′ = map-act-↭ ρ (PermP.map⁺ (SPermSetoid (a + b)) (SPermSetoid n) (extend-cong E) perm)
-          eq = expansion-comb (λ r → act (extend E r)) colstdCT e s
-                 (polytabloid ρ T pos C) (act (extend E (sp FP.id)))
-                 (λ f → AbelianGroup.trans W (·-resp {extend E (sp FP.id)} {idₚ} (mk≈ (ext-id E) (sgnB-id (a + b))) f) (·-id f))
-                 (sgnB-id (a + b))
-                 (map act (map (extend E) (R₀ a b))) R′
-                 (subst (λ G → _↭ₑ_ W (map act (map (extend E) (R₀ a b))) (act (extend E (sp FP.id)) ∷ G))
-                        (sym (ListP.map-∘ {g = act} {f = extend E} R′)) perm′)
-                 fx vanish
-          small : All (λ p → proj₂ p ≺ (t , cst)) (scale M e (-[1+ 0 ]) (terms (λ r → act (extend E r)) colstdCT e s R′))
-          small = AllP.map⁺ (AllP.map⁺ (All.map (λ {r} (k , ne) → smaller r (Rok-Incr a b {r} k) (nonid a b {r} k ne)) both))
+      garnir-step = FromVanishing.step (t , cst) {a} {b} E colstdCT smaller C e e-t s fixes
+        (garnir-vanishing-tableau ρ T pos pos-inj a b E cA cB L colA colB boundA boundB
+           big C C-cols uC ∘-closed inv H⊆C tf)

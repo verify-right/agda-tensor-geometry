@@ -96,6 +96,8 @@ by pattern, so approximate.
 | `Matrix.Concat` (`02654f3`, linear-algebra `858b739`, `5f2ee24`, qec `9a6e9b1`) | +526 −523 (+3) | −22 | unchanged: 17 s and 18 s for the three modules with comparable runs | interchange and transposition laws; the block transpose follows from them |
 | One proof of x^q = x in a finite field (math `463c80b`) | +2 −154 (−152) | −18 | not measured | none; a copy removed |
 | `let` instead of `with`, fewer copied members (`8fed52c`) | +23 −23 (0) | −2 | `CutGrowthPrefix` 128 s → 7 s, 8.4 GB → 1.4 GB; `EPRMaskGrowthGeneral` 313 s → 9 s | none; statements unchanged |
+| Five slow modules, commits "Faster checking" of 28 December | +170 −106 (+64) | +7 | see the next table: 1,316 s → 35 s in total, largest 11.2 GB → 1.4 GB | three growth-cut theorems for the flattening-rank product, which could not be checked before |
+| Two sums of naturals in linear-algebra (`bd102d0`) | +8 −15 (−7) | −2 | not measured | none; standard library lemmas |
 
 ## Checking time
 
@@ -124,6 +126,11 @@ nothing.
 | `Arithmetic.SmithValuation` | 20 s, 4.0 GB | 4 s, 1.0 GB | `a097879` |
 | `Arithmetic.DegreePrice` | 12 s, 2.8 GB | 4 s, 0.7 GB | `9e452b5` |
 | `Finite.AbelZero` | 10 s, 2.5 GB | 3 s, 0.7 GB | `48dc7e2` |
+| `Arithmetic.TabloidDominanceSmall5` | 507 s, 8.6 GB | 4 s, 0.8 GB | 28 December |
+| `Tensor.FlatteningRankProductEPR`, with the cut theorems | 501 s, 2.3 GB | 9 s, 1.4 GB | 28 December |
+| `Arithmetic.TriangleExitExample` | 159 s, 1.1 GB | 5 s, 1.0 GB | 28 December |
+| `Arithmetic.GarnirConjFixes` | 95 s, 11.2 GB | 9 s, 1.2 GB | 28 December |
+| `Arithmetic.GarnirStep` | 54 s, 3.1 GB | 8 s, 1.2 GB | 28 December |
 
 These modules did not check within 6 GB or 600 s before:
 
