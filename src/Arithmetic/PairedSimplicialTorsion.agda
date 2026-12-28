@@ -11,13 +11,14 @@
 --
 --   `lower-torsion`   the statement for H_{i−1}(K_I);
 --   `upper-torsion`   the statement for H_i(K^{(i+1)}, K_{E∖I});
+--   `lower-order`, `upper-order`  for a set of t simplices with a nonzero t×t minor, the rank is t;
 --   `minors-gcd-≡`    two matrices whose entries are reindexings of each other have the same minor gcds.
 --
 -- A face with s vertices has dimension s − 1, so i-simplices have j+2 vertices.
 --
 -- Source: M. Tomov, Arithmetic tensor geometry and algebraic topology, Theorem 6.1 and Appendix N.1,
--- https://hexagonmath.org/pdf/2612.06018v1 . This is the homological identification used there; the gcd formula (6.1)
--- for the coefficients of the minors of A diag(w x) Bᵗ is not assembled here.
+-- https://hexagonmath.org/pdf/2612.06018v1 . This is the homological identification used there;
+-- `Arithmetic.PairedTorsionFormula` assembles the gcd formula (6.1).
 module Arithmetic.PairedSimplicialTorsion where
 
 open import Data.Bool.Base using (true; false)
@@ -34,7 +35,7 @@ open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
 open import Relation.Nullary using (Dec; yes; no; ¬_)
 open import Relation.Nullary.Decidable using (_×?_; _⊎?_; ¬?)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; sym; trans; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; cong; sym; trans; subst)
 open import Algebra.Bundles using (CommutativeRing)
 import Data.Integer.Properties as Z
 open import Matrix.Base (CommutativeRing.semiring Z.+-*-commutativeRing) using (Matrix)
@@ -43,6 +44,8 @@ open import Arithmetic.SubsetComplex using (Complex; mem; empty; down)
 open import Arithmetic.TorsionDeterminantalDivisor using (minors-gcd; minors-gcd-divides; minors-gcd-greatest)
 open import Arithmetic.IntegerRational using (ι)
 open import Arithmetic.RationalRank using (Rank)
+open import Arithmetic.RationalRankEntry using (rank-rows; rank-cols)
+open import Arithmetic.MinorGcdLaws using (nonzero-minors)
 open import Group.Torsion using (TorsionOrder)
 open import Presentation.DeletionMatrix Z.+-*-commutativeRing using (D)
 open import Arithmetic.RelativeSimplicialHomology using (module Pair; point-free)
@@ -146,43 +149,42 @@ module Paired (K : Complex v) (K? : ∀ U → Dec (mem K U)) (j : ℕ)
   ----------------------------------------------------------------------
   -- The cells of the two pairs
 
-  private
-    lower-row : ∀ U → Lower.Cell (suc j) U → All.Cell (suc j) U
-    lower-row U ((inj₁ (k , _) , c) , o) = (k , c) , o
-    lower-row U ((inj₂ h , c) , o) = (proj₁ (I⊆E U h) , c) , o
+  lower-row : ∀ U → Lower.Cell (suc j) U → All.Cell (suc j) U
+  lower-row U ((inj₁ (k , _) , c) , o) = (k , c) , o
+  lower-row U ((inj₂ h , c) , o) = (proj₁ (I⊆E U h) , c) , o
 
-    lower-row⁻ : ∀ U → All.Cell (suc j) U → Lower.Cell (suc j) U
-    lower-row⁻ U ((k , c) , o) = (inj₁ (k , NP.≤-reflexive c) , c) , o
+  lower-row⁻ : ∀ U → All.Cell (suc j) U → Lower.Cell (suc j) U
+  lower-row⁻ U ((k , c) , o) = (inj₁ (k , NP.≤-reflexive c) , c) , o
 
-    lower-I : ∀ U → Lower.Cell (suc (suc j)) U → I U
-    lower-I U ((inj₁ (_ , le) , c) , _) = ⊥-elim (NP.<-irrefl refl (subst (_≤ suc j) c le))
-    lower-I U ((inj₂ h , _) , _) = h
+  lower-I : ∀ U → Lower.Cell (suc (suc j)) U → I U
+  lower-I U ((inj₁ (_ , le) , c) , _) = ⊥-elim (NP.<-irrefl refl (subst (_≤ suc j) c le))
+  lower-I U ((inj₂ h , _) , _) = h
 
-    upper-I : ∀ U → Upper.Cell (suc (suc j)) U → I U
-    upper-I U (((k , _) , c) , o) with I? U
-    ... | yes h = h
-    ... | no h = ⊥-elim (o (inj₂ ((k , c) , h)))
+  upper-I : ∀ U → Upper.Cell (suc (suc j)) U → I U
+  upper-I U (((k , _) , c) , o) with I? U
+  ... | yes h = h
+  ... | no h = ⊥-elim (o (inj₂ ((k , c) , h)))
 
-    upper-col : ∀ U → Upper.Cell (suc (suc (suc j))) U → All.Cell (suc (suc (suc j))) U
-    upper-col U (((k , _) , c) , _) = (k , c) , nonempty c
+  upper-col : ∀ U → Upper.Cell (suc (suc (suc j))) U → All.Cell (suc (suc (suc j))) U
+  upper-col U (((k , _) , c) , _) = (k , c) , nonempty c
 
-    upper-col⁻ : ∀ U → All.Cell (suc (suc (suc j))) U → Upper.Cell (suc (suc (suc j))) U
-    upper-col⁻ U ((k , c) , _) = ((k , NP.≤-reflexive c) , c) , outside
-      where
-      outside : ¬ mem K-co U
-      outside (inj₁ (_ , le)) = NP.<-irrefl refl (NP.≤-trans (NP.n≤1+n _) (subst (_≤ suc j) c le))
-      outside (inj₂ ((_ , c′) , _)) = NP.<-irrefl (trans (sym c′) c) NP.≤-refl
+  upper-col⁻ : ∀ U → All.Cell (suc (suc (suc j))) U → Upper.Cell (suc (suc (suc j))) U
+  upper-col⁻ U ((k , c) , _) = ((k , NP.≤-reflexive c) , c) , outside
+    where
+    outside : ¬ mem K-co U
+    outside (inj₁ (_ , le)) = NP.<-irrefl refl (NP.≤-trans (NP.n≤1+n _) (subst (_≤ suc j) c le))
+    outside (inj₂ ((_ , c′) , _)) = NP.<-irrefl (trans (sym c′) c) NP.≤-refl
 
-    -- The i-simplex of K at a cell of the pair.
-    lower-E : ∀ b → All.Cell (suc (suc j)) (Lower.face (suc (suc j)) b)
-    lower-E b = let U = Lower.face (suc (suc j)) b
-                    h = lower-I U (Lower.face-cell (suc (suc j)) b)
-                in I⊆E U h , nonempty (proj₂ (I⊆E U h))
+  -- The i-simplex of K at a cell of the pair.
+  lower-E : ∀ b → All.Cell (suc (suc j)) (Lower.face (suc (suc j)) b)
+  lower-E b = let U = Lower.face (suc (suc j)) b
+                  h = lower-I U (Lower.face-cell (suc (suc j)) b)
+              in I⊆E U h , nonempty (proj₂ (I⊆E U h))
 
-    upper-E : ∀ b → All.Cell (suc (suc j)) (Upper.face (suc (suc j)) b)
-    upper-E b = let U = Upper.face (suc (suc j)) b
-                    h = upper-I U (Upper.face-cell (suc (suc j)) b)
-                in I⊆E U h , nonempty (proj₂ (I⊆E U h))
+  upper-E : ∀ b → All.Cell (suc (suc j)) (Upper.face (suc (suc j)) b)
+  upper-E b = let U = Upper.face (suc (suc j)) b
+                  h = upper-I U (Upper.face-cell (suc (suc j)) b)
+              in I⊆E U h , nonempty (proj₂ (I⊆E U h))
 
   -- The columns I of A = ∂_i, and the rows I of ∂_{i+1}.
   lower-column : Fin (Lower.cells (suc (suc j))) → Fin (All.cells (suc (suc j)))
@@ -197,27 +199,32 @@ module Paired (K : Complex v) (K? : ∀ U → Dec (mem K U)) (j : ℕ)
   Bᵗ-I : Matrix (Upper.cells (suc (suc j))) (All.cells (suc (suc (suc j))))
   Bᵗ-I a b = All.boundary (suc (suc j)) (upper-row a) b
 
-  private
-    D-faces : ∀ {U U′ W W′ : Subset v} → U ≡ U′ → W ≡ W′ → D U W ≡ D U′ W′
-    D-faces refl refl = refl
+  D-faces : ∀ {U U′ W W′ : Subset v} → U ≡ U′ → W ≡ W′ → D U W ≡ D U′ W′
+  D-faces refl refl = refl
 
-    lower-gcd : ∀ k → minors-gcd (Lower.boundary (suc j)) k ≡ minors-gcd A-I k
-    lower-gcd = minors-gcd-≡ (Lower.boundary (suc j)) A-I
-      (λ a → proj₁ (Lower.locate (suc j) _ (lower-row⁻ _ (All.face-cell (suc j) a)))) (λ b → b)
-      (λ a b → D-faces (sym (proj₂ (Lower.locate (suc j) _ (lower-row⁻ _ (All.face-cell (suc j) a)))))
-                       (proj₂ (All.locate (suc (suc j)) _ (lower-E b))))
-      (λ a → proj₁ (All.locate (suc j) _ (lower-row _ (Lower.face-cell (suc j) a)))) (λ b → b)
-      (λ a b → D-faces (sym (proj₂ (All.locate (suc j) _ (lower-row _ (Lower.face-cell (suc j) a)))))
-                       (sym (proj₂ (All.locate (suc (suc j)) _ (lower-E b)))))
+  lower-gcd : ∀ k → minors-gcd (Lower.boundary (suc j)) k ≡ minors-gcd A-I k
+  lower-gcd = minors-gcd-≡ (Lower.boundary (suc j)) A-I
+    (λ a → proj₁ (Lower.locate (suc j) _ (lower-row⁻ _ (All.face-cell (suc j) a)))) (λ b → b)
+    (λ a b → D-faces (sym (proj₂ (Lower.locate (suc j) _ (lower-row⁻ _ (All.face-cell (suc j) a)))))
+                     (proj₂ (All.locate (suc (suc j)) _ (lower-E b))))
+    (λ a → proj₁ (All.locate (suc j) _ (lower-row _ (Lower.face-cell (suc j) a)))) (λ b → b)
+    (λ a b → D-faces (sym (proj₂ (All.locate (suc j) _ (lower-row _ (Lower.face-cell (suc j) a)))))
+                     (sym (proj₂ (All.locate (suc (suc j)) _ (lower-E b)))))
 
-    upper-gcd : ∀ k → minors-gcd (Upper.boundary (suc (suc j))) k ≡ minors-gcd Bᵗ-I k
-    upper-gcd = minors-gcd-≡ (Upper.boundary (suc (suc j))) Bᵗ-I
-      (λ a → a) (λ b → proj₁ (Upper.locate (suc (suc (suc j))) _ (upper-col⁻ _ (All.face-cell (suc (suc (suc j))) b))))
-      (λ a b → D-faces (proj₂ (All.locate (suc (suc j)) _ (upper-E a)))
-                       (sym (proj₂ (Upper.locate (suc (suc (suc j))) _ (upper-col⁻ _ (All.face-cell (suc (suc (suc j))) b))))))
-      (λ a → a) (λ b → proj₁ (All.locate (suc (suc (suc j))) _ (upper-col _ (Upper.face-cell (suc (suc (suc j))) b))))
-      (λ a b → D-faces (sym (proj₂ (All.locate (suc (suc j)) _ (upper-E a))))
-                       (sym (proj₂ (All.locate (suc (suc (suc j))) _ (upper-col _ (Upper.face-cell (suc (suc (suc j))) b))))))
+  upper-gcd : ∀ k → minors-gcd (Upper.boundary (suc (suc j))) k ≡ minors-gcd Bᵗ-I k
+  upper-gcd = minors-gcd-≡ (Upper.boundary (suc (suc j))) Bᵗ-I
+    (λ a → a) (λ b → proj₁ (Upper.locate (suc (suc (suc j))) _ (upper-col⁻ _ (All.face-cell (suc (suc (suc j))) b))))
+    (λ a b → D-faces (proj₂ (All.locate (suc (suc j)) _ (upper-E a)))
+                     (sym (proj₂ (Upper.locate (suc (suc (suc j))) _ (upper-col⁻ _ (All.face-cell (suc (suc (suc j))) b))))))
+    (λ a → a) (λ b → proj₁ (All.locate (suc (suc (suc j))) _ (upper-col _ (Upper.face-cell (suc (suc (suc j))) b))))
+    (λ a b → D-faces (sym (proj₂ (All.locate (suc (suc j)) _ (upper-E a))))
+                     (sym (proj₂ (All.locate (suc (suc (suc j))) _ (upper-col _ (Upper.face-cell (suc (suc (suc j))) b))))))
+
+  lower-column-face : ∀ b → All.face (suc (suc j)) (lower-column b) ≡ Lower.face (suc (suc j)) b
+  lower-column-face b = proj₂ (All.locate (suc (suc j)) _ (lower-E b))
+
+  upper-row-face : ∀ b → All.face (suc (suc j)) (upper-row b) ≡ Upper.face (suc (suc j)) b
+  upper-row-face b = proj₂ (All.locate (suc (suc j)) _ (upper-E b))
 
   ----------------------------------------------------------------------
   -- Theorem
@@ -231,3 +238,27 @@ module Paired (K : Complex v) (K? : ∀ U → Dec (mem K U)) (j : ℕ)
     TorsionOrder (Upper.H (suc j)) (minors-gcd Bᵗ-I s)
   upper-torsion = let s , σ , t = Upper.relative-torsion (suc j)
                   in s , σ , subst (TorsionOrder (Upper.H (suc j))) (upper-gcd s) t
+
+  ----------------------------------------------------------------------
+  -- The torsion orders for a t-element set I, read off any matrix C with the minor gcds of A_I or B_Iᵗ
+
+  -- If the rank of M is at most t and the t×t minors of C do not all vanish, the rank is t.
+  private
+    pin : ∀ {m n p q c d} (T : ℕ → Set) (M : Matrix m n) (N : Matrix p q) (C : Matrix c d) →
+      (∀ k → minors-gcd M k ≡ minors-gcd N k) → (∀ k → minors-gcd C k ≡ minors-gcd N k) → ∀ t →
+      (∀ {r} → Rank (λ i j → ι (M i j)) r → r ≤ t) → minors-gcd C t ≢ 0 →
+      (∃ λ r → Rank (λ i j → ι (M i j)) r × T (minors-gcd N r)) → T (minors-gcd C t)
+    pin T M N C mn cn t small nz (r , ρ , o) = subst T (trans (sym (cn r)) (cong (minors-gcd C) r≡t)) o
+      where
+      r≡t : r ≡ t
+      r≡t = NP.≤-antisym (small ρ) (nonzero-minors M ρ λ z → nz (trans (cn t) (trans (sym (mn t)) z)))
+
+  lower-order : ∀ t {c d} (C : Matrix c d) → (∀ k → minors-gcd C k ≡ minors-gcd A-I k) →
+    Lower.cells (suc (suc j)) ≤ t → minors-gcd C t ≢ 0 → TorsionOrder (Lower.H j) (minors-gcd C t)
+  lower-order t C cn small nz = pin (λ h → TorsionOrder (Lower.H j) h) (Lower.boundary (suc j)) A-I C lower-gcd cn t
+    (λ ρ → NP.≤-trans (rank-cols ρ) small) nz lower-torsion
+
+  upper-order : ∀ t {c d} (C : Matrix c d) → (∀ k → minors-gcd C k ≡ minors-gcd Bᵗ-I k) →
+    Upper.cells (suc (suc j)) ≤ t → minors-gcd C t ≢ 0 → TorsionOrder (Upper.H (suc j)) (minors-gcd C t)
+  upper-order t C cn small nz = pin (λ h → TorsionOrder (Upper.H (suc j)) h) (Upper.boundary (suc (suc j))) Bᵗ-I C
+    upper-gcd cn t (λ ρ → NP.≤-trans (rank-rows ρ) small) nz upper-torsion
