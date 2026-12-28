@@ -101,4 +101,4 @@ defect-C-A-B = refl
 dist-slack : dist dimension C (A ∧ B) + dist dimension C (A ∨ B) + 2 ≡ dist dimension C A + dist dimension C B
 dist-slack = refl
 ''')
-open('src/Lattice/M3Example.agda','w').write('\n'.join(o))
+open('../agda-module-theory/src/Lattice/M3Example.agda','w').write('\n'.join(o))
