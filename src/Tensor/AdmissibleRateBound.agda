@@ -12,56 +12,42 @@
 --  * `remainder-bound`  Pw r ≤ bound ^ r                       (no regrouping needed);
 --  * `block-bound`      Pw (q * L + r) ≤ Pw L ^ q * Pw r;
 --  * `rate-bound`       Pw L ≤ X, r ≤ L  ⇒  Pw (q * L + r) ≤ X ^ q * (1 + bound) ^ L.
+-- The proofs are those of `Tensor.AdmissibleRateBound2` for ∼ = ≈ (`toRegrouping∼`).
 -- Values are in ℕ, so (y+ε)^L is replaced by the block bound X; no real numbers occur.
 open import Tensor.AdmissibleFunctional using (AdmissibleFunctional)
 module Tensor.AdmissibleRateBound (A : AdmissibleFunctional) where
 
 open AdmissibleFunctional A
-open import Tensor.AdmissibleRegrouping A using (Regrouping; F-++; prod)
-open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _^_; _≤_)
-open import Data.Nat.Properties
-  using (≤-refl; ≤-trans; ≤-reflexive; *-mono-≤; +-assoc; ^-monoˡ-≤; ^-monoʳ-≤;  *-assoc; *-identityˡ; n≤1+n)
-open import Data.List.Base using (replicate; length; _++_; _∷_)
-open import Relation.Binary.PropositionalEquality using (_≡_; cong; sym; refl)
+open import Tensor.AdmissibleRegrouping A using (Regrouping; toRegrouping∼; prod)
+import Tensor.AdmissibleRateBound2 A as B
+open import Data.Nat.Base using (ℕ; suc; _+_; _*_; _^_; _≤_)
+open import Data.List.Base using (replicate; _++_)
+open import Relation.Binary.PropositionalEquality using (_≡_)
 
 module _ (Rg : Regrouping) (S : Pow 1) where
+  private R = toRegrouping∼ Rg
 
   Pw : ℕ → ℕ
   Pw c = F (prod Rg (replicate c S))
 
   Pw-cong : ∀ {c d} → c ≡ d → Pw c ≡ Pw d
-  Pw-cong = cong Pw
+  Pw-cong = B.Pw-cong R S
 
   remainder-bound : ∀ r → Pw r ≤ bound ^ r
-  remainder-bound zero    = unit-F
-  remainder-bound (suc r) =
-    ≤-trans (mul S (prod Rg (replicate r S)))
-            (*-mono-≤ (bdd S) (remainder-bound r))
+  remainder-bound = B.remainder-bound R S
 
   replicate-+ : ∀ m n (x : Pow 1) → replicate (m + n) x ≡ replicate m x ++ replicate n x
-  replicate-+ zero    n x = refl
-  replicate-+ (suc m) n x = cong (x ∷_) (replicate-+ m n x)
+  replicate-+ = B.replicate-+ R S
 
   Pw-+ : ∀ m n → Pw (m + n) ≤ Pw m * Pw n
-  Pw-+ m n = ≤-trans (≤-reflexive (cong (λ l → F (prod Rg l)) (replicate-+ m n S)))
-                     (F-++ Rg (replicate m S) (replicate n S))
+  Pw-+ = B.Pw-+ R S
 
   block-bound : ∀ L q r → Pw (q * L + r) ≤ Pw L ^ q * Pw r
-  block-bound L zero    r = ≤-reflexive (sym (*-identityˡ (Pw r)))
-  block-bound L (suc q) r =
-    ≤-trans (≤-reflexive (Pw-cong (+-assoc L (q * L) r)))
-    (≤-trans (Pw-+ L (q * L + r))
-    (≤-trans (*-mono-≤ (≤-refl {Pw L}) (block-bound L q r))
-             (≤-reflexive (sym (*-assoc (Pw L) (Pw L ^ q) (Pw r))))))
+  block-bound = B.block-bound R S
 
   -- (1 + bound)^L dominates the remainder.
   remainder-const : ∀ {L r} → r ≤ L → Pw r ≤ suc bound ^ L
-  remainder-const {L} {r} r≤L =
-    ≤-trans (remainder-bound r)
-    (≤-trans (^-monoˡ-≤ r (n≤1+n bound))
-             (^-monoʳ-≤ (suc bound) r≤L))
+  remainder-const = B.remainder-const R S
 
   rate-bound : ∀ {L X} → Pw L ≤ X → ∀ q {r} → r ≤ L → Pw (q * L + r) ≤ X ^ q * suc bound ^ L
-  rate-bound {L} {X} h q r≤L =
-    ≤-trans (block-bound L q _)
-            (*-mono-≤ (^-monoˡ-≤ q h) (remainder-const r≤L))
+  rate-bound = B.rate-bound R S
