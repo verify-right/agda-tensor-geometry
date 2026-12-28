@@ -81,53 +81,53 @@ flowchart TD
 * [x] Finite mathematical foundations
   - [x] [Linear algebra and rank](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/RankSubspace.agda)
   - [x] [Tensor products](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Tensor/Product.agda)
-  - [x] [Subspace lattices](src/Presentation/Subspace.agda)
-  - [x] [Relations](src/Relation/Difunctional.agda) and [duality](src/Presentation/SignedDuality.agda)
-  - [x] [Homology and Künneth formulas over fields](src/Algebra/FieldKunneth.agda)
-  - [x] [Finite distributive lattices and adapted bases](src/Presentation/AdaptedBasis.agda)
-  - [x] [Recursive graded cancellation](src/Algebra/GradedRecursiveCancellation.agda) and [finite perturbation lemma](src/Algebra/Perturbation.agda)
-  - [x] [Arrangement homology](src/Presentation/ValueHomology.agda) and [graded Künneth formula](src/Presentation/GradedKunnethDegrees.agda) over finite fields
-  - [x] [Mapping cone exactness](src/Algebra/ConeTransfer.agda)
+  - [x] [Subspace lattices](https://github.com/verify-right/agda-module-theory/blob/develop/src/Presentation/Subspace.agda)
+  - [x] [Relations](https://github.com/verify-right/agda-module-theory/blob/develop/src/Relation/Difunctional.agda) and [duality](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Presentation/SignedDuality.agda)
+  - [x] [Homology and Künneth formulas over fields](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/FieldKunneth.agda)
+  - [x] [Finite distributive lattices and adapted bases](https://github.com/verify-right/agda-module-theory/blob/develop/src/Presentation/AdaptedBasis.agda)
+  - [x] [Recursive graded cancellation](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/GradedRecursiveCancellation.agda) and [finite perturbation lemma](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/Perturbation.agda)
+  - [x] [Arrangement homology](https://github.com/verify-right/agda-module-theory/blob/develop/src/Presentation/ValueHomology.agda) and [graded Künneth formula](https://github.com/verify-right/agda-module-theory/blob/develop/src/Presentation/GradedKunnethDegrees.agda) over finite fields
+  - [x] [Mapping cone exactness](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/ConeTransfer.agda)
 * [ ] Filtration geometry
-  - [x] [Valued lattices](src/Lattice/Valued.agda)
-  - [x] [Joint grades](src/Lattice/JointGrade.agda)
-  - [x] [Harder–Narasimhan filtrations](src/HN/Series.agda)
+  - [x] [Valued lattices](https://github.com/verify-right/agda-module-theory/blob/develop/src/Lattice/Valued.agda)
+  - [x] [Joint grades](https://github.com/verify-right/agda-module-theory/blob/develop/src/Lattice/JointGrade.agda)
+  - [x] [Harder–Narasimhan filtrations](https://github.com/verify-right/agda-module-theory/blob/develop/src/HN/Series.agda)
   - [x] [Computable HN filtrations](src/HN/FiniteProducer.agda)
-  - [x] [Dominance and uniqueness](src/HN/Uniqueness.agda)
+  - [x] [Dominance and uniqueness](https://github.com/verify-right/agda-module-theory/blob/develop/src/HN/Uniqueness.agda)
   - [x] [Canonical strict HN chains](src/HN/FlagChain.agda) and [reduced grade profiles](src/HN/FlagProfile.agda)
   - [x] [Threshold maximizers](src/HN/Threshold.agda)
-  - [x] [Jordan–Hölder length invariance](src/HN/JordanHolderPayoff.agda) for semistable integer payoffs
-  - [x] [HN games: first-mover algorithm](src/HN/Game.agda), [duality](src/HN/GameDuality.agda) and [semistability](src/HN/GameRestrict.agda)
-  - [x] [Stability](src/HN/StabilityFlags.agda) and [perturbation bounds](src/HN/PerturbationBound.agda)
+  - [x] [Jordan–Hölder length invariance](https://github.com/verify-right/agda-module-theory/blob/develop/src/HN/JordanHolderPayoff.agda) for semistable integer payoffs
+  - [x] [HN games: first-mover algorithm](https://github.com/verify-right/agda-module-theory/blob/develop/src/HN/Game.agda), [duality](src/HN/GameDuality.agda) and [semistability](src/HN/GameRestrict.agda)
+  - [x] [Stability](https://github.com/verify-right/agda-module-theory/blob/develop/src/HN/StabilityFlags.agda) and [perturbation bounds](https://github.com/verify-right/agda-module-theory/blob/develop/src/HN/PerturbationBound.agda)
   - [x] [Nested-lattice perturbations](src/HN/NestedPerturbation.agda) under supermodularity, with [sufficient conditions and counterexample](src/HN/NestedSupermodular.agda)
   - [x] [Rearrangement bounds](src/Lattice/RearrangementDistance.agda) for joint-grade tables and [Bruhat order of complete flags](src/Lattice/TableBruhat.agda)
   - [x] [Euclidean geometry on a common apartment](src/Filtration/Apartment.agda)
   - [ ] [Tensor-product filtration pairing](src/Lattice/TensorApartment.agda) — proved for split filtrations with additive grades
   - [ ] General filtration metric geometry beyond common apartments
-  - [x] [Variational minimum and quadratic objective gap](src/HN/Variational.agda)
+  - [x] [Variational minimum and quadratic objective gap](https://github.com/verify-right/agda-module-theory/blob/develop/src/HN/Variational.agda)
   - [x] [Semistability on constant-grade intervals of minimizers](src/HN/SemistableInterval.agda), starting on the HN polygon
   - [x] [Full variational characterization: rank recovery and normal form of the flag profile](src/HN/VariationalCharacterization.agda)
 * [ ] Arithmetic geometry
   - [x] [Smith normal form](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Algebra/EuclideanSmith.agda)
   - [x] [Hermite normal form](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Integer/Hermite.agda)
   - [x] [Valuations](https://github.com/verify-right/agda-number-theory/blob/develop/src/NumberTheory/Valuation.agda)
-  - [x] [Graded determinant bounds](src/Arithmetic/DeterminantGrading.agda)
-  - [x] [Majorization](src/Arithmetic/Majorization.agda)
-  - [x] [Legendre criterion](src/Arithmetic/Legendre.agda), [decidable majorization](src/Arithmetic/MajorizationDecide.agda) and [Karamata equality](src/Arithmetic/KaramataEquality.agda)
-  - [x] [Convex piecewise-linear functionals](src/Arithmetic/ConvexFunctional.agda)
-  - [x] [Sorted tensor types](src/Arithmetic/TensorType.agda) — numerical profiles
+  - [x] [Graded determinant bounds](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/DeterminantGrading.agda)
+  - [x] [Majorization](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/Majorization.agda)
+  - [x] [Legendre criterion](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/Legendre.agda), [decidable majorization](src/Arithmetic/MajorizationDecide.agda) and [Karamata equality](src/Arithmetic/KaramataEquality.agda)
+  - [x] [Convex piecewise-linear functionals](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/ConvexFunctional.agda)
+  - [x] [Sorted tensor types](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/TensorType.agda) — numerical profiles
   - [x] [Divisibility matching and diagonal tensor restriction](src/Arithmetic/DiagonalTensor.agda)
-  - [x] [Smith determinant divisibility under products](src/Arithmetic/SmithProduct.agda) and [valuation bounds for powers](src/Arithmetic/SmithPowerValuation.agda)
-  - [x] [Invariant-factor and p-adic profiles](src/Arithmetic/SmithPAdic.agda)
+  - [x] [Smith determinant divisibility under products](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/SmithProduct.agda) and [valuation bounds for powers](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/SmithPowerValuation.agda)
+  - [x] [Invariant-factor and p-adic profiles](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/SmithPAdic.agda)
   - [x] [Symmetric-power determinant formula for 2×2 matrices over commutative rings](src/Arithmetic/SymmetricPowerDeterminantGeneral.agda)
-  - [x] [Finite-prime adelic comparison at integer scale](src/Arithmetic/AdelicComparison.agda)
+  - [x] [Finite-prime adelic comparison at integer scale](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/AdelicComparison.agda)
   - [x] [Uniqueness of invariant factors](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Algebra/SmithDivisors.agda)
-  - [x] [Saturation](src/Arithmetic/Saturation.agda) and [arithmetic defects](src/Arithmetic/SaturationDefect.agda)
-  - [x] [Saturation index](src/Arithmetic/SaturationIndex.agda) and [kernel correction](src/Arithmetic/MatrixCorrection.agda)
+  - [x] [Saturation](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/Saturation.agda) and [arithmetic defects](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/SaturationDefect.agda)
+  - [x] [Saturation index](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/SaturationIndex.agda) and [kernel correction](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/MatrixCorrection.agda)
   - [x] [Cyclic Tor orders](src/Arithmetic/CyclicTor.agda) and [prime-power layer lengths](src/Arithmetic/TorLayer.agda)
   - [ ] [Integral Künneth formula](src/Arithmetic/KunnethLayer.agda) — numerical layer formula only
   - [ ] [Exact sequences](src/Arithmetic/ExactSequenceSandwich.agda) — numerical bounds from exactness certificates; general module-theoretic construction open
-  - [ ] [Relative-position inequalities](src/Arithmetic/RelativePositionTriangle.agda) — type-level triangle from certificates; general DVR bridge open
+  - [ ] [Relative-position inequalities](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/RelativePositionTriangle.agda) — type-level triangle from certificates; general DVR bridge open
 * [ ] Arithmetic descent
   - [x] [Frobenius endomorphism](https://github.com/verify-right/agda-polynomial-algebra/blob/develop/src/Algebra/Frobenius.agda)
   - [x] [Semilinear maps](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Semilinear/Map.agda)
@@ -138,20 +138,20 @@ flowchart TD
   - [x] [Frobenius-stable subspace core](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/FrobeniusCore.agda) and [trace-dual reconstruction under exact order](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/FrobeniusDescentExact.agda)
   - [x] [Weak admissibility and slope-zero semistability](src/HN/WeakAdmissibility.agda) in the finite lattice model
   - [x] [Tate twists of lattice degrees](src/HN/TateTwist.agda)
-  - [x] [Truncated lattice pairs](src/Arithmetic/TruncatedLatticePair.agda) with common adapted basis
-  - [x] [Truncated-series Smith length example](src/Presentation/LatticePairSeriesBridge.agda)
+  - [x] [Truncated lattice pairs](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/TruncatedLatticePair.agda) with common adapted basis
+  - [x] [Truncated-series Smith length example](https://github.com/verify-right/agda-module-theory/blob/develop/src/Presentation/LatticePairSeriesBridge.agda)
   - [x] [Affine fixed points and orbit drift on permutation cycles](src/Arithmetic/AffineOrbit.agda)
-  - [x] [Shtuka defect composition with kernel correction](src/Arithmetic/ShtukaExact.agda) for standard integer lattices
-  - [x] Multiplicative Hilbert 90 ([`Hilbert90Full.hilbert90`](src/Algebra/Galois/Hilbert90Full.agda), [`CharacterIndependence`](src/Algebra/Galois/CharacterIndependence.agda))
+  - [x] [Shtuka defect composition with kernel correction](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/ShtukaExact.agda) for standard integer lattices
+  - [x] Multiplicative Hilbert 90 ([`Hilbert90Full.hilbert90`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/Galois/Hilbert90Full.agda), [`CharacterIndependence`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/Galois/CharacterIndependence.agda))
   - [ ] General arithmetic shtukas
 * [ ] Quantitative resource calculus
-  - [x] [Quantitative adjunctions](src/HN/AdjunctionDefect.agda)
-  - [x] [Rank-budget transport](src/HN/BudgetedMap.agda) and [meet/join adjunction defects](src/HN/MeetJoinAdjunction.agda)
-  - [x] [Abstract defect composition and cocycle](src/Arithmetic/DefectCalculus.agda), with [nullity instance](src/Arithmetic/NullityDefect.agda)
-  - [x] [Subadditive defects have a canonical exact correction](src/Arithmetic/DefectSubadditive.agda), with [residue and truncated saturation instances](src/Arithmetic/DefectSubadditiveSaturation.agda)
-  - [x] [Smith kernel length is subadditive under matrix product](src/Arithmetic/SmithKernelDefect.agda) and [prime defect has an exact inclusion–exclusion law for diagonal matrices](src/Arithmetic/PrimeDefectComposition.agda)
+  - [x] [Quantitative adjunctions](https://github.com/verify-right/agda-module-theory/blob/develop/src/HN/AdjunctionDefect.agda)
+  - [x] [Rank-budget transport](src/HN/BudgetedMap.agda) and [meet/join adjunction defects](https://github.com/verify-right/agda-module-theory/blob/develop/src/HN/MeetJoinAdjunction.agda)
+  - [x] [Abstract defect composition and cocycle](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/DefectCalculus.agda), with [nullity instance](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/NullityDefect.agda)
+  - [x] [Subadditive defects have a canonical exact correction](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/DefectSubadditive.agda), with [residue and truncated saturation instances](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/DefectSubadditiveSaturation.agda)
+  - [x] [Smith kernel length is subadditive under matrix product](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/SmithKernelDefect.agda) and [prime defect has an exact inclusion–exclusion law for diagonal matrices](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/PrimeDefectComposition.agda)
   - [ ] Unified adjunction, saturation and matrix defect interface
-  - [x] [Integer height bounds](src/Arithmetic/HeightCalculus.agda)
+  - [x] [Integer height bounds](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/HeightCalculus.agda)
   - [x] [Resource composition](src/Algebra/ResourceComposition.agda)
   - [x] [Compositional resource certificates](src/Algebra/CertifiedChain.agda)
   - [x] [Composition of invariant-preserving stages](src/Algebra/CertifiedStage.agda) with attached resource profiles
@@ -248,7 +248,7 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [ ] Derive these price laws for the placed triangle and supply the seam and hull certificates for each cut.
     - [x] Preflat interface and price laws derived from it, with no sum law and no claim that a preflat exists: [the preflat record and derived price facts](src/Arithmetic/Preflat.agda), [adapters to copy and triangle prices](src/Arithmetic/PreflatAdapters.agda), [triangle wiring](src/Arithmetic/PreflatTriangleWiring.agda), [grouping from Kronecker triangles](src/Arithmetic/PreflatGrouping.agda) via [`kron-triangle`](src/Arithmetic/TriangleKronecker.agda), [partial-leg copy restriction](src/Arithmetic/PartialCopy.agda) and [slice regrouping](src/Arithmetic/PreflatRegroup.agda). [Binary squeeze](src/Arithmetic/BinarySqueeze.agda) and [Behrend's set with growing dimension](src/Combinatorics/BehrendCleared.agda) are checked. Open: a concrete `TensorWorld`, a preflat instance, the embedding hypotheses `emb-*`.
     - [ ] Finite Crofton price for rational sites (formal sum of Rad-weighted logarithms, lengths kept separate from prices): [sectors](src/Arithmetic/CroftonSectors.agda), [completeness](src/Arithmetic/CroftonComplete.agda), [weights](src/Arithmetic/CroftonWeight.agda), [telescoping and cut terms](src/Arithmetic/CroftonPrice.agda), [diagonal tensors](src/Arithmetic/CroftonDiagonal.agda), [full-circle wire with the 1/4 calibration](src/Arithmetic/CroftonWire.agda), [rays and scaling](src/Arithmetic/CroftonRay.agda), [circle split](src/Arithmetic/CroftonCircleList.agda). Open: the two-site wire theorem on the actual sector list, the width-convention identification, restriction, product and regrouping invariance, and the semantic order of formal sums. Formal-sum prices proved: [two sites](src/Arithmetic/CroftonTwoSitePrice.agda), [three](src/Arithmetic/CroftonThreeSitePrice.agda), [four, with a unimodality hypothesis](src/Arithmetic/CroftonFourSitePrice.agda), [any number of sites for an EPR wire](src/Arithmetic/CroftonSpectatorWireTheorem.agda), [any number of convex sites with all cuts of rank q: half the perimeter times λ(q)](src/Arithmetic/CroftonDiagonalPrice.agda) (with [convex position ⇒ unimodal](src/Arithmetic/CroftonConvexUnimodal.agda)), and [refinement invariance of the rays](src/Arithmetic/CroftonRefineRays.agda). Cone order of the log carrier with antisymmetry by integer separation: [`LogConeSeparator`](src/Arithmetic/LogConeSeparator.agda). Also proved: [carrier over ordered-group coefficients with evaluation map](src/Arithmetic/PrimeVecEvFrac.agda), [concrete tensor push and leg permutation](src/Arithmetic/TensorFlatteningFibre.agda), [arbitrary-cut ranks](src/Arithmetic/CutRank.agda), [position rank laws](src/Arithmetic/PreflatPositionLaws.agda), [per-sector duplicate-site invariance](src/Arithmetic/CroftonDedupCuts.agda), coincident-site `price-dedup`, the general push law `PreflatPricePush.WithTotal.push` (both by Codex, not re-checked here), and a [restricted one-leg `Over.Preflat` instance](examples/agda/Arithmetic/PreflatPrimeVecK1Example.agda). The general [`Over.Preflat` instance](src/Arithmetic/PreflatCroftonInstance.agda) is assembled; zero, mul, wire and push are proved, mono holds given nonnegative sector weights (open: discharge that hypothesis).
-    - [x] BC-10 / Q9, rank retention under two-error approximation (OpenAI, *Arithmetic tensor geometry*, Thm 2.1), in certified rational form: [kernel retention](src/Matrix/KernelRetention.agda) (steps 1–2), [divisibility over ℤ](src/Matrix/DeterminantDivisibility.agda) (step 3), [determinant bound](src/Matrix/DeterminantBound.agda) (step 4), [`rank-retention`](src/Matrix/RankRetentionTheorem.agda) (step 5). Open: real log₂/√ chooser of the parameter and a Y that is not a shared-index product.
+    - [x] BC-10 / Q9, rank retention under two-error approximation (OpenAI, *Arithmetic tensor geometry*, Thm 2.1), in certified rational form: [kernel retention](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Matrix/KernelRetention.agda) (steps 1–2), [divisibility over ℤ](https://github.com/verify-right/agda-module-theory/blob/develop/src/Matrix/DeterminantDivisibility.agda) (step 3), [determinant bound](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Matrix/DeterminantBound.agda) (step 4), [`rank-retention`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Matrix/RankRetentionTheorem.agda) (step 5). Open: real log₂/√ chooser of the parameter and a Y that is not a shared-index product.
     - [x] Threshold n ≥ 9900 from the price gap: [SpectralThreshold](src/Arithmetic/SpectralThreshold.agda) (conditional on the price-gap hypotheses).
     - [ ] Prove that the normalized label cost minus half the perimeter is nonnegative and cannot increase under the supporting-line cuts of Lemma A.8. Add two distant points, cut back to the original hull and let the excess tend to zero. The finite width identity is Theorem 5.3 of the Euclidean preprint cited for [ProjectionWidth](src/Arithmetic/ProjectionWidth.agda).
   - [ ] From a preflat to a spectral point at positive width (Theorem 3.5)
@@ -299,24 +299,24 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
 ### Arithmetic comparison
 
 * [ ] [Two-site comparison and arithmetic preorders](docs/TENSOR-ROADMAP.md#two-site-arithmetic-comparison)
-  - [x] [Finite Smith comparison](src/Arithmetic/AdelicComparison.agda) with explicit valuation and minor witnesses.
+  - [x] [Finite Smith comparison](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/AdelicComparison.agda) with explicit valuation and minor witnesses.
   - [ ] Group all legs at each of two sites. Reduce the rational matrix to an identity block and back to derive distance times log rank (Eto, Theorem 3.12).
-  - [x] [Prove divisibility of minors from rank loss under congruence](src/Arithmetic/MinorCongruence.agda) and [combine different approximants at distinct primes in one Smith index](src/Arithmetic/MinorPrimePower.agda).
-  - [ ] Combine the resulting product with [the Smith index bound](src/Arithmetic/SmithAMGM.agda). Reuse the minor lemma after clearing denominators in OpenAI Theorem 2.1 below.
-  - [x] [Select Kronecker minors](src/Matrix/KroneckerMinor.agda) and [compute determinants of Kronecker powers](src/Matrix/KroneckerDeterminantPower.agda).
-  - [x] [Send an invertible sandwich of a rectangular identity block to the two factors of the normal form](src/Arithmetic/TwoSiteSplitFactors.agda), including rank 0. [The normalized price of the original matrix is that rank](src/Arithmetic/TwoSiteNormalPrice.agda). [Scale a rational diagonal onto the block](src/Arithmetic/SmithRationalBlock.agda). [Transport an integer Smith equivalence to ℚ along z ↦ z/1](src/Arithmetic/SmithChangeOfScalars.agda); the divisibility chain is not transported. [The rational price equals the number of Smith pivots](src/Arithmetic/SmithRankPrice.agda), the rank used by [RankLossThreshold](src/Arithmetic/RankLossThreshold.agda). `Normalized 2` and antisymmetry stay hypotheses. The 1×1 zero matrix has price `0 × 1#`. [Every admissible height and exponent inherits the budget](src/Arithmetic/RankThresholdFamily.agda). [A supplied failure of one approximant excludes the list](src/Arithmetic/RankBudgetContradiction.agda).
-  - [ ] Choose a valuation-minimizing maximal minor for each prime. Apply the power formula and let the relative ranks of the approximants decay to obtain the two-site estimate (Eto, Proposition 5.5). [Strengthened multi-prime Smith comparison](src/Arithmetic/SmithComparison.agda) proves the finite case by integral compression instead, avoiding the separate valuation-minimizing minor search; [compressed power bounds](src/Arithmetic/SmithPowerBudget.agda) support it. The rational form is proved: [uniform ratio](src/Arithmetic/UniformRankRatio.agda), [decay ratio](src/Arithmetic/RankDecayRatio.agda), [energy bound](src/Arithmetic/EnergyRankDecay.agda), [two-site power price](src/Arithmetic/TwoSitePowerPrice.agda) and [transfer](src/Arithmetic/TwoSiteTransfer.agda). A [rational certificate](src/Arithmetic/EnergyCertificate.agda) (A,B) with A < B·rk X and an integer power comparison replace exp and log. The price-level energy hypothesis and the identification of the approximant's price with its rank stay inputs. Rank over ℚ: [computable rank](src/Arithmetic/RationalRankCompute.agda), [monotonicity under products and reindexing](src/Arithmetic/RationalRankMono.agda) and [rk(A⊗B) = rk A · rk B](src/Arithmetic/RationalRankKronecker.agda).
-  - [x] [Bound a Chinese remainder lift given multipliers and price laws](src/Arithmetic/CRTPriceBound.agda) (Eto, Lemma 6.3), and [absorb its prime-count multiplier into a slightly larger exponential rate past an explicit threshold](src/Arithmetic/CRTLoss.agda).
+  - [x] [Prove divisibility of minors from rank loss under congruence](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/MinorCongruence.agda) and [combine different approximants at distinct primes in one Smith index](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/MinorPrimePower.agda).
+  - [ ] Combine the resulting product with [the Smith index bound](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/SmithAMGM.agda). Reuse the minor lemma after clearing denominators in OpenAI Theorem 2.1 below.
+  - [x] [Select Kronecker minors](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Matrix/KroneckerMinor.agda) and [compute determinants of Kronecker powers](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Matrix/KroneckerDeterminantPower.agda).
+  - [x] [Send an invertible sandwich of a rectangular identity block to the two factors of the normal form](src/Arithmetic/TwoSiteSplitFactors.agda), including rank 0. [The normalized price of the original matrix is that rank](src/Arithmetic/TwoSiteNormalPrice.agda). [Scale a rational diagonal onto the block](src/Arithmetic/SmithRationalBlock.agda). [Transport an integer Smith equivalence to ℚ along z ↦ z/1](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/SmithChangeOfScalars.agda); the divisibility chain is not transported. [The rational price equals the number of Smith pivots](src/Arithmetic/SmithRankPrice.agda), the rank used by [RankLossThreshold](src/Arithmetic/RankLossThreshold.agda). `Normalized 2` and antisymmetry stay hypotheses. The 1×1 zero matrix has price `0 × 1#`. [Every admissible height and exponent inherits the budget](src/Arithmetic/RankThresholdFamily.agda). [A supplied failure of one approximant excludes the list](src/Arithmetic/RankBudgetContradiction.agda).
+  - [ ] Choose a valuation-minimizing maximal minor for each prime. Apply the power formula and let the relative ranks of the approximants decay to obtain the two-site estimate (Eto, Proposition 5.5). [Strengthened multi-prime Smith comparison](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/SmithComparison.agda) proves the finite case by integral compression instead, avoiding the separate valuation-minimizing minor search; [compressed power bounds](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/SmithPowerBudget.agda) support it. The rational form is proved: [uniform ratio](src/Arithmetic/UniformRankRatio.agda), [decay ratio](src/Arithmetic/RankDecayRatio.agda), [energy bound](src/Arithmetic/EnergyRankDecay.agda), [two-site power price](src/Arithmetic/TwoSitePowerPrice.agda) and [transfer](src/Arithmetic/TwoSiteTransfer.agda). A [rational certificate](src/Arithmetic/EnergyCertificate.agda) (A,B) with A < B·rk X and an integer power comparison replace exp and log. The price-level energy hypothesis and the identification of the approximant's price with its rank stay inputs. Rank over ℚ: [computable rank](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/RationalRankCompute.agda), [monotonicity under products and reindexing](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/RationalRankMono.agda) and [rk(A⊗B) = rk A · rk B](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/RationalRankKronecker.agda).
+  - [x] [Bound a Chinese remainder lift given multipliers and price laws](src/Arithmetic/CRTPriceBound.agda) (Eto, Lemma 6.3), and [absorb its prime-count multiplier into a slightly larger exponential rate past an explicit threshold](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/CRTLoss.agda).
   - [x] Compare sign restrictions on integral tensors (Eto, Theorem 4.3): [bound each output entry of a sign-restricted action by the input's ℓ₁ norm](src/Arithmetic/SignEntry.agda) (E3), [the ℓ₁ norm is multiplicative under Kronecker products and powers](src/Arithmetic/SignNormPower.agda), [expand an integer as k signed binary digits](src/Arithmetic/SignedDigits.agda) (E4), [count the resulting terms exactly](src/Arithmetic/SignTermCount.agda) and [bound the discarded high-height terms](src/Arithmetic/SignTail.agda). The dyadic restriction preorder ⪯M ([definition](src/Arithmetic/DyadicRestriction.agda), [reflexivity](src/Arithmetic/DyadicRestrictionRefl.agda), [transitivity](src/Arithmetic/DyadicRestrictionTransitive.agda)) and its [⊗ compatibility over bounded entry height](src/Arithmetic/DyadicRestrictionOtimes5.agda) are proved; correspondence with the paper's Definition 5.1 is unresolved and ⊕ compatibility at the approximation level is open. Keep the [ordinary versus modular restriction question](docs/TENSOR-ROADMAP.md#research-questions) separate.
 * [ ] [Arithmetic tensor geometry](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf)
   - [ ] Rank across one cut under a norm error and a divisible error (§2)
     - [x] [Integer matrix decompositions and decidable relative error tests](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Integer/TwoError.agda), with [squared Frobenius norms of Kronecker products and powers](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Matrix/Frobenius.agda)
     - [x] [Lower bound on residual energy](https://github.com/verify-right/agda-linear-algebra/blob/e1633a8a3b0fa7303aada1072b2a004b98fa9303/src/Integer/Retention.agda) given a scaled kernel projector satisfying the diagonal and trace equations
     - [ ] Decompose the flattening of a product of shared labels into disjoint identity blocks after removing zero rows and columns. Select a block with small relative error and construct its kernel projector.
-    - [ ] Use a nonzero minor from [rational determinantal rank](src/Arithmetic/RationalRank.agda). Bound its absolute value below by divisibility and above by the Frobenius norm to obtain Theorem 2.1.
+    - [ ] Use a nonzero minor from [rational determinantal rank](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/RationalRank.agda). Bound its absolute value below by divisibility and above by the Frobenius norm to obtain Theorem 2.1.
   - [ ] From ordinary to modular spectral points (§§3–5)
     - [ ] Reuse ordinary spectral comparison, scalar extension and the curvature argument based on the fermionic crossing above. Extend the shared-label formula from whole Euclidean flats to convex regions (Theorem 4.2).
-    - [ ] Prove that dyadic approximation defines a semiring preorder. Track denominator loss and growth of the small error under local maps using [integer height bounds](src/Arithmetic/HeightCalculus.agda).
+    - [ ] Prove that dyadic approximation defines a semiring preorder. Track denominator loss and growth of the small error under local maps using [integer height bounds](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/HeightCalculus.agda).
     - [ ] Characterize this preorder by weak inequalities at every modular spectral point (Lemma 5.3). Show that comparison in any even radix implies binary comparison.
     - [ ] Preserve modular monotonicity when inserting points on segments and passing to a complete geodesic extension. Derive a uniform cube obstruction if the next flat dimension is missing.
   - [ ] Two-error bounds and existence of modular flats (§§6–15)
@@ -331,22 +331,22 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
     - [ ] Construct polynomial certificates for two-phase circuits under the controller, follower and approximation hypotheses of Lemma 17.1.
   - [ ] Gaussian cut formula for abelian codes (Appendix A)
     - [x] [Subgroup cut rank over finite fields](src/Group/SubgroupRank.agda) and [factorization of successive observation counts](src/Group/SuccessiveObservationsChain.agda)
-    - [ ] Construct digits readable from individual symbols and a decoder for feasible prefixes. Use [summation by parts](src/Finite/Abel.agda) to relate projection order to cut weights, then prove the Gaussian formula by extrusion and averaging.
+    - [ ] Construct digits readable from individual symbols and a decoder for feasible prefixes. Use [summation by parts](https://github.com/verify-right/agda-module-theory/blob/develop/src/Finite/Abel.agda) to relate projection order to cut weights, then prove the Gaussian formula by extrusion and averaging.
   - [ ] Scored exterior powers (Appendix B)
     - [ ] Use the [fixed-degree subset basis](src/Arithmetic/FermionBasis.agda) to group determinant columns by color. Track the permutation sign when splitting a sector into two blocks and prove the finite-length estimate.
     - [ ] Prove span invariance at equal position and score, then submodularity for lists whose common inputs span the ambient space. Lift the scalar support formula to the expected maximum over column bases (Theorem B.1).
 
 * [ ] Finite constructive tools for rank, valuations and resource observations ([theorem index](docs/THEOREM-INDEX.md))
-  - [x] [Specialization profiles of polynomial matrices](src/Algebra/SpecializationProfile.agda): rank, orders of invariant factors, minor orders, degree budget; [direct sums](src/Algebra/SpecializationProfile/DirectSum.agda), [Kronecker products](src/Algebra/SpecializationProfile/Kronecker.agda) and generating polynomials
-  - [x] [Finite jets](src/Algebra/JetCokernelTorsion.agda): `jetDim` is the rank of the block Toeplitz matrix of A mod t^L (`JetRankSmith`); image basis (`JetImageBasis`); K-length of coker T_L(B) is (m−rk)·L + Σ min(σᵢ,L), and (m−rk)·L + δ when all σᵢ ≤ L. Not proved: identification with M/t^L M as a K[t]-module
+  - [x] [Specialization profiles of polynomial matrices](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/SpecializationProfile.agda): rank, orders of invariant factors, minor orders, degree budget; [direct sums](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/SpecializationProfile/DirectSum.agda), [Kronecker products](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/SpecializationProfile/Kronecker.agda) and generating polynomials
+  - [x] [Finite jets](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/JetCokernelTorsion.agda): `jetDim` is the rank of the block Toeplitz matrix of A mod t^L (`JetRankSmith`); image basis (`JetImageBasis`); K-length of coker T_L(B) is (m−rk)·L + Σ min(σᵢ,L), and (m−rk)·L + δ when all σᵢ ≤ L. Not proved: identification with M/t^L M as a K[t]-module
   - [x] [Partition rank](src/Tensor/PartitionRank.agda) with [restriction](src/Tensor/PartitionRankRestrict.agda) and [field-extension descent](src/Tensor/PartitionRankExtension.agda); [bias under restriction](src/Tensor/AnalyticBiasRestrictMulti.agda) and [bias of a sum over F₂](src/Tensor/AnalyticBiasF2.agda)
   - [ ] [Halving driver](src/Tensor/HalvingDriver.agda): conditional on an explicit halving step; proved for matrices against the real zero count and partition rank. Bias of sums over F_q is proved in counting form; the ring-valued character statement over ℤ[ζ_p] is open
   - [x] [Sparse-factor calculus](src/Matrix/SparseFactor.agda); [maximal-rank compression over a field](src/Matrix/MaximalRankCompressionField.agda) with r + 2 nodes
   - [x] [Boolean quotient](https://github.com/verify-right/agda-polynomial-algebra) and [cylinder calculus](src/Tensor/Cylinder.agda); [interpolation at unit-separated nodes](https://github.com/verify-right/agda-polynomial-algebra)
-  - [x] [Plücker and ultrametric exchange](src/Arithmetic/PluckerExchange.agda), [cleared divided differences](src/Arithmetic/DividedDifference.agda), [rank form of the Smith AM–GM bound](src/Arithmetic/RankDropModP.agda), [big Dwork criterion](src/Arithmetic/BigDworkSufficient.agda)
-  - [x] [Newton–Girard](src/Algebra/NewtonGirard.agda), [tripartite margins and cycles](src/Algebra/TripartiteCycles.agda), [forest incidence inverse](src/Algebra/ForestIncidence.agda), [paired content](src/Arithmetic/PairedContent.agda), [type counting bounds](src/Arithmetic/TypeCountingLower.agda), [residuation](src/Lattice/ResiduationLift.agda)
+  - [x] [Plücker and ultrametric exchange](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/PluckerExchange.agda), [cleared divided differences](https://github.com/verify-right/agda-polynomial-algebra/blob/develop/src/Arithmetic/DividedDifference.agda), [rank form of the Smith AM–GM bound](src/Arithmetic/RankDropModP.agda), [big Dwork criterion](src/Arithmetic/BigDworkSufficient.agda)
+  - [x] [Newton–Girard](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/NewtonGirard.agda), [tripartite margins and cycles](src/Algebra/TripartiteCycles.agda), [forest incidence inverse](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/ForestIncidence.agda), [paired content](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/PairedContent.agda), [type counting bounds](src/Arithmetic/TypeCountingLower.agda), [residuation](src/Lattice/ResiduationLift.agda)
   - [x] [Torsion of relative simplicial homology as a gcd of minors](src/Arithmetic/RelativeSimplicialHomology.agda), with [the two torsion factors of a set of simplices](src/Arithmetic/PairedSimplicialTorsion.agda), the [gcd formula (6.1)](src/Arithmetic/PairedTorsionFormula.agda), restriction criterion (6.2) over [ℤ/p^h](src/Arithmetic/PairedContentModular.agda) and [ℤ_(p)](src/Arithmetic/PairedContentLocal.agda) ([tutorial](docs/RelativeHomologyTorsion.md))
-  - [x] [Coefficients of symbolic minors](src/Arithmetic/SymbolicMinorCoefficient.agda) (content of the minors of A·diag(wₑxₑ)·Bᵗ), [counting form of character orthogonality over F_q](src/Tensor/AnalyticBiasCharacter.agda) and [power sums over a prime field](src/Arithmetic/FinPrimeFieldPowerSum.agda)
+  - [x] [Coefficients of symbolic minors](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/SymbolicMinorCoefficient.agda) (content of the minors of A·diag(wₑxₑ)·Bᵗ), [counting form of character orthogonality over F_q](src/Tensor/AnalyticBiasCharacter.agda) and [power sums over a prime field](src/Arithmetic/FinPrimeFieldPowerSum.agda)
   - [x] [Matroid intersection min–max](src/Combinatorics/MatroidIntersection.agda) (cardinality): shortest augmenting paths, an optimiser returning a common independent set and a dual certificate, [graphic instance](src/Combinatorics/GraphicMatroid.agda); [graphic matroid rank and augmentation](src/Combinatorics/GraphicRank.agda). [Slice rank](src/Tensor/SliceRank.agda) with [the diagonal lower bound srk(Δ_d) = d](src/Tensor/SliceRankLower.agda)
   - [x] [Valuated matroids](src/Arithmetic/ValuatedMatroidLocal.agda): local optimality implies global optimality, [for minor valuations of an integer matrix](src/Arithmetic/ValuatedMatroidMinor.agda), with a local-search optimiser
   - [x] [Typed resource observations](src/Algebra/ResourceObservation.agda) with instances for partition rank, sparse factors, cylinders and specialization profiles; no universal spectral price is claimed
@@ -364,7 +364,7 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
   - [ ] Open: Jucys–Murphy diagonality and general det G (S8c/d), characteristic p (I-track), unequal-height covariance (CY-03), `Merge` hypothesis (CY-07)
 * [ ] Approximate restriction, torsion and valuations
   - [x] [Dyadic approximate restriction](src/Arithmetic/DyadicWeightedSelection.agda): preorder, ⊗, exact ⊕, rounding, copy count, pivot (Q3, steps 1–4)
-  - [x] [Local subrank, easy direction over ℤ₍ₚ₎](src/Tensor/LocalSubrank.agda) (PT-4, plus a weaker converse giving nonvanishing minors); [ramified valuation interface](src/Arithmetic/RamifiedValuation.agda) (QI-3); [defect laws for Smith kernels](src/Arithmetic/SmithKernelDefect.agda) (Q10)
+  - [x] [Local subrank, easy direction over ℤ₍ₚ₎](src/Tensor/LocalSubrank.agda) (PT-4, plus a weaker converse giving nonvanishing minors); [ramified valuation interface](src/Arithmetic/RamifiedValuation.agda) (QI-3); [defect laws for Smith kernels](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/SmithKernelDefect.agda) (Q10)
   - [ ] `small-block` proved; open: Q3 `zero-target`, `uniform-pad`; PT-4 total-unimodular iff; QI-3 ring laws and digit bridge
 
 ### Applications
@@ -378,8 +378,8 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
 ### Related research with different hypotheses
 
 - [Common apartments](src/Filtration/Apartment.agda) give explicit weighted Euclidean coordinates for filtrations. The spectral curvature proof must work without assuming Euclidean coordinates.
-- [Lattice submodularity](src/Lattice/Submodular.agda) uses a modular valuation. Shared-label prices require a copying inequality on site sets.
-- [Integer diagonal restriction](src/Arithmetic/DiagonalCriterion.agda) classifies two-sided matrix maps by divisibility. Multipartite restriction requires a separate linear map at each party.
+- [Lattice submodularity](https://github.com/verify-right/agda-module-theory/blob/develop/src/Lattice/Submodular.agda) uses a modular valuation. Shared-label prices require a copying inequality on site sets.
+- [Integer diagonal restriction](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/DiagonalCriterion.agda) classifies two-sided matrix maps by divisibility. Multipartite restriction requires a separate linear map at each party.
 - [Resource composition](src/Algebra/ResourceComposition.agda) supplies additive work budgets for `TensorCharge.pipeline`. Its error recurrence does not establish a spectral approximation gap.
 
 ## Scripts
@@ -394,7 +394,12 @@ CAT(0) curvature theorem. Neither convexity proof requires that theorem.
 find src -name '*.agda' -exec agda {} \;
 ```
 
-Finite tensor algebra, linear algebra and Smith normal forms
-live in [agda-linear-algebra](https://github.com/verify-right/agda-linear-algebra).
+| Library | What this one takes from it |
+|---|---|
+| [agda-linear-algebra](https://github.com/verify-right/agda-linear-algebra) | matrices, rank, Smith normal forms, presentations, finite tensor algebra |
+| [agda-module-theory](https://github.com/verify-right/agda-module-theory) | linear maps, complexes, lengths of cokernels, arrangements, slopes |
+| [agda-polynomial-algebra](https://github.com/verify-right/agda-polynomial-algebra) | polynomials and finite sums |
+| [agda-number-theory](https://github.com/verify-right/agda-number-theory) | valuations, prime exponents, prime fields |
+| [agda-probability](https://github.com/verify-right/agda-probability) | finite counting, matrices over semirings, tail bounds |
 
 Here we develop their geometric and arithmetic applications.

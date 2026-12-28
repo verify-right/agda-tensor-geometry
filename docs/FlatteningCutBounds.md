@@ -15,7 +15,7 @@ Fix the moved index at j. The remaining indices give a matrix Mⱼ. For b = 2 th
 
 Factor the horizontal matrix through r coordinates. Restrict its right factor to the columns of each block. This gives each Mⱼ a factorization through the same r coordinates. To stack the blocks, allocate r coordinates to each j and let each output row select its own group. The resulting factorization has width b r. Transposing gives the other inequality.
 
-[RationalRankBlocks.rank-row-blocks and rank-col-blocks](../src/Arithmetic/RationalRankBlocks.agda) implement this argument with [factor](../src/Arithmetic/RationalRankFactor.agda) and [rank-bound](../src/Arithmetic/RationalRankBound.agda). The block restriction uses the same principle as [Mathlib's Matrix.rank_submatrix_le](https://leanprover-community.github.io/mathlib4_docs/Mathlib/LinearAlgebra/Matrix/Rank.html#Matrix.rank_submatrix_le). The Agda proof constructs both factors directly.
+[RationalRankBlocks.rank-row-blocks and rank-col-blocks](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/RationalRankBlocks.agda) implement this argument with [factor](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/RationalRankFactor.agda) and [rank-bound](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/RationalRankBound.agda). The block restriction uses the same principle as [Mathlib's Matrix.rank_submatrix_le](https://leanprover-community.github.io/mathlib4_docs/Mathlib/LinearAlgebra/Matrix/Rank.html#Matrix.rank_submatrix_le). The Agda proof constructs both factors directly.
 
 ## Sharpness and composition
 

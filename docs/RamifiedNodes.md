@@ -52,7 +52,7 @@ quotient, Xᵇ = p, so multiplying by X moves each coefficient up one place and
 returns the last one, times p, to the front. Horner's rule repeats this step.
 For p = 3 and b = 2, (1 + 2X)(4 − X) = 4 + 7X − 2X² = −2 + 7X.
 
-[BinomialQuotient](../src/Algebra/BinomialQuotient.agda) proves the
+[BinomialQuotient](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/BinomialQuotient.agda) proves the
 correspondence for Xᵇ − c over any commutative ring R:
 
 1. Every step and every product agrees with the polynomial operation up to an
