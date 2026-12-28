@@ -6,8 +6,8 @@
 -- F₃ ≥ 4 for both (`F₃-EPR₀₁`, `F₃-EPR₀₂`).  The third rank is bounded below by restriction
 -- to the size-1 tensor (`r₂-mono`, `r₀-one`); the other two are the rank of the identity matrix I₂
 -- (`rank-cong`, `rank-identity`).  With θ = 4, `Tensor.SymmetricSpectrum.k3-growth-cut₁′` and `k3-growth-cut₂′`
--- instantiated at `flatteningRankProduct` need only the field and the scalar-count hypothesis:
---   Scalars d₁ (Σ supp rk (π t)) → 4^a ≤ ... i.e. 2^(2a) ≤ Σ rk (π t) → 4^a ≤ F₃ t.
+-- instantiated at `flatteningRankProduct` need only the field and the scalar-count hypothesis
+-- (`F₃-growth-cut₀`, `F₃-growth-cut₁`, `F₃-growth-cut₂`): 2^(2a) ≤ Σ rk (π t) implies 4^a ≤ F₃ t.
 open import Algebra.Structures using (IsCommutativeRing)
 open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin)
@@ -26,10 +26,10 @@ open import Data.Fin.Base using (zero; suc)
 open import Data.Fin.Properties using (_≟_)
 open import Data.List.Base using ([]; _∷_)
 open import Data.Vec.Base as V using ()
-open import Data.Product.Base using (Σ; _,_; proj₂)
+open import Data.Product.Base using (Σ; _,_)
 open import Data.Unit.Base using (tt)
 open import Relation.Nullary.Negation using (¬_)
-open import Relation.Binary.PropositionalEquality using (refl; sym; trans)
+open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong; subst)
 open import Algebra.Properties.CommutativeMonoid.Sum NP.+-0-commutativeMonoid using () renaming (sum to Σℕ)
 
 open import Tensor.FlatteningRankProduct isField inverse nontrivial
@@ -37,17 +37,15 @@ open import LinearAlgebra.Elimination isField _≟_ inverse using (Field)
 open import LinearAlgebra.RankPreimage isField inverse nontrivial using (rank-cong)
 open import LinearAlgebra.RankTranspose isField inverse nontrivial using (Id; rank-identity)
 open import Tensor.CutFlatten isField inverse nontrivial using (flatten)
-open import Tensor.IndexFin using (size)
 
-private
-  S = CommutativeRing.commutativeSemiring Field
-open import Tensor.Finite S using (Tensor)
-open import Tensor.Restriction S using (Restricts)
+-- The semiring is written out in each import: with a local name for it, the applications of the cut
+-- theorems below take over eight minutes.
+open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using (Tensor)
 open import Tensor.EPRGrowth using (EPRFamily)
-open import Tensor.EPRConcrete S using (EPR; eprFamily)
-open import Tensor.EPRConcrete13 S using (eprFamily13)
-open import Arithmetic.PairwiseWitness S using (E₁₃)
-open import Tensor.LegPermutation S using (swap₀₁; rot)
+open import Tensor.EPRConcrete (CommutativeRing.commutativeSemiring Field) using (EPR; eprFamily)
+open import Tensor.EPRConcrete13 (CommutativeRing.commutativeSemiring Field) using (eprFamily13)
+open import Arithmetic.PairwiseWitness (CommutativeRing.commutativeSemiring Field) using (E₁₃)
+open import Tensor.LegPermutation (CommutativeRing.commutativeSemiring Field) using (swap₀₁; rot)
 
 private
   inv′ : ∀ {x} → ¬ (x ≡ 𝟘) → Σ (Fin q) (λ y → _⊗_ x y ≡ 𝟙)
@@ -57,7 +55,7 @@ open import Tensor.PairwiseGrowthCuts Field _≟_ inv′ using (k3-growth-exact)
 open import Tensor.SymmetricSpectrum Field _≟_ inv′ using (k3-growth-cut₁′; k3-growth-cut₂′)
 open import Arithmetic.PairwiseFill Field _≟_ inv′ using (Scalars; rk)
 open import Arithmetic.PairwiseCount using (supp)
-open import Tensor.RestrictionSpectrum using (Spectrum)
+open import Tensor.RestrictionSpectrum using (OrderedMonoid)
 
 
 -- A 2 × 2 × 1 tensor whose slice is the identity has first flattening rank 2.
@@ -116,10 +114,29 @@ F₃-EPR₀₂ = NP.*-mono-≤ (NP.≤-reflexive (sym r₀-EPR₀₂))
 -- Growth bounds for the three cuts, F = F₃, θ = 4
 
 -- ^ᵥ of the monoid ℕ is the natural power, up to this lemma.
-open import Tensor.RestrictionSpectrum using (OrderedMonoid)
 open OrderedMonoid ℕ-monoid using (_^ᵥ_)
 
 ^ᵥ-≡ : ∀ θ a → θ ^ᵥ a ≡ θ ^ a
 ^ᵥ-≡ θ N.zero = refl
-^ᵥ-≡ θ (N.suc a) = Relation.Binary.PropositionalEquality.cong (θ *_) (^ᵥ-≡ θ a)
-  where open import Relation.Binary.PropositionalEquality using ()
+^ᵥ-≡ θ (N.suc a) = cong (θ *_) (^ᵥ-≡ θ a)
+
+private
+  power : ∀ a {m} → 4 ^ᵥ a ≤ m → 4 ^ a ≤ m
+  power a = subst (_≤ _) (^ᵥ-≡ 4 a)
+
+-- Cut {0} | {1,2}.
+F₃-growth-cut₀ : ∀ {d₁ d₂ d₃} (t : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) → Scalars d₂ (Σℕ (supp (rk t))) → ∀ a →
+                 2 ^ (a * 2) ≤ Σℕ (rk t) → 4 ^ a ≤ F₃ t
+F₃-growth-cut₀ t sc a floor = power a (k3-growth-exact flatteningRankProduct t sc a F₃-EPR₀₁ F₃-EPR₀₂ floor)
+
+-- Cut {1} | {0,2}.
+F₃-growth-cut₁ : ∀ {d₁ d₂ d₃} (t : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) → Scalars d₁ (Σℕ (supp (rk (swap₀₁ t)))) → ∀ a →
+                 2 ^ (a * 2) ≤ Σℕ (rk (swap₀₁ t)) → 4 ^ a ≤ F₃ t
+F₃-growth-cut₁ t sc a floor = power a
+  (k3-growth-cut₁′ flatteningRankProduct flatteningRankProduct-symmetric t sc a F₃-EPR₀₁ F₃-EPR₀₂ floor)
+
+-- Cut {2} | {0,1}.
+F₃-growth-cut₂ : ∀ {d₁ d₂ d₃} (t : Tensor (d₁ ∷ d₂ ∷ d₃ ∷ [])) → Scalars d₁ (Σℕ (supp (rk (rot t)))) → ∀ a →
+                 2 ^ (a * 2) ≤ Σℕ (rk (rot t)) → 4 ^ a ≤ F₃ t
+F₃-growth-cut₂ t sc a floor = power a
+  (k3-growth-cut₂′ flatteningRankProduct flatteningRankProduct-symmetric t sc a F₃-EPR₀₁ F₃-EPR₀₂ floor)
