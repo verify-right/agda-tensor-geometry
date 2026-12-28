@@ -18,84 +18,20 @@
 module Arithmetic.ClipExit where
 
 open import Arithmetic.ConvexSplit using (Point; add; scale)
+open import Arithmetic.EdgeCrossing using (edge-crossing)
+open import Arithmetic.EdgeCrossing public
+  using (sub-pos; sub-nonNeg; ratio; dot-add; dot-scale; split-edge; cross-lem)
 open import Arithmetic.ProjectionChain using (Vec; dot; vertices)
 open import Arithmetic.WalkChange using (Change; stays; changes; module FirstChange; first-change)
 open import Arithmetic.WalkChange public using (Walk; nil; cons)
-open import Data.List.Base using (List; []; _∷_; _++_; map)
+open import Data.List.Base using (List; _∷_; _++_; map)
 open import Data.List.Relation.Unary.All using (All)
 open import Data.List.Relation.Unary.All.Properties using (map⁺)
-open import Data.Product.Base using (_×_; _,_; ∃; proj₁; proj₂)
-open import Relation.Binary.PropositionalEquality using (subst₂; subst)
-open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _+_; _-_; _*_; -_; _≤_; _<_; 1/_; Positive; NonZero; positive)
+open import Data.Product.Base using (_,_; proj₁; proj₂)
+open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _-_; _≤_; _<_)
 import Data.Rational.Properties as Q
-open import Data.Rational.Tactic.RingSolver using (solve-∀)
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
-
--- The crossing parameter of a falling edge: t (x − y) = x − c.
-sub-pos : ∀ {x y} → y < x → 0ℚ < x - y
-sub-pos {x} {y} y<x = subst (_< x - y) (Q.+-inverseʳ y) (Q.+-monoˡ-< (- y) y<x)
-
-sub-nonNeg : ∀ {x y} → y ≤ x → 0ℚ ≤ x - y
-sub-nonNeg {x} {y} y≤x = subst (_≤ x - y) (Q.+-inverseʳ y) (Q.+-monoˡ-≤ (- y) y≤x)
-
-ratio : ∀ x y c → c ≤ x → y < c →
-  ∃ λ t → 0ℚ ≤ t × t ≤ 1ℚ × t * (x - y) ≡ x - c
-ratio x y c c≤x y<c = t , 0≤t , t≤1 , eq
-  where
-  y<x : y < x
-  y<x = Q.<-≤-trans y<c c≤x
-  0<d : 0ℚ < x - y
-  0<d = sub-pos y<x
-  instance
-    d-pos : Positive (x - y)
-    d-pos = positive 0<d
-    d-nz : NonZero (x - y)
-    d-nz = Q.pos⇒nonZero (x - y)
-  t : ℚ
-  t = (x - c) * (1/ (x - y))
-  eq : t * (x - y) ≡ x - c
-  eq = trans (Q.*-assoc (x - c) (1/ (x - y)) (x - y))
-         (trans (cong ((x - c) *_) (Q.*-inverseˡ (x - y)))
-                (Q.*-identityʳ (x - c)))
-  0≤t : 0ℚ ≤ t
-  0≤t = Q.*-cancelʳ-≤-pos (x - y)
-          (subst₂ _≤_ (sym (Q.*-zeroˡ (x - y))) (sym eq) (sub-nonNeg c≤x))
-  t≤1 : t ≤ 1ℚ
-  t≤1 = Q.*-cancelʳ-≤-pos (x - y)
-          (subst₂ _≤_ (sym eq) (sym (Q.*-identityˡ (x - y)))
-            (Q.+-monoʳ-≤ x (Q.neg-antimono-≤ (Q.<⇒≤ y<c))))
-
-dot-add : ∀ u p e → dot u (add p e) ≡ dot u p + dot u e
-dot-add (u₁ , u₂) (p₁ , p₂) (e₁ , e₂) = lem u₁ u₂ p₁ p₂ e₁ e₂
-  where
-  lem : ∀ u₁ u₂ p₁ p₂ e₁ e₂ →
-    u₁ * (p₁ + e₁) + u₂ * (p₂ + e₂) ≡ (u₁ * p₁ + u₂ * p₂) + (u₁ * e₁ + u₂ * e₂)
-  lem = solve-∀
-
-dot-scale : ∀ u t e → dot u (scale t e) ≡ t * dot u e
-dot-scale (u₁ , u₂) t (e₁ , e₂) = lem u₁ u₂ t e₁ e₂
-  where
-  lem : ∀ u₁ u₂ t e₁ e₂ → u₁ * (t * e₁) + u₂ * (t * e₂) ≡ t * (u₁ * e₁ + u₂ * e₂)
-  lem = solve-∀
-
-split-edge : ∀ t e → add (scale t e) (scale (1ℚ - t) e) ≡ e
-split-edge t (e₁ , e₂) = cong₂ _,_ (lem t e₁) (lem t e₂)
-  where
-  lem : ∀ t x → t * x + (1ℚ - t) * x ≡ x
-  lem = solve-∀
-
-cross-lem : ∀ x g t c → t * (x - (x + g)) ≡ x - c → x + t * g ≡ c
-cross-lem x g t c h = trans (lem₁ x t g) (trans (cong (λ z → x - z) (sym h′)) (sym (lem₂ x c)))
-  where
-  lem₁ : ∀ x t g → x + t * g ≡ x - (- (t * g))
-  lem₁ = solve-∀
-  lem₂ : ∀ x c → c ≡ x - (x - c)
-  lem₂ = solve-∀
-  lem₃ : ∀ x g t → t * (x - (x + g)) ≡ - (t * g)
-  lem₃ = solve-∀
-  h′ : x - c ≡ - (t * g)
-  h′ = trans (sym h) (lem₃ x g t)
+open import Data.Sum.Base using (inj₁)
+open import Relation.Binary.PropositionalEquality using (_≡_)
 
 -- The first edge of the walk that leaves ⟨u,·⟩ ≥ c.
 record Crossing (u : Vec) (c : ℚ) (p : Point) (E : List Vec) : Set where
@@ -125,13 +61,9 @@ first-exit u c p E h = from (first-change (λ x → c Q.≤? dot u x) p E h)
   from (changes X) = exits record
     { E₁ = E₁ ; E₃ = E₃ ; ed = ed ; q = q ; t = t ; walk = walk ; split = split ; before = map⁺ before
     ; inside = holds ; outside = y<c ; t≥0 = proj₁ (proj₂ R) ; t≤1 = proj₁ (proj₂ (proj₂ R))
-    ; on-line = line ; pieces = split-edge t ed }
+    ; on-line = proj₂ (proj₂ (proj₂ R)) ; pieces = split-edge t ed }
     where
     open FirstChange X
     y<c = Q.≰⇒> fails
-    R = ratio (dot u q) (dot u (add q ed)) c holds y<c
+    R = edge-crossing u q ed c (inj₁ (holds , y<c))
     t = proj₁ R
-    line : dot u (add q (scale t ed)) ≡ c
-    line = trans (dot-add u q (scale t ed)) (trans (cong (dot u q +_) (dot-scale u t ed))
-      (cross-lem (dot u q) (dot u ed) t c
-        (subst (λ y → t * (dot u q - y) ≡ dot u q - c) (dot-add u q ed) (proj₂ (proj₂ (proj₂ R))))))
