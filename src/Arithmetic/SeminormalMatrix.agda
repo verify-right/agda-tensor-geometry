@@ -15,8 +15,8 @@
 -- Example.  Shape (2,1), σ = (2 3), t_0 = 1 3 / 2, t_1 = 1 2 / 3: M = (1/2, 1 ; 3/4, −1/2).
 --
 -- References: A. Okounkov, A. Vershik, A new approach to representation theory of symmetric groups,
--- Selecta Math. 2 (1996), 581-605, §6, https://arxiv.org/abs/math/0503040;
--- G. James, A. Kerber, The Representation Theory of the Symmetric Group (1981), §3.2.
+-- Selecta Math. 2 (1996), 581-605, revised version https://arxiv.org/abs/math/0503040, Prop. 6.1;
+-- G. James, A. Kerber, The Representation Theory of the Symmetric Group (1981), §3.3 (section title only checked).
 
 module Arithmetic.SeminormalMatrix where
 

@@ -19,7 +19,9 @@
 -- box has the same entry and the same shape ν^m before and after.  The product over boxes is reduced to the one box by
 -- `qprod-point`.
 -- Numerical test: `examples/python/seminormal_rowlen.py`.
--- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, §6; setting: Chen–Yuan, arXiv:2611.28474v2
+-- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, revised version https://arxiv.org/abs/math/0503040,
+-- Prop. 6.1.  The ratio 1 − 1/D² of the squared norms follows from it and from orthogonality; the product is not stated there.
+-- Setting: Chen–Yuan, arXiv:2611.28474v2
 -- (theorem numbers not checked here).
 module Arithmetic.SeminormalRecursiveProduct where
 

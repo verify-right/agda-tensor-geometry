@@ -13,8 +13,9 @@
 -- The Jucys-Murphy elements are self-adjoint, so eigenvectors with different contents are orthogonal.  The
 -- transposition σ = (x y) preserves the inner product.  Expand ‖σ v_i‖² with σ v_i = (1/d_i) v_i + M_ij v_j.
 --
--- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996), 581-605, §6, https://arxiv.org/abs/math/0503040;
--- G. James, A. Kerber, The Representation Theory of the Symmetric Group (1981), §3.2.
+-- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996), 581-605, revised version https://arxiv.org/abs/math/0503040, Prop. 6.1
+-- (the matrices; the norms follow from them and from orthogonality);
+-- G. James, A. Kerber, The Representation Theory of the Symmetric Group (1981), §3.2 (section title only checked).
 
 module Arithmetic.SeminormalTabloidNorm where
 

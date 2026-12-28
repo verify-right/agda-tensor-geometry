@@ -17,7 +17,9 @@
 -- taken from `Arithmetic.SeminormalNorm.seminormal-norm`, which already covers all tableaux; `path-norm` restates that theorem
 -- on growth paths and is not an independent proof of it.
 -- Only rectangles are covered, because the eigenvectors are constructed for rectangles only.
--- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, §6; G. E. Murphy, J. Algebra 69 (1981) 287–297.
+-- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, revised version https://arxiv.org/abs/math/0503040,
+-- Prop. 6.1.  The ratio 1 − 1/D² of the squared norms follows from it and from orthogonality; the product is not stated there.
+-- G. E. Murphy, J. Algebra 69 (1981) 287–297 (not checked against the text).
 -- Setting: Chen–Yuan, arXiv:2611.28474v2 (theorem numbers not checked here).
 module Arithmetic.SeminormalPathNorm where
 

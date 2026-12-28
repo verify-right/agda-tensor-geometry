@@ -24,8 +24,9 @@
 -- last case follows by applying σ to the third with t and u exchanged.
 --
 -- References: A. Okounkov, A. Vershik, A new approach to representation theory of symmetric groups,
--- Selecta Math. 2 (1996), 581-605, §§4-6; G. E. Murphy, A new construction of Young's seminormal
--- representation of the symmetric groups, J. Algebra 69 (1981), 287-297.
+-- Selecta Math. 2 (1996), 581-605, revised version https://arxiv.org/abs/math/0503040, Prop. 4.1 and
+-- Prop. 6.1; G. E. Murphy, A new construction of Young's seminormal
+-- representation of the symmetric groups, J. Algebra 69 (1981), 287-297 (not checked against the text).
 -- `examples/python/seminormal_form_check.py` checks the formulas for all partitions of n ≤ 5.
 
 module Arithmetic.YoungSeminormalForm where

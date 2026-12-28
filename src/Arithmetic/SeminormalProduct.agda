@@ -11,7 +11,9 @@
 --     entries exchanged.  Then R(t) = (1 − 1/D(p, q)²) · R(t′): the order of every other pair of boxes is unchanged.
 --   * `raise`: every standard tableau is the column-filled one (entries 0, 1, 2, … down the columns) or admits such an exchange.
 --   * `R-column-filled`: R = 1 for the column-filled tableau.
--- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, §6; setting: Chen–Yuan, arXiv:2611.28474v2
+-- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996) 581–605, revised version https://arxiv.org/abs/math/0503040,
+-- Prop. 6.1.  The ratio 1 − 1/D² of the squared norms follows from it and from orthogonality; the product is not stated there.
+-- Setting: Chen–Yuan, arXiv:2611.28474v2
 -- (theorem numbers not checked here).
 module Arithmetic.SeminormalProduct where
 
