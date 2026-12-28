@@ -2,13 +2,13 @@
 
 -- General Garnir vanishing with the setoid permutation relation.
 --
--- Arithmetic.GarnirAssembly states `saturated`, `coset` and `H-closed` with propositional
--- ↭ on signed endomorphisms.  Concrete lists of permutations (Arithmetic.SignedPermutationList,
+-- Concrete lists of permutations (Arithmetic.SignedPermutationList,
 -- Arithmetic.SignedPermutationSubgroup) are permutations only up to `_≈ₛ_`: equal functions
--- and equal signs.  Here the three fields use ↭ₑ, the permutation relation over
--- `_≈ₑ_` (Arithmetic.SignedSumSetoid), and the proof of GarnirAssembly is repeated with
--- `signed-sum-↭ₛ`.
+-- and equal signs.  The hypotheses here use ↭ₑ, the permutation relation over `_≈ₑ_`
+-- (Arithmetic.SignedSumSetoid).
 --
+--   * garnir-vanishing-lists : the vanishing theorem for lists of signed endomorphisms of any torsion-free
+--     abelian group.  Arithmetic.GarnirAssembly, with propositional ↭, is an instance.
 --   * GarnirDataₛ, garnir-vanishing-abstractₛ : G e = Σ_{r∈R} sgn r · r e = 0.
 --   * Transfer: act sends ≈ₛ to ≈ₑ, hence ↭ over ≈ₛ to ↭ₑ (`map-act-↭`);
 --     `allSPerms-saturatedₑ` is the `saturated` field for A ∪ B = Fin n.
@@ -85,6 +85,18 @@ module _ {c ℓ} (V : AbelianGroup c ℓ) where
   acts-by-sign-listₛ (k ∷ H) C v₀ (p ∷ ps) =
     acts-by-sign-columnₛ k C v₀ p ∷ acts-by-sign-listₛ H C v₀ ps
 
+  -- G e = 0 for e = Σ_{c∈C} sgn c · c v₀: every c v₀ is fixed by an odd τ that pairs the list P,
+  -- R ⋆ H is a rearrangement of P, and every k ∈ H rearranges C.
+  garnir-vanishing-lists : TorsionFree V → ∀ v₀ {C R H P} →
+    All (λ k → Pairableₛ P (fun k v₀)) C → _↭ₑ_ V (R ⋆ H) P →
+    All (λ k → _↭ₑ_ V (map (k ∘_) C) C) H → (∃ λ m → length H ≡ suc m) →
+    signed-sum R (signed-sum C v₀) ≈ ε
+  garnir-vanishing-lists tf v₀ {C} {R} {H} {P} pairs coset closed (m , len) =
+    garnir-cancel V tf {R} {H} {signed-sum C v₀} m len
+      (garnir-vanishing R H (signed-sum C v₀) (acts-by-sign-listₛ H C v₀ closed)
+        (trans (signed-sum-↭ₛ V coset (signed-sum C v₀))
+          (trans (sum-column V P C v₀) (N-vanishes-generalₛ C P v₀ pairs))))
+
 ------------------------------------------------------------------------
 -- Part 2: GarnirDataₛ and the vanishing theorem
 
@@ -121,13 +133,12 @@ module _ {c ℓ} {n : ℕ} (ρ : Representation n c ℓ) where
 
   module _ {Row} (D : GarnirDataₛ Row) where
     open GarnirDataₛ D
-    open AbelianGroup W using (_≈_; ε; trans)
+    open AbelianGroup W using (_≈_; ε)
 
     private
-      Cs Rs Hs : List SEnd
+      Cs Rs : List SEnd
       Cs = map act C
       Rs = map act R
-      Hs = map act H
 
     eₛ : AbelianGroup.Carrier W
     eₛ = signed-sum Cs v₀
@@ -142,15 +153,10 @@ module _ {c ℓ} {n : ℕ} (ρ : Representation n c ℓ) where
     pairableₛ : All (λ k → Pairableₛ W Ps (fun k v₀)) Cs
     pairableₛ = AllP.map⁺ (All.map (λ {k} → pair-oneₛ k) mixed-row)
 
-    N-eₛ : signed-sum Ps eₛ ≈ ε
-    N-eₛ = trans (sum-column W Ps Cs v₀) (N-vanishes-generalₛ W Cs Ps v₀ pairableₛ)
-
     garnir-vanishing-abstractₛ : TorsionFree W → signed-sum Rs eₛ ≈ ε
-    garnir-vanishing-abstractₛ tf =
-      garnir-cancel W tf {Rs} {Hs} {eₛ} (proj₁ H-nonempty)
-        (Eq.trans (length-map act H) (proj₂ H-nonempty))
-        (garnir-vanishing Rs Hs eₛ (acts-by-sign-listₛ W Hs Cs v₀ H-closed)
-          (trans (signed-sum-↭ₛ W coset eₛ) N-eₛ))
+    garnir-vanishing-abstractₛ tf = garnir-vanishing-lists W tf v₀
+      {C = Cs} {R = Rs} {H = map act H} {P = Ps} pairableₛ coset H-closed
+      (proj₁ H-nonempty , Eq.trans (length-map act H) (proj₂ H-nonempty))
 
 ------------------------------------------------------------------------
 -- Part 3: transfer from ≈ₛ-lists of signed permutations to ≈ₑ-lists of endomorphisms

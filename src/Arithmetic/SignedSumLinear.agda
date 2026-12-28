@@ -6,7 +6,7 @@
 -- For a list P of signed endomorphisms, v ↦ Σ_{p∈P} sgn p · p v is additive and commutes
 -- with the sign action.  Hence for e = Σ_{c∈C} sgn c · c v₀,
 --     N e = Σ_{c∈C} sgn c · N (c v₀),
--- the quantity shown to vanish by Arithmetic.SignedSumPermutation.N-vanishes-general.
+-- the quantity shown to vanish by Arithmetic.GarnirAssemblySetoid.N-vanishes-generalₛ.
 -- Reference: James, LNM 682, §7 (the sum over S_{A∪B} applied to the polytabloid e_t).
 
 module Arithmetic.SignedSumLinear where

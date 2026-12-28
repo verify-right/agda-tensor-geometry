@@ -98,6 +98,7 @@ by pattern, so approximate.
 | `let` instead of `with`, fewer copied members (`8fed52c`) | +23 −23 (0) | −2 | `CutGrowthPrefix` 128 s → 7 s, 8.4 GB → 1.4 GB; `EPRMaskGrowthGeneral` 313 s → 9 s | none; statements unchanged |
 | Five slow modules, commits "Faster checking" of 28 December | +170 −106 (+64) | +7 | see the next table: 1,316 s → 35 s in total, largest 11.2 GB → 1.4 GB | three growth-cut theorems for the flattening-rank product, which could not be checked before |
 | Two sums of naturals in linear-algebra (`bd102d0`) | +8 −15 (−7) | −2 | not measured | none; standard library lemmas |
+| One proof of the Garnir vanishing theorem (`Arithmetic.GarnirAssemblySetoid.garnir-vanishing-lists`) | +54 −91 (−37) | −6 | unchanged: 6 s for `GarnirAssemblySetoid` and `PolytabloidVector` | the theorem for lists of signed endomorphisms, without tableau data; the versions for equal and for pointwise equal permutations are instances |
 
 ## Checking time
 
