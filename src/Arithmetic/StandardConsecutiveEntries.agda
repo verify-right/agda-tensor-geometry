@@ -34,7 +34,6 @@ open import Data.Nat.Base using (ℕ; suc; _+_; _≤_; _<_; _∸_; s≤s⁻¹)
 import Data.Nat.Properties as ℕP
 open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂; [_,_]′)
-open import Data.Vec.Base using (lookup)
 import Data.Vec.Properties as VecP
 open import Induction.WellFounded using (Acc; acc)
 open import Relation.Binary.Definitions using (Tri; tri<; tri≈; tri>)

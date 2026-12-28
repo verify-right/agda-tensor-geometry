@@ -34,7 +34,7 @@ open import Data.Product.Base using (∃; _×_; _,_; proj₁; proj₂)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ)
 import Data.Rational.Properties as QP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
-open import Data.Sum.Base using (_⊎_; [_,_]′)
+open import Data.Sum.Base using ([_,_]′)
 open import Function.Base using (_∘_)
 open import Induction.WellFounded using (Acc; acc)
 open import Relation.Binary.PropositionalEquality
@@ -55,7 +55,7 @@ open import Arithmetic.PolytabloidContentTriangular using (tabloidOf; contentOf)
 open import Arithmetic.PolytabloidTriangular using (coef; coef-below; coef-leading)
 open import Arithmetic.RowDescent using (Partition; colLen-mono; cell-bound)
 open import Arithmetic.SeminormalVector using
-  (rationalJucysMurphy; rationalJucysMurphy-cong; rationalCombination; RationalLowerTerms; monic; Seminormal;
+  (rationalJucysMurphy-cong; rationalCombination; RationalLowerTerms; monic; Seminormal;
    seminormal-vector; seminormal-unique)
 open import Arithmetic.SignedEndomorphismSum using (module Signed)
 open import Arithmetic.SignedPermutationAction using (transposition)
