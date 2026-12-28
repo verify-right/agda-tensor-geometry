@@ -16,7 +16,7 @@
 -- the span by induction.  A transposition maps e_t to ± the polytabloid of a column-standard tableau.
 --
 -- References: G. D. James, The Representation Theory of the Symmetric Groups, LNM 682 (1978), §8;
--- G. E. Murphy, J. Algebra 69 (1981), 287-297.
+-- G. E. Murphy, J. Algebra 69 (1981), 287-297 (not checked against the text).
 
 module Arithmetic.SeminormalSpan where
 

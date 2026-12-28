@@ -12,7 +12,8 @@
 -- The matrices are not multiplied out.  Both sides of a relation represent the same permutation of the entries, and
 -- the basis is independent, so the matrices are equal (`Arithmetic.FunctionBasis.represents-unique`).
 --
--- Reference: G. James, A. Kerber, The Representation Theory of the Symmetric Group (1981), §§3.2-3.3.
+-- Reference: G. James, A. Kerber, The Representation Theory of the Symmetric Group (1981), §§3.2-3.3 (section titles only
+-- checked).
 
 module Arithmetic.SeminormalMatrixRelations where
 

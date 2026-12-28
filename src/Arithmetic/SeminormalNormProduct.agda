@@ -22,8 +22,9 @@
 -- Example.  Shape (2,1): t_c = 1 3 / 2 has ‖v_c‖² = 2.  In 1 2 / 3 the entry 2 is above and to the right of 3, D = 2,
 -- and ‖v‖² = 2 · 3/4 = 3/2.
 --
--- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996), 581-605, §6, https://arxiv.org/abs/math/0503040;
--- G. James, A. Kerber, The Representation Theory of the Symmetric Group (1981), §3.2.
+-- References: A. Okounkov, A. Vershik, Selecta Math. 2 (1996), 581-605, revised version https://arxiv.org/abs/math/0503040, Prop. 6.1
+-- (the matrices; the norms follow from them and from orthogonality);
+-- G. James, A. Kerber, The Representation Theory of the Symmetric Group (1981), §3.2 (section title only checked).
 
 module Arithmetic.SeminormalNormProduct where
 

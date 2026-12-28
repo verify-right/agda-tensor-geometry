@@ -16,7 +16,7 @@
 -- with the eigenvalues of t, which is 0.
 --
 -- References: G. E. Murphy, A new construction of Young's seminormal representation of the
--- symmetric groups, J. Algebra 69 (1981), 287-297; A. Okounkov, A. Vershik, A new approach to
+-- symmetric groups, J. Algebra 69 (1981), 287-297 (not checked against the text); A. Okounkov, A. Vershik, A new approach to
 -- representation theory of symmetric groups, Selecta Math. 2 (1996), 581-605.
 
 module Arithmetic.SeminormalVector where
