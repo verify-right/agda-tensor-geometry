@@ -44,23 +44,24 @@ module _ {r s k d : ℕ} (A : Matrix r k) (B : Matrix s k) (w : Fin k → Carrie
     r2 : ∀ l mm x y z → l * (mm * (x * y * z)) ≈ (mm * y * z) * (l * x)
     r2 = solve 5 (λ l mm x y z → l :* (mm :* (x :* y :* z)) := (mm :* y :* z) :* (l :* x)) refl
 
-    -- the (a,b,c) entry of the restricted tensor
-    slice : ∀ a b c → act (LA ∷ M ∷ LB ∷ []) (WD.Tw A B w) (a , b , c , tt)
-                    ≈ sum (λ e → (M b e * w e) * (A′ a e * B′ c e))
-    slice a b c = begin
-      sum (λ i → LA a i * sum (λ e → M b e * sum (λ j → LB c j * (A i e * w e * B j e))))
-        ≈⟨ sum-cong-≋ {r} (λ i → *-cong refl (sum-cong-≋ {k} (λ e → *-cong refl (leg3 c i e)))) ⟩
-      sum (λ i → LA a i * sum (λ e → M b e * ((A i e * w e) * B′ c e)))
-        ≈⟨ sum-cong-≋ {r} (λ i → *-distribˡ-sum {k} (LA a i) _) ⟩
-      sum (λ i → sum (λ e → LA a i * (M b e * ((A i e * w e) * B′ c e))))
-        ≈⟨ ∑-comm {r} {k} _ ⟩
-      sum (λ e → sum (λ i → LA a i * (M b e * ((A i e * w e) * B′ c e))))
-        ≈⟨ sum-cong-≋ {k} (λ e → trans (sum-cong-≋ {r} (λ i → r2 (LA a i) (M b e) (A i e) (w e) (B′ c e)))
-                                   (sym (*-distribˡ-sum {r} (M b e * w e * B′ c e) (λ i → LA a i * A i e)))) ⟩
-      sum (λ e → (M b e * w e * B′ c e) * A′ a e)
-        ≈⟨ sum-cong-≋ {k} (λ e → solve 4 (λ x y z t → (x :* y :* z) :* t := (x :* y) :* (t :* z)) refl (M b e) (w e) (B′ c e) (A′ a e)) ⟩
-      sum (λ e → (M b e * w e) * (A′ a e * B′ c e)) ∎
+  -- The (a,b,c) entry of the restricted tensor, with A′ = L_A·A and B′ = L_B·B.
+  slice : ∀ a b c → act (LA ∷ M ∷ LB ∷ []) (WD.Tw A B w) (a , b , c , tt)
+                  ≈ sum (λ e → (M b e * w e) * (A′ a e * B′ c e))
+  slice a b c = begin
+    sum (λ i → LA a i * sum (λ e → M b e * sum (λ j → LB c j * (A i e * w e * B j e))))
+      ≈⟨ sum-cong-≋ {r} (λ i → *-cong refl (sum-cong-≋ {k} (λ e → *-cong refl (leg3 c i e)))) ⟩
+    sum (λ i → LA a i * sum (λ e → M b e * ((A i e * w e) * B′ c e)))
+      ≈⟨ sum-cong-≋ {r} (λ i → *-distribˡ-sum {k} (LA a i) _) ⟩
+    sum (λ i → sum (λ e → LA a i * (M b e * ((A i e * w e) * B′ c e))))
+      ≈⟨ ∑-comm {r} {k} _ ⟩
+    sum (λ e → sum (λ i → LA a i * (M b e * ((A i e * w e) * B′ c e))))
+      ≈⟨ sum-cong-≋ {k} (λ e → trans (sum-cong-≋ {r} (λ i → r2 (LA a i) (M b e) (A i e) (w e) (B′ c e)))
+                                 (sym (*-distribˡ-sum {r} (M b e * w e * B′ c e) (λ i → LA a i * A i e)))) ⟩
+    sum (λ e → (M b e * w e * B′ c e) * A′ a e)
+      ≈⟨ sum-cong-≋ {k} (λ e → solve 4 (λ x y z t → (x :* y :* z) :* t := (x :* y) :* (t :* z)) refl (M b e) (w e) (B′ c e) (A′ a e)) ⟩
+    sum (λ e → (M b e * w e) * (A′ a e * B′ c e)) ∎
 
+  private
     sum-b : ∀ a c → sum (λ b → sum (λ e → (M b e * w e) * (A′ a e * B′ c e)))
                   ≈ sum (λ e → (m e * w e) * (A′ a e * B′ c e))
     sum-b a c = trans (∑-comm {d} {k} _) (sum-cong-≋ {k} (λ e → trans
