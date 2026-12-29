@@ -156,3 +156,29 @@ multinomial-theorem (t ∷ ts) n =
     i = toℕ k
     m = n ∸ i
     cs = comps (length ts) m
+
+------------------------------------------------------------------------
+-- The number of count vectors
+
+private
+  length-concatMap≤ : ∀ {A B : Set} (f : A → List B) (bound : ℕ) {xs} →
+    All (λ x → length (f x) ℕ.≤ bound) xs → length (concatMap f xs) ℕ.≤ length xs ℕ.* bound
+  length-concatMap≤ f bound [] = ℕ.z≤n
+  length-concatMap≤ f bound {x ∷ xs} (h ∷ hs) = ℕP.≤-trans
+    (ℕP.≤-reflexive (LP.length-++ (f x)))
+    (ℕP.+-mono-≤ h (length-concatMap≤ f bound hs))
+
+-- |comps s n| ≤ (n+1)^s
+comps-length : ∀ s n → length (comps s n) ℕ.≤ suc n ℕ.^ s
+comps-length zero zero = ℕ.s≤s ℕ.z≤n
+comps-length zero (suc n) = ℕ.z≤n
+comps-length (suc s) n = ℕP.≤-trans
+  (length-concatMap≤ F (suc n ℕ.^ s) {tabulate {n = suc n} id} (tabulate⁺ per))
+  (ℕP.≤-reflexive (cong (λ z → z ℕ.* (suc n ℕ.^ s)) (LP.length-tabulate {n = suc n} (id {A = Fin (suc n)}))))
+  where
+  F : Fin (suc n) → List (List ℕ)
+  F k = map (toℕ k ∷_) (comps s (n ∸ toℕ k))
+  per : ∀ k → length (F (id k)) ℕ.≤ suc n ℕ.^ s
+  per k = ℕP.≤-trans (ℕP.≤-reflexive (LP.length-map (toℕ k ∷_) (comps s (n ∸ toℕ k))))
+      (ℕP.≤-trans (comps-length s (n ∸ toℕ k))
+        (ℕP.^-monoˡ-≤ s (ℕ.s≤s (ℕP.m∸n≤m n (toℕ k)))))

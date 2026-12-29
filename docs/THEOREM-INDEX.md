@@ -2133,3 +2133,6 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.FibreAggregation` | `pick`, `spread`, `fibre`, `aggregate` | Σ over a duplicate-free key list of the fibre sums of weights equals the total weight; with multinomial weights and exponent-sum keys these are the coefficients of the n-th power. |
 | `Arithmetic.RationalPowerOrder` | `LogLE`, `same-denominator`, `transLog`, `pow-≤-iff` | log A/d ≤ log B/d′ as A^d′ ≤ B^d for naturals: equals A ≤ B at one denominator, transitive. |
 | `Arithmetic.BlockTolerance` | `block-tolerance`, `iterate` | Monomial counts L ≤ (n+1)^s, R ≤ (n+1)^t give L·R·(k+1)^n ≤ (k+2)^n at some n ≥ 1; m blocks give (L·R)^m (k+1)^(nm) ≤ (k+2)^(nm). |
+| `Algebra.MultinomialTheorem` | `multinomial-theorem`, `comps-length`, `comps-sum` | (t₁+⋯+t_s)ⁿ ≈ Σ multinomial(c)·∏tᵢ^{cᵢ} over the count vectors c with Σc = n, in any commutative semiring; at most (n+1)^s vectors. |
+| `Arithmetic.MonomialCatalyst` | `premise-product`, `power-comparison`, `monomial-catalytic` | Monomial premises a·X^p ≳ b·X^q and a multiplier certificate give A·X^P ≳ B·X^Q, then Cat (a X^u) (b X^v) when B a^(m+1) ≳ A b^(m+1). |
+| `Arithmetic.PolynomialBlock` | `poly-block`, `cat-terms` | If every term of the multinomial expansion of Pⁿ is catalytically above y, then Pⁿ is catalytically above L·y with L = number of count vectors. |
