@@ -2107,3 +2107,5 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.MinorScoreConcave.concave` | Maximal weighted k-minor scores D_k satisfy D_k + D_{k+2} <= 2 D_{k+1} (abstract valuation with multiplicativity). |
 | `Arithmetic.PrimeMinorScoreConcave.Profile.profile-nonincreasing` | At a prime p, the profile D_{k+1} - D_k is nonincreasing for k+1 <= N <= min(m,n). |
 | `Arithmetic.ColumnScoreShift.shift` | Integer column scores are x_j = M - e_j with e_j natural. |
+| `Arithmetic.MinorSizeBound.cols-bound` | A nonzero k-minor of an m x n matrix over a commutative ring forces k <= m and k <= n (sorting and alternating forms). |
+| `Arithmetic.PrimeProfileHinge.Hinge.compare` | At a prime, attained maximal scores D_k (k <= N) have N <= m, n; the profile is nonincreasing (clipped extension `lam`), sum of lam = D_k - D_0, and any D' <= D - D_0 has D'_k - k h <= hinge value. |
