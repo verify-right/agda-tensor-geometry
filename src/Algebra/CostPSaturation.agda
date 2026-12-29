@@ -543,3 +543,29 @@ module PSat {a : Carrier} {s0 u0 : ℚ} (lb0 : LowerBound a s0) (cu0 : C a u0) w
           S≤ = cancel-ineq (nq (n W)) S (s W) (u + δ) rl (x≤x⊔y (s W) t) (nq-nn (n W))
           t≤ : t ≤ u + δ
           t≤ = ≤-trans (x≤y⊔x t (s W)) S≤
+
+  LowerBound' : Carrier → ℚ → Set (c ⊔ˡ p)
+  LowerBound' z s = ∀ u → Hp z u → s ≤ u
+
+  Pinned' : Carrier → Set (c ⊔ˡ p)
+  Pinned' z = ∀ s → LowerBound' z s → ∀ {x r t} → r ≤ t + s → Hp (x ∙ z) r → Hp x t
+
+  private
+    swap : ∀ x y z → (x ∙ y) ∙ z ≈ (x ∙ z) ∙ y
+    swap x y z = trans (assoc x y z) (trans (∙-cong refl (comm y z)) (sym (assoc x z y)))
+
+  -- An old pinned catalyst stays pinned: cancel it inside each witness.
+  pinned-persist : ∀ {y} → Pinned y → Pinned' y
+  pinned-persist {y} py σ lbs {x} {r} {t} le hxy δ =
+    ¬¬-map go (hxy δ)
+    where
+      lbH : LowerBound y σ
+      lbH u hu = lbs u (H⊆Hp {y} {u} hu)
+      re : ∀ t σ δ m → (t + σ + δ) + m ≡ ((t + δ) + m) + σ
+      re = solve-∀
+      go : Wit a (x ∙ y) (r + δ) → Wit a x (t + δ)
+      go W = wit (n W) (s W) (lb W)
+        (py σ lbH {x ∙ npow (n W) a} {(r + δ) + nq (n W) * s W} {(t + δ) + nq (n W) * s W}
+            (≤-trans (+-mono-≤ (+-mono-≤ le (≤-refl {δ})) (≤-refl { nq (n W) * s W }))
+                     (≤-reflexive (re t σ δ (nq (n W) * s W))))
+            (H-cong {(x ∙ y) ∙ npow (n W) a} {(x ∙ npow (n W) a) ∙ y} {(r + δ) + nq (n W) * s W} (swap x y (npow (n W) a)) (h W)))
