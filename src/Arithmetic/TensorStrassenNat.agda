@@ -89,11 +89,11 @@ natCast-mono (N.s≤s p) = add-mono (≲-refl {𝟙}) (natCast-mono p)
 PT : ℕ → PTensor
 PT m = (m V.∷ m V.∷ m V.∷ V.[]) ,ᵖ unit m (m L.∷ m L.∷ m L.∷ L.[])
 
-private
-  -- ⟨m⟩(i,j,k) = δ(i,j) δ(i,k).
-  ent : ∀ {m} (i j k : Fin m) → unit m (m L.∷ m L.∷ m L.∷ L.[]) (i , j , k , tt) ≈ I i j * (I i k * 1#)
-  ent {m} i j k = unit-entry {m} {m} {m L.∷ m L.∷ L.[]} i (j , k , tt)
+-- ⟨m⟩(i,j,k) = δ(i,j) δ(i,k).
+ent : ∀ {m} (i j k : Fin m) → unit m (m L.∷ m L.∷ m L.∷ L.[]) (i , j , k , tt) ≈ I i j * (I i k * 1#)
+ent {m} i j k = unit-entry {m} {m} {m L.∷ m L.∷ L.[]} i (j , k , tt)
 
+private
   z0 : Fin 1
   z0 = F.zero
 
