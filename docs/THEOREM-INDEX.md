@@ -2089,3 +2089,4 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.MinorHeight.minor-height-submultiplicative` | U_k(AB)·D_k(A)D_k(B) ≤ (n C k)·U_k(A)U_k(B)·D_k(AB) when D_k(AB) > 0, i.e. H_k(AB) ≤ (n C k) H_k(A) H_k(B) | EXIT=0 |
 | `Arithmetic.MinorFrame.frame-gcd`, `frame-max`, `frame-height` | d·B = G·B' (G m×m, d>0) gives d^m D(B) = ∣det G∣ D(B'), d^m U(B) = ∣det G∣ U(B'), hence U(B)D(B') = U(B')D(B) (frame invariance of the primitive minor height) | EXIT=0 |
 | `Arithmetic.MinorFrame.det-select-rows`, `abs-select-rows-≤` | det of rows G_{l a} equals ε(l)·det G with ∣ε∣ ≤ 1 | EXIT=0 |
+| `Arithmetic.MinorPadding` | `pad-columns-gcd`, `pad-columns-max`, `pad-rows-gcd`, `pad-rows-max` | D_k and U_k are unchanged by permuting, duplicating and inserting zero columns or rows, hence so is U_k/D_k. |
