@@ -2103,3 +2103,4 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.MinorFrame.frame-gcd`, `frame-max`, `frame-height` | d·B = G·B' (G m×m, d>0) gives d^m D(B) = ∣det G∣ D(B'), d^m U(B) = ∣det G∣ U(B'), hence U(B)D(B') = U(B')D(B) (frame invariance of the primitive minor height) | EXIT=0 |
 | `Arithmetic.MinorFrame.det-select-rows`, `abs-select-rows-≤` | det of rows G_{l a} equals ε(l)·det G with ∣ε∣ ≤ 1 | EXIT=0 |
 | `Arithmetic.MinorPadding` | `pad-columns-gcd`, `pad-columns-max`, `pad-rows-gcd`, `pad-rows-max` | D_k and U_k are unchanged by permuting, duplicating and inserting zero columns or rows, hence so is U_k/D_k. |
+| `Arithmetic.MinorGram.gram-lower`, `gram-upper`, `gram-comparison` | U_m(B)² ≤ det(B Bᵀ) ≤ C(n,m)·U_m(B)² for integer B (m×n); with g = D_m, H = U/g this is g²H² ≤ det(B Bᵀ) ≤ C(n,m)·g²H². Unweighted Euclidean Gram only. |
