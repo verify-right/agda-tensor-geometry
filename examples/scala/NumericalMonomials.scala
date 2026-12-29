@@ -20,11 +20,14 @@ object NumericalMonomials extends App {
       Row(e.map(_*n), pow(a,n), pow(b,n), uses.map(_*n))
     def combine(r: Row): Row =
       Row(add(e,r.e), a*r.a, b*r.b, add(uses,r.uses))
-    def conflict: Boolean =
-      e.forall(_ == 0) && (a > b || (a == b && uses.last > 0))
+    def conflict(first: Int): Boolean =
+      e.forall(_ == 0) && (a > b || (a == b && uses.drop(first).exists(_ > 0)))
   }
-  def decide(s: Vector[Rule], goal: Rule): String = {
-    val rules = s :+ Rule(goal.b,goal.q,goal.a,goal.p)
+  // Test whether every valid price satisfies at least one target.
+  def disjunction(s: Vector[Rule], goals: Vector[Rule]): Option[V] = {
+    require(goals.nonEmpty)
+    val goal = goals.head
+    val rules = s ++ goals.map(g => Rule(g.b,g.q,g.a,g.p))
     val rows = rules.zipWithIndex.map { case (r,i) =>
       require(r.p.size == goal.p.size)
       Row(add(r.p,r.q.map(-_)), r.a,r.b,
@@ -37,14 +40,50 @@ object NumericalMonomials extends App {
         yield p.scale(-n.e(i)).combine(n.scale(p.e(i))))
     }
     // A conflict without the goal diagnoses inconsistent premises first.
-    val bad = projected.filter(_.conflict)
-    bad.find(_.uses.last == 0).orElse(bad.headOption) match {
-      case None => "countermodel exists"
+    val bad = projected.filter(_.conflict(s.size))
+    bad.find(_.uses.drop(s.size).sum == 0).orElse(bad.headOption) match {
+      case None => None
       case Some(r) =>
         val replay = rows.zip(r.uses).map { case (x,k) => x.scale(k) }.reduce(_.combine(_))
-        require(replay == r && replay.conflict)
-        if (r.uses.last == 0) "inconsistent premises"
-        else "certificate " + r.uses.mkString(",")
+        require(replay == r && replay.conflict(s.size))
+        Some(r.uses)
+    }
+  }
+  def decide(s: Vector[Rule], goal: Rule): String =
+    disjunction(s,Vector(goal)) match {
+      case None => "countermodel exists"
+      case Some(v) if v.last == 0 => "inconsistent premises"
+      case Some(v) => "certificate " + v.mkString(",")
+    }
+
+  // Group words by exponent, adding the coefficients of coincident terms.
+  type Poly = Map[V,BigInt]
+  def expand(p: Poly, n: Int): Poly = {
+    require(n > 0 && p.nonEmpty && p.values.forall(_ > 0))
+    val unit: Poly = Map(Vector.fill[BigInt](p.head._1.size)(0) -> BigInt(1))
+    (1 to n).foldLeft(unit) { (r,_) =>
+      (for ((u,a) <- r.iterator; (v,b) <- p.iterator) yield (add(u,v),a*b))
+        .toVector.groupMapReduce(_._1)(_._2)(_+_)
+    }
+  }
+  // Returns either a separating term, or one row of multiplicities for
+  // each left term. Column order is the supplied rules then right terms.
+  case class Block(left: Poly, right: Vector[(V,BigInt)], loss: BigInt, weights: Map[V,V])
+  def compare(s: Vector[Rule], p: Poly, q: Poly, n: Int): Either[V,Block] = {
+    val d = p.head._1.size
+    require((p.keys ++ q.keys).forall(v => v.size == d && v.forall(_ >= 0)))
+    val l = expand(p,n)
+    val r = expand(q,n)
+    val targets = r.toVector
+    val tests = l.map { case (u,a) =>
+      u -> disjunction(s,targets.map { case (v,b) => Rule(a,u,r.size*b,v) })
+    }
+    tests.collectFirst { case (u,None) => u } match {
+      case Some(u) => Left(u)
+      case None =>
+        val weights = tests.map { case (u,h) => u -> h.get }
+        require(weights.values.forall(_.drop(s.size).sum > 0), "inconsistent premises")
+        Right(Block(l,targets,BigInt(l.size)*r.size,weights))
     }
   }
   val z: V = Vector(0)
@@ -63,4 +102,15 @@ object NumericalMonomials extends App {
     val c = (1 to n).foldLeft(BigInt(1))((a,i) => a*(n+i)/i)
     require(pow(4,n) <= (2*n+1)*c)
   }
+  // 2X <= 1 + X^2, including odd blocks requiring a mixture.
+  val lhs: Poly = Map(x -> BigInt(2))
+  val rhs: Poly = Map(z -> BigInt(1),Vector[BigInt](2) -> BigInt(1))
+  for (n <- 1 to 7) {
+    val b = compare(Vector.empty,lhs,rhs,n).toOption.get
+    require(b.loss == n+1)
+    if (n == 1) require(b.weights(x).count(_ > 0) == 2)
+  }
+  require(compare(Vector.empty,rhs,lhs,3).isLeft)
+  require(compare(Vector.empty,rhs,rhs,3).toOption.get.loss == 16)
+  println("Nine polynomial block tests passed")
 }
