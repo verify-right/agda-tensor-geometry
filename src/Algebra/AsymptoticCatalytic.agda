@@ -55,15 +55,15 @@ module _ {c ℓ ℓ′} (R : CommutativeSemiring c ℓ) {_≲_ : Rel (Commutativ
     (≲-trans (mul-mono (≲-refl {pow R x n}) (≲-trans k≲N (natCast-monotone (NP.n≤1+n N))))
              (≲-reflexive (*-comm (pow R x n) (nat (suc N)))))))
 
-  private
-    pow-* : ∀ a b n → pow R (a * b) n ≈ (pow R a n * pow R b n)
-    pow-* a b zero = sym (*-identityˡ 1#)
-    pow-* a b (suc n) = trans (*-cong refl (pow-* a b n)) (rearrange a b (pow R a n) (pow R b n))
-      where
-      rearrange : ∀ a b p q → (a * b) * (p * q) ≈ ((a * p) * (b * q))
-      rearrange a b p q = trans (*-assoc a b (p * q)) (trans (*-cong refl (trans (sym (*-assoc b p q)) (trans (*-cong (*-comm b p) refl) (*-assoc p b q))))
-        (sym (*-assoc a p (b * q))))
+  pow-* : ∀ a b n → pow R (a * b) n ≈ (pow R a n * pow R b n)
+  pow-* a b zero = sym (*-identityˡ 1#)
+  pow-* a b (suc n) = trans (*-cong refl (pow-* a b n)) (rearrange a b (pow R a n) (pow R b n))
+    where
+    rearrange : ∀ a b p q → (a * b) * (p * q) ≈ ((a * p) * (b * q))
+    rearrange a b p q = trans (*-assoc a b (p * q)) (trans (*-cong refl (trans (sym (*-assoc b p q)) (trans (*-cong (*-comm b p) refl) (*-assoc p b q))))
+      (sym (*-assoc a p (b * q))))
 
+  private
     four : ∀ u v w z → ((u * v) * (w * z)) ≈ ((u * w) * (v * z))
     four u v w z = trans (*-assoc u v (w * z)) (trans (*-cong refl (trans (sym (*-assoc v w z)) (trans (*-cong (*-comm v w) refl) (*-assoc w v z))))
       (sym (*-assoc u w (v * z))))
