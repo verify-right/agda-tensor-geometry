@@ -56,6 +56,11 @@ private
   shuf : ∀ u v → u + v + 1 ≡ v + (u + 1)
   shuf = solve-∀
 
+-- x ≤ M · ⌊x/M⌋ + M
+div-ub : ∀ x M .{{_ : NonZero M}} → x ≤ M * (x / M) + M
+div-ub x M = NP.≤-trans (NP.≤-reflexive (m≡m%n+[m/n]*n x M))
+  (NP.≤-trans (NP.+-mono-≤ (NP.<⇒≤ (m%n<n x M)) (NP.≤-reflexive (NP.*-comm (x / M) M))) (NP.≤-reflexive (NP.+-comm M _)))
+
 module Round (M N : ℕ) .{{_ : NonZero M}} where
 
   -- F t = ⌊N t / M⌋
@@ -95,3 +100,12 @@ module Round (M N : ℕ) .{{_ : NonZero M}} where
   -- If the counts of m total M, the rounded vector totals N.
   rnd-total : ∀ {d} (m : Fin d → ℕ) → sum m ≡ M → sum (rnd m) ≡ N
   rnd-total m h = trans (sum-rnd m) (trans (cong (λ t → N * t / M) h) (m*n/n≡m N M))
+
+  -- rnd m z is a lower approximation up to one unit: N · m z ≤ M · rnd m z + M.
+  rnd-num : ∀ {d} (m : Fin d → ℕ) z → N * m z ≤ M * rnd m z + M
+  rnd-num m z = NP.≤-trans (div-ub (N * m z) M) (NP.+-monoˡ-≤ M (NP.*-monoʳ-≤ M (rnd-lo m z)))
+
+  -- the rounding keeps the support
+  rnd-zero : ∀ {d} (m : Fin d → ℕ) z → m z ≡ 0 → rnd m z ≡ 0
+  rnd-zero {suc d} m fz h = trans (cong (λ t → F t ∸ F (sum (m ∘ fs))) (cong (_+ sum (m ∘ fs)) h)) (NP.n∸n≡0 (F (sum (m ∘ fs))))
+  rnd-zero {suc d} m (fs z) h = rnd-zero (m ∘ fs) z h
