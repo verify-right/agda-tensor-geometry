@@ -20,7 +20,9 @@ module Arithmetic.RootLatticeFloor where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin; zero; suc)
-open import Data.Fin.Properties using (_≟_; <-cmp)
+open import Data.Fin.Properties using (_≟_; <-cmp; any?)
+open import Data.Vec.Properties using (≡-dec)
+import Data.Nat.Properties as ℕP
 open import Data.Vec.Base using (Vec; []; _∷_; map; lookup)
 open import Data.Integer.Base as ℤ using (ℤ; +_; -[1+_])
 import Data.Integer.Properties as Z
@@ -84,61 +86,60 @@ iw-cases K with increasing? 0 K
 
 module _ (W : Matrix c r) (rowsum : ∀ a → sum (λ k → W a k) ≡ + 0) (w₀ : Vec (Fin r) c) (nz : Δ W w₀ ≢ + 0) where
 
-  private
-    rep = replacement-exists W rowsum w₀
-    k : Fin c → Fin r
-    k j = proj₁ (rep j nz)
-    k≢ : ∀ j → k j ≢ lookup w₀ j
-    k≢ j = proj₁ (proj₂ (rep j nz))
-    nzu : ∀ j → Δ W (upd w₀ j (k j)) ≢ + 0
-    nzu j = proj₂ (proj₂ (rep j nz))
-    u : Fin c → Vec (Fin r) c
-    u j = upd w₀ j (k j)
-    x : Fin c → Fin r
-    x j = lookup w₀ j
+  rep = replacement-exists W rowsum w₀
+  k : Fin c → Fin r
+  k j = proj₁ (rep j nz)
+  k≢ : ∀ j → k j ≢ lookup w₀ j
+  k≢ j = proj₁ (proj₂ (rep j nz))
+  nzu : ∀ j → Δ W (upd w₀ j (k j)) ≢ + 0
+  nzu j = proj₂ (proj₂ (rep j nz))
+  u : Fin c → Vec (Fin r) c
+  u j = upd w₀ j (k j)
+  x : Fin c → Fin r
+  x j = lookup w₀ j
 
-    k-fresh : ∀ j l → k j ≢ lookup w₀ l
-    k-fresh j l with l ≟ j
-    ... | yes refl = k≢ l
-    ... | no ne = λ e → nzu j (trans (cong (λ y → Δ W (upd w₀ j y)) e) (replacement-repeat W w₀ j l ne))
+  k-fresh : ∀ j l → k j ≢ lookup w₀ l
+  k-fresh j l with l ≟ j
+  ... | yes refl = k≢ l
+  ... | no ne = λ e → nzu j (trans (cong (λ y → Δ W (upd w₀ j y)) e) (replacement-repeat W w₀ j l ne))
 
-    ¬has-u : ∀ j → ¬ Has (x j) (u j)
-    ¬has-u j (i , e) with i ≟ j
-    ... | yes refl = k≢ i (trans (sym (lookup-upd-≡ w₀ i (k i))) e)
-    ... | no ne = distinct-letters W rowsum w₀ nz ne (trans (sym (lookup-upd-≢ w₀ (k j) ne)) e)
+  ¬has-u : ∀ j → ¬ Has (x j) (u j)
+  ¬has-u j (i , e) with i ≟ j
+  ... | yes refl = k≢ i (trans (sym (lookup-upd-≡ w₀ i (k i))) e)
+  ... | no ne = distinct-letters W rowsum w₀ nz ne (trans (sym (lookup-upd-≢ w₀ (k j) ne)) e)
 
-    has-u : ∀ {j l} → j ≢ l → Has (x j) (u l)
-    has-u {j} {l} ne = j , lookup-upd-≢ w₀ (k l) ne
+  has-u : ∀ {j l} → j ≢ l → Has (x j) (u l)
+  has-u {j} {l} ne = j , lookup-upd-≢ w₀ (k l) ne
 
-    g : Fin (suc c) → Vec (Fin r) c
-    g zero = sort w₀
-    g (suc j) = sort (u j)
+  g : Fin (suc c) → Vec (Fin r) c
+  g zero = sort w₀
+  g (suc j) = sort (u j)
 
-    g-has : ∀ j → Has (x j) (sort w₀)
-    g-has j = sort-has⇐ w₀ (j , refl)
+  g-has : ∀ j → Has (x j) (sort w₀)
+  g-has j = sort-has⇐ w₀ (j , refl)
 
-    g-inj : ∀ {a b} → g a ≡ g b → a ≡ b
-    g-inj {zero} {zero} _ = refl
-    g-inj {zero} {suc j} e = ⊥-elim (¬has-u j (sort-has⇒ (u j) (subst (Has (x j)) e (g-has j))))
-    g-inj {suc j} {zero} e = ⊥-elim (¬has-u j (sort-has⇒ (u j) (subst (Has (x j)) (sym e) (g-has j))))
-    g-inj {suc j} {suc l} e with j ≟ l
-    ... | yes refl = refl
-    ... | no ne = ⊥-elim (¬has-u j (sort-has⇒ (u j) (subst (Has (x j)) (sym e) (sort-has⇐ (u l) (has-u ne)))))
+  g-inj : ∀ {a b} → g a ≡ g b → a ≡ b
+  g-inj {zero} {zero} _ = refl
+  g-inj {zero} {suc j} e = ⊥-elim (¬has-u j (sort-has⇒ (u j) (subst (Has (x j)) e (g-has j))))
+  g-inj {suc j} {zero} e = ⊥-elim (¬has-u j (sort-has⇒ (u j) (subst (Has (x j)) (sym e) (g-has j))))
+  g-inj {suc j} {suc l} e with j ≟ l
+  ... | yes refl = refl
+  ... | no ne = ⊥-elim (¬has-u j (sort-has⇒ (u j) (subst (Has (x j)) (sym e) (sort-has⇐ (u l) (has-u ne)))))
 
-    g-good : ∀ i → Increasing 0 (g i) × Δ W (g i) ≢ + 0
-    g-good zero = good-sort W rowsum w₀ nz
-    g-good (suc j) = good-sort W rowsum (u j) (nzu j)
+  g-good : ∀ i → Increasing 0 (g i) × Δ W (g i) ≢ + 0
+  g-good zero = good-sort W rowsum w₀ nz
+  g-good (suc j) = good-sort W rowsum (u j) (nzu j)
 
-    F : Vec (Fin r) c → ℤ
-    F K = increasing-weight K ℤ.* (dK W K ℤ.* dK W K)
+  F : Vec (Fin r) c → ℤ
+  F K = increasing-weight K ℤ.* (dK W K ℤ.* dK W K)
 
-    dK≡Δ : ∀ K → dK W K ≡ Δ W K
-    dK≡Δ K = sym (rows-link (W ᵀ) K)
+  dK≡Δ : ∀ K → dK W K ≡ Δ W K
+  dK≡Δ K = sym (rows-link (W ᵀ) K)
 
-    F-nn : ∀ K → + 0 ℤ.≤ F K
-    F-nn K with iw-cases K
-    ... | inj₁ (_ , e) = subst (+ 0 ℤ.≤_) (sym (trans (cong (ℤ._* (dK W K ℤ.* dK W K)) e) (Z.*-identityˡ _))) (square-nonneg (dK W K))
-    ... | inj₂ e = subst (+ 0 ℤ.≤_) (sym (trans (cong (ℤ._* (dK W K ℤ.* dK W K)) e) (Z.*-zeroˡ (dK W K ℤ.* dK W K)))) (Z.≤-refl {+ 0})
+  F-nn : ∀ K → + 0 ℤ.≤ F K
+  F-nn K with iw-cases K
+  ... | inj₁ (_ , e) = subst (+ 0 ℤ.≤_) (sym (trans (cong (ℤ._* (dK W K ℤ.* dK W K)) e) (Z.*-identityˡ _))) (square-nonneg (dK W K))
+  ... | inj₂ e = subst (+ 0 ℤ.≤_) (sym (trans (cong (ℤ._* (dK W K ℤ.* dK W K)) e) (Z.*-zeroˡ (dK W K ℤ.* dK W K)))) (Z.≤-refl {+ 0})
 
   private
     bound : ∀ i → + 1 ℤ.≤ F (g i)
@@ -165,3 +166,31 @@ module _ (W : Matrix c r) (rowsum : ∀ a → sum (λ k → W a k) ≡ + 0) (w�
     minor-unit i = subst (λ y → y ≡ + 1 ⊎ y ≡ -[1+ 0 ]) (dK≡Δ (g i))
       (square-one (dK W (g i)) (trans (sym (Z.*-identityˡ _))
         (trans (cong (ℤ._* (dK W (g i) ℤ.* dK W (g i))) (sym (iw-increasing (g i) (proj₁ (g-good i))))) (F≡1 i))))
+
+  -- Equality case: every increasing word with a nonzero minor is one of the c+1 words g i.
+  image-closure : det (W · (W ᵀ)) ≡ + suc c → ∀ K → Δ W K ≢ + 0 → ∃ λ i → g i ≡ sort K
+  image-closure e K nzK with any? (λ i → ≡-dec _≟_ (g i) (sort K))
+  ... | yes p = p
+  ... | no ¬p = ⊥-elim (ℕP.1+n≰n (Z.drop‿+≤+ total))
+    where
+    gK : Vec (Fin r) c
+    gK = sort K
+    gK-good : Increasing 0 gK × Δ W gK ≢ + 0
+    gK-good = good-sort W rowsum K nzK
+    g⁺ : Fin (suc (suc c)) → Vec (Fin r) c
+    g⁺ zero = gK
+    g⁺ (suc i) = g i
+    g⁺-inj : ∀ {a b} → g⁺ a ≡ g⁺ b → a ≡ b
+    g⁺-inj {zero} {zero} _ = refl
+    g⁺-inj {zero} {suc j} q = ⊥-elim (¬p (j , sym q))
+    g⁺-inj {suc i} {zero} q = ⊥-elim (¬p (i , q))
+    g⁺-inj {suc i} {suc j} q = cong suc (g-inj q)
+    one≤ : ∀ K′ → Increasing 0 K′ × Δ W K′ ≢ + 0 → + 1 ℤ.≤ F K′
+    one≤ K′ (inc , nz′) = subst (+ 1 ℤ.≤_) (sym (trans (cong (ℤ._* (dK W K′ ℤ.* dK W K′)) (iw-increasing K′ inc)) (Z.*-identityˡ _)))
+      (nonzero-square (dK W K′) (λ z → nz′ (trans (sym (dK≡Δ K′)) z)))
+    bound⁺ : ∀ i → + 1 ℤ.≤ F (g⁺ i)
+    bound⁺ zero = one≤ gK gK-good
+    bound⁺ (suc i) = bound i
+    total : + suc (suc c) ℤ.≤ + suc c
+    total = subst (+ suc (suc c) ℤ.≤_) (trans (sym (gram-expansion W)) e)
+      (Z.≤-trans (sum-lower (λ i → F (g⁺ i)) bound⁺) (box-injective g⁺ g⁺-inj F F-nn))
