@@ -2172,3 +2172,9 @@ These modules are on develop and are not on this branch.
 | `Algebra.PolyCertRoot` | `Premise`, `cert-from-identity`, `root-catalyst-works`, `root-catalyst-lower` | A root identity `H·U + Σ hⱼ·bⱼ ≈ H·V + d + Σ hⱼ·aⱼ` of evaluations with premises `bⱼ ≲ aⱼ` gives the buffer certificate and hence the catalyst. |
 | `Algebra.PolyCertSyntax` | `Poly`, `_+ₚ_`, `scaleₚ`, `constₚ`, `mulₚ`, `ev`, `ev-++`, `ev-scale`, `ev-const`, `ev-mul` | Natural-coefficient multivariate polynomials as term lists; evaluation into any commutative semiring respects sum, natural scaling, constants and product. |
 | `Algebra.PolyCertCut` | `merge-identity` | In a commutative ring, `−d₁ = P + D·f` and `−d₂ = Q − E·f` give `−(d₁E + d₂D) = E·P + D·Q`: one cut is eliminated without dividing by `D + E`. |
+| `Algebra.PolyCertCoef` | `coef`, `coef-ev-eq` | Term lists with equal coefficient tables have equal evaluations in any commutative semiring (regrouping over a duplicate-free cover of the supports). |
+| `Algebra.PolyCertSound` | `syn-catalyst` | A syntactic root certificate (equal coefficient tables of natural polynomials) yields the catalyst. |
+| `Algebra.PolyCertSemiring` | `polySemiring` | Natural polynomials form a commutative semiring up to equal evaluation. |
+| `Algebra.GrothendieckRing` | `grothendieck` | Additive group completion of a commutative semiring, with slack equality `a+d+s = c+b+s`; no cancellation needed. |
+| `Algebra.PolyCertCone` | `Cone`, `tele`, `split`, `cut-elim` | Nonnegative cones over a commutative ring, telescoping `D - a`, splitting off a row, and one-cut elimination. |
+| `Algebra.PolyCertTree` | `run` | Finite subdivision dichotomy: a leaf point or a refutation of the root rows. |
