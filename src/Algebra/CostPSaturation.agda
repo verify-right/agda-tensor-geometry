@@ -14,7 +14,7 @@ module Algebra.CostPSaturation {c ℓ p} (M : CommutativeMonoid c ℓ) (R : Cost
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Rational.Base using (ℚ; _+_; _*_; -_; 0ℚ; 1ℚ; ½; NonNegative; Positive; nonNegative; positive; _≤_; _<_)
-open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ; +-identityʳ; nonNegative⁻¹; positive⁻¹; *-cancelʳ-≤-pos; +-inverseʳ; pos+nonNeg⇒pos; <-≤-trans; ≤-<-trans; <⇒≤)
+open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ; +-identityʳ; *-monoʳ-≤-nonNeg; nonNegative⁻¹; positive⁻¹; *-cancelʳ-≤-pos; +-inverseʳ; pos+nonNeg⇒pos; <-≤-trans; ≤-<-trans; <⇒≤)
 open import Data.Product.Base using (_×_; _,_; Σ; proj₁; proj₂)
 open import Data.Fin.Base as Fin using (Fin)
 import Data.Nat.Properties as NP
@@ -238,3 +238,68 @@ maxLB {m = suc m} f lbf lb0 with maxLB (λ i → f (Fin.suc i)) (λ i → lbf (F
   f Fin.zero ⊔ S' , (λ u hu → ⊔-lub (lbf Fin.zero u hu) (lbS' u hu)) ,
   ≤-trans s0≤ (x≤y⊔x S' (f Fin.zero)) ,
   (λ { Fin.zero → x≤x⊔y (f Fin.zero) S' ; (Fin.suc i) → ≤-trans (le i) (x≤y⊔x S' (f Fin.zero)) })
+
+-- A finite rule x ≤ (yᵢ , σᵢ): valid for every catalyst w and offset t.
+record Rule (m : ℕ) : Set (c ⊔ˡ p) where
+  field
+    tgt : Carrier
+    cost : ℚ
+    ys : Fin m → Carrier
+    prices : Fin m → ℚ
+    valid : ∀ w t → (∀ i → H (ys i ∙ w) (prices i + t)) → H (tgt ∙ w) (cost + t)
+
+private
+  wit-count : ∀ {a x r N} (W : Wit a x r) → n W ≡ N → H (x ∙ npow N a) (r + nq N * s W)
+  wit-count W ≡-refl = h W
+
+  nq-≤ : ∀ {n k N} → n ℕ.+ k ≡ N → nq k ≤ nq N
+  nq-≤ {n} {k} ≡-refl =
+    ≤-trans (≤-reflexive (≡-sym (+-identityˡ (nq k))))
+      (≤-trans (+-mono-≤ (nonNegative⁻¹ (nq n) {{nq-nn n}}) (≤-refl {nq k})) (≤-reflexive (≡-sym (nq-add n k))))
+
+  prem-ineq : ∀ pr t qk qN wd s' → qk * wd ≤ qN * wd →
+    ((pr + t) + qk * wd) + qN * s' ≤ pr + ((t + qN * wd) + qN * s')
+  prem-ineq pr t qk qN wd s' le =
+    ≤-trans (+-mono-≤ (+-mono-≤ (≤-refl {pr + t}) le) (≤-refl {qN * s'})) (≤-reflexive (eq pr t qN wd s'))
+    where eq : ∀ pr t qN wd s' → ((pr + t) + qN * wd) + qN * s' ≡ pr + ((t + qN * wd) + qN * s')
+          eq = solve-∀
+
+  fin-ineq : ∀ co t qN wd s' δ → qN * wd ≤ δ →
+    co + ((t + qN * wd) + qN * s') ≤ ((co + t) + δ) + qN * s'
+  fin-ineq co t qN wd s' δ le =
+    ≤-trans (≤-reflexive (eq co t qN wd s'))
+      (+-mono-≤ (+-mono-≤ (≤-refl {co + t}) le) (≤-refl {qN * s'}))
+    where eq : ∀ co t qN wd s' → co + ((t + qN * wd) + qN * s') ≡ ((co + t) + qN * wd) + qN * s'
+          eq = solve-∀
+
+-- (b) Common-catalyst synchronisation.  If every premise of a valid rule has a P-witness,
+-- then for every δ > 0 the conclusion has a P-witness at slack δ, with one catalyst count N
+-- and one lower bound for all premises.  Needs a lower bound s0 and an available cost u0 of a.
+rule-sync : ∀ {a m} (ρ : Rule m) {s0 u0} → LowerBound a s0 → C a u0 → ∀ w t →
+  (∀ i → Wit a (Rule.ys ρ i ∙ w) (Rule.prices ρ i + t)) → ∀ δ → 0ℚ < δ →
+  ¬¬ Wit a (Rule.tgt ρ ∙ w) ((Rule.cost ρ + t) + δ)
+rule-sync {a} {m} ρ {s0} {u0} lb0 cu0 w t W δ 0<δ
+  with maxℕ (λ i → n (W i)) | maxLB (λ i → s (W i)) (λ i → lb (W i)) lb0
+... | N , n≤N | S , lbS , s0≤S , s≤S = ¬¬-map go (small-bracket {a} {S} {u0} N δ 0<δ lbS cu0)
+  where
+    go : Σ ℚ (λ s → Σ ℚ (λ u → Σ ℚ (λ wd →
+           (S ≤ s) × LowerBound a s × C a u × (u ≤ s + wd) × (0ℚ ≤ wd) × (nq N * wd ≤ δ)))) →
+         Wit a (Rule.tgt ρ ∙ w) ((Rule.cost ρ + t) + δ)
+    go (s' , u , wd , S≤s' , lb' , cu' , u≤ , 0≤wd , sm) =
+      wit N s' lb'
+        (H-up {(Rule.tgt ρ ∙ w) ∙ npow N a} {Rule.cost ρ + ((t + nq N * wd) + nq N * s')}
+              {((Rule.cost ρ + t) + δ) + nq N * s'}
+          (H-cong {Rule.tgt ρ ∙ (w ∙ npow N a)} {(Rule.tgt ρ ∙ w) ∙ npow N a} {Rule.cost ρ + ((t + nq N * wd) + nq N * s')}
+             (sym (assoc (Rule.tgt ρ) w (npow N a)))
+             (Rule.valid ρ (w ∙ npow N a) ((t + nq N * wd) + nq N * s') prem))
+          (fin-ineq (Rule.cost ρ) t (nq N) wd s' δ sm))
+      where
+        prem : ∀ i → H (Rule.ys ρ i ∙ (w ∙ npow N a)) (Rule.prices ρ i + ((t + nq N * wd) + nq N * s'))
+        prem i with NP.m≤n⇒∃[o]m+o≡n (n≤N i)
+        ... | k , eq =
+          H-up {Rule.ys ρ i ∙ (w ∙ npow N a)} {((Rule.prices ρ i + t) + nq k * wd) + nq N * s'}
+               {Rule.prices ρ i + ((t + nq N * wd) + nq N * s')}
+            (H-cong {(Rule.ys ρ i ∙ w) ∙ npow N a} {Rule.ys ρ i ∙ (w ∙ npow N a)} {((Rule.prices ρ i + t) + nq k * wd) + nq N * s'} (assoc (Rule.ys ρ i) w (npow N a))
+               (wit-count (sync (W i) k lb' (≤-trans (s≤S i) S≤s') (C⇒H {a} cu') u≤) eq))
+            (prem-ineq (Rule.prices ρ i) t (nq k) (nq N) wd s'
+               (*-monoʳ-≤-nonNeg wd {{nonNegative 0≤wd}} (nq-≤ {n (W i)} {k} eq)))
