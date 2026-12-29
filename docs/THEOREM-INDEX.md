@@ -2104,3 +2104,5 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.MinorFrame.det-select-rows`, `abs-select-rows-≤` | det of rows G_{l a} equals ε(l)·det G with ∣ε∣ ≤ 1 | EXIT=0 |
 | `Arithmetic.MinorPadding` | `pad-columns-gcd`, `pad-columns-max`, `pad-rows-gcd`, `pad-rows-max` | D_k and U_k are unchanged by permuting, duplicating and inserting zero columns or rows, hence so is U_k/D_k. |
 | `Arithmetic.MinorGram.gram-lower`, `gram-upper`, `gram-comparison` | U_m(B)² ≤ det(B Bᵀ) ≤ C(n,m)·U_m(B)² for integer B (m×n); with g = D_m, H = U/g this is g²H² ≤ det(B Bᵀ) ≤ C(n,m)·g²H². Unweighted Euclidean Gram only. |
+| `Tensor.XorRankF2`, `Tensor.XorRankZ` | `X-le-3`, `X-not-le-2`, `D-le-2`, `D-not-le-1` | Tensor rank of the 2×2×2 XOR tensor X is 3 and of the diagonal tensor D is 2, over ℤ and over F₂. The ℤ lower bound reduces mod 2 (`par`); over ℚ rank X = 2. Arithmetic certificate for two tensors. |
+| `Arithmetic.XorFlatteningHeights` | `gcd-X`, `max-X`, `gcd-D`, `max-D` | The 2×2 minors of the flattenings of X and D (2×4 matrices) have gcd 1 and maximum 1: equal minor heights and flattening rank 2 for tensors of rank 3 and 2. |
