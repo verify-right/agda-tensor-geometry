@@ -14,7 +14,7 @@ module Algebra.CostPSaturation {c ℓ p} (M : CommutativeMonoid c ℓ) (R : Cost
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Rational.Base using (ℚ; _+_; _*_; -_; 0ℚ; 1ℚ; ½; NonNegative; Positive; nonNegative; positive; _≤_; _<_)
-open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ; +-identityʳ; nonNegative⁻¹; positive⁻¹; *-cancelʳ-≤-pos; +-inverseʳ; pos+nonNeg⇒pos; <-≤-trans; ≤-<-trans)
+open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ; +-identityʳ; nonNegative⁻¹; positive⁻¹; *-cancelʳ-≤-pos; +-inverseʳ; pos+nonNeg⇒pos; <-≤-trans; ≤-<-trans; <⇒≤)
 open import Data.Product.Base using (_×_; _,_; Σ; proj₁; proj₂)
 open import Arithmetic.RationalArchimedean using (ℚ-arch)
 open import Arithmetic.RadicalTower using (ℕ→ℚ)
@@ -23,6 +23,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; cong) renaming (
 
 open CommutativeMonoid M
 open Saturation M R
+open CostRelation R using (C)
 
 private
   nq : ℕ → ℚ
@@ -143,3 +144,65 @@ private
       split = solve-∀
       comb : ∀ w → three * shrink w + shrink w ≡ three * w
       comb = solve-∀
+
+-- A bracket whose width times N is at most δ, for any N and δ > 0.
+-- Needs a lower bound s0 of a and an available cost u0 of a.
+small-bracket : ∀ {a s0 u0} N δ → 0ℚ < δ → LowerBound a s0 → C a u0 →
+  ¬¬ Σ ℚ (λ s → Σ ℚ (λ u → Σ ℚ (λ wd →
+       (s0 ≤ s) × LowerBound a s × C a u × (u ≤ s + wd) × (0ℚ ≤ wd) × (nq N * wd ≤ δ))))
+small-bracket {a} {s0} {u0} N δ 0<δ lb cu =
+  ¬¬-map fin (bisect {a} {s0} {u0} {w0} {{posw0}} bn lb cu u0≤)
+  where
+    s0≤u0 : s0 ≤ u0
+    s0≤u0 = lb u0 (C⇒H {a} cu)
+    d : ℚ
+    d = u0 + - s0
+    0≤d : 0ℚ ≤ d
+    0≤d = ≤-trans (≤-reflexive (≡-sym (+-inverseʳ s0))) (+-mono-≤ s0≤u0 (≤-refl { - s0}))
+    w0 : ℚ
+    w0 = 1ℚ + d
+    0≤1 : 0ℚ ≤ 1ℚ
+    0≤1 = nonNegative⁻¹ 1ℚ
+    0≤w0 : 0ℚ ≤ w0
+    0≤w0 = nn+ 0≤1 0≤d
+    posw0 : Positive w0
+    posw0 = pos+nonNeg⇒pos 1ℚ d {{nonNegative 0≤d}}
+    u0≤ : u0 ≤ s0 + w0
+    u0≤ = ≤-trans (le-add {u0} 0≤1) (≤-reflexive (eq s0 u0))
+      where eq : ∀ s u → u + 1ℚ ≡ s + (1ℚ + (u + - s))
+            eq = solve-∀
+    K : ℚ
+    K = three * (nq N * w0)
+    arch = ℚ-arch δ K 0<δ
+    bn : ℕ
+    bn = suc (proj₁ arch)
+    K≤ : K ≤ nq bn * δ
+    K≤ = ≤-trans (proj₂ arch) (≤-reflexive (cong (_* δ) (≡-sym (nq≡ bn))))
+    T : ℚ
+    T = three + nq bn
+    posT : Positive T
+    posT = pos+nonNeg⇒pos three (nq bn) {{nq-nn bn}}
+    0≤δ : 0ℚ ≤ δ
+    0≤δ = <⇒≤ 0<δ
+    0≤three : 0ℚ ≤ three
+    0≤three = nn+ 0≤1 (nn+ 0≤1 0≤1)
+    e : ℚ
+    e = shrinkⁿ bn w0
+    0≤e : 0ℚ ≤ e
+    0≤e = proj₁ (shrinkⁿ-bounds bn w0 0≤w0)
+    small : nq N * e ≤ δ
+    small = *-cancelʳ-≤-pos T {{posT}}
+      (≤-trans (≤-reflexive (r1 (nq N) e T))
+        (≤-trans (*-monoˡ-≤-nonNeg (nq N) {{nq-nn N}} (shrinkⁿ-decay bn w0 0≤w0))
+          (≤-trans (≤-reflexive (r2 (nq N) w0))
+            (≤-trans K≤ (≤-trans (le-add {nq bn * δ} (nn* 0≤δ 0≤three)) (≤-reflexive (r3 (nq bn) δ)))))))
+      where
+        r1 : ∀ q e T → (q * e) * T ≡ q * (e * T)
+        r1 = solve-∀
+        r2 : ∀ q w → q * (three * w) ≡ three * (q * w)
+        r2 = solve-∀
+        r3 : ∀ q δ → q * δ + δ * three ≡ δ * (three + q)
+        r3 = solve-∀
+    fin : Bracket a s0 e → Σ ℚ (λ s → Σ ℚ (λ u → Σ ℚ (λ wd →
+            (s0 ≤ s) × LowerBound a s × C a u × (u ≤ s + wd) × (0ℚ ≤ wd) × (nq N * wd ≤ δ))))
+    fin (s , u , s0≤s , lbs , cu' , u≤) = s , u , e , s0≤s , lbs , cu' , u≤ , 0≤e , small
