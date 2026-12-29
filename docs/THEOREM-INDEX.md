@@ -2072,3 +2072,5 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.EntropyGibbs.gibbs` | N^N·∏q^m ≤ D^N·∏m^m when Σq ≤ D (integer Gibbs inequality, via AM-GM) | EXIT=0 |
 | `Arithmetic.EntropyDual.dual-bound` | dual cross-entropy certificate: (N^N)^K ≤ (b^K)^N · ∏(∏m^m)^k from integer weights q (Gibbs + regrouping) | EXIT=0 |
 | `Arithmetic.EntropyMoves.move-bound`, `moves-bound` | unit move changes ∏m^m by factor ≤ (m y+1)²; t moves by ≤ (B²)^t (entropy continuity in integer form) | EXIT=0 |
+| `Arithmetic.EntropyGrid.rnd-lo`, `rnd-hi`, `rnd-total` | cumulative integer rounding of N·m/M: entries within [floor, floor+1], total N | EXIT=0 |
+| `Arithmetic.EntropyTransport.transport`, `pp-near`, `entropy-near` | equal-total count vectors at distance t are joined by t unit moves; entropy certificates transfer with factor (N²)^t | EXIT=0 |
