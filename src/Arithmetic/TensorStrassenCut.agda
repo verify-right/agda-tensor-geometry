@@ -7,7 +7,7 @@
 --   * monotone:        S ≲ T  gives  ρᵢ S ≤ ρᵢ T                       (`ρ₀-mono`, `ρ₁-mono`, `ρ₂-mono`);
 --   * additive:        ρᵢ (S ⊕ T) = ρᵢ S + ρᵢ T                        (`ρ₀-⊞`, `ρ₁-⊞`, `ρ₂-⊞`; legs 1, 2 via `act-swap`, `act-rot`);
 --   * multiplicative:  ρᵢ (S ⊗ T) = ρᵢ S · ρᵢ T                        (`ρ₀-⊗`, `ρ₁-⊗`, `ρ₂-⊗`);
---   * ρ₀ 𝟙 = 1.
+--   * unit and zero:   ρᵢ 𝟙 = 1 and ρᵢ 𝟘 = 0                          (`ρ₀-𝟙`, `ρ₁-𝟙`, `ρ₂-𝟙`, `ρ₀-𝟘`, `ρ₁-𝟘`, `ρ₂-𝟘`).
 -- Monotonicity is `Tensor.CutFlattenMono.rank-flatten-mono` for the cut {i} | rest, additivity is
 -- `Tensor.CutFlattenSum.rank-flatten-direct`, multiplicativity is `Tensor.CutFlattenEquality.rank-flatten-kronCut-≡`;
 -- the legs 1 and 2 reduce to leg 0 by the leg permutations of `Tensor.LegPermutation`
@@ -36,14 +36,15 @@ open import LinearAlgebra.Elimination isField _≟_ inverse using (Field; module
 open import Tensor.FlatteningRankProduct isField inverse nontrivial
   using (r₀; r₁; r₂; r₀-mono; r₁-mono; r₂-mono; r₀-cong; r₀-K; r₁-K; r₂-K; r₀-one; swap₁₂)
 open import Tensor.CutFlattenSum isField inverse nontrivial using (rank-flatten-direct; zip-++)
+open import Tensor.CutFlattenUnit isField inverse nontrivial using (rank-flatten-zero; zeroT)
 open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using (Tensor)
 open Tensor.Legwise.Ops (CommutativeRing.commutativeSemiring Field) using (direct)
 open import Tensor.LegPermutation (CommutativeRing.commutativeSemiring Field) using (swap₀₁; rot; swapMaps; rotMaps; act-swap; act-rot)
 open import Tensor.Finite (CommutativeRing.commutativeSemiring Field) using (act)
 open Tensor.Legwise.Ops (CommutativeRing.commutativeSemiring Field) using (left; right)
 open import Arithmetic.TensorRestrictionSemiring (CommutativeRing.commutativeSemiring Field) 3
-  using (PTensor; _,ᵖ_)
-  renaming (_⊕_ to _⊞_; _⊗_ to _⊠_; 𝟙 to 𝟙ᵀ)
+  using (PTensor; _,ᵖ_; tensor)
+  renaming (_⊕_ to _⊞_; _⊗_ to _⊠_; 𝟙 to 𝟙ᵀ; 𝟘 to 𝟘ᵀ)
 open import Arithmetic.TensorStrassenNat (CommutativeRing.commutativeSemiring Field) using (_≲_)
 open import Arithmetic.TensorKronLaws (CommutativeRing.commutativeSemiring Field) using (𝟏)
 
@@ -97,9 +98,29 @@ private
   trans (r₀-cong {u = rot (direct z₃ s t)} {v = direct z₃ (rot s) (rot t)} (rot-direct s t))
         (rank-flatten-direct end (leg end) (rot s) (rot t))
 
--- The unit tensor has rank 1.
+-- The unit tensor has rank 1 on every leg. `swap₀₁` and `rot` fix the single entry at (0,0,0).
 ρ₀-𝟙 : ρ₀ 𝟙ᵀ ≡ 1
 ρ₀-𝟙 = r₀-one (𝟏 3) refl
+
+ρ₁-𝟙 : ρ₁ 𝟙ᵀ ≡ 1
+ρ₁-𝟙 = r₀-one (swap₀₁ (𝟏 3)) refl
+
+ρ₂-𝟙 : ρ₂ 𝟙ᵀ ≡ 1
+ρ₂-𝟙 = r₀-one (rot (𝟏 3)) refl
+
+-- The zero tensor on shape (0,0,0) has the empty flattening factorization (`rank-flatten-zero`).
+-- Legs 1 and 2 are the same matrix after `swap₀₁` and `rot`, which preserve the zero entries.
+ρ₀-𝟘 : ρ₀ 𝟘ᵀ ≡ 0
+ρ₀-𝟘 = trans (r₀-cong {u = tensor 𝟘ᵀ} {v = zeroT} (λ _ → refl))
+             (rank-flatten-zero (0 ∷ []) (0 ∷ 0 ∷ []))
+
+ρ₁-𝟘 : ρ₁ 𝟘ᵀ ≡ 0
+ρ₁-𝟘 = trans (r₀-cong {u = swap₀₁ (tensor 𝟘ᵀ)} {v = zeroT} (λ _ → refl))
+             (rank-flatten-zero (0 ∷ []) (0 ∷ 0 ∷ []))
+
+ρ₂-𝟘 : ρ₂ 𝟘ᵀ ≡ 0
+ρ₂-𝟘 = trans (r₀-cong {u = rot (tensor 𝟘ᵀ)} {v = zeroT} (λ _ → refl))
+             (rank-flatten-zero (0 ∷ []) (0 ∷ 0 ∷ []))
 
 ρ₁-mono : ∀ {S T} → S ≲ T → ρ₁ S ≤ ρ₁ T
 ρ₁-mono {(_ V.∷ _ V.∷ _ V.∷ V.[]) ,ᵖ s} {(_ V.∷ _ V.∷ _ V.∷ V.[]) ,ᵖ t} r = r₁-mono r
