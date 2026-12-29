@@ -57,8 +57,8 @@ padC C (fs b) q = C b q
 scaleI : ∀ {n} → ℤ → Matrix n n
 scaleI d i j = d ℤ.* I i j
 
-ΔM : ∀ {n} (Δ : ℤ) (M : Matrix n n) a q → (scaleI Δ · M) a q ≡ Δ ℤ.* M a q
-ΔM {n} Δ M a q = trans (sum-cong-≋ {n} (λ l → sw Δ (I a l) (M l q))) (delta-left a (λ l → Δ ℤ.* M l q))
+ΔM : ∀ {n p} (Δ : ℤ) (M : Matrix n p) a q → (scaleI Δ · M) a q ≡ Δ ℤ.* M a q
+ΔM {n} {p} Δ M a q = trans (sum-cong-≋ {n} (λ l → sw Δ (I a l) (M l q))) (delta-left a (λ l → Δ ℤ.* M l q))
   where sw : ∀ d i m → (d ℤ.* i) ℤ.* m ≡ i ℤ.* (d ℤ.* m)
         sw = solve-∀
 
