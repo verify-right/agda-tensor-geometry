@@ -2091,3 +2091,6 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.EntropyGridNear.band-dist` | two vectors in a unit band around a common a satisfy dist ≤ d | EXIT=0 |
 | `Arithmetic.EntropyGrid.rnd-num`, `rnd-zero` | N·m z ≤ M·rnd m z + M; rnd preserves zeros | EXIT=0 |
 | `Arithmetic.EntropyCross.cross-bound`, `cross-rnd` | (N^N)^M ≤ B^N·(M^M)^d·(pp m′)^M from M^M ≤ B·pp m, m′ the rounding of N·m/M | EXIT=0 |
+| `Arithmetic.MinorProductBound.minors-gcd-product`, `minors-max-product` | D_k(A)D_k(B) divides D_k(AB); U_k(AB) ≤ count n k · U_k(A)U_k(B) (Cauchy–Binet on integer matrices) | EXIT=0 |
+| `Arithmetic.IncreasingWordCount.count≡C` | the number of increasing words of length d over Fin n is n C d | EXIT=0 |
+| `Arithmetic.MinorHeight.minor-height-submultiplicative` | U_k(AB)·D_k(A)D_k(B) ≤ (n C k)·U_k(A)U_k(B)·D_k(AB) when D_k(AB) > 0, i.e. H_k(AB) ≤ (n C k) H_k(A) H_k(B) | EXIT=0 |
