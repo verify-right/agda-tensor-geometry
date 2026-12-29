@@ -2109,3 +2109,4 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.ColumnScoreShift.shift` | Integer column scores are x_j = M - e_j with e_j natural. |
 | `Arithmetic.MinorSizeBound.cols-bound` | A nonzero k-minor of an m x n matrix over a commutative ring forces k <= m and k <= n (sorting and alternating forms). |
 | `Arithmetic.PrimeProfileHinge.Hinge.compare` | At a prime, attained maximal scores D_k (k <= N) have N <= m, n; the profile is nonincreasing (clipped extension `lam`), sum of lam = D_k - D_0, and any D' <= D - D_0 has D'_k - k h <= hinge value. |
+| `Arithmetic.HingeFunctional.transfer` | A profile with hinge values dominated by those of lam has sum of Phi dominated for every Phi = c + sum w_s (x - h_s)_+ with natural weights (finite form of the exponential-rank transfer); `hinge-dominates` derives hinge domination from prefix sums for nonincreasing profiles. |
