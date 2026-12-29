@@ -99,14 +99,18 @@ module _ {n : ℕ} (D : Diagram n) where
   ruleRows σ (ρ ∷ rs) (w All.∷ ws) =
     ruleRow ρ (lookup σ (Rule.xi ρ)) w (λ l → lookup σ (Rule.yi ρ l)) ++ ruleRows σ rs ws
 
+  highRows : Support n → List (Fin n × ℚ) → List (Row n)
+  highRows σ [] = []
+  highRows σ ((i , u) ∷ hs) = highRow (lookup σ i) (i , u) ++ highRows σ hs
+
+  sumRows : Support n → List (Fin n × Fin n × Fin n) → List (Row n)
+  sumRows σ [] = []
+  sumRows σ ((i , j , k) ∷ ss) = sumRow (lookup σ i) (lookup σ j) (lookup σ k) i j k ++ sumRows σ ss
+
   system : Support n → Wins rules → List (Row n)
   system σ ws =
     fixed0 (lookup σ i0) i0 ++ lowRow (lookup σ iD) ++
-    concatMap (λ h → highRow (lookup σ (proj₁' h)) h) highs ++
-    concatMap (λ { (i , j , k) → sumRow (lookup σ i) (lookup σ j) (lookup σ k) i j k }) sums ++
-    ruleRows σ rules ws
-    where proj₁' : Fin n × ℚ → Fin n
-          proj₁' (i , _) = i
+    highRows σ highs ++ sumRows σ sums ++ ruleRows σ rules ws
 
 -- All supports and all winning targets.
 private
