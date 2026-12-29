@@ -2119,8 +2119,11 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.PrimeProfileHinge.Hinge.compare` | At a prime, attained maximal scores D_k (k <= N) have N <= m, n; the profile is nonincreasing (clipped extension `lam`), sum of lam = D_k - D_0, and any D' <= D - D_0 has D'_k - k h <= hinge value. |
 | `Arithmetic.SortMembership` | `sort-has⇒`, `sort-has⇐` | Insertion sort keeps the set of letters of a word. |
 | `Arithmetic.BoxInjectiveBound` | `box-injective` | For F ≥ 0 and injective g, Σᵢ F(g i) ≤ box F (sum over all words). |
-| `Arithmetic.RootLatticeFloor` | `covolume-floor` | For a c×r integer matrix with zero row sums and a nonzero c×c minor, det(W Wᵀ) ≥ c+1 (lattices in A_{r−1}). Rigidity (equality case) not proved. |
+| `Arithmetic.RootLatticeFloor` | `covolume-floor` | For a c×r integer matrix with zero row sums and a nonzero c×c minor, det(W Wᵀ) ≥ c+1 (lattices in A_{r−1}). Equality case: `Arithmetic.RootLatticeNormalForm`. |
 | `Arithmetic.HingeFunctional.transfer` | A profile with hinge values dominated by those of lam has sum of Phi dominated for every Phi = c + sum w_s (x - h_s)_+ with natural weights (finite form of the exponential-rank transfer); `hinge-dominates` derives hinge domination from prefix sums for nonincreasing profiles. |
 | `Arithmetic.PrimeGreedyProfile.Result.compare` | End to end at a prime p: for an integer matrix with a nonzero (N'+1)-minor and any integer column scores, the greedy columns and gcds d_k (`Gcd.dJ`) satisfy all hypotheses of `PrefixMatrixBound.Greedy`; D-max holds for k <= N'+1, the clipped profile is nonincreasing, and hinge comparison holds. Only `p prime` is assumed. |
 | Arithmetic.UnitSumRigidity | square-one, sum-all-one, sum-lower, pair-one | equality cases: x*x=1 gives x=±1; n terms >=1 with sum n are all 1 |
 | Arithmetic.RootLatticeFloor | covolume-equality | det(WW^T)=c+1 gives c+1 distinct increasing words, all with minor +-1 (equality case of covolume-floor) |
+| `Arithmetic.RootLatticeFloor` | `image-closure` | If det(W Wᵀ)=c+1, every increasing word with a nonzero minor is one of the c+1 words g i. |
+| `Arithmetic.RootLatticeColumns` | `outside-unique`, `shared-column` | Equality case: a column outside w₀ with nonzero replacement minor is the replacement column kᵢ, and all kᵢ coincide. |
+| `Arithmetic.RootLatticeNormalForm` | `normal-form`, `left-inverse`, `unimodular`, `gram`, `normalizing-word` | Equality case of the covolume floor: with a unimodular U, rows of U·W are e_{w₁ i} − e_apex and the Gram matrix is I+J (coordinate A_c). |
