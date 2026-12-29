@@ -486,3 +486,60 @@ module PSat {a : Carrier} {s0 u0 : ℚ} (lb0 : LowerBound a s0) (cu0 : C a u0) w
     ; add = λ {x} {y} {r} {s} → Hp-add {x} {y} {r} {s}
     ; root = λ {x} {r} → Hp-root {x} {r}
     }
+
+  -- (c) Persistence of lower bounds of the new generator a.
+  private
+    cancel-ineq : ∀ K S s r → (1ℚ + K) * S ≤ r + K * s → s ≤ S → NonNegative K → S ≤ r
+    cancel-ineq K S s r le s≤S nnK =
+      ≤-trans (≤-reflexive (eq1 K S))
+        (≤-trans (+-mono-≤ le (≤-refl { - (K * S) }))
+          (≤-trans (+-mono-≤ (+-mono-≤ (≤-refl {r}) (*-monoˡ-≤-nonNeg K {{nnK}} s≤S)) (≤-refl { - (K * S) }))
+                   (≤-reflexive (eq2 K S r))))
+      where eq1 : ∀ K S → S ≡ (1ℚ + K) * S + - (K * S)
+            eq1 = solve-∀
+            eq2 : ∀ K S r → (r + K * S) + - (K * S) ≡ r
+            eq2 = solve-∀
+
+    gap : ∀ u t → u < t → 0ℚ < ½ * (t + - u)
+    gap u t u<t = positive⁻¹ (½ * (t + - u)) {{pos*pos⇒pos ½ (t + - u) {{positive 0<d}}}}
+      where 0<d : 0ℚ < t + - u
+            0<d = ≤-<-trans (≤-reflexive (≡-sym (+-inverseʳ u))) (+-mono-<-≤ u<t (≤-refl { - u }))
+
+    dd : ∀ u t → t + - u ≡ ½ * (t + - u) + ½ * (t + - u)
+    dd = solve-∀
+
+    close-gap : ∀ u t h → 0ℚ < h → t + - u ≡ h + h → t ≤ u + h → ⊥
+    close-gap u t h 0<h d≡ t≤ =
+      <-irrefl ≡-refl
+        (<-≤-trans (≤-<-trans (≤-reflexive (≡-sym (+-identityʳ h))) (+-mono-≤-< (≤-refl {h}) 0<h))
+                   (≤-trans (≤-reflexive (≡-sym d≡))
+                     (≤-trans (+-mono-≤ t≤ (≤-refl { - u })) (≤-reflexive (eqq u h)))))
+      where eqq : ∀ u h → (u + h) + - u ≡ h
+            eqq = solve-∀
+
+  lb-persist : ∀ {t} → LowerBound a t → ∀ u → Hp a u → t ≤ u
+  lb-persist {t} lbt u hu with t ≤? u
+  ... | yes t≤u = t≤u
+  ... | no ¬t≤u = ⊥-elim (hu δ absurd)
+    where
+      u<t : u < t
+      u<t = ≰⇒> ¬t≤u
+      δ : ℚ
+      δ = ½ * (t + - u)
+      0<δ : 0ℚ < δ
+      0<δ = gap u t u<t
+      instance posδ : Positive δ
+      posδ = positive 0<δ
+      absurd : Wit a a (u + δ) → ⊥
+      absurd W = close-gap u t δ 0<δ (dd u t) t≤
+        where
+          S : ℚ
+          S = s W ⊔ t
+          lbS : LowerBound a S
+          lbS v hv = ⊔-lub (lb W v hv) (lbt v hv)
+          rl : (1ℚ + nq (n W)) * S ≤ (u + δ) + nq (n W) * s W
+          rl = root-lb {a} {n W} {S} lbS (h W)
+          S≤ : S ≤ u + δ
+          S≤ = cancel-ineq (nq (n W)) S (s W) (u + δ) rl (x≤x⊔y (s W) t) (nq-nn (n W))
+          t≤ : t ≤ u + δ
+          t≤ = ≤-trans (x≤y⊔x t (s W)) S≤
