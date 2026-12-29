@@ -2069,3 +2069,4 @@ These modules are on develop and are not on this branch.
 | [`Tensor.SliceRankTypesEntropy`](../src/Tensor/SliceRankTypesEntropy.agda) | Entropy form of the type-counting bound. `EntropyAtMost B m : N^N ≤ B · ∏ mᵢ^mᵢ` (exp(N·H(m/N)) ≤ B); `entropy⇒multinomial`; `slice-rank-power-entropy≤ : SliceRank≤ (Tpow n) ((n+1)^s * B)` when each type has a marginal with `EntropyAtMost B`. | Csiszár–Körner, *Information Theory* Ch. 2 |
 | `Arithmetic.EntropyGibbs.gibbs` | N^N·∏q^m ≤ D^N·∏m^m when Σq ≤ D (integer Gibbs inequality, via AM-GM) | EXIT=0 |
 | `Arithmetic.EntropyDual.dual-bound` | dual cross-entropy certificate: (N^N)^K ≤ (b^K)^N · ∏(∏m^m)^k from integer weights q (Gibbs + regrouping) | EXIT=0 |
+| `Arithmetic.EntropyMoves.move-bound`, `moves-bound` | unit move changes ∏m^m by factor ≤ (m y+1)²; t moves by ≤ (B²)^t (entropy continuity in integer form) | EXIT=0 |
