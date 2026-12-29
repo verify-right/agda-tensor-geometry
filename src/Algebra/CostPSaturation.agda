@@ -16,6 +16,12 @@ open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Rational.Base using (ℚ; _+_; _*_; -_; 0ℚ; 1ℚ; ½; NonNegative; Positive; nonNegative; positive; _≤_; _<_)
 open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ; +-identityʳ; nonNegative⁻¹; positive⁻¹; *-cancelʳ-≤-pos; +-inverseʳ; pos+nonNeg⇒pos; <-≤-trans; ≤-<-trans; <⇒≤)
 open import Data.Product.Base using (_×_; _,_; Σ; proj₁; proj₂)
+open import Data.Fin.Base as Fin using (Fin)
+import Data.Nat.Properties as NP
+open import Data.Rational.Properties using (⊔-lub; ≤-total; p≤q⇒p⊔q≡q; p≥q⇒p⊔q≡p)
+open import Data.Sum.Base using (inj₁; inj₂)
+import Relation.Binary.PropositionalEquality as PE
+open import Data.Rational.Base using (_⊔_)
 open import Arithmetic.RationalArchimedean using (ℚ-arch)
 open import Arithmetic.RadicalTower using (ℕ→ℚ)
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
@@ -206,3 +212,29 @@ small-bracket {a} {s0} {u0} N δ 0<δ lb cu =
     fin : Bracket a s0 e → Σ ℚ (λ s → Σ ℚ (λ u → Σ ℚ (λ wd →
             (s0 ≤ s) × LowerBound a s × C a u × (u ≤ s + wd) × (0ℚ ≤ wd) × (nq N * wd ≤ δ))))
     fin (s , u , s0≤s , lbs , cu' , u≤) = s , u , e , s0≤s , lbs , cu' , u≤ , 0≤e , small
+
+x≤x⊔y : ∀ x y → x ≤ x ⊔ y
+x≤x⊔y x y with ≤-total x y
+... | inj₁ x≤y = ≤-trans x≤y (≤-reflexive (≡-sym (p≤q⇒p⊔q≡q x≤y)))
+... | inj₂ y≤x = ≤-reflexive (≡-sym (p≥q⇒p⊔q≡p y≤x))
+
+x≤y⊔x : ∀ x y → x ≤ y ⊔ x
+x≤y⊔x x y with ≤-total y x
+... | inj₁ y≤x = ≤-reflexive (≡-sym (p≤q⇒p⊔q≡q y≤x))
+... | inj₂ x≤y = ≤-trans x≤y (≤-reflexive (≡-sym (p≥q⇒p⊔q≡p x≤y)))
+
+-- Finite maxima: a common catalyst count and a common lower bound.
+maxℕ : ∀ {m} (f : Fin m → ℕ) → Σ ℕ (λ N → ∀ i → f i ℕ.≤ N)
+maxℕ {zero} f = 0 , λ ()
+maxℕ {suc m} f with maxℕ (λ i → f (Fin.suc i))
+... | N' , le = f Fin.zero ℕ.⊔ N' ,
+  (λ { Fin.zero → NP.m≤m⊔n _ _ ; (Fin.suc i) → NP.≤-trans (le i) (NP.n≤m⊔n _ _) })
+
+maxLB : ∀ {a m} (f : Fin m → ℚ) → (∀ i → LowerBound a (f i)) → ∀ {s0} → LowerBound a s0 →
+        Σ ℚ (λ S → LowerBound a S × s0 ≤ S × (∀ i → f i ≤ S))
+maxLB {m = zero} f lbf {s0} lb0 = s0 , lb0 , ≤-refl , λ ()
+maxLB {m = suc m} f lbf lb0 with maxLB (λ i → f (Fin.suc i)) (λ i → lbf (Fin.suc i)) lb0
+... | S' , lbS' , s0≤ , le =
+  f Fin.zero ⊔ S' , (λ u hu → ⊔-lub (lbf Fin.zero u hu) (lbS' u hu)) ,
+  ≤-trans s0≤ (x≤y⊔x S' (f Fin.zero)) ,
+  (λ { Fin.zero → x≤x⊔y (f Fin.zero) S' ; (Fin.suc i) → ≤-trans (le i) (x≤y⊔x S' (f Fin.zero)) })
