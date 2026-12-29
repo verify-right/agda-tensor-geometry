@@ -2162,3 +2162,7 @@ These modules are on develop and are not on this branch.
 | `Algebra.CostPinTower` | `Tower`, `pin-gen`, `pin-step`, `pin-step-req`, `init`, `pin-class`, `pin-list` | Iterates `pin-extension` over a finite list of classes under ¬¬: each is unbounded or pinned with a lower bound, required bounds persist, rules stay valid. |
 | `Algebra.CostActive` | `rule-bound`, `active-rule`, `sum-unbounded`, `sum-bounded` | Active-rule clause: a bounded rule target has a bounded premise class; sums of unbounded with costed, and bounded with pinned bounded, classes. |
 | `Arithmetic.FarkasEnum` | `enum-robust`, `exact-of-¬¬enum` | If some ε-relaxed system among finitely many is ¬¬-solvable for every ε > 0, one of them has an exact solution (minimum of the Farkas ε's). |
+| `Arithmetic.PinTableSystem` | `system`, `choices`, `choices-complete` | Row system of a diagram (unit, lower bound, upper costs, sums, rules) for a support and winning targets; finite list of all choices. |
+| `Arithmetic.FarkasLinRows`, `Arithmetic.PinTableRows`, `Arithmetic.MaxPick` | `row3`, `relax-sum1`, `relax-diff`, `pick` | Three-variable rows, their eps-relaxed satisfaction from value inequalities, and a maximiser among active targets. |
+| `Algebra.CostPinTableRelax` | `relaxed-of-entries` | Lower ends of bracket entries solve the system of their support up to eps; no case split on Farkas terms. |
+| `Algebra.CostPinTable` | `pin-table` | Exact finite pin table: some choice of support and winning targets has an exact rational solution (not-not pin tower plus `exact-of-¬¬enum`). |
