@@ -2103,3 +2103,7 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.MinorFrame.frame-gcd`, `frame-max`, `frame-height` | d·B = G·B' (G m×m, d>0) gives d^m D(B) = ∣det G∣ D(B'), d^m U(B) = ∣det G∣ U(B'), hence U(B)D(B') = U(B')D(B) (frame invariance of the primitive minor height) | EXIT=0 |
 | `Arithmetic.MinorFrame.det-select-rows`, `abs-select-rows-≤` | det of rows G_{l a} equals ε(l)·det G with ∣ε∣ ≤ 1 | EXIT=0 |
 | `Arithmetic.MinorPadding` | `pad-columns-gcd`, `pad-columns-max`, `pad-rows-gcd`, `pad-rows-max` | D_k and U_k are unchanged by permuting, duplicating and inserting zero columns or rows, hence so is U_k/D_k. |
+| `Arithmetic.SmithPrefixConcave.prefix-concave` | Smith prefix products satisfy g_{k+1}^2 divides g_k g_{k+2}. |
+| `Arithmetic.MinorScoreConcave.concave` | Maximal weighted k-minor scores D_k satisfy D_k + D_{k+2} <= 2 D_{k+1} (abstract valuation with multiplicativity). |
+| `Arithmetic.PrimeMinorScoreConcave.Profile.profile-nonincreasing` | At a prime p, the profile D_{k+1} - D_k is nonincreasing for k+1 <= N <= min(m,n). |
+| `Arithmetic.ColumnScoreShift.shift` | Integer column scores are x_j = M - e_j with e_j natural. |
