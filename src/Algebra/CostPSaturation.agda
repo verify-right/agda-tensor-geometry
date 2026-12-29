@@ -29,6 +29,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; cong) renaming (
 
 open CommutativeMonoid M
 open Saturation M R
+open import Algebra.Properties.CommutativeSemigroup commutativeSemigroup using (medial)
 open CostRelation R using (C)
 
 private
@@ -303,3 +304,35 @@ rule-sync {a} {m} ρ {s0} {u0} lb0 cu0 w t W δ 0<δ
                (wit-count (sync (W i) k lb' (≤-trans (s≤S i) S≤s') (C⇒H {a} cu') u≤) eq))
             (prem-ineq (Rule.prices ρ i) t (nq k) (nq N) wd s'
                (*-monoʳ-≤-nonNeg wd {{nonNegative 0≤wd}} (nq-≤ {n (W i)} {k} eq)))
+
+-- P-witnesses are closed under the monoid operations (no ¬¬ needed).
+wit-up : ∀ {a x r r'} → Wit a x r → r ≤ r' → Wit a x r'
+wit-up {a} {x} {r} {r'} W le =
+  wit (n W) (s W) (lb W) (H-up {x ∙ npow (n W) a} {r + nq (n W) * s W} {r' + nq (n W) * s W} (h W)
+                              (+-mono-≤ le (≤-refl {nq (n W) * s W})))
+
+wit-cong : ∀ {a x y r} → x ≈ y → Wit a x r → Wit a y r
+wit-cong {a} {x} {y} {r} x≈y W =
+  wit (n W) (s W) (lb W) (H-cong {x ∙ npow (n W) a} {y ∙ npow (n W) a} {r + nq (n W) * s W} (∙-cong x≈y refl) (h W))
+
+wit-add : ∀ {a x y r q} → Wit a x r → Wit a y q → Wit a (x ∙ y) (r + q)
+wit-add {a} {x} {y} {r} {q} W V =
+  wit (n W ℕ.+ n V) S lbS
+    (H-up {(x ∙ y) ∙ npow (n W ℕ.+ n V) a} {(r + nq (n W) * s W) + (q + nq (n V) * s V)}
+          {(r + q) + nq (n W ℕ.+ n V) * S}
+      (H-cong {(x ∙ npow (n W) a) ∙ (y ∙ npow (n V) a)} {(x ∙ y) ∙ npow (n W ℕ.+ n V) a}
+        {(r + nq (n W) * s W) + (q + nq (n V) * s V)}
+        (trans (medial x (npow (n W) a) y (npow (n V) a)) (∙-cong refl (sym (npow-add (n W) (n V) a))))
+        (H-add {x ∙ npow (n W) a} {y ∙ npow (n V) a} {r + nq (n W) * s W} {q + nq (n V) * s V} (h W) (h V)))
+      ineq)
+  where
+    S : ℚ
+    S = s W ⊔ s V
+    lbS : LowerBound a S
+    lbS u hu = ⊔-lub (lb W u hu) (lb V u hu)
+    ineq : (r + nq (n W) * s W) + (q + nq (n V) * s V) ≤ (r + q) + nq (n W ℕ.+ n V) * S
+    ineq = ≤-trans (+-mono-≤ (+-mono-≤ (≤-refl {r}) (*-monoˡ-≤-nonNeg (nq (n W)) {{nq-nn (n W)}} (x≤x⊔y (s W) (s V))))
+                             (+-mono-≤ (≤-refl {q}) (*-monoˡ-≤-nonNeg (nq (n V)) {{nq-nn (n V)}} (x≤y⊔x (s V) (s W)))))
+             (≤-reflexive (≡-trans (eq r q (nq (n W)) (nq (n V)) S) (cong (λ z → (r + q) + z * S) (≡-sym (nq-add (n W) (n V))))))
+      where eq : ∀ r q a b S → (r + a * S) + (q + b * S) ≡ (r + q) + (a + b) * S
+            eq = solve-∀
