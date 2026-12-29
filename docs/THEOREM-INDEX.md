@@ -2127,3 +2127,4 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.RootLatticeFloor` | `image-closure` | If det(W Wᵀ)=c+1, every increasing word with a nonzero minor is one of the c+1 words g i. |
 | `Arithmetic.RootLatticeColumns` | `outside-unique`, `shared-column` | Equality case: a column outside w₀ with nonzero replacement minor is the replacement column kᵢ, and all kᵢ coincide. |
 | `Arithmetic.RootLatticeNormalForm` | `normal-form`, `left-inverse`, `unimodular`, `gram`, `gram-congruence`, `normalizing-word`, `root-lattice-rigidity` | Equality case of the covolume floor: with a unimodular U, rows of U·W are e_{w₁ i} − e_apex and the Gram matrix is I+J (coordinate A_c). |
+| `Arithmetic.VertexReductionBudgets` | `Chain.iterate`, `σ-bottom`, `σ-top`, `widths-fit`, `V₂≤V₁` | l reduction rounds answer budget V from budgets V, gV, …, g^(l-1)V; growth-scale and width arithmetic of the two diagonal calls (gln `exists_not_reducesVertices`) |
