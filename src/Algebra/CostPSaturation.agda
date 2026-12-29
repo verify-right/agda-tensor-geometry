@@ -13,10 +13,13 @@ open import Level using () renaming (_⊔_ to _⊔ˡ_)
 module Algebra.CostPSaturation {c ℓ p} (M : CommutativeMonoid c ℓ) (R : CostRelation M p) where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
-open import Data.Rational.Base using (ℚ; _+_; _*_; 0ℚ; 1ℚ; NonNegative; _≤_)
-open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ)
+open import Data.Rational.Base using (ℚ; _+_; _*_; -_; 0ℚ; 1ℚ; ½; NonNegative; Positive; nonNegative; positive; _≤_; _<_)
+open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ; +-identityʳ; nonNegative⁻¹; positive⁻¹; *-cancelʳ-≤-pos; +-inverseʳ; pos+nonNeg⇒pos; <-≤-trans; ≤-<-trans)
+open import Data.Product.Base using (_×_; _,_; Σ; proj₁; proj₂)
+open import Arithmetic.RationalArchimedean using (ℚ-arch)
+open import Arithmetic.RadicalTower using (ℕ→ℚ)
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
-open import Relation.Binary.PropositionalEquality using (_≡_; cong) renaming (sym to ≡-sym; trans to ≡-trans)
+open import Relation.Binary.PropositionalEquality using (_≡_; cong) renaming (sym to ≡-sym; trans to ≡-trans; refl to ≡-refl)
 
 open CommutativeMonoid M
 open Saturation M R
@@ -88,3 +91,55 @@ sync {a} {x} {r} W k {s'} {u} {wd} lb' s≤ hu u≤ =
          (trans (assoc x _ _) (∙-cong refl (sym (npow-add (n W) k a))))
          (H-add {x ∙ npow (n W) a} {npow k a} {r + nq (n W) * s W} {nq k * u} (h W) (H-npow {a} {u} k hu)))
       (sync-ineq r (n W) k (s W) s' u wd s≤ u≤))
+
+-- Smallness of the bracket.
+-- shrinkⁿ n w ≤ 3w / (3 + n), so the Archimedean property of ℚ makes N · shrinkⁿ n w ≤ δ.
+private
+  three : ℚ
+  three = 1ℚ + (1ℚ + 1ℚ)
+
+  nq≡ : ∀ n → nq n ≡ ℕ→ℚ n
+  nq≡ zero = ≡-refl
+  nq≡ (suc n) = cong (1ℚ +_) (nq≡ n)
+
+  nn* : ∀ {c w} → 0ℚ ≤ c → 0ℚ ≤ w → 0ℚ ≤ c * w
+  nn* {c} {w} 0≤c 0≤w = ≤-trans (≤-reflexive (≡-sym (z c))) (*-monoˡ-≤-nonNeg c {{nonNegative 0≤c}} 0≤w)
+    where z : ∀ c → c * 0ℚ ≡ 0ℚ
+          z = solve-∀
+
+  nn+ : ∀ {a b} → 0ℚ ≤ a → 0ℚ ≤ b → 0ℚ ≤ a + b
+  nn+ 0≤a 0≤b = ≤-trans (≤-reflexive (≡-sym (+-identityˡ 0ℚ))) (+-mono-≤ 0≤a 0≤b)
+
+  le-add : ∀ {a q} → 0ℚ ≤ q → a ≤ a + q
+  le-add {a} {q} 0≤q = ≤-trans (≤-reflexive (≡-sym (+-identityʳ a))) (+-mono-≤ (≤-refl {a}) 0≤q)
+
+  0≤half : 0ℚ ≤ ½
+  0≤half = nonNegative⁻¹ ½
+
+  shrink-nn : ∀ {w} → 0ℚ ≤ w → 0ℚ ≤ shrink w
+  shrink-nn 0≤w = nn+ (nn* 0≤half 0≤w) (nn* 0≤half (nn* 0≤half 0≤w))
+
+  shrink-≤ : ∀ {w} → 0ℚ ≤ w → shrink w ≤ w
+  shrink-≤ {w} 0≤w = ≤-trans (le-add {shrink w} (nn* 0≤half (nn* 0≤half 0≤w))) (≤-reflexive (eq w))
+    where eq : ∀ w → shrink w + ½ * (½ * w) ≡ w
+          eq = solve-∀
+
+  shrinkⁿ-bounds : ∀ n w → 0ℚ ≤ w → (0ℚ ≤ shrinkⁿ n w) × (shrinkⁿ n w ≤ w)
+  shrinkⁿ-bounds zero w 0≤w = 0≤w , ≤-refl
+  shrinkⁿ-bounds (suc n) w 0≤w with shrinkⁿ-bounds n (shrink w) (shrink-nn 0≤w)
+  ... | 0≤e , e≤ = 0≤e , ≤-trans e≤ (shrink-≤ 0≤w)
+
+  shrinkⁿ-decay : ∀ n w → 0ℚ ≤ w → shrinkⁿ n w * (three + nq n) ≤ three * w
+  shrinkⁿ-decay zero w 0≤w = ≤-reflexive (solve-∀′ w)
+    where solve-∀′ : ∀ w → w * (three + 0ℚ) ≡ three * w
+          solve-∀′ = solve-∀
+  shrinkⁿ-decay (suc n) w 0≤w =
+    ≤-trans (≤-reflexive (split (shrinkⁿ n (shrink w)) (nq n)))
+      (≤-trans (+-mono-≤ ih (proj₂ (shrinkⁿ-bounds n (shrink w) (shrink-nn 0≤w))))
+               (≤-reflexive (comb w)))
+    where
+      ih = shrinkⁿ-decay n (shrink w) (shrink-nn 0≤w)
+      split : ∀ e q → e * (three + (1ℚ + q)) ≡ e * (three + q) + e
+      split = solve-∀
+      comb : ∀ w → three * shrink w + shrink w ≡ three * w
+      comb = solve-∀
