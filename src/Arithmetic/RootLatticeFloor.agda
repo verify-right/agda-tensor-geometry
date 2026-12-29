@@ -13,7 +13,9 @@
 -- (`Arithmetic.BoxInjectiveBound`); each of these squares is at least 1.
 -- Example: two disjoint differences in ℤ⁴ give c = 2 and Gram determinant 4 ≥ 3; the coordinate A₂ gives 3.
 -- Reference: reduces to the Cauchy–Binet formula, Gantmacher, The Theory of Matrices, Vol. 1, Ch. I §2. Arithmetic
--- statement over ℤ; the equality case is not treated here.
+-- statement over ℤ.
+-- Equality case (`covolume-equality`): if det (W Wᵀ) = c+1, the c+1 selected minors are all ±1
+-- (`Arithmetic.UnitSumRigidity`).
 module Arithmetic.RootLatticeFloor where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
@@ -42,6 +44,7 @@ open import Arithmetic.ColumnReplacement
 open import Arithmetic.SortMembership
 open import Arithmetic.BoxInjectiveBound using (box-injective)
 open import Relation.Nullary.Decidable using (Dec)
+open import Arithmetic.UnitSumRigidity using (sum-lower; sum-all-one; square-one)
 
 private variable c r : ℕ
 
@@ -50,10 +53,6 @@ nonzero-square : ∀ x → x ≢ + 0 → + 1 ℤ.≤ x ℤ.* x
 nonzero-square (+ zero) ne = ⊥-elim (ne refl)
 nonzero-square (+ suc n) ne = ℤ.+≤+ (ℕ.s≤s ℕ.z≤n)
 nonzero-square -[1+ n ] ne = ℤ.+≤+ (ℕ.s≤s ℕ.z≤n)
-
-sum-lower : ∀ {n} (f : Fin n → ℤ) → (∀ i → + 1 ℤ.≤ f i) → + n ℤ.≤ sum f
-sum-lower {zero} f h = ℤ.+≤+ ℕ.z≤n
-sum-lower {suc n} f h = Z.+-mono-≤ (h zero) (sum-lower (λ i → f (suc i)) (λ i → h (suc i)))
 
 iw-increasing : ∀ {d} {n} (K : Vec (Fin n) d) → Increasing 0 K → increasing-weight K ≡ + 1
 iw-increasing K inc with increasing? 0 K
@@ -141,10 +140,28 @@ module _ (W : Matrix c r) (rowsum : ∀ a → sum (λ k → W a k) ≡ + 0) (w�
     ... | inj₁ (_ , e) = subst (+ 0 ℤ.≤_) (sym (trans (cong (ℤ._* (dK W K ℤ.* dK W K)) e) (Z.*-identityˡ _))) (square-nonneg (dK W K))
     ... | inj₂ e = subst (+ 0 ℤ.≤_) (sym (trans (cong (ℤ._* (dK W K ℤ.* dK W K)) e) (Z.*-zeroˡ (dK W K ℤ.* dK W K)))) (Z.≤-refl {+ 0})
 
-  covolume-floor : + suc c ℤ.≤ det (W · (W ᵀ))
-  covolume-floor = subst (+ suc c ℤ.≤_) (sym (gram-expansion W))
-    (Z.≤-trans (sum-lower (λ i → F (g i)) bound) (box-injective g g-inj F F-nn))
-    where
+  private
     bound : ∀ i → + 1 ℤ.≤ F (g i)
     bound i = subst (+ 1 ℤ.≤_) (sym (trans (cong (ℤ._* (dK W (g i) ℤ.* dK W (g i))) (iw-increasing (g i) (proj₁ (g-good i))) ) (Z.*-identityˡ _)))
       (nonzero-square (dK W (g i)) (λ z → proj₂ (g-good i) (trans (sym (dK≡Δ (g i))) z)))
+
+  covolume-floor : + suc c ℤ.≤ det (W · (W ᵀ))
+  covolume-floor = subst (+ suc c ℤ.≤_) (sym (gram-expansion W))
+    (Z.≤-trans (sum-lower (λ i → F (g i)) bound) (box-injective g g-inj F F-nn))
+
+  -- Equality case: the c+1 distinct increasing words with nonzero minors all have minor ±1; the first is sort w₀.
+  covolume-equality : det (W · (W ᵀ)) ≡ + suc c →
+    ∃ λ (h : Fin (suc c) → Vec (Fin r) c) → (∀ {a b} → h a ≡ h b → a ≡ b) × h zero ≡ sort w₀ ×
+      (∀ i → Increasing 0 (h i) × (Δ W (h i) ≡ + 1 ⊎ Δ W (h i) ≡ -[1+ 0 ]))
+  covolume-equality e = g , g-inj , refl , λ i → proj₁ (g-good i) , minor-unit i
+    where
+    sum≡ : sum (λ i → F (g i)) ≡ + suc c
+    sum≡ = Z.≤-antisym
+      (subst (sum (λ i → F (g i)) ℤ.≤_) (trans (sym (gram-expansion W)) e) (box-injective g g-inj F F-nn))
+      (sum-lower (λ i → F (g i)) bound)
+    F≡1 : ∀ i → F (g i) ≡ + 1
+    F≡1 = sum-all-one (λ i → F (g i)) bound sum≡
+    minor-unit : ∀ i → Δ W (g i) ≡ + 1 ⊎ Δ W (g i) ≡ -[1+ 0 ]
+    minor-unit i = subst (λ y → y ≡ + 1 ⊎ y ≡ -[1+ 0 ]) (dK≡Δ (g i))
+      (square-one (dK W (g i)) (trans (sym (Z.*-identityˡ _))
+        (trans (cong (ℤ._* (dK W (g i) ℤ.* dK W (g i))) (sym (iw-increasing (g i) (proj₁ (g-good i))))) (F≡1 i))))
