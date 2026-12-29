@@ -2184,6 +2184,7 @@ These modules are on develop and are not on this branch.
 | `Algebra.PolyCertCut` | `merge-identity` | In a commutative ring, `−d₁ = P + D·f` and `−d₂ = Q − E·f` give `−(d₁E + d₂D) = E·P + D·Q`: one cut is eliminated without dividing by `D + E`. |
 | `Algebra.PolyCertCoef` | `coef`, `coef-ev-eq` | Term lists with equal coefficient tables have equal evaluations in any commutative semiring (regrouping over a duplicate-free cover of the supports). |
 | `Algebra.PolyCertSound` | `syn-catalyst` | A syntactic root certificate (equal coefficient tables of natural polynomials) yields the catalyst. |
+| `Algebra.PolyCertEval` | `natG`, `ι-nat`, `cone-rep`, `bridge`, `bridge-works` | A cone element is a class `(L , Z)` with `Z ≲ L` and `Z ≲ ⟨z⟩`. A nonnegative multiplier is a class `(H , 0)`. A refutation `−⟨w+1⟩ ≈ P + D·(ι V − ι U)` clears, without cancellation, to the hypothesis of `root-catalyst-works`. `natG` and the cone use `0ᴳ`, `1ᴳ`, `+ᴳ` and `*ᴳ`. The bundled ring `grothendieck` is not an argument. |
 | `Algebra.PolyCertSemiring` | `polySemiring` | Natural polynomials form a commutative semiring up to equal evaluation. |
 | `Algebra.GrothendieckRing` | `grothendieck` | Additive group completion of a commutative semiring, with slack equality `a+d+s = c+b+s`; no cancellation needed. |
 | `Algebra.PolyCertCone` | `Cone`, `tele`, `split`, `cut-elim` | Nonnegative cones over a commutative ring, telescoping `D - a`, splitting off a row, and one-cut elimination. |
