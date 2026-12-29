@@ -10,13 +10,16 @@ module Algebra.CostSaturation where
 
 open import Algebra.Bundles using (CommutativeMonoid)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
-open import Data.Product.Base using (_×_; _,_)
+open import Data.Product.Base using (_×_; _,_; Σ)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Rational.Base using (ℚ; _+_; _*_; 0ℚ; 1ℚ; ½; NonNegative; Positive; _≤_)
-open import Data.Rational.Properties using (nonNegative⁻¹; pos+nonNeg⇒pos; nonNeg+nonNeg⇒nonNeg; pos⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; pos*pos⇒pos; pos+pos⇒pos; *-monoˡ-≤-pos)
+open import Data.Rational.Properties using (nonNegative⁻¹; pos+nonNeg⇒pos; nonNeg+nonNeg⇒nonNeg; pos⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; pos*pos⇒pos; pos+pos⇒pos; *-monoˡ-≤-pos; *-monoˡ-≤-nonNeg; _≤?_; ≰⇒>; <⇒≤)
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality using (_≡_) renaming (sym to ≡-sym)
 open import Level using (Level; _⊔_) renaming (suc to lsuc)
-open import Relation.Nullary.Negation.Core using (¬_)
+open import Relation.Nullary.Negation.Core using (¬_; contradiction)
+open import Relation.Nullary.Decidable.Core using (Dec; yes; no)
+open import Data.Empty using (⊥-elim)
 
 -- Double negation as a monad.
 ¬¬_ : ∀ {a} → Set a → Set a
@@ -142,3 +145,89 @@ module _ {c ℓ} (M : CommutativeMonoid c ℓ) where
         s≤0 = lb 0ℚ H-unit
         t+s≤t : ∀ {t} → t + s ≤ t
         t+s≤t {t} = ≤-trans (+-mono-≤ (≤-refl {t}) s≤0) (≤-reflexive (≡-sym (shift t)))
+
+    -- Bisection (R12-GLN-CAMPAIGN §3, first step of P-saturation).
+    -- From a lower bound s and an available cost u with u ≤ s + w, ¬¬-many halvings give a
+    -- lower bound s' ≥ s and an available cost u' with u' ≤ s' + shrinkⁿ n w.
+    -- The case split H a m ⊎ ¬ H a m is ¬¬-valid; ¬ H a m makes m a lower bound by upward closure.
+    private
+      quarter : ∀ w .{{_ : Positive w}} → Positive (½ * (½ * w))
+      quarter w = half (½ * w) {{half w}}
+
+      id0 : ∀ u → u ≡ ½ * u + ½ * u
+      id0 = solve-∀
+
+      id1 : ∀ s w → (½ * s + ½ * (s + w)) + ½ * (½ * w) ≡ s + (½ * w + ½ * (½ * w))
+      id1 = solve-∀
+
+      id2 : ∀ s u w → ½ * u + ½ * (s + w) ≡ (½ * s + ½ * u) + ½ * w
+      id2 = solve-∀
+
+      half-mono : ∀ {a b} → a ≤ b → ½ * a ≤ ½ * b
+      half-mono {a} {b} a≤b = *-monoˡ-≤-nonNeg ½ a≤b
+
+    shrink : ℚ → ℚ
+    shrink w = ½ * w + ½ * (½ * w)
+
+    shrinkⁿ : ℕ → ℚ → ℚ
+    shrinkⁿ zero w = w
+    shrinkⁿ (suc n) w = shrinkⁿ n (shrink w)
+
+    shrink-pos : ∀ w .{{_ : Positive w}} → Positive (shrink w)
+    shrink-pos w = pos+pos⇒pos (½ * w) {{half w}} (½ * (½ * w)) {{quarter w}}
+
+    -- Bracket a s0 w: a lower bound above s0 and an available cost within w of it.
+    Bracket : Carrier → ℚ → ℚ → Set p
+    Bracket a s0 w = Σ ℚ (λ s → Σ ℚ (λ u → s0 ≤ s × LowerBound a s × C a u × u ≤ s + w))
+
+    lem : ∀ {A : Set p} → ¬¬ (A ⊎ ¬ A)
+    lem k = k (inj₂ (λ x → k (inj₁ x)))
+
+    private
+      -- Case m is H-available: replace u by m + w/4.
+      stepH : ∀ {a s u} w .{{_ : Positive w}} → LowerBound a s → u ≤ s + w → H a (½ * s + ½ * u)
+              → ¬¬ Bracket a s (shrink w)
+      stepH {a} {s} {u} w lb u≤ ha =
+        ¬¬-map (λ (c : C a ((½ * s + ½ * u) + ½ * (½ * w))) →
+                  s , _ , ≤-refl {s} , lb , c ,
+                  ≤-trans (+-mono-≤ (+-mono-≤ (≤-refl {½ * s}) (half-mono u≤)) (≤-refl {½ * (½ * w)})) (≤-reflexive (id1 s w)))
+               (ha (½ * (½ * w)) {{quarter w}})
+
+      -- Case m is not H-available: m is a lower bound.
+      stepL : ∀ {a s u} w .{{_ : Positive w}} → LowerBound a s → C a u → u ≤ s + w → ¬ H a (½ * s + ½ * u)
+              → Bracket a s (shrink w)
+      stepL {a} {s} {u} w lb cu u≤ nh = m , u , s≤m , lbm , cu , u≤m+
+        where
+          m : ℚ
+          m = ½ * s + ½ * u
+          s≤u : s ≤ u
+          s≤u = lb u (C⇒H {a} cu)
+          s≤m : s ≤ m
+          s≤m = ≤-trans (≤-reflexive (id0 s)) (+-mono-≤ (≤-refl {½ * s}) (half-mono s≤u))
+          aux : ∀ v → H a v → Dec (m ≤ v) → m ≤ v
+          aux v hv (yes q) = q
+          aux v hv (no ¬q) = ⊥-elim (nh (H-up {a} {v} {m} hv (<⇒≤ (≰⇒> ¬q))))
+          lbm : LowerBound a m
+          lbm v hv = aux v hv (m ≤? v)
+          u≤m+ : u ≤ m + shrink w
+          u≤m+ = ≤-trans (≤-reflexive (id0 u))
+                   (≤-trans (+-mono-≤ (≤-refl {½ * u}) (half-mono u≤))
+                     (≤-trans (≤-reflexive (id2 s u w)) (+-mono-≤ (≤-refl {m}) (slack-≤ (½ * w) (½ * (½ * w)) {{quarter w}}))))
+
+    bisect-step : ∀ {a s u} w .{{_ : Positive w}} → LowerBound a s → C a u → u ≤ s + w
+                  → ¬¬ Bracket a s (shrink w)
+    bisect-step {a} {s} {u} w lb cu u≤ =
+      ¬¬-bind (lem {H a (½ * s + ½ * u)})
+        (λ { (inj₁ h) → stepH w lb u≤ h
+           ; (inj₂ nh) → ¬¬-return (stepL w lb cu u≤ nh) })
+
+    bisect : ∀ {a s0 u0 w} .{{_ : Positive w}} n → LowerBound a s0 → C a u0 → u0 ≤ s0 + w
+             → ¬¬ Bracket a s0 (shrinkⁿ n w)
+    bisect zero lb cu u≤ = ¬¬-return (_ , _ , ≤-refl , lb , cu , u≤)
+    bisect {a} {s0} {u0} {w} (suc n) lb cu u≤ =
+      ¬¬-bind (bisect-step {a} {s0} {u0} w lb cu u≤) next
+      where
+        next : Bracket a s0 (shrink w) → ¬¬ Bracket a s0 (shrinkⁿ n (shrink w))
+        next (s1 , u1 , s0≤s1 , lb1 , c1 , u1≤) =
+          ¬¬-map (λ { (s2 , u2 , s1≤s2 , r) → s2 , u2 , ≤-trans s0≤s1 s1≤s2 , r })
+                 (bisect {a} {s1} {u1} {shrink w} {{shrink-pos w}} n lb1 c1 u1≤)
