@@ -2098,3 +2098,4 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.BoxInjectiveBound` | `box-injective` | For F ≥ 0 and injective g, Σᵢ F(g i) ≤ box F (sum over all words). |
 | `Arithmetic.RootLatticeFloor` | `covolume-floor` | For a c×r integer matrix with zero row sums and a nonzero c×c minor, det(W Wᵀ) ≥ c+1 (lattices in A_{r−1}). Rigidity (equality case) not proved. |
 | Arithmetic.UnitSumRigidity | square-one, sum-all-one, sum-lower, pair-one | equality cases: x*x=1 gives x=±1; n terms >=1 with sum n are all 1 |
+| Arithmetic.RootLatticeFloor | covolume-equality | det(WW^T)=c+1 gives c+1 distinct increasing words, all with minor +-1 (equality case of covolume-floor) |
