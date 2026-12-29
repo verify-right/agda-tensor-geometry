@@ -55,3 +55,12 @@ rot-inj {suc k} {fz} {fs q} e with bump-≢-1 (rot q) (sym′ e)
 rot-inj {suc k} {fs p} {fz} e with bump-≢-1 (rot p) e
 ... | ()
 rot-inj {suc k} {fs p} {fs q} e = cong fs (rot-inj (bump-inj e))
+
+-- Appending the value of a global sequence g keeps the family equal to g on indices.
+snoc-agree : ∀ {k} {X : Set} (f : Fin k → X) (g : ℕ → X) (y : X) →
+  (∀ q → f q ≡ g (toℕ q)) → g k ≡ y → ∀ q → snoc f y q ≡ g (toℕ q)
+snoc-agree {zero} f g y e gy fz = sym′ gy
+  where sym′ : ∀ {A : Set} {a b : A} → a ≡ b → b ≡ a
+        sym′ refl = refl
+snoc-agree {suc k} f g y e gy fz = e fz
+snoc-agree {suc k} f g y e gy (fs q) = snoc-agree (λ i → f (fs i)) (λ i → g (suc i)) y (λ i → e (fs i)) gy q
