@@ -14,7 +14,7 @@ module Algebra.CostPSaturation {c ℓ p} (M : CommutativeMonoid c ℓ) (R : Cost
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 open import Data.Rational.Base using (ℚ; _+_; _*_; -_; 0ℚ; 1ℚ; ½; NonNegative; Positive; nonNegative; positive; _≤_; _<_)
-open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ; +-identityʳ; *-monoʳ-≤-nonNeg; nonNegative⁻¹; positive⁻¹; *-cancelʳ-≤-pos; +-inverseʳ; pos+nonNeg⇒pos; <-≤-trans; ≤-<-trans; <⇒≤)
+open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ; +-identityʳ; *-monoʳ-≤-nonNeg; pos*pos⇒pos; nonNegative⁻¹; positive⁻¹; *-cancelʳ-≤-pos; +-inverseʳ; pos+nonNeg⇒pos; <-≤-trans; ≤-<-trans; <⇒≤)
 open import Data.Product.Base using (_×_; _,_; Σ; proj₁; proj₂)
 open import Data.Fin.Base as Fin using (Fin)
 import Data.Nat.Properties as NP
@@ -336,3 +336,63 @@ wit-add {a} {x} {y} {r} {q} W V =
              (≤-reflexive (≡-trans (eq r q (nq (n W)) (nq (n V)) S) (cong (λ z → (r + q) + z * S) (≡-sym (nq-add (n W) (n V))))))
       where eq : ∀ r q a b S → (r + a * S) + (q + b * S) ≡ (r + q) + (a + b) * S
             eq = solve-∀
+
+-- Roots.
+private
+  rp : ℕ → Carrier → Carrier
+  rp = rep M
+
+  rep-∙ : ∀ k x y → rp k (x ∙ y) ≈ rp k x ∙ rp k y
+  rep-∙ zero x y = refl
+  rep-∙ (suc k) x y = trans (∙-cong refl (rep-∙ k x y)) (medial x y (rp k x) (rp k y))
+
+  rep-pow : ∀ k m x → rp k (npow m x) ≈ npow (suc k ℕ.* m) x
+  rep-pow zero m x = reflexive (cong (λ z → npow z x) (≡-sym (NP.+-identityʳ m)))
+  rep-pow (suc k) m x = trans (∙-cong refl (rep-pow k m x)) (sym (npow-add m (suc k ℕ.* m) x))
+
+  nq-mul : ∀ j m → nq (j ℕ.* m) ≡ nq j * nq m
+  nq-mul zero m = zero-mul (nq m)
+  nq-mul (suc j) m = ≡-trans (nq-add m (j ℕ.* m)) (≡-trans (cong (nq m +_) (nq-mul j m)) (eq (nq j) (nq m)))
+    where eq : ∀ a b → b + a * b ≡ (1ℚ + a) * b
+          eq = solve-∀
+
+  root-ineq : ∀ (K r δ qn s' A : ℚ) → A ≤ K * (½ * δ) →
+    ((K * r + K * (½ * δ)) + A) + (K * qn) * s' ≤ K * ((r + δ) + qn * s')
+  root-ineq K r δ qn s' A le =
+    ≤-trans (+-mono-≤ (+-mono-≤ (≤-refl {K * r + K * (½ * δ)}) le) (≤-refl {(K * qn) * s'})) (≤-reflexive (eq K r δ qn s'))
+    where eq : ∀ (K r δ qn s' : ℚ) → ((K * r + K * (½ * δ)) + K * (½ * δ)) + (K * qn) * s' ≡ K * ((r + δ) + qn * s')
+          eq = solve-∀
+
+-- Root rule for P-witnesses: a witness for x^(k+1) at (k+1) r + (k+1) δ/2 gives, under ¬¬,
+-- a witness for x at r + δ.  The catalyst count n becomes (k+1) n for x^(k+1).
+wit-root : ∀ {a x r s0 u0} → LowerBound a s0 → C a u0 → ∀ k δ .{{_ : Positive δ}} →
+           Wit a (rp k x) (nq (suc k) * r + nq (suc k) * (½ * δ)) → ¬¬ Wit a x (r + δ)
+wit-root {a} {x} {r} {s0} {u0} lb0 cu0 k δ W =
+  ¬¬-map go (small-bracket {a} {s W} {u0} (n W) (½ * δ) (positive⁻¹ (½ * δ) {{pos*pos⇒pos ½ δ}}) (lb W) cu0)
+  where
+    K : ℚ
+    K = nq (suc k)
+    go : Σ ℚ (λ s' → Σ ℚ (λ u → Σ ℚ (λ wd →
+           (s W ≤ s') × LowerBound a s' × C a u × (u ≤ s' + wd) × (0ℚ ≤ wd) × (nq (n W) * wd ≤ ½ * δ)))) →
+         Wit a x (r + δ)
+    go (s' , u , wd , s≤s' , lb' , cu' , u≤ , 0≤wd , sm) =
+      wit (n W) s' lb'
+        (H-root {x ∙ npow (n W) a} {(r + δ) + nq (n W) * s'} k
+          (H-up {rp k (x ∙ npow (n W) a)} {cost} {K * ((r + δ) + nq (n W) * s')}
+            (H-cong {rp k x ∙ npow (suc k ℕ.* n W) a} {rp k (x ∙ npow (n W) a)} {cost}
+              (trans (∙-cong refl (sym (rep-pow k (n W) a))) (sym (rep-∙ k x (npow (n W) a))))
+              (h W2))
+            (≤-trans (≤-reflexive (cong (λ z → ((K * r + K * (½ * δ)) + nq (k ℕ.* n W) * wd) + z * s') (nq-mul (suc k) (n W))))
+                     (root-ineq K r δ (nq (n W)) s' (nq (k ℕ.* n W) * wd) A≤))))
+      where
+        W2 : Wit a (rp k x) ((K * r + K * (½ * δ)) + nq (k ℕ.* n W) * wd)
+        W2 = sync W (k ℕ.* n W) lb' s≤s' (C⇒H {a} cu') u≤
+        cost : ℚ
+        cost = (((K * r + K * (½ * δ)) + nq (k ℕ.* n W) * wd) + nq (n W ℕ.+ k ℕ.* n W) * s')
+        A≤ : nq (k ℕ.* n W) * wd ≤ K * (½ * δ)
+        A≤ = ≤-trans (*-monoʳ-≤-nonNeg wd {{nonNegative 0≤wd}} (nq-≤ {n W} {k ℕ.* n W} {suc k ℕ.* n W} ≡-refl))
+               (≤-trans (≤-reflexive (cong (_* wd) (nq-mul (suc k) (n W))))
+                 (≤-trans (≤-reflexive (assoc* K (nq (n W)) wd))
+                          (*-monoˡ-≤-nonNeg K {{nq-nn (suc k)}} sm)))
+          where assoc* : ∀ (K q w : ℚ) → (K * q) * w ≡ K * (q * w)
+                assoc* = solve-∀
