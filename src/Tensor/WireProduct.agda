@@ -24,12 +24,12 @@ module Tensor.WireProduct {q : ℕ}
   (nontrivial : 𝟙 ≢ 𝟘) where
 
 open import Algebra.Bundles using (CommutativeRing)
-open import Data.Nat.Base using (suc; _^_) renaming (_*_ to _×ₙ_)
+open import Data.Nat.Base using (suc; _^_; _+_) renaming (_*_ to _×ₙ_)
 import Data.Nat.Properties as NP
 open import Data.Bool.Base using (Bool)
 open import Data.List.Base using (List; _++_; _∷_; [])
 open import Data.Fin.Properties using (_≟_)
-open import Relation.Binary.PropositionalEquality using (trans; cong; cong₂)
+open import Relation.Binary.PropositionalEquality using (trans; sym; cong; cong₂)
 open import LinearAlgebra.Elimination isField _≟_ inverse using (Matrix; Field; module Solve)
 open import Tensor.CutFlatten isField inverse nontrivial using (flatten)
 open import Tensor.CutFlattenEquality isField inverse nontrivial using (rank-flatten-kronCut-≡)
@@ -69,3 +69,23 @@ module _ {n} (r₁ r₂ : List Bool) (N₁ : Mask (shape (suc n) r₁)) (N₂ : 
   rank-wire-product = trans
     (rank-flatten-kronCut-≡ zl zr (view N₁ (wireT (suc n) r₁)) (view N₂ (wireT (suc n) r₂)))
     (cong₂ _×ₙ_ (rank-wire-inside {n} r₁ N₁ a₁ b₁ h₁) (rank-wire-inside {n} r₂ N₂ a₂ b₂ h₂))
+
+-- k wires.  `Wires n e T` says that T (row legs ds, column legs es) is a legwise product of at least one
+-- wire of width suc n, whose cuts separate e wires in total.  Each step multiplies by one more wire
+-- through `kronCut`, so the induction is that of `rank-wire-times`.
+data Wires (n : ℕ) : ∀ ds es → ℕ → Tensor (ds ++ es) → Set where
+  one : ∀ (r : List Bool) (N : Mask (shape (suc n) r)) {a b} → sides (suc n) r N ≡ (a ∷ b ∷ []) →
+    Wires n (Sel (shape (suc n) r) N) (Unsel (shape (suc n) r) N) (sep a b) (view N (wireT (suc n) r))
+  more : ∀ {ds es e} {T : Tensor (ds ++ es)} → Wires n ds es e T →
+    ∀ (r : List Bool) (N : Mask (shape (suc n) r)) {a b} → sides (suc n) r N ≡ (a ∷ b ∷ []) →
+    ∀ {fs gs} (zl : Zip _×ₙ_ ds (Sel (shape (suc n) r) N) fs) (zr : Zip _×ₙ_ es (Unsel (shape (suc n) r) N) gs) →
+    Wires n fs gs (e + sep a b) (kronCut zl zr T (view N (wireT (suc n) r)))
+
+-- The flattening rank of a product of wires is m to the number of separated wires.
+rank-wires : ∀ {n ds es e} {T : Tensor (ds ++ es)} → Wires n ds es e T →
+  Solve.rank (flatten {ds} {es} T) ≡ suc n ^ e
+rank-wires {n} (one r N {a} {b} h) = rank-wire-inside {n} r N a b h
+rank-wires {n} (more {ds} {es} {e} {T} w r N {a} {b} h zl zr) =
+  trans (rank-wire-times {n} r N h zl zr T)
+    (trans (cong (_×ₙ (suc n ^ sep a b)) (rank-wires w))
+      (sym (NP.^-distribˡ-+-* (suc n) e (sep a b))))
