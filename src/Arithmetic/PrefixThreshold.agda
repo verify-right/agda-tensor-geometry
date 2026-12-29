@@ -27,6 +27,19 @@ open import Matrix.Determinant ZP.+-*-commutativeRing using (det)
 open import Arithmetic.PrefixValuationBound using (wsum)
 open import Arithmetic.RankDeficientDeterminant using (span-det-zero)
 
+-- One stage k of the argument: the span identity is only needed for this k.
+module _ {m n : ℕ} (A : Matrix m n) (x : Fin n → ℤ) (c : ℕ → Fin n) (k : ℕ) (Δk : ℤ)
+  (coefk : Fin n → Fin k → ℤ) where
+
+  threshold-at : Δk ≢ + 0 →
+    (∀ j → x (c k) < x j → ∀ i → Δk ℤ.* A i j ≡ wsum (λ b → A i (c (toℕ b)) ℤ.* coefk j b)) →
+    ∀ (I : Fin (suc k) → Fin m) (J : Fin (suc k) → Fin n) →
+    det (λ a b → A (I a) (J b)) ≢ + 0 → ∃ λ q → x (J q) ≤ x (c k)
+  threshold-at nz sp I J nzdet with any? (λ q → x (J q) ZP.≤? x (c k))
+  ... | yes ex = ex
+  ... | no ¬ex = ⊥-elim (nzdet (span-det-zero (λ a q → A (I a) (J q)) (λ a b → A (I a) (c (toℕ b)))
+                    (λ b q → coefk (J q) b) Δk nz (λ a q → sp (J q) (ZP.≰⇒> (¬∃⇒∀¬ ¬ex q)) (I a))))
+
 module _ {m n : ℕ} (A : Matrix m n) (x : Fin n → ℤ) (c : ℕ → Fin n) (Δ : ℕ → ℤ)
   (coef : ∀ k → Fin n → Fin k → ℤ) where
 
@@ -35,7 +48,4 @@ module _ {m n : ℕ} (A : Matrix m n) (x : Fin n → ℤ) (c : ℕ → Fin n) (�
 
   threshold : ∀ k → Δ k ≢ + 0 → Span k → ∀ (I : Fin (suc k) → Fin m) (J : Fin (suc k) → Fin n) →
     det (λ a b → A (I a) (J b)) ≢ + 0 → ∃ λ q → x (J q) ≤ x (c k)
-  threshold k nz sp I J nzdet with any? (λ q → x (J q) ZP.≤? x (c k))
-  ... | yes ex = ex
-  ... | no ¬ex = ⊥-elim (nzdet (span-det-zero (λ a q → A (I a) (J q)) (λ a b → A (I a) (c (toℕ b)))
-                    (λ b q → coef k (J q) b) (Δ k) nz (λ a q → sp (J q) (ZP.≰⇒> (¬∃⇒∀¬ ¬ex q)) (I a))))
+  threshold k nz sp = threshold-at A x c k (Δ k) (coef k) nz sp

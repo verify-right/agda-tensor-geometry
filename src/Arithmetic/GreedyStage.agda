@@ -25,7 +25,7 @@ open import Matrix.Determinant ZP.+-*-commutativeRing using (det; det-cong)
 open import Arithmetic.BorderedMinor using (bordered)
 open import Arithmetic.GreedySpan using (coefficient; span-identity)
 open import Arithmetic.PrefixValuationBound using (wsum)
-open import Arithmetic.PrefixThreshold using (Span; threshold)
+open import Arithmetic.PrefixThreshold using (Span; threshold; threshold-at)
 
 module _ {m n : ℕ} (A : Matrix m n) (x : Fin n → ℤ) (c : ℕ → Fin n) where
 
@@ -60,6 +60,12 @@ module _ {m n : ℕ} (A : Matrix m n) (x : Fin n → ℤ) (c : ℕ → Fin n) wh
             eq fz (fs b) = refl
             eq (fs a) fz = refl
             eq (fs a) (fs b) = refl
+
+  -- The threshold property at a single admissible stage.
+  stage-threshold : ∀ {k} (R : Fin k → Fin m) (st : Stage k R) (I : Fin (suc k) → Fin m) (J : Fin (suc k) → Fin n) →
+    det (λ a b → A (I a) (J b)) ≢ + 0 → ∃ λ q → x (J q) ≤ x (c k)
+  stage-threshold {k} R st = threshold-at A x c k (det (λ p q → A (R p) (c (toℕ q))))
+    (coefficient A R (λ b → c (toℕ b))) (Stage.nonzero st) (stage-span R st)
 
   -- A whole admissible sequence: row selections R_k and stages for every k.
   module Sequence (R : ∀ k → Fin k → Fin m) (st : ∀ k → Stage k (R k)) where
