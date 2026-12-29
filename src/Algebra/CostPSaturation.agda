@@ -13,13 +13,15 @@ open import Level using () renaming (_⊔_ to _⊔ˡ_)
 module Algebra.CostPSaturation {c ℓ p} (M : CommutativeMonoid c ℓ) (R : CostRelation M p) where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
-open import Data.Rational.Base using (ℚ; _+_; _*_; -_; 0ℚ; 1ℚ; ½; NonNegative; Positive; nonNegative; positive; _≤_; _<_)
-open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ; +-identityʳ; *-monoʳ-≤-nonNeg; pos*pos⇒pos; nonNegative⁻¹; positive⁻¹; *-cancelʳ-≤-pos; +-inverseʳ; pos+nonNeg⇒pos; <-≤-trans; ≤-<-trans; <⇒≤)
+open import Data.Rational.Base using (ℚ; _+_; _*_; -_; 1/_; 0ℚ; 1ℚ; ½; NonNegative; Positive; nonNegative; positive; _≤_; _<_)
+open import Data.Rational.Properties using (nonNeg+nonNeg⇒nonNeg; ≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; *-monoˡ-≤-nonNeg; +-assoc; +-identityˡ; +-identityʳ; *-monoʳ-≤-nonNeg; pos*pos⇒pos; pos⇒nonNeg; pos⇒nonZero; *-assoc; *-identityˡ; *-inverseʳ; <-irrefl; +-mono-<-≤; +-mono-≤-<; ≰⇒>; _≤?_; nonNegative⁻¹; positive⁻¹; *-cancelʳ-≤-pos; +-inverseʳ; pos+nonNeg⇒pos; <-≤-trans; ≤-<-trans; <⇒≤)
 open import Data.Product.Base using (_×_; _,_; Σ; proj₁; proj₂)
 open import Data.Fin.Base as Fin using (Fin)
 import Data.Nat.Properties as NP
 open import Data.Rational.Properties using (⊔-lub; ≤-total; p≤q⇒p⊔q≡q; p≥q⇒p⊔q≡p)
 open import Data.Sum.Base using (inj₁; inj₂)
+open import Relation.Nullary.Decidable.Core using (yes; no)
+open import Data.Empty using (⊥; ⊥-elim)
 import Relation.Binary.PropositionalEquality as PE
 open import Data.Rational.Base using (_⊔_)
 open import Arithmetic.RationalArchimedean using (ℚ-arch)
@@ -396,3 +398,29 @@ wit-root {a} {x} {r} {s0} {u0} lb0 cu0 k δ W =
                           (*-monoˡ-≤-nonNeg K {{nq-nn (suc k)}} sm)))
           where assoc* : ∀ (K q w : ℚ) → (K * q) * w ≡ K * (q * w)
                 assoc* = solve-∀
+
+-- Root and lower bounds: if s is a lower bound of a and H (aᵐ⁺¹) ρ0, then (m+1) s ≤ ρ0.
+-- (The (m+1)st root of ρ0 is available for a, so it is at least s.)
+private
+  rep-npow : ∀ m x → rp m x ≈ x ∙ npow m x
+  rep-npow zero x = sym (identityʳ x)
+  rep-npow (suc m) x = ∙-cong refl (rep-npow m x)
+
+root-lb : ∀ {a m s ρ0} → LowerBound a s → H (npow (suc m) a) ρ0 → nq (suc m) * s ≤ ρ0
+root-lb {a} {m} {s} {ρ0} lbs hρ0 =
+  ≤-trans (*-monoˡ-≤-nonNeg K {{pos⇒nonNeg K {{posK}}}} (lbs ρ Hρ)) (≤-reflexive eq)
+  where
+    K : ℚ
+    K = nq (suc m)
+    posK : Positive K
+    posK = pos+nonNeg⇒pos 1ℚ (nq m) {{nq-nn m}}
+    ρ : ℚ
+    ρ = (1/_ K {{pos⇒nonZero K {{posK}}}}) * ρ0
+    eq : K * ρ ≡ ρ0
+    eq = ≡-trans (≡-sym (*-assoc K (1/_ K {{pos⇒nonZero K {{posK}}}}) ρ0))
+           (≡-trans (cong (_* ρ0) (*-inverseʳ K {{pos⇒nonZero K {{posK}}}})) (*-identityˡ ρ0))
+    Hρ : H a ρ
+    Hρ = H-root {a} {ρ} m
+           (H-up {rp m a} {ρ0} {K * ρ}
+              (H-cong {npow (suc m) a} {rp m a} {ρ0} (sym (rep-npow m a)) hρ0)
+              (≤-reflexive (≡-sym eq)))
