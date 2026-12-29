@@ -2107,3 +2107,7 @@ These modules are on develop and are not on this branch.
 | `Tensor.XorRankF2`, `Tensor.XorRankZ` | `X-le-3`, `X-not-le-2`, `D-le-2`, `D-not-le-1` | Tensor rank of the 2×2×2 XOR tensor X is 3 and of the diagonal tensor D is 2, over ℤ and over F₂. The ℤ lower bound reduces mod 2 (`par`); over ℚ rank X = 2. Arithmetic certificate for two tensors. |
 | `Arithmetic.XorFlatteningHeights` | `gcd-X`, `max-X`, `gcd-D`, `max-D` | The 2×2 minors of the flattenings of X and D (2×4 matrices) have gcd 1 and maximum 1: equal minor heights and flattening rank 2 for tensors of rank 3 and 2. |
 | `Arithmetic.ColumnReplacement` | `replacement-sum`, `replacement-repeat`, `replacement-exists` | For an integer matrix with zero row sums, the replacements of one column of a maximal minor sum to 0; a nonzero minor therefore has a replacement column with nonzero minor. |
+| `Arithmetic.SmithPrefixConcave.prefix-concave` | Smith prefix products satisfy g_{k+1}^2 divides g_k g_{k+2}. |
+| `Arithmetic.MinorScoreConcave.concave` | Maximal weighted k-minor scores D_k satisfy D_k + D_{k+2} <= 2 D_{k+1} (abstract valuation with multiplicativity). |
+| `Arithmetic.PrimeMinorScoreConcave.Profile.profile-nonincreasing` | At a prime p, the profile D_{k+1} - D_k is nonincreasing for k+1 <= N <= min(m,n). |
+| `Arithmetic.ColumnScoreShift.shift` | Integer column scores are x_j = M - e_j with e_j natural. |
