@@ -2172,6 +2172,7 @@ These modules are on develop and are not on this branch.
 | `Algebra.CostContinuationRoot` | `H-root` | `H (rep k x) (natQ (suc k) * r)` gives `H x r`. The slack is scaled by `natQ (suc k)`, which is positive. |
 | `Algebra.CostContinuationUnit` | `H-cong`, `H-unit` | `H` respects monoid equality, and `H ε 0ℚ` follows from the unit cost by raising `0ℚ` along a positive slack. |
 | `Arithmetic.PositivePartSquare` | `pos`, `pos-sum-square` | `pos q` is `q` when `0 ≤ q` and `0` otherwise, by the decidable order. `pos (x + y)² ≤ pos x² + (pos x + pos x) · y + y²`. |
+| `Arithmetic.PositiveIncrement` | `cross`, `grow`, `cross-drops` | For a list of pairs, if `Σ pos x · y ≤ 0` then `Σ pos(x+y)² ≤ Σ pos x² + Σ y²`. The cross term doubles and a nonpositive rational stays nonpositive when doubled. |
 | `Algebra.CostActive` | `rule-bound`, `active-rule`, `sum-unbounded`, `sum-bounded` | Active-rule clause: a bounded rule target has a bounded premise class; sums of unbounded with costed, and bounded with pinned bounded, classes. |
 | `Arithmetic.FarkasEnum` | `enum-robust`, `exact-of-¬¬enum` | If some ε-relaxed system among finitely many is ¬¬-solvable for every ε > 0, one of them has an exact solution (minimum of the Farkas ε's). |
 | `Algebra.PolynomialBlockAssemblyRegression` (examples/agda) | `rule`, `cert`, `ineq`, `result` | `polynomial-block-rules` on ℕ×ℕ with κ = (2,1), a non-empty rule list (1·X ≳ 1·X⁰), P = X, y = 1, n = 1: certificate `multipliers`, inequality A′β ≤ B′·ncoef, result Cat (P¹) (1·y). |
