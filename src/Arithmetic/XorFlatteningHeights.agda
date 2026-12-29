@@ -3,8 +3,7 @@
 --   X: [1 0 0 1; 0 1 1 0]    D: [1 0 0 0; 0 0 0 1]   (columns indexed by (b,c) = 00, 01, 10, 11).
 -- For both, the gcd of the 2×2 minors is 1 and the largest absolute 2×2 minor is 1 (`gcd-X`, `max-X`, `gcd-D`, `max-D`).
 -- So the primitive minor height U₂/D₂ is 1 for both and the flattening rank is 2 for both, while the tensor ranks over ℤ
--- are 3 and 2 (`Tensor.XorRankZ`). Flattening ranks and minor heights do not determine tensor rank. The flattening along
--- the other two legs is the same matrix, since X and D are symmetric under permuting the legs.
+-- are 3 and 2 (`Tensor.XorRankZ`). Flattening ranks and minor heights do not determine tensor rank.
 -- This is an arithmetic certificate for two 2×2×2 tensors. It is unrelated to the Gaussian common-frame obstruction
 -- of examples/haskell/XorProfileObstruction.hs (a statement about frame-independent scalar assignments).
 module Arithmetic.XorFlatteningHeights where
