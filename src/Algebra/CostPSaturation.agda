@@ -569,3 +569,32 @@ module PSat {a : Carrier} {s0 u0 : ℚ} (lb0 : LowerBound a s0) (cu0 : C a u0) w
             (≤-trans (+-mono-≤ (+-mono-≤ le (≤-refl {δ})) (≤-refl { nq (n W) * s W }))
                      (≤-reflexive (re t σ δ (nq (n W) * s W))))
             (H-cong {(x ∙ y) ∙ npow (n W) a} {(x ∙ npow (n W) a) ∙ y} {(r + δ) + nq (n W) * s W} (swap x y (npow (n W) a)) (h W)))
+
+  -- The new catalyst a is pinned for P-saturation: one more copy of a, priced at max(s, σ).
+  pinned-new : Pinned' a
+  pinned-new σ lbs {x} {r} {t} le hxa δ = ¬¬-map go (hxa δ)
+    where
+      lbσ : LowerBound a σ
+      lbσ u hu = lbs u (H⊆Hp {a} {u} hu)
+      go : Wit a (x ∙ a) (r + δ) → Wit a x (t + δ)
+      go W = wit (ℕ.suc (n W)) S lbS
+        (H-cong {(x ∙ a) ∙ npow (n W) a} {x ∙ npow (ℕ.suc (n W)) a} {(t + δ) + nq (ℕ.suc (n W)) * S}
+                (assoc x a (npow (n W) a))
+                (H-up {(x ∙ a) ∙ npow (n W) a} {(r + δ) + nq (n W) * s W} {(t + δ) + nq (ℕ.suc (n W)) * S}
+                      (h W) bound))
+        where
+          S : ℚ
+          S = s W ⊔ σ
+          lbS : LowerBound a S
+          lbS v hv = ⊔-lub (lb W v hv) (lbσ v hv)
+          K : ℚ
+          K = nq (n W)
+          bound : (r + δ) + K * s W ≤ (t + δ) + (1ℚ + K) * S
+          e1 : ∀ t σ δ m → ((t + σ) + δ) + m ≡ ((t + δ) + m) + σ
+          e1 = solve-∀
+          e2 : ∀ t δ K S → ((t + δ) + K * S) + S ≡ (t + δ) + (1ℚ + K) * S
+          e2 = solve-∀
+          bound = ≤-trans (+-mono-≤ (+-mono-≤ le (≤-refl {δ})) (*-monoˡ-≤-nonNeg K {{nq-nn (n W)}} (x≤x⊔y (s W) σ)))
+                    (≤-trans (≤-reflexive (e1 t σ δ (K * S)))
+                      (≤-trans (+-mono-≤ (≤-refl { (t + δ) + K * S }) (x≤y⊔x σ (s W)))
+                               (≤-reflexive (e2 t δ K S))))
