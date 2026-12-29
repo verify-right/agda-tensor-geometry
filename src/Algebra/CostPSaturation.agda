@@ -424,3 +424,65 @@ root-lb {a} {m} {s} {ρ0} lbs hρ0 =
            (H-up {rp m a} {ρ0} {K * ρ}
               (H-cong {npow (suc m) a} {rp m a} {ρ0} (sym (rep-npow m a)) hρ0)
               (≤-reflexive (≡-sym eq)))
+
+-- The P-saturation Hp x r = ∀ δ > 0. ¬¬ Wit x (r + δ) is a cost relation containing H.
+module PSat {a : Carrier} {s0 u0 : ℚ} (lb0 : LowerBound a s0) (cu0 : C a u0) where
+
+  Hp : Carrier → ℚ → Set (c ⊔ˡ p)
+  Hp x r = ∀ δ .{{_ : Positive δ}} → ¬¬ Wit a x (r + δ)
+
+  private
+    half : ∀ δ .{{_ : Positive δ}} → Positive (½ * δ)
+    half δ = pos*pos⇒pos ½ δ
+
+    posK : ∀ k → Positive (nq (suc k))
+    posK k = pos+nonNeg⇒pos 1ℚ (nq k) {{nq-nn k}}
+
+    join : ∀ r q δ → (r + ½ * δ) + (q + ½ * δ) ≡ (r + q) + δ
+    join = solve-∀
+
+    zero-term : ∀ q s → q + 0ℚ * s ≡ q
+    zero-term = solve-∀
+
+    uni : ∀ δ s → δ ≡ (0ℚ + δ) + 0ℚ * s
+    uni = solve-∀
+
+  H⊆Hp : ∀ {x r} → H x r → Hp x r
+  H⊆Hp {x} {r} hx δ =
+    ¬¬-map (λ (cx : C x (r + δ)) →
+              wit 0 s0 lb0 (H-cong {x} {x ∙ ε} {(r + δ) + 0ℚ * s0} (sym (identityʳ x))
+                              (H-up {x} {r + δ} {(r + δ) + 0ℚ * s0} (C⇒H {x} cx)
+                                    (≤-reflexive (≡-sym (zero-term (r + δ) s0))))))
+           (hx δ)
+
+  Hp-cong : ∀ {x y r} → x ≈ y → Hp x r → Hp y r
+  Hp-cong x≈y hx δ = ¬¬-map (wit-cong x≈y) (hx δ)
+
+  Hp-up : ∀ {x r r'} → Hp x r → r ≤ r' → Hp x r'
+  Hp-up {x} {r} {r'} hx le δ = ¬¬-map (λ W → wit-up W (+-mono-≤ le (≤-refl {δ}))) (hx δ)
+
+  Hp-unit : Hp ε 0ℚ
+  Hp-unit δ =
+    ¬¬-return (wit 0 s0 lb0 (H-cong {ε} {ε ∙ ε} {(0ℚ + δ) + 0ℚ * s0} (sym (identityˡ ε))
+      (H-up {ε} {0ℚ} {(0ℚ + δ) + 0ℚ * s0} H-unit
+            (≤-trans (<⇒≤ (positive⁻¹ δ)) (≤-reflexive (uni δ s0))))))
+
+  Hp-add : ∀ {x y r q} → Hp x r → Hp y q → Hp (x ∙ y) (r + q)
+  Hp-add {x} {y} {r} {q} hx hy δ =
+    ¬¬-map (λ { (W , V) → wit-up (wit-add W V) (≤-reflexive (join r q δ)) })
+           (¬¬-pair (hx (½ * δ) {{half δ}}) (hy (½ * δ) {{half δ}}))
+
+  Hp-root : ∀ {x r} k → Hp (rp k x) (nq (suc k) * r) → Hp x r
+  Hp-root {x} {r} k hk δ =
+    ¬¬-bind (hk (nq (suc k) * (½ * δ)) {{pos*pos⇒pos (nq (suc k)) {{posK k}} (½ * δ) {{half δ}}}})
+            (wit-root {a} {x} {r} {s0} {u0} lb0 cu0 k δ)
+
+  saturationP : CostRelation M (c ⊔ˡ p)
+  saturationP = record
+    { C = Hp
+    ; cong = λ {x} {y} {r} → Hp-cong {x} {y} {r}
+    ; up = λ {x} {r} {s} → Hp-up {x} {r} {s}
+    ; unit = Hp-unit
+    ; add = λ {x} {y} {r} {s} → Hp-add {x} {y} {r} {s}
+    ; root = λ {x} {r} → Hp-root {x} {r}
+    }
