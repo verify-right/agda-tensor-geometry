@@ -3,8 +3,8 @@
 --
 -- Statement.  For counts m : Fin a → ℕ with N = Σ m and weights q : Fin a → ℕ with Σ q ≤ D,
 --   N^N · ∏ q_α^{m_α}  ≤  D^N · ∏ m_α^{m_α}.
--- Dividing by N^N·∏ m^m this is  exp(-N·H(m/N)) · ∏ (q_α/D)^{m_α·…} ≤ 1, that is
--- Σ P_α log(Q_α/P_α) ≤ 0 for P = m/N and Q = q/D (Gibbs / non-negativity of relative entropy).
+-- Taking logarithms and dividing by N, this is Σ P_α log(Q_α/P_α) ≤ 0 for P = m/N and
+-- Q = q/D, the non-negativity of relative entropy.
 --
 -- Proof idea.  Write the multiset with m_α copies of α as a word of length N and apply integer
 -- AM–GM (Algebra.AMGM.amgm) to the N numbers y_α = q_α · L/m_α, where L = ∏ max(1,m_α).
