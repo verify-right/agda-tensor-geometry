@@ -2126,4 +2126,4 @@ These modules are on develop and are not on this branch.
 | Arithmetic.RootLatticeFloor | covolume-equality | det(WW^T)=c+1 gives c+1 distinct increasing words, all with minor +-1 (equality case of covolume-floor) |
 | `Arithmetic.RootLatticeFloor` | `image-closure` | If det(W Wᵀ)=c+1, every increasing word with a nonzero minor is one of the c+1 words g i. |
 | `Arithmetic.RootLatticeColumns` | `outside-unique`, `shared-column` | Equality case: a column outside w₀ with nonzero replacement minor is the replacement column kᵢ, and all kᵢ coincide. |
-| `Arithmetic.RootLatticeNormalForm` | `normal-form`, `left-inverse`, `unimodular`, `gram`, `normalizing-word` | Equality case of the covolume floor: with a unimodular U, rows of U·W are e_{w₁ i} − e_apex and the Gram matrix is I+J (coordinate A_c). |
+| `Arithmetic.RootLatticeNormalForm` | `normal-form`, `left-inverse`, `unimodular`, `gram`, `gram-congruence`, `normalizing-word`, `root-lattice-rigidity` | Equality case of the covolume floor: with a unimodular U, rows of U·W are e_{w₁ i} − e_apex and the Gram matrix is I+J (coordinate A_c). |

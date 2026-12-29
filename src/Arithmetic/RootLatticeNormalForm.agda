@@ -32,7 +32,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; con
 open import Algebra.Bundles using (CommutativeRing)
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid Z.+-*-commutativeRing) using (sum; sum-cong-≋)
 open import Algebra.Properties.Semiring.Sum (CommutativeRing.semiring Z.+-*-commutativeRing) using (*-distribˡ-sum)
-open import Matrix.Base (CommutativeRing.semiring Z.+-*-commutativeRing) using (Matrix; _·_; _ᵀ; I; _≋_)
+open import Matrix.Base (CommutativeRing.semiring Z.+-*-commutativeRing) using (Matrix; _·_; _ᵀ; I; _≋_; ·-assoc; ·-cong; ≋-refl; ≋-sym; ≋-trans)
 open import Matrix.Determinant Z.+-*-commutativeRing using (det; D; det-mul; det-cong; det-identity)
 open import Matrix.Determinant.Multilinear Z.+-*-commutativeRing using (D-multilinear)
 open import Arithmetic.ColumnReplacement
@@ -277,3 +277,28 @@ normalizing-word W rowsum w₀ nz e = from (RL.covolume-equality W rowsum w₀ n
   from : (∃ λ (h : Fin (suc _) → Vec (Fin _) _) → (∀ {a b} → h a ≡ h b → a ≡ b) × h zero ≡ sort w₀ ×
     (∀ i → _ × (Δ W (h i) ≡ + 1 ⊎ Δ W (h i) ≡ -[1+ 0 ]))) → Δ W (sort w₀) ≡ + 1 ⊎ Δ W (sort w₀) ≡ -[1+ 0 ]
   from (h , _ , hz , unit) = subst (λ w → Δ W w ≡ + 1 ⊎ Δ W w ≡ -[1+ 0 ]) hz (proj₂ (unit zero))
+
+-- Gram matrices transform by congruence: (A W)(A W)ᵀ = A (W Wᵀ) Aᵀ.
+gram-congruence : ∀ {n} (A : Matrix n n) (W : Matrix n r) → ((A · W) · ((A · W) ᵀ)) ≋ (A · ((W · (W ᵀ)) · (A ᵀ)))
+gram-congruence {n} {r} A W =
+  ≋-trans (·-cong {A = A · W} ≋-refl transpose-product)
+    (≋-trans (·-assoc A W ((W ᵀ) · (A ᵀ))) (·-cong {A = A} ≋-refl (≋-sym (·-assoc W (W ᵀ) (A ᵀ)))))
+  where
+  transpose-product : ((A · W) ᵀ) ≋ ((W ᵀ) · (A ᵀ))
+  transpose-product i j = sum-cong-≋ {r} (λ l → Z.*-comm (A j l) (W l i))
+
+-- End to end: zero row sums, a nonzero maximal minor and det (W Wᵀ) = c+1 give a unimodular U with
+-- U·W having rows e_{w₁ i} − e_apex and Gram matrix I + J; Gram(U W) = U Gram(W) Uᵀ.
+root-lattice-rigidity : (W : Matrix c r) (rowsum : ∀ a → sum (λ k → W a k) ≡ + 0) (w₀ : Vec (Fin r) c) (nz : Δ W w₀ ≢ + 0) →
+  det (W · (W ᵀ)) ≡ + suc c →
+  ∃ λ (w₁ : Vec (Fin r) c) → ∃ λ (U : Matrix c c) → ∃ λ (apex : Fin c → Fin r) →
+    (det U ≡ + 1 ⊎ det U ≡ -[1+ 0 ]) × (∀ i j → apex i ≡ apex j) ×
+    (∀ i m → (U · W) i m ≡ difference-row (lookup w₁ i) (apex i) m) ×
+    (∀ i j → ((U · W) · ((U · W) ᵀ)) i j ≡ gd (i ≟ j)) ×
+    (((U · W) · ((U · W) ᵀ)) ≋ (U · ((W · (W ᵀ)) · (U ᵀ))))
+root-lattice-rigidity W rowsum w₀ nz e =
+  sort w₀ , U W rowsum (sort w₀) un e , apex W rowsum (sort w₀) un e , unimodular W rowsum (sort w₀) un e ,
+  apex-shared W rowsum (sort w₀) un e , normal-form W rowsum (sort w₀) un e , gram W rowsum (sort w₀) un e ,
+  gram-congruence (U W rowsum (sort w₀) un e) W
+  where
+  un = normalizing-word W rowsum w₀ nz e
