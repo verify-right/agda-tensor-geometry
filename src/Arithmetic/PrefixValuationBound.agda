@@ -18,7 +18,8 @@ module Arithmetic.PrefixValuationBound where
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base as Fin using (Fin; punchIn; toℕ) renaming (zero to fz; suc to fs)
-open import Data.Fin.Properties using (any?)
+open import Data.Fin.Properties using (any?; finToFun-funToFin)
+open import Data.Fin.Base using (funToFin; finToFun)
 open import Data.Vec.Base using (Vec; _∷_; tabulate; lookup; removeAt; insertAt)
 open import Data.Vec.Properties using (insertAt-removeAt; insertAt-punchIn; lookup∘tabulate; tabulate∘lookup)
 open import Data.Integer.Base as ℤ using (ℤ; +_; _+_; _-_; -_; _*_)
@@ -245,3 +246,45 @@ module _ (pw : ℕ → ℤ) (v : ℤ → ℕ)
         final : t - g ℤ.≤ wsum (λ y → x (J′ y)) - + v (mnr I′ J′)
         final = arith t (x (J q)) (wsum (λ y → x (J′ y))) g (v (mnr I′ J′)) (v (mnr I J)) xq vle
                   (subst (λ z → t ℤ.≤ z - + v (mnr I J)) split sc)
+
+  -- Among the determinants of a fixed column selection J, some nonzero one has valuation at most v d,
+  -- where d is a greatest common divisor of all of them (d ≠ 0).
+  least-minor : ∀ {m k n} (A : Matrix m n) (J : Fin k → Fin n) (d : ℤ) → d ≢ + 0 →
+    (∀ (I : Fin k → Fin m) → d ∣ det (λ a b → A (I a) (J b))) →
+    (∀ h → (∀ (I : Fin k → Fin m) → h ∣ det (λ a b → A (I a) (J b))) → h ∣ d) →
+    ∃ λ (I : Fin k → Fin m) → det (λ a b → A (I a) (J b)) ≢ + 0 × v (det (λ a b → A (I a) (J b))) ℕ.≤ v d
+  least-minor {m} {k} A J d dne _ greatest = I* , nz , vmax dne (greatest (pw w) divAll)
+    where
+      mn : (Fin k → Fin m) → ℤ
+      mn I = det (λ a b → A (I a) (J b))
+
+      Pt : Fin (m ℕ.^ k) → Set
+      Pt t = mn (finToFun t) ≢ + 0
+
+      dec : ∀ t → Dec (Pt t)
+      dec t = ¬? (mn (finToFun t) ZP.≟ + 0)
+
+      back : ∀ I → mn (finToFun (funToFin I)) ≡ mn I
+      back I = det-cong (λ a b → cong (λ z → A z (J b)) (finToFun-funToFin I a))
+
+      ex : ∃ Pt
+      ex with any? dec
+      ... | yes e = e
+      ... | no none = ⊥-elim (dne (0∣⇒≡0 (greatest (+ 0) (λ I → zero-∣ (+ 0) (zero-min I)))))
+        where zero-min : ∀ I → mn I ≡ + 0
+              zero-min I with mn I ZP.≟ + 0
+              ... | yes z = z
+              ... | no nz = ⊥-elim (none (funToFin I , λ e → nz (trans (sym (back I)) e)))
+
+      am = argmin (λ t → v (mn (finToFun t))) Pt dec ex
+      t* = proj₁ am
+      I* = finToFun t*
+      nz = proj₁ (proj₂ am)
+      w = v (mn I*)
+
+      divAll : ∀ I → pw w ∣ mn I
+      divAll I with mn I ZP.≟ + 0
+      ... | yes z = zero-∣ _ z
+      ... | no nzI = subst (pw w ∣_) (back I)
+            (∣-trans (pw-div (proj₂ (proj₂ am) (funToFin I) (λ e → nzI (trans (sym (back I)) e))))
+                     (vdiv (mn (finToFun (funToFin I)))))
