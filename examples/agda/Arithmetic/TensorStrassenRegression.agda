@@ -4,8 +4,7 @@
 --   1. Algebra.AsymptoticCostRelation.asymptoticCost and Algebra.CostPinExtensionAsymptotic.pin-extension apply.
 --   2. Arithmetic.PolynomialBlockAssembly.polynomial-block-rules applies to P = κ, y = 1, with rule list [].
 --   3. natCast reflection makes the preorder nondegenerate: ⟨2⟩ is not below ⟨1⟩.
--- Not instantiated: Algebra.CostPinTable.pin-table needs a finite diagram with exhibited costs
--- and lower bounds (Input); see the handoff.
+--   4. Algebra.CostPinTable.pin-table on a two-class diagram with one rule (`PinTableRegression`).
 module Arithmetic.TensorStrassenRegression where
 
 open import Data.Integer.Properties using (+-*-commutativeRing)
@@ -105,3 +104,60 @@ ineq A′ B′ pa pb = ℕP.≤-trans (ℕP.≤-trans (ℕP.≤-reflexive (ℕP.
 
 result = polynomial-block-rules tensorSemiring tensorStrassenPreorder zero-least X nzX rules (λ ())
   ps (s≤s z≤n ∷ []) 1 (s≤s z≤n) v 1 ((cert , ineq) ∷ [])
+
+-- 4. Algebra.CostPinTable.pin-table on the tensor Strassen preorder, with base class κ = ⟨2⟩.
+--    Classes 0 = 1 and 1 = κ; distinguished class κ with lower bound L = 1 (Algebra.AsymptoticNatCastLowerBound,
+--    which rests on natCast-reflects); every class has some price (price-exists, from `bounded`); listed upper costs 0 and 1; the sum κ = 1 · κ; one rule "the price of κ is at
+--    most 1 plus the price of the premise 1", valid for every catalyst by price-add.  `pin-table` returns a
+--    support, winners and an exact rational solution of the system.
+module PinTableRegression where
+  open import Algebra.AsymptoticNatCastLowerBound tensorSemiring tensorStrassenPreorder
+    using (price-nonneg; price-κ-lb; price-exists)
+  open import Algebra.CostSatLift (CommutativeSemiring.*-commutativeMonoid tensorSemiring) price using (lb-lift)
+  open import Algebra.CostPinTable (CommutativeSemiring.*-commutativeMonoid tensorSemiring) price
+  open import Arithmetic.PinTableSystem using (Diagram; Rule)
+  open import Data.Fin.Base using (Fin; zero; suc)
+  open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ) renaming (_+_ to _+ℚ_)
+  open import Data.Rational.Properties using (≤-reflexive; +-identityˡ; *-identityʳ)
+  open import Relation.Binary.PropositionalEquality.Core using (sym)
+  open import Data.List.Relation.Unary.Any using (here; there)
+  open import Algebra.AsymptoticComparison using (asymptotic-refl)
+  open import Algebra.StrassenPreorder using (pow)
+
+  open CommutativeSemiring tensorSemiring using (*-identityˡ; _*_; *-cong)
+    renaming (sym to semiring-sym; refl to ≈refl)
+  open CostRelation price using () renaming (C to Price; unit to price-unit; cong to price-cong; add to price-add; up to price-up)
+
+  xs : Fin 2 → Carrier
+  xs zero = 1#
+  xs (suc zero) = κ
+
+  rule : Rule 2
+  rule = record { k = 1 ; xi = suc zero ; r = 1ℚ ; yi = λ _ → zero ; ss = λ _ → 0ℚ }
+
+  D : Diagram 2
+  D = record
+    { i0 = zero ; iD = suc zero ; L = 1ℚ
+    ; highs = (zero , 0ℚ) ∷ (suc zero , 1ℚ) ∷ []
+    ; sums = (zero , suc zero , suc zero) ∷ []
+    ; rules = rule ∷ [] }
+
+  -- κ has price 1: κ¹ ≲ κ¹.
+  price-κ : Price κ 1ℚ
+  price-κ = 1 , 0 , ≤-reflexive (sym (*-identityʳ (1ℚ +ℚ 0ℚ))) , asymptotic-refl tensorSemiring isPreorder mul-mono {pow tensorSemiring κ 1}
+
+  rule-valid : ∀ w t → (∀ (i : Fin 1) → Price (1# * w) (0ℚ +ℚ t)) → Price (κ * w) (1ℚ +ℚ t)
+  rule-valid w t h = price-add price-κ (price-up (price-cong (*-identityˡ w) (h zero)) (≤-reflexive (+-identityˡ t)))
+
+  input : Input xs D
+  input = record
+    { cost0 = price-exists
+    ; unitEq = ≈refl
+    ; ulb0 = lb-lift (λ u h → price-nonneg h)
+    ; Dlb0 = lb-lift (λ u h → price-κ-lb h)
+    ; highOk = λ { (here refl) → price-unit ; (there (here refl)) → price-κ ; (there (there ())) }
+    ; sumOk = λ { (here refl) → semiring-sym (*-identityˡ κ) ; (there ()) }
+    ; ruleOk = λ { (here refl) → rule-valid ; (there ()) }
+    }
+
+  table = pin-table xs D input
