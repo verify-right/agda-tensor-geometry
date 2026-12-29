@@ -6,7 +6,7 @@
 --     list of values of W such that T x y z = 0 unless dec x occurs in L. Then SR(T) ≤ length L (repeats in L are allowed).
 --     Proof: induction on L. For the head w, either no x has dec x = w and the x-slice is zero, or the x-slice
 --     (δ(x, x₀) · T x₀ y z) removes the row x₀ and the rest is supported on the tail.
---   * `slice-classes`: if cls : (x,y,z) ↦ ℕ takes values below K, up to entries where T vanishes, and each class piece
+--   * `slice-classes`: if cls : (x,y,z) ↦ ℕ takes values below K, up to entries where T vanishes, and each class piece below K
 --     "T restricted to cls = q" has slice rank ≤ B, then SR(T) ≤ K·B (`slice-add` and induction on K).
 -- Subadditivity is `Tensor.SliceRankSum.slice-add`. Slice rank: Tao, "A symmetric formulation of the Croot–Lev–Pach–Ellenberg–
 -- Gijswijt capset bound" (2016); the support bound is the first step of Tao–Sawin, "Notes on the slice rank of tensors" (2016).
@@ -167,21 +167,21 @@ private
 -- If every class piece of T has slice rank ≤ B, and T vanishes outside the classes below K, then SR(T) ≤ K·B.
 slice-classes : ∀ {nx ny nz} (T : Tensor nx ny nz) (cls : Fin nx → Fin ny → Fin nz → ℕ) (K B : ℕ)
   → (∀ x y z → cls x y z < K ⊎ T x y z ≈ 0#)
-  → (∀ q → SliceRank≤ (λ x y z → keepIf (cls x y z ≟ℕ q) (T x y z)) B)
+  → (∀ q → q < K → SliceRank≤ (λ x y z → keepIf (cls x y z ≟ℕ q) (T x y z)) B)
   → SliceRank≤ T (K *ℕ B)
-slice-classes {nx} {ny} {nz} T cls K B cover piece = slice-cong fin (below K)
+slice-classes {nx} {ny} {nz} T cls K B cover piece = slice-cong fin (below K N.≤-refl)
   where
   low : ℕ → Tensor nx ny nz
   low k x y z = keepIf (cls x y z <? k) (T x y z)
 
-  below : ∀ k → SliceRank≤ (low k) (k *ℕ B)
-  below zero = slice-cong (λ x y z → low0 (cls x y z <? 0) (T x y z)) (zero-slices 0)
+  below : ∀ k → k ≤ K → SliceRank≤ (low k) (k *ℕ B)
+  below zero _ = slice-cong (λ x y z → low0 (cls x y z <? 0) (T x y z)) (zero-slices 0)
     where
     low0 : ∀ {c} (d : Dec (c < 0)) t → keepIf d t ≈ 0#
     low0 (yes ())
     low0 (no _) t = refl
-  below (suc k) = slice-cong (λ x y z → tri (cls x y z <? k) (cls x y z ≟ℕ k) (cls x y z <? suc k) (T x y z))
-    (slice-pad (N.≤-reflexive (N.+-comm (k *ℕ B) B) ) (slice-add (below k) (piece k)))
+  below (suc k) le = slice-cong (λ x y z → tri (cls x y z <? k) (cls x y z ≟ℕ k) (cls x y z <? suc k) (T x y z))
+    (slice-pad (N.≤-reflexive (N.+-comm (k *ℕ B) B) ) (slice-add (below k (N.<⇒≤ le)) (piece k le)))
 
   fin : ∀ x y z → T x y z ≈ low K x y z
   fin x y z with cover x y z
