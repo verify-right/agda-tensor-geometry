@@ -106,17 +106,17 @@ lb-cong {x} {y} x≈y lb u hu = lb u (H-cong {y} {x} {u} (≈-sym x≈y) hu)
 unb-cong : ∀ {x y} → x ≈ y → Unbounded x → Unbounded y
 unb-cong {x} {y} x≈y un r = H-cong {x} {y} {r} x≈y (un r)
 
-tf : ∀ {A : Set} → true ≡ false → A
+tf : ∀ {a} {A : Set a} → true ≡ false → A
 tf ()
 
 -- Lower bound below an available cost.
 lb≤ : ∀ {x s u} → LowerBound x s → C x u → s ≤ u
 lb≤ {x} lb cu = lb _ (C⇒H {x} cu)
 
-module _ {n} {xs : Fin n → Carrier} {D : Diagram n} (H : Hyp xs D)
+module _ {n} {xs : Fin n → Carrier} {D : Diagram n} (Hy : Hyp xs D)
          (δ eps : ℚ) (dd : δ + δ ≡ eps) (0≤δ : 0ℚ ≤ δ) (E : ∀ i → Entry (xs i) 1 δ) where
   open Diagram D
-  open Hyp H
+  open Hyp Hy
 
   σ : Support n
   σ = tabulate (λ i → act (E i))
@@ -239,3 +239,81 @@ module _ {n} {xs : Fin n → Carrier} {D : Diagram n} (H : Hyp xs D)
   sumsPart ((i , j , k) ∷ ss) ok =
     ++⁺ (sumPart (lookup σ i) (lookup σ j) (lookup σ k) (ls i) (ls j) (ls k) (ok (here refl)))
         (sumsPart ss (λ m → ok (there m)))
+
+  -- Winning target of a rule: a bounded target maximising u − s, if any.
+  WinProp : (ρ : Rule n) → Win ρ → Set
+  WinProp ρ nothing = ∀ l → act (E (Rule.yi ρ l)) ≡ false
+  WinProp ρ (just j) = act (E (Rule.yi ρ j)) ≡ true
+    × (∀ l → act (E (Rule.yi ρ l)) ≡ true
+           → upv (E (Rule.yi ρ l)) + - Rule.ss ρ l ≤ upv (E (Rule.yi ρ j)) + - Rule.ss ρ j)
+
+  fwin : ∀ ρ → Σ (Win ρ) (WinProp ρ)
+  fwin ρ with pick (Rule.k ρ) (λ l → act (E (Rule.yi ρ l))) (λ l → upv (E (Rule.yi ρ l)) + - Rule.ss ρ l)
+  ... | inj₁ (j , aj , w) = just j , aj , w
+  ... | inj₂ none = nothing , none
+
+  winsOf : ∀ rs → Wins rs
+  winsOf [] = All.[]
+  winsOf (ρ ∷ rs) = proj₁ (fwin ρ) All.∷ winsOf rs
+
+  shift : ∀ u s t → u + - s ≤ t → u ≤ s + t
+  shift u s t h = ≤-trans (≤-reflexive (e u s)) (≤-trans (+-mono-≤ h (≤-refl {s})) (≤-reflexive (e' s t)))
+    where e : ∀ u s → u ≡ (u + - s) + s
+          e = solve-∀
+          e' : ∀ s t → t + s ≡ s + t
+          e' = solve-∀
+
+  -- s_x ≤ r + (u_j − s_j), s_x ≤ ... : final arithmetic of the rule row.
+  finR : ∀ sx sy uj r ss d → sx ≤ r + (uj + - ss) → uj ≤ sy + d → sx + - sy ≤ (r + - ss) + d
+  finR sx sy uj r ss d h1 h2 = ≤-trans (+-mono-≤ (≤-trans h1 (+-mono-≤ (≤-refl {r}) (+-mono-≤ h2 (≤-refl { - ss})))) (≤-refl { - sy })) (≤-reflexive (e sy d r ss))
+    where e : ∀ sy d r ss → (r + ((sy + d) + - ss)) + - sy ≡ (r + - ss) + d
+          e = solve-∀
+
+  unbOf : ∀ {i} (e : Entry (xs i) 1 δ) → act e ≡ false → Unbounded (xs i)
+  unbOf e pf with view e
+  ... | inj₂ (_ , un) = un
+  ... | inj₁ (pa , _) = tf (≡-trans (≡-sym pa) pf)
+
+  rulePart : ∀ ρ → ValidH (xs (Rule.xi ρ)) (Rule.r ρ) (λ l → xs (Rule.yi ρ l)) (Rule.ss ρ)
+           → ∀ b → b ≡ act (E (Rule.xi ρ)) → ∀ sy → (∀ l → sy l ≡ act (E (Rule.yi ρ l)))
+           → ∀ w → WinProp ρ w → All Sat~ (ruleRow D ρ b w sy)
+  rulePart ρ V b pb sy psy nothing wp with view (E (Rule.xi ρ))
+  ... | inj₂ (pa , un) rewrite ≡-trans pb pa = All.[]
+  ... | inj₁ (pa , lb , cu , u≤) rewrite ≡-trans pb pa =
+    ⊥-elim (active-rule {Rule.k ρ} {xs (Rule.xi ρ)} {Rule.r ρ} {val (E (Rule.xi ρ))} {λ l → xs (Rule.yi ρ l)} {Rule.ss ρ}
+              V lb (λ l → unbOf (E (Rule.yi ρ l)) (wp l)))
+  rulePart ρ V b pb sy psy (just j) (aj , wmax) with view (E (Rule.xi ρ))
+  ... | inj₂ (pa , un) rewrite ≡-trans pb pa = All.[]
+  ... | inj₁ (pa , lb , cu , u≤) rewrite ≡-trans pb pa with sy j in esy
+  ...   | false = tf (≡-trans (≡-sym aj) (≡-trans (≡-sym (psy j)) esy))
+  ...   | true with view (E (Rule.yi ρ j))
+  ...     | inj₂ (pj , _) = tf (≡-trans (≡-sym aj) pj)
+  ...     | inj₁ (pj , lby , cuy , uy≤) =
+    relax-diff v eps (Rule.xi ρ) (Rule.yi ρ j) (Rule.r ρ + - Rule.ss ρ j) (lv (Rule.xi ρ)) (lv (Rule.yi ρ j))
+      (≤-trans (finR (val (E (Rule.xi ρ))) (val (E (Rule.yi ρ j))) (upv (E (Rule.yi ρ j))) (Rule.r ρ) (Rule.ss ρ j) δ
+                  key uy≤)
+               (+-mono-≤ (≤-refl {Rule.r ρ + - Rule.ss ρ j}) δ≤eps)) All.∷ All.[]
+    where
+      t : ℚ
+      t = upv (E (Rule.yi ρ j)) + - Rule.ss ρ j
+      prem : ∀ l → H (xs (Rule.yi ρ l)) (Rule.ss ρ l + t)
+      prem l with view (E (Rule.yi ρ l))
+      ... | inj₂ (_ , un) = un (Rule.ss ρ l + t)
+      ... | inj₁ (pl , _ , cul , _) =
+        H-up {xs (Rule.yi ρ l)} {upv (E (Rule.yi ρ l))} {Rule.ss ρ l + t} (C⇒H {xs (Rule.yi ρ l)} cul) (shift (upv (E (Rule.yi ρ l))) (Rule.ss ρ l) t (wmax l pl))
+      key : val (E (Rule.xi ρ)) ≤ Rule.r ρ + t
+      key = rule-bound {Rule.k ρ} {xs (Rule.xi ρ)} {Rule.r ρ} {val (E (Rule.xi ρ))} {t} {λ l → xs (Rule.yi ρ l)} {Rule.ss ρ} V prem lb
+
+  rulesPart : ∀ rs → (∀ {ρ} → ρ ∈ rs → ValidH (xs (Rule.xi ρ)) (Rule.r ρ) (λ l → xs (Rule.yi ρ l)) (Rule.ss ρ))
+            → All Sat~ (ruleRows D σ rs (winsOf rs))
+  rulesPart [] ok = All.[]
+  rulesPart (ρ ∷ rs) ok =
+    ++⁺ (rulePart ρ (ok (here refl)) (lookup σ (Rule.xi ρ)) (ls (Rule.xi ρ)) (λ l → lookup σ (Rule.yi ρ l))
+           (λ l → ls (Rule.yi ρ l)) (proj₁ (fwin ρ)) (proj₂ (fwin ρ)))
+        (rulesPart rs (λ m → ok (there m)))
+
+  -- The vector of lower ends solves the system of σ and the winning targets up to ε.
+  relaxed-of-entries : All Sat~ (system D σ (winsOf rules))
+  relaxed-of-entries =
+    ++⁺ (unitPart (lookup σ i0) (ls i0)) (++⁺ (lowPart (lookup σ iD) (ls iD))
+      (++⁺ (highsPart highs highOk) (++⁺ (sumsPart sums sumOk) (rulesPart rules ruleOk))))
