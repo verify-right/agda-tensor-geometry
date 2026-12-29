@@ -2131,3 +2131,6 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.VertexReductionBudgets` | `Chain.iterate`, `σ-bottom`, `σ-top`, `widths-fit`, `V₂≤V₁` | l reduction rounds answer budget V from budgets V, gV, …, g^(l-1)V; growth-scale and width arithmetic of the two diagonal calls (gln `exists_not_reducesVertices`) |
 | `Arithmetic.FixedOverheadAbsorption` | `bernoulli`, `absorb` | For 0<h<k and m ≥ D·h: h^m(h+m) ≤ h(h+1)^m and D·h^m ≤ k^m. |
 | `Arithmetic.ExponentSupportCount` | `length-exps`, `covers` | The exponents of monomials of the n-th power of an s-term polynomial lie in a list of length (n+1)^s. |
+| `Arithmetic.FibreAggregation` | `pick`, `spread`, `fibre`, `aggregate` | Σ over a duplicate-free key list of the fibre sums of weights equals the total weight; with multinomial weights and exponent-sum keys these are the coefficients of the n-th power. |
+| `Arithmetic.RationalPowerOrder` | `LogLE`, `same-denominator`, `transLog`, `pow-≤-iff` | log A/d ≤ log B/d′ as A^d′ ≤ B^d for naturals: equals A ≤ B at one denominator, transitive. |
+| `Arithmetic.BlockTolerance` | `block-tolerance`, `iterate` | Monomial counts L ≤ (n+1)^s, R ≤ (n+1)^t give L·R·(k+1)^n ≤ (k+2)^n at some n ≥ 1; m blocks give (L·R)^m (k+1)^(nm) ≤ (k+2)^(nm). |
