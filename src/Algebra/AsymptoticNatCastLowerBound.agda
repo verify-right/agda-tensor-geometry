@@ -6,8 +6,9 @@
 -- f subexponential gives, by `natCast-reflects`, 2^(n(p+1)) ≤ f(n) 2^(pn), hence 2^n ≤ f(n), hence
 -- 4^n ≤ f(n) 2^n ≤ 3^n (Subexp at k = 2), which is false for n ≥ 1.
 -- Consequently every price of κ is at least 1 (`price-κ-lb`), and every price of any class is at least 0
--- (`price-nonneg`, since p is a natural number).  With `Algebra.CostSatLift.lb-lift` these are the lower
--- bounds that Algebra.CostPinTable.Input asks for.
+-- (`price-nonneg`, since p is a natural number).  Every class has a price (`price-exists`): `bounded`
+-- gives x ≲ ⟨m⟩, and m ≤ 2^m gives x ≲ ⟨2^m⟩ ≈ κ^m.  With `Algebra.CostSatLift.lb-lift` the lower
+-- bounds are what Algebra.CostPinTable.Input asks for.
 open import Algebra.Bundles using (CommutativeSemiring)
 open import Algebra.StrassenPreorder using (IsStrassenPreorder; natCast; pow)
 open import Relation.Binary.Core using (Rel)
@@ -19,11 +20,12 @@ open import Algebra.AsymptoticComparison using (AsymptoticLe; natCast-*)
 open import Algebra.AsymptoticRoot using (pow-pow; natCast-pow)
 open import Algebra.AsymptoticCostRelation using (module NatLemmas)
 open import Algebra.CostSaturation using (CostRelation; natQ)
-open import Algebra.SubexponentialSequence using (Subexp)
+open import Algebra.SubexponentialSequence using (Subexp; subexp-one)
+open import Algebra.SubexponentialConstant using (c≤2^c)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; z≤n; s≤s; _≤_; _<_)
 import Data.Nat.Properties as NP
-open import Data.Product.Base using (_,_; proj₁; proj₂)
+open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
 open import Data.Rational.Base as ℚ using (ℚ; 0ℚ; 1ℚ; Positive; NonNegative)
 import Data.Rational.Properties as QP
 open import Data.Rational.Properties using (*-cancelˡ-≤-pos)
@@ -69,7 +71,7 @@ module _ (f p m n : ℕ) where
 
 open import Algebra.AsymptoticCostRelation using (asymptoticCost)
 open CostRelation (asymptoticCost R S κ) using () renaming (C to Price)
-open NatLemmas (CommutativeSemiring.*-commutativeMonoid R) using (nq; nq-nn)
+open NatLemmas (CommutativeSemiring.*-commutativeMonoid R) using (nq; nq-nn; nq-*)
 
 private
   nq-mono : ∀ {a b} → a ≤ b → nq a ℚ.≤ nq b
@@ -88,3 +90,22 @@ price-nonneg {u = u} (p , q , le , _) = *-cancelˡ-≤-pos {0ℚ} {u} (nq (suc q
 price-κ-lb : ∀ {u} → Price κ u → 1ℚ ℚ.≤ u
 price-κ-lb {u} (p , q , le , h) = *-cancelˡ-≤-pos {1ℚ} {u} (nq (suc q)) {{nq-pos q}}
   (QP.≤-trans (QP.≤-reflexive (QP.*-identityʳ (nq (suc q)))) (QP.≤-trans (nq-mono (κ-rep p q h)) le))
+
+-- Every class has a price. `x ≲ ⟨m⟩` and `m ≤ 2^m` give `x ≲ ⟨2^m⟩ ≈ κ^m`, so `x` has price `nq m`.
+price-exists : ∀ x → Σ ℚ (Price x)
+price-exists x = body (bounded x)
+  where
+  body : Σ ℕ (λ m → x ≲ natCast R m) → Σ ℚ (Price x)
+  body (m , x≲m) = nq m , m , 0 , le , rep
+    where
+    x≲κᵐ : x ≲ pow R κ m
+    x≲κᵐ = ≲-trans x≲m (≲-trans (natCast-monotone (c≤2^c m)) (≲-reflexive (natCast-pow R 2 m)))
+    x1≲ : (x * 1#) ≲ pow R κ m
+    x1≲ = ≲-trans (≲-reflexive (*-identityʳ x)) x≲κᵐ
+    le : nq m ℚ.≤ nq 1 ℚ.* nq m
+    le = QP.≤-reflexive (≡.trans (≡.sym (≡.cong nq (NP.*-identityˡ m))) (nq-* 1 m))
+    one* : ∀ z → (natCast R 1 * z) ≈ z
+    one* z = trans (*-cong (+-identityʳ 1#) refl) (*-identityˡ z)
+    rep : AL (pow R x 1) (pow R κ m)
+    rep = (λ _ → 1) , subexp-one , λ n _ →
+      ≲-trans (pow-mono n x1≲) (≲-reflexive (sym (one* (pow R (pow R κ m) n))))
