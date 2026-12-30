@@ -29,8 +29,11 @@ module Algebra.CostAnswerReadout {c ℓ p}
   (L : ℚ)
   where
 
+open import Algebra.CostAnswerBisect M R D L using (bisect; Tight)
+open import Algebra.CostAnswerBound M R D L using (B; F)
 open import Algebra.CostContinuationLower M R D L using (A)
 open import Algebra.CostContinuation A using (J)
+open import Algebra.CostContinuationValid M R A using (J-all)
 open import Arithmetic.FarkasComplete using (Sat)
 open import Arithmetic.FarkasEnum using (enum-robust)
 open import Arithmetic.FarkasRobust using (SatRelax)
@@ -44,9 +47,13 @@ open import Data.Nat.Base using (ℕ)
 open import Data.Product.Base using (Σ; _×_; _,_; ∃; proj₁; proj₂)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
-open import Data.Rational.Base using (0ℚ; _≤_; _<_)
+open import Data.Rational.Base using (0ℚ; ½; _+_; _*_; -_; Positive; _≤_; _<_)
+open import Data.Rational.Properties using (≤-refl; ≤-trans; ≤-reflexive; +-mono-≤; pos*pos⇒pos; _≤?_)
+open import Data.Rational.Tactic.RingSolver using (solve-∀)
+open import Relation.Nullary.Negation.Core using (¬_)
+open import Relation.Nullary.Decidable.Core using (yes; no)
 open import Data.Vec.Base using (Vec)
-open import Relation.Binary.PropositionalEquality using (_≡_)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
 open CommutativeMonoid M using (Carrier)
 
@@ -84,3 +91,44 @@ readout Dg approx with enum-robust (λ c → system Dg (proj₁ c) (proj₂ c)) 
   inj₁ (c , m , v , λ {r} mem → lookup sat mem)
 ... | inj₂ (ε , 0<ε , bad) =
   inj₂ (approx ε 0<ε (λ (c , m , v , sat) → ⊥-elim (bad m v sat)))
+
+-- Brackets of width ε/2, one for each index, sequenced by J-all.
+-- An index whose upper endpoint lies below its bound answers in A.
+collect : ∀ {n} (a : Fin n → Carrier) (s u : Fin n → ℚ) →
+          (∀ i → B (a i) (s i)) → (∀ i → F (a i) (u i)) →
+          ∀ ε .{{_ : Positive ε}} → J (∀ i → Tight (a i) (½ * ε))
+collect a s u b h ε =
+  J-all (λ i → bisect {a = a i} {s = s i} {u = u i} {η = ½ * ε}
+                  {{pos*pos⇒pos ½ ε}} (b i) (h i))
+
+-- An unsupported index contributes the value 0.  A supported index keeps s.
+ignored : Bool → ℚ → ℚ
+ignored false _ = 0ℚ
+ignored true s = s
+
+ignored-zero : ∀ s → ignored false s ≡ 0ℚ
+ignored-zero _ = refl
+
+-- A failed decidable row check is an element of A, returned by escape.
+check≤ : ∀ q r → (¬ (q ≤ r) → A) → J (q ≤ r)
+check≤ q r bad k with q ≤? r
+... | yes le = k le
+... | no ¬le = bad ¬le
+
+-- A bracket of width ε/2 deviates by at most ε/2.
+-- The sum of two such brackets deviates by at most ε.
+dev-half : ∀ {s u ε} → u ≤ s + ½ * ε → u + - s ≤ ½ * ε
+dev-half {s} {u} {ε} le =
+  ≤-trans (+-mono-≤ le (≤-refl { - s}))
+          (≤-reflexive (eq s ε))
+  where
+    eq : ∀ s ε → (s + ½ * ε) + - s ≡ ½ * ε
+    eq = solve-∀
+
+dev-sum : ∀ {s₁ u₁ s₂ u₂ ε} → u₁ ≤ s₁ + ½ * ε → u₂ ≤ s₂ + ½ * ε →
+          u₁ + u₂ ≤ (s₁ + s₂) + ε
+dev-sum {s₁} {s₂ = s₂} {ε = ε} le₁ le₂ =
+  ≤-trans (+-mono-≤ le₁ le₂) (≤-reflexive (eq s₁ s₂ ε))
+  where
+    eq : ∀ s₁ s₂ ε → (s₁ + ½ * ε) + (s₂ + ½ * ε) ≡ (s₁ + s₂) + ε
+    eq = solve-∀
