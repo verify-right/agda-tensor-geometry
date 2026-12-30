@@ -9,6 +9,7 @@ open import Algebra.PolyCertInterval using (Expr; var; lit; _⊞_; _⊠_; power;
 import Algebra.PolyCertSyntax as Syn
 import Algebra.PolyCertEval as E
 import Algebra.GrothendieckRing as GR
+open import Algebra.PolyCertRing using (completion)
 open import Data.Nat.Base using (ℕ; suc) renaming (zero to z)
 open import Data.List.Base using ([]; _∷_)
 open import Data.Product.Base using (_,_)
@@ -44,7 +45,7 @@ module _ {c ℓ ℓ′} (R : CommutativeSemiring c ℓ)
          {_≲_ : Rel (CommutativeSemiring.Carrier R) ℓ′} (S : IsStrassenPreorder R _≲_)
          {I : Set} (x : I → CommutativeSemiring.Carrier R) where
   private
-    G = CommutativeRing.commutativeSemiring (GR.grothendieck R)
+    G = CommutativeRing.commutativeSemiring (completion R)
     emb = GR.ι R
     infix 4 _≈ᴳ_
     _≈ᴳ_ = GR._≈ᴳ_ R
