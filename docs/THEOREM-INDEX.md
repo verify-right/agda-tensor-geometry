@@ -2182,6 +2182,9 @@ These modules are on develop and are not on this branch.
 | `Algebra.CostAnswerBisect` | `bisect` | From `B a s` and `F a u`, `J` returns a bracket of width at most `η`. Escape if `u < s`. Upper endpoints stay in `F`. |
 | `Algebra.CostAnswerSync` | `W`, `F'`, `wit-add`, `wit-root`, `rule-sync`, `pin-fold` | Witnesses add and take roots. A rule valid for every translator synchronises under `F'`. `pin-fold` keeps `B D s0` and earlier pins. |
 | `Algebra.CostAnswerReadout` | `readout`, `collect`, `check≤` | `enum-robust` returns an exact branch or `A`. Brackets of width `ε/2` are collected under `J`. The gap branch eliminates only the numerical contradiction. |
+| `Algebra.CostAnswerFinal` | `prepare`, `bracket`, `relaxed` | Extend relative pins and realize relaxed diagram rows at common precision. |
+| `Algebra.CostAnswerAlternative` | `approx`, `alternative` | Construct an exact finite table or return a strictly cheaper original cost. |
+| `Algebra.CheaperPower` | `power-or-table`, `cheaper-power` | Extract integer exponents witnessing a strict rate improvement when the exact table is excluded. |
 | `Algebra.CatalyticDelete` | `delete-target`, `delete-root` | For `L ≥ 1` and `0` least, `Cat x (L · y)` gives `Cat x y` with the same catalyst. A root presentation gives `Cat P Q`. `L = 0` does not. |
 | `Algebra.CostPinSecond` | `price-2`, `price-5/3`, `not-lb-2`, `price-lb` | On `ℕ × ℕ`, `(3, 1)` has upper price `2` and price `5/3`. `2` is not a lower bound. If `2^a ≤ 3^b` then every price of `(3, j)` is at least `a/b`. |
 | `Algebra.PolyCertConstantNo` | `no-constant-neg` | A cone on the empty variable supply is not `−⟨d+1⟩`. |
@@ -2205,6 +2208,11 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.NatListConcat` | `nat-concat` | `natℚ` of a concatenated natural sum is the sum of the casts. The list split is `Data.Nat.ListAction.Properties.sum-++`, and the cast split is `nat-add`. |
 | `Arithmetic.MassRound` | `roundScan-sum`, `roundScan-each`, `roundScan-err` | For nonnegative rationals summing to 1, the left scan returns naturals summing to K. Each absolute error is < 1, so the sum of errors is ≤ the length. |
 | `Arithmetic.FiniteMinorClient` | `finite-two-site-response`, `tied-scalar-noise-fails`, `cleared-slope`, `pivot-divides` | Two binary sites, splits A, B, A xor B, lines (1,0), (0,1), (1,1), each pair unimodular. Tied integer pair-sums force equal noises. On grades (3,3) against (3,2) with budget V₂ = 1, the prefix loss and the weight-2 slope defect are at most that budget. One base q = 2. The scalar pivot 2¹ divides the determinant 2. Not the general determinant product bound and not an exponential row hypothesis. |
+| `Arithmetic.TensorPolynomialComparison` | `restriction-or-point`, `asymptotic-restriction` | Return a simultaneous rational test point or a catalytic restriction of placed tensors. Exclusion gives asymptotic restriction. |
+| `Arithmetic.GeometricSupport` | `supporting`, `support` | Construct integer supporting slopes for cleared rational exponential weights. |
+| `Arithmetic.ProfileMixture` | `transfer`, `geometric` | Transfer weighted prefix bounds to a sum of exponential weights by Abel summation. |
+| `Arithmetic.IncidenceMixture` | `mixture`, `incidence-mixture` | Bound a determinant by the product of coefficient row norms for dictionaries with unit-bounded maximal minors. |
+| `Arithmetic.MixedEdgeDeterminant` | `mixed-bound`, `weighted-bound` | Allow different signed edges in each term and clear compatible endpoint scales. |
 | `Arithmetic.FloorSumConcat` | `sum-frac-++` | For two lists of nonnegative rationals, the sum of the absolute fractional parts of the concatenation is at most `natℚ (length ps) + natℚ (length qs)`. `sum-frac`, `length-++` and `nat-add`. Not a composition rounding bound. |
 | `Arithmetic.PositiveBound` | `sq-bound`, `sq-count`, `grow-bound` | If `0 ≤ B` and every second coordinate lies in `[-B, B]`, then `y² ≤ B²` and the sum of those squares is at most `length · B²`. A nonpositive cross sum then gives `grow ≤ base + length · B²`, by `cross-drops` and `sq-mono`. One step. Not a trajectory. |
 | `Algebra.CostActive` | `rule-bound`, `active-rule`, `sum-unbounded`, `sum-bounded` | Active-rule clause: a bounded rule target has a bounded premise class; sums of unbounded with costed, and bounded with pinned bounded, classes. |
@@ -2240,6 +2248,21 @@ These modules are on develop and are not on this branch.
 | `Algebra.PolyCertV9` | `v9-identity`, `v9-works`, `v9-lower` | For `X, Y ≳ 1` and `X + Y ≳ 5`, three premises give the catalyst at `V = 9`. The form is `nat (9 * z) * H + nat z`. `V = 10` is not claimed. |
 | `Algebra.PolyCertSigned` | `ι-ev`, `evSigned`, `bridge-lower` | Evaluation of a natural polynomial commutes with `ι`. A signed row is `ι(pos) − ι(neg)`. A bridge with `zB ≥ 1` has positive catalyst. |
 | `Algebra.PolyCertIntegral` | `weight-eval`, `IntFail`, `positive-head`, `negative-head` | Degree-weighted evaluation at a scaled corner multiplies by `b^r`. A failing integer sign test uses `factor⁺` or `factor⁻`. |
+| `Algebra.PolyCertInterval` | `compile`, `range` | Bound mixed polynomial variation with integer numerators and product denominators. |
+| `Algebra.PolyCertCorner` | `Fits`, `budget`, `corner` | Compute a sufficient grid size from the positive sides of signed rows. |
+| `Algebra.PolyCertSandwich` | `plus-box`, `times-box` | Propagate both cone bounds through addition and multiplication. |
+| `Algebra.PolyCertMixed` | `enclose`, `signed-gap` | Enclose mixed expressions and compare signed endpoints. |
+| `Algebra.PolyCertDecide` | `decide` | Test all rows at a corner or refute the cell. |
+| `Algebra.PolyCertSubdivision` | `subdivide`, `subdivide-scaled` | Eliminate integral cuts in any finite dimension. |
+| `Algebra.PolyCertSearch` | `Point`, `search` | Search all cells for a simultaneous rational witness or a root refutation. |
+| `Algebra.PolyCertCompile` | `val-compile`, `ι-val`, `ι-compile` | Preserve semiring and group completion evaluations under compilation. |
+| `Algebra.PolyCertFold` | `fold-nn`, `fold-cone` | Interpret cone derivations in larger universes. |
+| `Algebra.PolyCertRing` | `completion` | Bundle the group completion with transparent operations. |
+| `Algebra.PolyCertDischarge` | `rep-row`, `discharge` | Represent a witnessed row and discharge a root comparison. |
+| `Algebra.PolyCertTranslate` | `extract` | Evaluate a cone refutation to obtain a positive catalyst. |
+| `Algebra.PolyCertAlternative` | `alternative` | Obtain a joint relaxed assignment or a catalyst for expression evaluations. |
+| `Algebra.PolyCertComparison` | `compare`, `catalyst`, `asymptotic` | Lift the alternative to polynomial lists and derive asymptotic comparison under exclusion. |
+| `Algebra.PolyCertGridRegression` | `exclude`, `nine` | Exclude every quarter-tolerance assignment for the two-variable example and extract a catalyst (examples/agda). |
 | `Algebra.PolyCertGrid` | `cut-neg`, `one-elim`, `dim1-b2`, `dim1-b2-elim` | One cut `xᵢ − nat a` has right child `nat a − xᵢ`. Two refuting leaves run to `cut-elim`. This is the one-variable subdivision into two intervals. Not an 80-leaf grid. |
 | `Algebra.PolyCertGrid2` | `dim2-b2`, `dim2-b2-leaves`, `dim2-b2-elim` | Two variables, each cut once: four leaves. `run` on four refutations is the nested `one-elim`. The inner `xₖ − 1` cones move by `Cone-mono`. Not an 80-leaf grid. |
 | `Arithmetic.TensorBlockAsymptotic` (examples/agda) | `asymptotic` | The empty-rule tensor regression (`P = ⟨2⟩`, `β = 1`, `N = 1`) is `AsymptoticLe (L·y) (P^N)` by `block-asymptotic`. The factor `L` stays. |
