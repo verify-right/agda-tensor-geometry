@@ -5,6 +5,8 @@
 module Algebra.PolyCertComparison where
 
 open import Algebra.Bundles using (CommutativeSemiring)
+open import Algebra.AsymptoticComparison using (AsymptoticLe)
+open import Algebra.AsymptoticCatalytic using (catalytic-asymptotic)
 open import Algebra.StrassenPreorder using (natCast; IsStrassenPreorder)
 open import Algebra.PolyCertSyntax using (Poly; ev)
 open import Algebra.PolyCertInterval using (compile)
@@ -70,3 +72,14 @@ module _ {c ℓ ℓ′} (R : CommutativeSemiring c ℓ)
     catalyst : (Test N M rs U V → ⊥) →
       Σ Carrier λ k → (1# ≲ k) × ((ev R V X * k) ≲ (ev R U X * k))
     catalyst exclude = Sum.[ (λ t → ⊥-elim (exclude t)) , (λ k → k) ] compare
+
+    -- Bound the computed catalyst only after extracting it. Its size
+    -- need not be controlled uniformly across different grid searches.
+    asymptotic : (Test N M rs U V → ⊥) →
+      AsymptoticLe R isPreorder mul-mono (ev R V X) (ev R U X)
+    asymptotic exclude = forget (catalyst exclude)
+      where
+      forget : (Σ Carrier λ k → (1# ≲ k) × ((ev R V X * k) ≲ (ev R U X * k))) →
+        AsymptoticLe R isPreorder mul-mono (ev R V X) (ev R U X)
+      forget (k , pos , h) with bounded k
+      ... | m , b = catalytic-asymptotic R S {ev R U X} {ev R V X} {k} {m} pos b h
