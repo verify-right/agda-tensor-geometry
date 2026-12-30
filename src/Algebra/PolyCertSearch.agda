@@ -18,7 +18,7 @@ open import Data.Vec.Properties using (lookup-allFin)
 open import Data.List.Base using (List)
 open import Data.List.Relation.Unary.All as All using (All)
 open import Data.Sum.Base as Sum using (_⊎_)
-open import Relation.Binary.PropositionalEquality.Core as P using (subst)
+open import Relation.Binary.PropositionalEquality.Core as P using (subst; _≡_)
 open import Level using (_⊔_)
 
 record Point {n : ℕ} (N M : ℕ) (rs : List (Row (Fin n))) : Set where
@@ -26,6 +26,7 @@ record Point {n : ℕ} (N M : ℕ) (rs : List (Row (Fin n))) : Set where
   field
     b : ℕ
     positive : 1 ≤ b
+    grid : b ≡ suc (budget N (M +ₙ (M ∸ 1)) (M ∸ 1) rs)
     T : Vec ℕ n
     lower : ∀ i → b ≤ lookup T i
     upper : ∀ i → lookup T i ≤ b *ₙ M
@@ -53,7 +54,7 @@ module _ {c ℓ n} (K : CommutativeRing c ℓ) (x : Fin n → CommutativeRing.Ca
     bp = s≤s z≤n
     finish : Cells K x Pt Γ (λ i → nat b * x i) b M (allFin n)
     finish {Δ} weaken T l u lo hi =
-      Sum.map₁ (point b bp T l u)
+      Sum.map₁ (point b bp P.refl T l u)
         (decide K x {Δ} N b (M +ₙ h) h bp (lookup T) top
           (λ i → subst (λ j → Cone K x Δ (nat b * x j - nat (lookup T i))) (lookup-allFin i) (lo i))
           (λ i → subst (λ j → Cone K x Δ (nat (lookup T i +ₙ h) - nat b * x j)) (lookup-allFin i) (hi i))
