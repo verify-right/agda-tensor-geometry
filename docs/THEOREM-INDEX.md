@@ -2182,6 +2182,8 @@ These modules are on develop and are not on this branch.
 | `Algebra.CostAnswerBisect` | `bisect` | From `B a s` and `F a u`, `J` returns a bracket of width at most `η`. Escape if `u < s`. Upper endpoints stay in `F`. |
 | `Algebra.CostAnswerSync` | `W`, `F'`, `wit-add`, `wit-root`, `rule-sync`, `pin-fold` | Witnesses add and take roots. A rule valid for every translator synchronises under `F'`. `pin-fold` keeps `B D s0` and earlier pins. |
 | `Algebra.CostAnswerReadout` | `readout`, `collect`, `check≤` | `enum-robust` returns an exact branch or `A`. Brackets of width `ε/2` are collected under `J`. The gap branch eliminates only the numerical contradiction. |
+| `Algebra.CostFreePin` | `persist` | Preserve a uniform orbit lower bound through pinning a class priced at zero. |
+| `Algebra.TwoPinRegression` | `bracket`, `Pair.pins`, `At.Selected.pins` | Pin (1,0) and (3,1) together using consecutive numerators at any positive denominator (examples/agda). |
 | `Algebra.CostAnswerFinal` | `prepare`, `bracket`, `relaxed` | Extend relative pins and realize relaxed diagram rows at common precision. |
 | `Algebra.CostAnswerAlternative` | `approx`, `alternative` | Construct an exact finite table or return a strictly cheaper original cost. |
 | `Algebra.CheaperPower` | `power-or-table`, `cheaper-power` | Extract integer exponents witnessing a strict rate improvement when the exact table is excluded. |
