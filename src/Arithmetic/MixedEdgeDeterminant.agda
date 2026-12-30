@@ -14,13 +14,16 @@ open import Data.Fin.Base using (Fin; combine; remQuot; zero; suc)
 open import Data.Fin.Properties using (remQuot-combine)
 open import Data.Vec.Base using (tabulate)
 open import Data.Product.Base using (_,_; uncurry)
-open import Relation.Binary.PropositionalEquality.Core using (_≡_; refl; sym; trans; cong; subst)
+open import Relation.Binary.PropositionalEquality.Core using (_≡_; cong₂; refl; sym; trans; cong; subst)
 import Matrix.Base as Mat
-open Mat IP.+-*-semiring using (Matrix; _·_; I; delta-right; sum; sum-cong-≋)
+open Mat IP.+-*-semiring using (Matrix; _·_; I; delta-right; sum; sum-cong-≋; *-distribʳ-sum)
+import Data.Fin.Properties as F
+open import Relation.Nullary using (yes; no)
+open import Algebra.Properties.Ring IP.+-*-ring using ([y-z]x≈yx-zx)
 private module MN = Mat N.+-*-semiring
 import Matrix.Kronecker as Kron
 open import Matrix.IncidenceMinors using (Injection; δ)
-open import Matrix.Determinant IP.+-*-commutativeRing using (det; det-cong)
+open import Matrix.Determinant IP.+-*-commutativeRing using (det; det-cong; ∏; det-column-scale)
 
 private
   variable n m r k : ℕ
@@ -86,3 +89,49 @@ module _ {n m r : ℕ} (A : Matrix n m)
   mixed-bound iv = N.≤-trans (N.≤-reflexive (cong ∣_∣ (sym (det-cong {M = coeff · basis} {N = mix} apply))))
     (N.≤-trans (incidence-mixture coeff (pack src) (pack dst) v iv)
       (N.≤-reflexive (same coeff A cost)))
+
+module _ {n m r : ℕ} (A : Matrix n m)
+         (src dst : Fin m → Fin n → Fin r) (v : Fin n → Fin r) where
+  private
+    original = mix A src dst v
+
+  -- A separate integer scale a(j) belongs to each term, and w(l)
+  -- to each selected vertex. They need agree only at visible endpoints.
+  -- With a(j) a common multiple of the denominators divided by the
+  -- corresponding row norm this clears the weighted minor inequality.
+  module _ (a : Fin m → ℤ) (w : Fin n → ℤ)
+           (left : ∀ i j l → v l ≡ src j i → w l ≡ a j)
+           (right : ∀ i j l → v l ≡ dst j i → w l ≡ a j) where
+    private
+      scaled : Matrix n m
+      scaled i j = A i j Z.* a j
+
+      move : ∀ z l j → (v l ≡ z → w l ≡ a j) →
+             δ (v l) z Z.* w l ≡ δ (v l) z Z.* a j
+      move z l j h with v l F.≟ z
+      ... | yes eq rewrite h eq = refl
+      ... | no ne = trans (IP.*-zeroˡ (w l)) (sym (IP.*-zeroˡ (a j)))
+
+      commute : ∀ b c d → (b Z.* c) Z.* d ≡ (b Z.* d) Z.* c
+      commute b c d = trans (IP.*-assoc b c d)
+        (trans (cong (b Z.*_) (IP.*-comm c d)) (sym (IP.*-assoc b d c)))
+
+      rescale : ∀ i l → original i l Z.* w l ≡ mix scaled src dst v i l
+      rescale i l = trans (*-distribʳ-sum (w l) (λ j → A i j Z.* entry j)) (sum-cong-≋ each)
+        where
+        entry = λ j → δ (v l) (dst j i) Z.- δ (v l) (src j i)
+        across : ∀ j → entry j Z.* w l ≡ entry j Z.* a j
+        across j = trans ([y-z]x≈yx-zx (w l) (δ (v l) (dst j i)) (δ (v l) (src j i)))
+          (trans (cong₂ Z._-_ (move _ l j (right i j l)) (move _ l j (left i j l)))
+            (sym ([y-z]x≈yx-zx (a j) (δ (v l) (dst j i)) (δ (v l) (src j i)))))
+        each : ∀ j → (A i j Z.* entry j) Z.* w l ≡ scaled i j Z.* entry j
+        each j = trans (IP.*-assoc (A i j) (entry j) (w l))
+          (trans (cong (A i j Z.*_) (across j))
+            (trans (sym (IP.*-assoc (A i j) (entry j) (a j))) (commute (A i j) (entry j) (a j))))
+
+    weighted-bound : Injection v →
+      ∣ det original ∣ * ∣ ∏ w ∣ ≤ volume (tabulate scaled)
+    weighted-bound iv = N.≤-trans (N.≤-reflexive
+      (trans (sym (IP.abs-* (det original) (∏ w)))
+        (cong ∣_∣ (trans (sym (det-column-scale w original)) (det-cong rescale)))))
+      (mixed-bound scaled src dst v iv)
