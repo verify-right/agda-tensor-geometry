@@ -73,6 +73,62 @@ wsum-sumZ : ∀ k (f : ℕ → ℤ) → wsum {k} (λ b → f (toℕ b)) ≡ sumZ
 wsum-sumZ zero f = refl
 wsum-sumZ (suc k) f = trans (cong (λ z → f 0 + z) (wsum-sumZ k (λ i → f (suc i)))) (sym (sumZ-head k f))
 
+-- Optimize any extensional score over the nonzero minors of a fixed
+-- size. Row shifts and valuation penalties may vary between objectives.
+module _ {m n : ℕ} (A : Matrix m n) (k : ℕ) where
+  private
+    minor : (Fin k → Fin m) → (Fin k → Fin n) → ℤ
+    minor I J = det (λ a b → A (I a) (J b))
+
+    minor-cong : ∀ {I I′ J J′} → (∀ a → I a ≡ I′ a) → (∀ b → J b ≡ J′ b) →
+      minor I J ≡ minor I′ J′
+    minor-cong eI eJ = det-cong (λ a b → cong₂ A (eI a) (eJ b))
+
+  best-minor : (sc : (Fin k → Fin m) → (Fin k → Fin n) → ℤ) →
+    (∀ {I I′ J J′} → (∀ a → I a ≡ I′ a) → (∀ b → J b ≡ J′ b) → sc I J ≡ sc I′ J′) →
+    (∃ λ I → ∃ λ J → minor I J ≢ + 0) →
+    ∃ λ I → ∃ λ J → minor I J ≢ + 0 × (∀ R C → minor R C ≢ + 0 → sc R C ≤ sc I J)
+  best-minor sc respects (I₀ , J₀ , nz₀) = I* , J* , nz* , maxi
+    where
+      Q : ℕ
+      Q = m ℕ.^ k ℕ.* n ℕ.^ k
+
+      I′ : Fin Q → Fin k → Fin m
+      I′ e = finToFun (proj₁ (remQuot {m ℕ.^ k} (n ℕ.^ k) e))
+      J′ : Fin Q → Fin k → Fin n
+      J′ e = finToFun (proj₂ (remQuot {m ℕ.^ k} (n ℕ.^ k) e))
+
+      Pt : Fin Q → Set
+      Pt e = minor (I′ e) (J′ e) ≢ + 0
+
+      dec : ∀ e → Dec (Pt e)
+      dec e = ¬? (minor (I′ e) (J′ e) ZP.≟ + 0)
+
+      rep : ∀ I J → ∃ λ e → (∀ a → I′ e a ≡ I a) × (∀ b → J′ e b ≡ J b)
+      rep I J = combine (funToFin I) (funToFin J) , eI , eJ
+        where
+          rq : remQuot {m ℕ.^ k} (n ℕ.^ k) (combine (funToFin I) (funToFin J)) ≡ (funToFin I , funToFin J)
+          rq = remQuot-combine (funToFin I) (funToFin J)
+          eI : ∀ a → I′ (combine (funToFin I) (funToFin J)) a ≡ I a
+          eI a = trans (cong (λ p → finToFun (proj₁ p) a) rq) (finToFun-funToFin I a)
+          eJ : ∀ b → J′ (combine (funToFin I) (funToFin J)) b ≡ J b
+          eJ b = trans (cong (λ p → finToFun (proj₂ p) b) rq) (finToFun-funToFin J b)
+
+      ex : ∃ Pt
+      ex with rep I₀ J₀
+      ... | e , eI , eJ = e , λ z → nz₀ (trans (sym (minor-cong eI eJ)) z)
+
+      am = argmax (λ e → sc (I′ e) (J′ e)) Pt dec ex
+      e* = proj₁ am
+      I* = I′ e*
+      J* = J′ e*
+      nz* = proj₁ (proj₂ am)
+
+      maxi : ∀ I J → minor I J ≢ + 0 → sc I J ≤ sc I* J*
+      maxi I J nz with rep I J
+      ... | e , eI , eJ = ZP.≤-trans (ZP.≤-reflexive (sym (respects eI eJ)))
+          (proj₂ (proj₂ am) e (λ z → nz (trans (sym (minor-cong eI eJ)) z)))
+
 module _ (pw : ℕ → ℤ) (v : ℤ → ℕ)
   (pw-div : ∀ {w w′} → w ℕ.≤ w′ → pw w ∣ pw w′)
   (vdiv : ∀ n → pw (v n) ∣ n)
@@ -108,46 +164,9 @@ module _ (pw : ℕ → ℤ) (v : ℤ → ℕ)
 
   -- The best score over all k-minors with nonzero determinant exists when one such minor does.
   best : ∀ k → (∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → mnr I J ≢ + 0) → ∃ (IsMax k)
-  best k (I₀ , J₀ , nz₀) = sc I* J* , (I* , J* , nz* , ZP.≤-refl) , maxi
-    where
-      Q : ℕ
-      Q = m ℕ.^ k ℕ.* n ℕ.^ k
-
-      I′ : Fin Q → Fin k → Fin m
-      I′ e = finToFun (proj₁ (remQuot {m ℕ.^ k} (n ℕ.^ k) e))
-      J′ : Fin Q → Fin k → Fin n
-      J′ e = finToFun (proj₂ (remQuot {m ℕ.^ k} (n ℕ.^ k) e))
-
-      Pt : Fin Q → Set
-      Pt e = mnr (I′ e) (J′ e) ≢ + 0
-
-      dec : ∀ e → Dec (Pt e)
-      dec e = ¬? (mnr (I′ e) (J′ e) ZP.≟ + 0)
-
-      rep : ∀ I J → ∃ λ e → (∀ a → I′ e a ≡ I a) × (∀ b → J′ e b ≡ J b)
-      rep I J = combine (funToFin I) (funToFin J) , eI , eJ
-        where
-          rq : remQuot {m ℕ.^ k} (n ℕ.^ k) (combine (funToFin I) (funToFin J)) ≡ (funToFin I , funToFin J)
-          rq = remQuot-combine (funToFin I) (funToFin J)
-          eI : ∀ a → I′ (combine (funToFin I) (funToFin J)) a ≡ I a
-          eI a = trans (cong (λ p → finToFun (proj₁ p) a) rq) (finToFun-funToFin I a)
-          eJ : ∀ b → J′ (combine (funToFin I) (funToFin J)) b ≡ J b
-          eJ b = trans (cong (λ p → finToFun (proj₂ p) b) rq) (finToFun-funToFin J b)
-
-      ex : ∃ Pt
-      ex with rep I₀ J₀
-      ... | e , eI , eJ = e , λ z → nz₀ (trans (sym (mnr-cong eI eJ)) z)
-
-      am = argmax (λ e → sc (I′ e) (J′ e)) Pt dec ex
-      e* = proj₁ am
-      I* = I′ e*
-      J* = J′ e*
-      nz* = proj₁ (proj₂ am)
-
-      maxi : ∀ t′ → Reach k t′ → t′ ≤ sc I* J*
-      maxi t′ (I , J , nz , le) with rep I J
-      ... | e , eI , eJ = ZP.≤-trans le (ZP.≤-trans (ZP.≤-reflexive (sym (sc-cong eI eJ)))
-          (proj₂ (proj₂ am) e (λ z → nz (trans (sym (mnr-cong eI eJ)) z))))
+  best k witness with best-minor A k sc sc-cong witness
+  ... | I , J , nz , upper = sc I J , (I , J , nz , ZP.≤-refl) ,
+    λ { _ (R , C , ne , le) → ZP.≤-trans le (upper R C ne) }
 
   module Greedy
     (d≠0 : ∀ k → k ℕ.≤ N → d k ≢ + 0)
