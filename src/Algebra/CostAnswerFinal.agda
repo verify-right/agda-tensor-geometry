@@ -296,3 +296,277 @@ prepare T (x ∷ xs) costs k = prepare T xs (λ m → costs (there m)) go
           where
             module E = Extend U x {s} {u} b cu
             f = one-step U x {s} {u} b cu
+
+open import Arithmetic.PinTableSystem
+open import Arithmetic.PinTableRows
+open import Arithmetic.MaxPick using (pick)
+open import Arithmetic.FarkasComplete using (Row)
+open import Arithmetic.FarkasRobust using (SatRelax)
+open import Data.Bool.Base using (Bool; true; false)
+open import Data.List.Base using (_++_)
+open import Data.List.Relation.Unary.All as All using (All)
+open import Data.List.Relation.Unary.All.Properties using (++⁺)
+open import Data.Maybe.Base using (just; nothing)
+open import Data.Vec.Base as Vec using (Vec; lookup)
+open import Data.Vec.Properties using (lookup∘tabulate)
+open import Data.Rational.Properties using (_≤?_; ≰⇒>; +-identityʳ; +-identityˡ; +-monoˡ-≤)
+open import Relation.Nullary.Decidable.Core using (yes; no)
+open import Relation.Binary.PropositionalEquality.Core using () renaming (trans to etrans)
+open import Algebra.CostActive using (pred<)
+
+private
+  tf : ∀ {a} {X : Set a} → true ≡ false → X
+  tf ()
+
+-- For every active entry, retain the cancellation law at its lower endpoint.
+module Rows (T : Closed) {n : ℕ} (xs : Fin n → Carrier) (D : Diagram n)
+            (d e : ℚ) (dd : d + d ≡ e) (pd : 0ℚ ≤ d)
+            (E : ∀ i → Entry T (xs i) d) where
+  open Closed T
+  open Diagram D
+
+  Un : Carrier → Set p
+  Un x = ∀ r → C x r
+
+  module _ {x : Carrier} where
+    act : Entry T x d → Bool
+    act (inj₁ _) = false
+    act (inj₂ _) = true
+
+    val : Entry T x d → ℚ
+    val (inj₁ _) = 0ℚ
+    val (inj₂ (s , _)) = s
+
+    hi : Entry T x d → ℚ
+    hi (inj₁ _) = 0ℚ
+    hi (inj₂ (_ , u , _)) = u
+
+    view : ∀ (z : Entry T x d) →
+      (act z ≡ true × B x (val z) × P x × C x (hi z) × hi z ≤ val z + d) ⊎
+      (act z ≡ false × Un x)
+    view (inj₁ all) = inj₂ (refl , all)
+    view (inj₂ (_ , _ , b , pin , cu , le)) = inj₁ (refl , b , pin , cu , le)
+
+  σ : Support n
+  σ = Vec.tabulate (λ i → act (E i))
+
+  v : Vec ℚ n
+  v = Vec.tabulate (λ i → val (E i))
+
+  ls : ∀ i → lookup σ i ≡ act (E i)
+  ls i = lookup∘tabulate (λ j → act (E j)) i
+
+  lv : ∀ i → lookup v i ≡ val (E i)
+  lv i = lookup∘tabulate (λ j → val (E j)) i
+
+  -- A price below a relative bound yields A. Otherwise pass the
+  -- numerical comparison to the continuation.
+  compare : ∀ {x l u} → B x l → C x u → J (l ≤ u)
+  compare {x} {l} {u} b f k with l ≤? u
+  ... | yes le = k le
+  ... | no fail = b u (≰⇒> fail) f
+
+  clash : ∀ {x l} → B x l → Un x → A
+  clash {x} {l} b all = b _ (pred< M rel l) (all _)
+
+  weaken : ∀ r → r ≤ r + d
+  weaken r = ≤-trans (≤-reflexive (esym (+-identityʳ r))) (+-mono-≤ (≤-refl {r}) pd)
+
+  d≤e : d ≤ e
+  d≤e = ≤-trans (weaken d) (≤-reflexive dd)
+
+  lo : ∀ s l → l ≤ s + d → - s ≤ - l + e
+  lo s l le = ≤-trans (≤-reflexive (beg l s))
+    (≤-trans (+-mono-≤ le (≤-refl {(- s) + - l}))
+      (≤-trans (≤-reflexive (end s d l)) (+-mono-≤ (≤-refl { - l }) d≤e)))
+    where
+      beg : ∀ l s → - s ≡ l + ((- s) + - l)
+      beg = solve-∀
+      end : ∀ s d l → (s + d) + ((- s) + - l) ≡ - l + d
+      end = solve-∀
+
+  raise : ∀ {r t} → r ≤ t → r ≤ t + e
+  raise {r} {t} le = ≤-trans le (≤-trans (weaken t) (+-mono-≤ (≤-refl {t}) d≤e))
+
+  Pass : List (Row n) → Set p
+  Pass rs = J (All (SatRelax e v) rs)
+
+  both : ∀ {as bs} → Pass as → Pass bs → Pass (as ++ bs)
+  both p q k = p (λ a → q (λ b → k (++⁺ a b)))
+
+  unit-row : xs i0 ≈ ε → B ε 0ℚ → ∀ b → b ≡ act (E i0) → Pass (fixed0 D b i0)
+  unit-row eq lb b pb with view (E i0)
+  ... | inj₂ (_ , un) = escape (clash lb (λ r → cong eq (un r)))
+  ... | inj₁ (pa , low , pin , cu , le) rewrite etrans pb pa =
+    λ k → compare low (cong (sym eq) unit) (λ l →
+          compare lb (cong eq cu) (λ h →
+          k (relax-up v e i0 0ℚ (lv i0) (raise l) All.∷
+             relax-lo v e i0 0ℚ (lv i0) (lo _ 0ℚ (≤-trans h le)) All.∷ All.[])))
+
+  low-row : B (xs iD) L → ∀ b → b ≡ act (E iD) → Pass (lowRow D b)
+  low-row lb b pb with view (E iD)
+  ... | inj₂ (_ , un) = escape (clash lb un)
+  ... | inj₁ (pa , _ , _ , cu , le) rewrite etrans pb pa =
+    λ k → compare lb cu (λ h → k (relax-lo v e iD (- L) (lv iD) (lo _ L (≤-trans h le)) All.∷ All.[]))
+
+  high-row : ∀ {i u} → C (xs i) u → ∀ b → b ≡ act (E i) → Pass (highRow D b (i , u))
+  high-row {i} {u} cu b pb with view (E i)
+  ... | inj₂ (pa , _) rewrite etrans pb pa = return All.[]
+  ... | inj₁ (pa , lb , _) rewrite etrans pb pa =
+    λ k → compare lb cu (λ h → k (relax-up v e i u (lv i) (raise h) All.∷ All.[]))
+
+  high-rows : ∀ hs → (∀ {i u} → (i , u) ∈ hs → C (xs i) u) → Pass (highRows D σ hs)
+  high-rows [] ok = return All.[]
+  high-rows ((i , u) ∷ hs) ok = both (high-row {i} {u} (ok (here refl)) _ (ls i))
+    (high-rows hs (λ m → ok (there m)))
+
+  private
+    -- Cancellation of the right summand gives the lower price of the sum.
+    sum-bound : ∀ {x y z a b} → z ≈ x ∙ y → B x a → P y → B y b → B z (a + b)
+    sum-bound {x} {y} {z} {a} {b} eq bx py by r lt h =
+      bx (r + - b) (<-≤-trans (+-monoˡ-< (- b) lt) (≤-reflexive (end a b)))
+        (py b by {x} {r} (cong eq h))
+      where
+        end : ∀ a b → (a + b) + - b ≡ a
+        end = solve-∀
+
+    every-sum : ∀ {x y z t} → z ≈ x ∙ y → Un x → C y t → Un z
+    every-sum {x} {y} {z} {t} eq all h r =
+      cong (sym eq) (up (add (all (r + - t)) h) (≤-reflexive (end r t)))
+      where
+        end : ∀ r t → (r + - t) + t ≡ r
+        end = solve-∀
+
+    cost : ∀ i → C (xs i) (hi (E i))
+    cost i with view (E i)
+    ... | inj₂ (_ , all) = all _
+    ... | inj₁ (_ , _ , _ , h , _) = h
+
+    diff : ∀ a b → a ≤ b + e → a + - b ≤ 0ℚ + e
+    diff a b h = ≤-trans (+-mono-≤ h (≤-refl { - b })) (≤-reflexive (end b e))
+      where
+        end : ∀ b e → b + e + - b ≡ 0ℚ + e
+        end = solve-∀
+
+    sum-err : ∀ {a b c u w} → c ≤ u + w → u ≤ a + d → w ≤ b + d → c ≤ (a + b) + e
+    sum-err {a} {b} h l r = ≤-trans h (≤-trans (+-mono-≤ l r)
+      (≤-trans (≤-reflexive (end a b d)) (+-mono-≤ (≤-refl {a + b}) (≤-reflexive dd))))
+      where
+        end : ∀ a b d → (a + d) + (b + d) ≡ (a + b) + (d + d)
+        end = solve-∀
+
+  sum-row : ∀ {i j k} si sj sk → si ≡ act (E i) → sj ≡ act (E j) → sk ≡ act (E k)
+          → xs k ≈ xs i ∙ xs j → Pass (sumRow D si sj sk i j k)
+  sum-row {i} {j} {k} si sj sk pi pj pk eq with view (E i) | view (E j) | view (E k)
+  ... | inj₁ (ai , bi , _ , ci , li) | inj₁ (aj , bj , pin , cj , lj) | inj₁ (ak , bk , _ , ck , lk)
+      rewrite etrans pi ai | etrans pj aj | etrans pk ak =
+    λ f → compare (sum-bound eq bi pin bj) ck (λ l →
+          compare bk (cong (sym eq) (add ci cj)) (λ r →
+          f (relax-sum1 v e i j k 0ℚ (lv i) (lv j) (lv k)
+             (diff _ _ (≤-trans l (≤-trans lk (+-mono-≤ (≤-refl {val (E k)}) d≤e)))) All.∷
+             relax-sum2 v e i j k 0ℚ (lv i) (lv j) (lv k)
+             (diff _ _ (sum-err {val (E i)} {val (E j)} r li lj)) All.∷ All.[])))
+  ... | inj₁ (_ , bi , _) | inj₁ (_ , bj , pin , _) | inj₂ (_ , uk) =
+    escape (clash (sum-bound eq bi pin bj) uk)
+  ... | inj₁ (_ , _ , _ , ci , _) | inj₂ (_ , uj) | inj₁ (_ , bk , _) =
+    escape (clash bk (every-sum (trans eq (comm _ _)) uj ci))
+  ... | inj₁ (ai , _) | inj₂ (aj , _) | inj₂ (ak , _)
+      rewrite etrans pi ai | etrans pj aj | etrans pk ak = return All.[]
+  ... | inj₂ (_ , ui) | _ | inj₁ (_ , bk , _) = escape (clash bk (every-sum eq ui (cost j)))
+  ... | inj₂ (ai , _) | _ | inj₂ (ak , _)
+      rewrite etrans pi ai | etrans pk ak = return All.[]
+
+  sum-rows : ∀ ss → (∀ {i j k} → (i , j , k) ∈ ss → xs k ≈ xs i ∙ xs j) → Pass (sumRows D σ ss)
+  sum-rows [] ok = return All.[]
+  sum-rows ((i , j , k) ∷ ss) ok =
+    both (sum-row {i} {j} {k} _ _ _ (ls i) (ls j) (ls k) (ok (here refl)))
+         (sum-rows ss (λ m → ok (there m)))
+
+  -- As in CostPinTableRelax, choose by upper prices only on active targets.
+  WinProp : (ρ : Rule n) → Win ρ → Set
+  WinProp ρ nothing = ∀ l → act (E (Rule.yi ρ l)) ≡ false
+  WinProp ρ (just j) = act (E (Rule.yi ρ j)) ≡ true
+    × (∀ l → act (E (Rule.yi ρ l)) ≡ true
+           → hi (E (Rule.yi ρ l)) + - Rule.ss ρ l ≤ hi (E (Rule.yi ρ j)) + - Rule.ss ρ j)
+
+  fwin : ∀ ρ → Σ (Win ρ) (WinProp ρ)
+  fwin ρ with pick (Rule.k ρ) (λ l → act (E (Rule.yi ρ l))) (λ l → hi (E (Rule.yi ρ l)) + - Rule.ss ρ l)
+  ... | inj₁ (j , aj , w) = just j , aj , w
+  ... | inj₂ none = nothing , none
+
+  winsOf : ∀ rs → Wins rs
+  winsOf [] = All.[]
+  winsOf (ρ ∷ rs) = proj₁ (fwin ρ) All.∷ winsOf rs
+
+  shift : ∀ u s t → u + - s ≤ t → u ≤ s + t
+  shift u s t h = ≤-trans (≤-reflexive (end u s)) (≤-trans (+-mono-≤ h (≤-refl {s})) (≤-reflexive (end' s t)))
+    where end : ∀ u s → u ≡ (u + - s) + s
+          end = solve-∀
+          end' : ∀ s t → t + s ≡ s + t
+          end' = solve-∀
+
+  -- s_x ≤ r + (u_j − s_j), s_x ≤ ... : final arithmetic of the rule row.
+  finR : ∀ sx sy uj r ss d → sx ≤ r + (uj + - ss) → uj ≤ sy + d → sx + - sy ≤ (r + - ss) + d
+  finR sx sy uj r ss d h1 h2 = ≤-trans (+-mono-≤ (≤-trans h1 (+-mono-≤ (≤-refl {r}) (+-mono-≤ h2 (≤-refl { - ss})))) (≤-refl { - sy })) (≤-reflexive (end sy d r ss))
+    where end : ∀ sy d r ss → (r + ((sy + d) + - ss)) + - sy ≡ (r + - ss) + d
+          end = solve-∀
+
+  ValidRow : Rule n → Set (c ⊔ p)
+  ValidRow ρ = Valid {Rule.k ρ} (xs (Rule.xi ρ)) (Rule.r ρ) (λ l → xs (Rule.yi ρ l)) (Rule.ss ρ)
+
+  -- The extension was proved valid at every translator. Only ε is
+  -- needed when reading out this final relation.
+  apply-rule : ∀ ρ → ValidRow ρ → ∀ t →
+    (∀ i → C (xs (Rule.yi ρ i)) (Rule.ss ρ i + t)) → C (xs (Rule.xi ρ)) (Rule.r ρ + t)
+  apply-rule ρ h t prem = cong (identityʳ _) (h ε t (λ i → cong (sym (identityʳ _)) (prem i)))
+
+  rule-row : ∀ ρ → ValidRow ρ → ∀ b → b ≡ act (E (Rule.xi ρ)) →
+      ∀ sy → (∀ l → sy l ≡ act (E (Rule.yi ρ l))) → ∀ w → WinProp ρ w → Pass (ruleRow D ρ b w sy)
+  rule-row ρ h b pb sy psy nothing wp with view (E (Rule.xi ρ))
+  ... | inj₂ (pa , _) rewrite etrans pb pa = return All.[]
+  ... | inj₁ (_ , lb , _) = escape (clash lb free)
+    where
+      prem : ∀ t i → C (xs (Rule.yi ρ i)) (Rule.ss ρ i + t)
+      prem t i with view (E (Rule.yi ρ i))
+      ... | inj₁ (p , _) = tf (etrans (esym p) (wp i))
+      ... | inj₂ (_ , all) = all _
+      free : Un (xs (Rule.xi ρ))
+      free r = up (apply-rule ρ h (r + - Rule.r ρ) (prem _)) (≤-reflexive (end r (Rule.r ρ)))
+        where
+          end : ∀ r q → q + (r + - q) ≡ r
+          end = solve-∀
+  rule-row ρ h b pb sy psy (just j) (aj , wmax) with view (E (Rule.xi ρ))
+  ... | inj₂ (pa , _) rewrite etrans pb pa = return All.[]
+  ... | inj₁ (pa , lb , _) rewrite etrans pb pa with sy j in esy
+  ...   | false = tf (etrans (esym aj) (etrans (esym (psy j)) esy))
+  ...   | true with view (E (Rule.yi ρ j))
+  ...     | inj₂ (pj , _) = tf (etrans (esym aj) pj)
+  ...     | inj₁ (_ , _ , _ , _ , uj≤) =
+    λ k → compare lb (apply-rule ρ h t prem) (λ le →
+      k (relax-diff v e (Rule.xi ρ) (Rule.yi ρ j) (Rule.r ρ + - Rule.ss ρ j)
+        (lv (Rule.xi ρ)) (lv (Rule.yi ρ j))
+        (≤-trans (finR (val (E (Rule.xi ρ))) (val (E (Rule.yi ρ j))) (hi (E (Rule.yi ρ j)))
+                 (Rule.r ρ) (Rule.ss ρ j) d le uj≤)
+                 (+-mono-≤ (≤-refl {Rule.r ρ + - Rule.ss ρ j}) d≤e)) All.∷ All.[]))
+    where
+      t = hi (E (Rule.yi ρ j)) + - Rule.ss ρ j
+      prem : ∀ i → C (xs (Rule.yi ρ i)) (Rule.ss ρ i + t)
+      prem i with view (E (Rule.yi ρ i))
+      ... | inj₂ (_ , all) = all _
+      ... | inj₁ (pi , _ , _ , cu , _) =
+        up cu (shift (hi (E (Rule.yi ρ i))) (Rule.ss ρ i) t (wmax i pi))
+
+  rule-rows : ∀ rs → (∀ {ρ} → ρ ∈ rs → ValidRow ρ) → Pass (ruleRows D σ rs (winsOf rs))
+  rule-rows [] ok = return All.[]
+  rule-rows (ρ ∷ rs) ok =
+    both (rule-row ρ (ok (here refl)) _ (ls (Rule.xi ρ)) (λ l → lookup σ (Rule.yi ρ l))
+      (λ l → ls (Rule.yi ρ l)) (proj₁ (fwin ρ)) (proj₂ (fwin ρ)))
+      (rule-rows rs (λ m → ok (there m)))
+
+  relaxed : xs i0 ≈ ε → B ε 0ℚ → B (xs iD) L →
+    (∀ {i u} → (i , u) ∈ highs → C (xs i) u) →
+    (∀ {i j k} → (i , j , k) ∈ sums → xs k ≈ xs i ∙ xs j) →
+    (∀ {ρ} → ρ ∈ rules → ValidRow ρ) → Pass (system D σ (winsOf rules))
+  relaxed eq ub db high sums-ok rules-ok =
+    both (unit-row eq ub _ (ls i0)) (both (low-row db _ (ls iD))
+      (both (high-rows highs high) (both (sum-rows sums sums-ok) (rule-rows rules rules-ok))))
