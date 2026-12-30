@@ -169,14 +169,14 @@ module _ (pw : ℕ → ℤ) (v : ℤ → ℕ)
     Pm-v ne (inj₁ refl) = ne , refl
     Pm-v {a} ne (inj₂ refl) = (λ e → ne (trans (cong -_ e) refl)) , sym (v-neg {n = _} (λ e → ne (trans (cong -_ e) refl)))
 
-    descend : ∀ {r} g → (∀ (I : Fin (suc r) → Fin m) (J : Fin (suc r) → Fin n) →
-        mnr I J ≢ + 0 → ∃ λ q → x (J q) ℤ.≤ g) →
-      ∀ {t} → Reach (suc r) t → Reach r (t - g)
-    descend {r} g low {t} (I , J , ne , sc) = I′ , J′ , nzC , final
+    -- Delete a specified column. The remaining minor can be chosen
+    -- independently of the scores and of the scale of the valuation.
+    drop-column : ∀ {r} (I : Fin (suc r) → Fin m) (J : Fin (suc r) → Fin n) →
+      mnr I J ≢ + 0 → ∀ q → ∃ λ (I′ : Fin r → Fin m) →
+        let J′ = λ y → J (punchIn q y) in
+        mnr I′ J′ ≢ + 0 × v (mnr I′ J′) ℕ.≤ v (mnr I J)
+    drop-column {r} I J ne q = I′ , nzC , vle
       where
-        q = proj₁ (low I J ne)
-        xq = proj₂ (low I J ne)
-
         colAt : Fin n → Fin (suc r) → ℤ
         colAt y a = A (I a) y
 
@@ -239,6 +239,20 @@ module _ (pw : ℕ → ℤ) (v : ℤ → ℕ)
 
         vle : v (mnr I′ J′) ℕ.≤ v (mnr I J)
         vle = subst₂ ℕ._≤_ (cong v detC) vQ (proj₂ (proj₂ cv))
+
+    descend : ∀ {r} g → (∀ (I : Fin (suc r) → Fin m) (J : Fin (suc r) → Fin n) →
+        mnr I J ≢ + 0 → ∃ λ q → x (J q) ℤ.≤ g) →
+      ∀ {t} → Reach (suc r) t → Reach r (t - g)
+    descend {r} g low {t} (I , J , ne , sc) = I′ , J′ , nzC , final
+      where
+        q = proj₁ (low I J ne)
+        xq = proj₂ (low I J ne)
+
+        J′ = λ y → J (punchIn q y)
+        picked = drop-column I J ne q
+        I′ = proj₁ picked
+        nzC = proj₁ (proj₂ picked)
+        vle = proj₂ (proj₂ picked)
 
         split : wsum (λ b → x (J b)) ≡ x (J q) + wsum (λ y → x (J′ y))
         split = wsum-punch (λ b → x (J b)) q
