@@ -27,23 +27,25 @@ open import Matrix.Determinant IP.+-*-commutativeRing using (det; det-cong; ∏;
 
 private
   variable n m r k : ℕ
-  abs-I : ∀ (i j : Fin n) → ∣ I i j ∣ ≡ MN.I i j
-  abs-I zero zero = refl
-  abs-I zero (suc j) = refl
-  abs-I (suc i) zero = refl
-  abs-I (suc i) (suc j) = abs-I i j
 
-  norm : (f : Fin m → ℕ) → sumN f ≡ MN.sum f
-  norm {Nat.zero} f = refl
-  norm {Nat.suc m} f = cong (f zero Nat.+_) (norm (λ j → f (suc j)))
+abs-I : ∀ (i j : Fin n) → ∣ I i j ∣ ≡ MN.I i j
+abs-I zero zero = refl
+abs-I zero (suc j) = refl
+abs-I (suc i) zero = refl
+abs-I (suc i) (suc j) = abs-I i j
 
-  same : (A : Matrix n m) (B : Matrix n k) →
-    (∀ i → MN.sum (λ j → ∣ A i j ∣) ≡ MN.sum (λ j → ∣ B i j ∣)) →
-    volume (tabulate A) ≡ volume (tabulate B)
-  same {Nat.zero} A B eq = refl
-  same {Nat.suc n} A B eq = Relation.Binary.PropositionalEquality.Core.cong₂ _*_
-    (trans (norm (λ j → ∣ A zero j ∣)) (trans (eq zero) (sym (norm (λ j → ∣ B zero j ∣)))))
-    (same (λ i → A (suc i)) (λ i → B (suc i)) (λ i → eq (suc i)))
+sumN≡sum : (f : Fin m → ℕ) → sumN f ≡ MN.sum f
+sumN≡sum {Nat.zero} f = refl
+sumN≡sum {Nat.suc m} f = cong (f zero Nat.+_) (sumN≡sum (λ j → f (suc j)))
+
+-- `volume` depends only on the ℓ¹ norms of the rows.
+volume-cong-rows : (A : Matrix n m) (B : Matrix n k) →
+  (∀ i → MN.sum (λ j → ∣ A i j ∣) ≡ MN.sum (λ j → ∣ B i j ∣)) →
+  volume (tabulate A) ≡ volume (tabulate B)
+volume-cong-rows {Nat.zero} A B eq = refl
+volume-cong-rows {Nat.suc n} A B eq = Relation.Binary.PropositionalEquality.Core.cong₂ _*_
+  (trans (sumN≡sum (λ j → ∣ A zero j ∣)) (trans (eq zero) (sym (sumN≡sum (λ j → ∣ B zero j ∣)))))
+  (volume-cong-rows (λ i → A (suc i)) (λ i → B (suc i)) (λ i → eq (suc i)))
 
 module _ {n m r : ℕ} (A : Matrix n m)
          (src dst : Fin m → Fin n → Fin r) (v : Fin n → Fin r) where
@@ -88,7 +90,7 @@ module _ {n m r : ℕ} (A : Matrix n m)
   mixed-bound : Injection v → ∣ det mix ∣ ≤ volume (tabulate A)
   mixed-bound iv = N.≤-trans (N.≤-reflexive (cong ∣_∣ (sym (det-cong {M = coeff · basis} {N = mix} apply))))
     (N.≤-trans (incidence-mixture coeff (pack src) (pack dst) v iv)
-      (N.≤-reflexive (same coeff A cost)))
+      (N.≤-reflexive (volume-cong-rows coeff A cost)))
 
 module _ {n m r : ℕ} (A : Matrix n m)
          (src dst : Fin m → Fin n → Fin r) (v : Fin n → Fin r) where
