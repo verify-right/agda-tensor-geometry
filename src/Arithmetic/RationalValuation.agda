@@ -6,6 +6,7 @@
 -- where v_p on ℤ \ {0} is `NumberTheory.IntegerValuation.valuation`.
 -- Results.
 --   * `vℚ`: the valuation. The denominator is positive, so only the numerator needs `≢ 0`.
+--   * `vℚ-cong`: equal rationals have equal valuations (the proof argument is irrelevant).
 --   * `vℚ-one`: v_p(1) = 0.
 --   * `xy≢0`: a product of nonzero rationals is nonzero.
 --   * `vℚ-*`: v_p(xy) = v_p(x) + v_p(y) for x, y ≠ 0, given a prime p.
@@ -86,9 +87,19 @@ den≢0 x ()
 nz-den : ∀ x → NonZero (+ ↧ₙ x)
 nz-den x = ℤ.≢-nonZero (den≢0 x)
 
--- v_p(x) = v_p(↥x) − v_p(↧x) for x ≠ 0.
-vℚ : (x : ℚ) → x ≢ 0ℚ → ℤ.ℤ
+-- v_p(x) = v_p(↥x) − v_p(↧x) for x ≠ 0. The proof of x ≠ 0 is irrelevant, so equal
+-- rationals give equal values by `vℚ-cong` without any proof transport.
+vℚ : (x : ℚ) → .(x ≢ 0ℚ) → ℤ.ℤ
 vℚ x x≢0 = + valuation (↥ x) {{nz-num x x≢0}} ℤ.- + valuation (+ ↧ₙ x) {{nz-den x}}
+
+------------------------------------------------------------------------
+-- Congruence: the proof argument is irrelevant.
+vℚ-cong : ∀ {x y} → x ≡ y → .(px : x ≢ 0ℚ) → .(py : y ≢ 0ℚ) → vℚ x px ≡ vℚ y py
+vℚ-cong refl _ _ = refl
+
+-- v_p(1) = 0.
+vℚ-one : ∀ .(nz : 1ℚ ≢ 0ℚ) → vℚ 1ℚ nz ≡ 0ℤ
+vℚ-one _ = ℤP.+-inverseʳ (+ valuation (+ 1))
 
 ------------------------------------------------------------------------
 -- Multiplicativity
