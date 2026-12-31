@@ -107,6 +107,16 @@ repeated-col {d} {p} Λ c {i} {j} i<j e = trans (sym (det-transpose (λ r s → 
   rep : lookup (tabulate c) i ≡ lookup (tabulate c) j
   rep = trans (lookup∘tabulate c i) (trans e (sym (lookup∘tabulate c j)))
 
+-- A repeated row gives determinant 0 (`repeated-rows` on the row vectors of the minor).
+repeated-row : ∀ {d p k} (Λ : Fin d → Fin p → ℤ) (e : Fin k → Fin d) (c : Fin k → Fin p) {i j : Fin k} →
+  i F.< j → e i ≡ e j → det (λ r s → Λ (e r) (c s)) ≡ 0ℤ
+repeated-row {d} {p} {k} Λ e c {i} {j} i<j q = trans (cong D (tabulate-∘ A′ e)) (repeated-rows A′ (tabulate e) i<j rep)
+  where
+  A′ : Fin d → Fin k → ℤ
+  A′ x s = Λ x (c s)
+  rep : lookup (tabulate e) i ≡ lookup (tabulate e) j
+  rep = trans (lookup∘tabulate e i) (trans q (sym (lookup∘tabulate e j)))
+
 -- Either two positions i < j carry the same value, or the map is injective.
 split : ∀ {n m} (f : Fin n → Fin m) → (∃ λ i → ∃ λ j → (i F.< j) × (f i ≡ f j)) ⊎ Injection f
 split f with any? (λ i → any? (λ j → (i <? j) ×? (f i ≟ f j)))
@@ -190,3 +200,11 @@ module _ {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
     ∀ {k} (e : Fin k → Fin d) → Injection e → (c : Fin k → Fin p) →
     Small (det (λ i j → Λ (e i) (c j)))
   lemma2 Hinj {k} e inj c = small-of-abs _ (bound Hinj (d ∸ k) (NP.m+[n∸m]≡n (injective⇒≤ inj)) e inj c)
+
+  -- Lemma 2 for arbitrary row selections: a repeated row gives 0, an injective one is Lemma 2.
+  lemma2-any : (Hinj : ∀ (c : Fin d → Fin p) → Injection c → Small (det (λ i j → Λ i (c j)))) →
+    ∀ {k} (e : Fin k → Fin d) → (c : Fin k → Fin p) →
+    Small (det (λ i j → Λ (e i) (c j)))
+  lemma2-any Hinj e c with split e
+  ... | inj₁ (i , j , i<j , q) = subst Small (sym (repeated-row Λ e c i<j q)) nil
+  ... | inj₂ inj = lemma2 Hinj e inj c
