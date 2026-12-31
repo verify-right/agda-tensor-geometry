@@ -2276,3 +2276,10 @@ These modules are on develop and are not on this branch.
 | `Algebra.PolyCertGrid2` | `dim2-b2`, `dim2-b2-leaves`, `dim2-b2-elim` | Two variables, each cut once: four leaves. `run` on four refutations is the nested `one-elim`. The inner `xₖ − 1` cones move by `Cone-mono`. Not an 80-leaf grid. |
 | `Arithmetic.TensorBlockAsymptotic` (examples/agda) | `asymptotic` | The empty-rule tensor regression (`P = ⟨2⟩`, `β = 1`, `N = 1`) is `AsymptoticLe (L·y) (P^N)` by `block-asymptotic`. The factor `L` stays. |
 | `Algebra.PolyCertLeafRegression` (examples/agda) | `U≡V`, `¬U<V`, `cell` | At `(X, Y) = (1, 4)`, `U = (X + 1)(Y + 1)` equals `V = 10`, so `U < V` and `V < U` both fail. The univariate cell identity is an equality in `ℚ`. Not a catalyst. |
+
+## Positive-part averaging
+
+| Module | Result | Origin |
+|---|---|---|
+| [`Arithmetic.PositiveAverageBlock`](../src/Arithmetic/PositiveAverageBlock.agda) | `block-sum`: for clipped approximations, Σ aᵢvᵢ ≤ Σ kᵢuᵢ + (Σ kᵢ)η + B Σ\|aᵢ−kᵢ\|. Also `clip-range`, `clip-close`, `aligned-of`. | Elementary inequalities. |
+| [`Arithmetic.PositiveAverage`](../src/Arithmetic/PositiveAverage.agda) | `Forward.run-bound`: from x = 0 and K d = c + B m + K η, the terminal state of T forward rounds satisfies Σ x_T² ≤ T m (B + d)². The block response `Response` is an explicit input. | Backward run by `PositiveRun.extend`; bound by `PositiveRunCount.run-count`; rounding by `MassRoundSharp.sharp-err`. |
