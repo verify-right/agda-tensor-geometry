@@ -97,3 +97,11 @@ module Lift {m m′ k : ℕ} (V : Matrix m m′) (P₂ Q₂ : Matrix 2 2) (PQ : 
     nz : det (λ a b → W (GS.State.rows stageN a) (Jk N b)) ≢ + 0
     nz z = GS.State.nonzero stageN (trans (det-cong (λ a b → cong (W (GS.State.rows stageN a)) (stageN-cols b))) z)
 
+  -- (d2) For every row selection I with a nonzero minor on the greedy columns,
+  --      Σ_{k<N} (g_k − ℓ_k) ≤ v(det W_{I,c}).
+  greedy-valuation : ∀ (I : Fin N → Fin (m ℕ.* 2)) → det (λ a b → W (I a) (Jk N b)) ≢ + 0 →
+    sumZ N (λ k′ → xW (c k′)) - sumZ N (λ k′ → D (suc k′) - D k′) ≤ + P.v (det (λ a b → W (I a) (Jk N b)))
+  greedy-valuation I ne = ZP.≤-trans (proj₂ (matrix-prefix-bound N NP.≤-refl)) (ℤ.+≤+ dv≤)
+    where
+    dv≤ : P.v (d N) ℕ.≤ P.v (det (λ a b → W (I a) (Jk N b)))
+    dv≤ = P.vmax ne (∣-trans (P.vdiv (d N)) (d-div N NP.≤-refl I))
