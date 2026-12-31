@@ -234,3 +234,22 @@ module _ {r m k : ℕ} (V : Matrix r m) (col : Fin k → Fin m)
 allocation-bound : ∀ {r m} (V : Matrix r m) (col : Fin (r * 2) → Fin m) (lin : Fin (r * 2) → Line) →
   ∣ det (frame V col lin) ∣ ≤ volume (tabulate (λ s j → V j (col s)))
 allocation-bound V col lin = minor-bound V col lin (λ l → l)
+
+-- Row weights: scaling row j of V by a j scales the expanded row
+-- (j , a). With positive a j this bounds a minor under a weighted
+-- column-sum hypothesis, after clearing denominators.
+weighted-minor-bound : ∀ {r m k} (V : Matrix r m) (col : Fin k → Fin m) (lin : Fin k → Line)
+  (ρ : Fin k → Fin (r * 2)) (a : Fin r → ℤ) →
+  ∣ det (minor V col lin ρ) ∣ * ∣ ∏ (λ t → a (quotient 2 (ρ t))) ∣
+    ≤ volume (tabulate (λ s j → V j (col s) Z.* a j))
+weighted-minor-bound {r} V col lin ρ a = N.≤-trans
+  (N.≤-reflexive (trans (sym (IP.abs-* (det (minor V col lin ρ)) (∏ u)))
+    (cong ∣_∣ (trans (sym (det-column-scale u (minor V col lin ρ)))
+      (det-cong (λ s t → shift (quotient 2 (ρ t)) s t))))))
+  (minor-bound (λ j i → V j i Z.* a j) col lin ρ)
+  where
+  u = λ t → a (quotient 2 (ρ t))
+  shift : ∀ j s t → (V j (col s) Z.* vec (lin s) (remainder {r} 2 (ρ t))) Z.* a j
+    ≡ (V j (col s) Z.* a j) Z.* vec (lin s) (remainder {r} 2 (ρ t))
+  shift j s t = trans (IP.*-assoc (V j (col s)) _ (a j))
+    (trans (cong (V j (col s) Z.*_) (IP.*-comm _ (a j))) (sym (IP.*-assoc (V j (col s)) (a j) _)))
