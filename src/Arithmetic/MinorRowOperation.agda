@@ -45,11 +45,12 @@ open import Relation.Nullary.Negation using (contradiction)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst)
 open import Algebra.Bundles using (CommutativeRing)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing)
-  using (Matrix; _·_; sum; _≋_; delta-left; ·-assoc; ·-identityˡ; ·-cong; sum-cong-≋; *-distribʳ-sum; *-distribˡ-sum)
+  using (Matrix; _·_; _ᵀ; sum; _≋_; delta-left; ·-assoc; ·-identityˡ; ·-cong; sum-cong-≋; *-distribʳ-sum; *-distribˡ-sum)
   renaming (I to idM)
 open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid ZP.+-*-commutativeRing)
   using (∑-distrib-+)
 open import Matrix.Determinant ZP.+-*-commutativeRing using (Row; term; box; box-cong; D; det; rows-times; product-expansion; det-cong)
+open import Matrix.Determinant.Transpose ZP.+-*-commutativeRing using (det-transpose)
 open import Integer.Smith using (∣-sum)
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
 open import Arithmetic.PrefixValuationBound using (wsum; zero-∣; v-neg)
@@ -460,3 +461,88 @@ module _ (pw : ℕ → ℤ) (v : ℤ → ℕ)
     ∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → (elem d s c · A) (I a) (J b)) ≢ + 0
   rowop-nonzero← t h x d s c A ne hd (I , J , nz) =
     proj₁ (rowop-right t h x d s c A ne hd I J nz) , J , proj₁ (proj₂ (rowop-right t h x d s c A ne hd I J nz))
+
+  ------------------------------------------------------------------------
+  -- Column operations: transposition. The column operation A ↦ A·(elem d s c)ᵀ is the
+  -- row operation elem d s c on Aᵀ, because det(M_{I,J}) = det((Mᵀ)_{J,I}) (`det-transpose`).
+
+  minor-transpose : ∀ {m n k} (M : Matrix m n) (I : Fin k → Fin m) (J : Fin k → Fin n) →
+    det (λ a b → M (I a) (J b)) ≡ det (λ a b → (M ᵀ) (J a) (I b))
+  minor-transpose M I J = sym (det-transpose (λ a b → M (I a) (J b)))
+
+  transpose-· : ∀ {m p n} (A : Matrix m p) (B : Matrix p n) → (A · B) ᵀ ≋ (B ᵀ) · (A ᵀ)
+  transpose-· A B i j = sum-cong-≋ (λ l → ZP.*-comm (A j l) (B l i))
+
+  -- Transposing a matrix swaps the row and column weights of its score.
+  score-transpose : ∀ {m n k} t (h : Fin m → ℤ) (x : Fin n → ℤ) (M : Matrix m n)
+    (I : Fin k → Fin m) (J : Fin k → Fin n) →
+    score t x h (M ᵀ) J I ≡ score t h x M I J
+  score-transpose t h x M I J =
+    trans (cong (λ z → wsum (λ a → x (J a)) + wsum (λ b → h (I b)) - scale t (v z)) (sym (minor-transpose M I J)))
+      (cong (λ z → z - scale t (v (det (λ a b → M (I a) (J b)))))
+        (ZP.+-comm (wsum (λ a → x (J a))) (wsum (λ b → h (I b)))))
+
+  -- Score of a column operation A·(elem d s c)ᵀ, read on the transposed matrix.
+  score-col : ∀ {m n k} t (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin n) (c : ℤ) (A : Matrix m n)
+    (I : Fin k → Fin m) (J : Fin k → Fin n) →
+    score t h x (A · (elem d s c ᵀ)) I J ≡ score t x h (elem d s c · (A ᵀ)) J I
+  score-col t h x d s c A I J = trans
+    (cong (λ z → wsum (λ a → h (I a)) + wsum (λ b → x (J b)) - scale t (v z)) e)
+    (cong (λ z → z - scale t (v (det (λ a b → (elem d s c · (A ᵀ)) (J a) (I b)))))
+      (ZP.+-comm (wsum (λ a → h (I a))) (wsum (λ b → x (J b)))))
+    where
+      e : det (λ a b → (A · (elem d s c ᵀ)) (I a) (J b)) ≡ det (λ a b → (elem d s c · (A ᵀ)) (J a) (I b))
+      e = trans (minor-transpose (A · (elem d s c ᵀ)) I J)
+        (det-cong (λ a b → transpose-· A (elem d s c ᵀ) (J a) (I b)))
+
+  -- Column operations: the two-sided dominance and equal score bounds, from the row case on Aᵀ.
+  colop-bounded→ : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin n) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → x d ≤ x s + scale t (v c) → (s′ : ℤ) →
+    (∀ (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0 → score t h x A I J ≤ s′) →
+    ∀ (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → (A · (elem d s c ᵀ)) (I a) (J b)) ≢ + 0 →
+      score t h x (A · (elem d s c ᵀ)) I J ≤ s′
+  -- The minor of A·(elem d s c)ᵀ on rows I and columns J is the minor of elem d s c·Aᵀ on rows J and columns I.
+  col-det : ∀ {m n k} (d s : Fin n) (c : ℤ) (A : Matrix m n) (I : Fin k → Fin m) (J : Fin k → Fin n) →
+    det (λ a b → (A · (elem d s c ᵀ)) (I a) (J b)) ≡ det (λ a b → (elem d s c · (A ᵀ)) (J a) (I b))
+  col-det d s c A I J = trans (minor-transpose (A · (elem d s c ᵀ)) I J)
+    (det-cong (λ a b → transpose-· A (elem d s c ᵀ) (J a) (I b)))
+
+  colop-bounded→ {m} {n} {k} t h x d s c A ne hd s′ bA I J nz =
+    subst (λ z → z ≤ s′) (sym (score-col t h x d s c A I J))
+      (rowop-bounded→ t x h d s c (A ᵀ) ne hd s′ bAT J I (subst (λ z → z ≢ + 0) (col-det d s c A I J) nz))
+    where
+      bAT : ∀ (I′ : Fin k → Fin n) (J′ : Fin k → Fin m) → det (λ a b → (A ᵀ) (I′ a) (J′ b)) ≢ + 0 →
+        score t x h (A ᵀ) I′ J′ ≤ s′
+      bAT I′ J′ nz′ = subst (λ z → z ≤ s′) (sym (score-transpose t h x A J′ I′))
+        (bA J′ I′ (subst (λ z → z ≢ + 0) (sym (minor-transpose A J′ I′)) nz′))
+
+  colop-bounded← : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin n) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → x d ≤ x s + scale t (v c) → (s′ : ℤ) →
+    (∀ (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → (A · (elem d s c ᵀ)) (I a) (J b)) ≢ + 0 →
+      score t h x (A · (elem d s c ᵀ)) I J ≤ s′) →
+    ∀ (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0 →
+      score t h x A I J ≤ s′
+  colop-bounded← {m} {n} {k} t h x d s c A ne hd s′ bA I J nz =
+    subst (λ z → z ≤ s′) (score-transpose t h x A I J)
+      (rowop-bounded← t x h d s c (A ᵀ) ne hd s′ bB J I (subst (λ z → z ≢ + 0) (minor-transpose A I J) nz))
+    where
+      bB : ∀ (I′ : Fin k → Fin n) (J′ : Fin k → Fin m) → det (λ a b → (elem d s c · (A ᵀ)) (I′ a) (J′ b)) ≢ + 0 →
+        score t x h (elem d s c · (A ᵀ)) I′ J′ ≤ s′
+      bB I′ J′ nzB = subst (λ z → z ≤ s′) (score-col t h x d s c A J′ I′)
+        (bA J′ I′ (subst (λ z → z ≢ + 0) (sym (col-det d s c A J′ I′)) nzB))
+
+  colop-nonzero→ : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin n) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → x d ≤ x s + scale t (v c) →
+    (∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → (A · (elem d s c ᵀ)) (I a) (J b)) ≢ + 0) →
+    ∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0
+  colop-nonzero→ {m} {n} {k} t h x d s c A ne hd (I , J , nz) with rowop-nonzero→ t x h d s c (A ᵀ) ne hd
+    (J , I , subst (λ z → z ≢ + 0) (col-det d s c A I J) nz)
+  ... | I″ , J″ , nzT = J″ , I″ , subst (λ z → z ≢ + 0) (sym (minor-transpose A J″ I″)) nzT
+
+  colop-nonzero← : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin n) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → x d ≤ x s + scale t (v c) →
+    (∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0) →
+    ∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → (A · (elem d s c ᵀ)) (I a) (J b)) ≢ + 0
+  colop-nonzero← {m} {n} {k} t h x d s c A ne hd (I , J , nz) with rowop-nonzero← t x h d s c (A ᵀ) ne hd
+    (J , I , subst (λ z → z ≢ + 0) (minor-transpose A I J) nz)
+  ... | I″ , J″ , nzT = J″ , I″ , subst (λ z → z ≢ + 0) (sym (col-det d s c A J″ I″)) nzT
