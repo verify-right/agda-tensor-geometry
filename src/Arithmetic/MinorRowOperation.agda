@@ -54,6 +54,7 @@ open import Matrix.Determinant.Transpose ZP.+-*-commutativeRing using (det-trans
 open import Integer.Smith using (∣-sum)
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
 open import Arithmetic.PrefixValuationBound using (wsum; zero-∣; v-neg)
+open import Arithmetic.PrefixMatrixBound using (best-minor; wsum-cong)
 open import Data.Fin.Properties using (_≟_)
 open import Data.Empty using (⊥; ⊥-elim)
 
@@ -546,3 +547,51 @@ module _ (pw : ℕ → ℤ) (v : ℤ → ℕ)
   colop-nonzero← {m} {n} {k} t h x d s c A ne hd (I , J , nz) with rowop-nonzero← t x h d s c (A ᵀ) ne hd
     (J , I , subst (λ z → z ≢ + 0) (minor-transpose A I J) nz)
   ... | I″ , J″ , nzT = J″ , I″ , subst (λ z → z ≢ + 0) (sym (col-det d s c A J″ I″)) nzT
+
+  ------------------------------------------------------------------------
+  -- Pivot invariance of the best score. The best score of a matrix M is the
+  -- maximal score of its nonzero k-minors, obtained from `best-minor`.
+
+  -- The score of a minor respects equal row and column index functions.
+  score-resp : ∀ {m n k} t (h : Fin m → ℤ) (x : Fin n → ℤ) (M : Matrix m n)
+    {I I′ : Fin k → Fin m} {J J′ : Fin k → Fin n} →
+    (∀ a → I a ≡ I′ a) → (∀ b → J b ≡ J′ b) → score t h x M I J ≡ score t h x M I′ J′
+  score-resp t h x M eI eJ = cong₂ _-_
+    (cong₂ _+_ (wsum-cong (λ a → cong h (eI a))) (wsum-cong (λ b → cong x (eJ b))))
+    (cong (λ z → scale t (v z)) (det-cong (λ a b → cong₂ M (eI a) (eJ b))))
+
+  -- Two maximal nonzero minors have equal scores when A and E·A are related by an
+  -- admissible row operation (E = elem d s c, hypothesis h d ≤ h s + t·v(c)).
+  maxima-eq : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin m) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → h d ≤ h s + scale t (v c) →
+    (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0 →
+    (∀ R C → det (λ a b → A (R a) (C b)) ≢ + 0 → score t h x A R C ≤ score t h x A I J) →
+    (I′ : Fin k → Fin m) (J′ : Fin k → Fin n) → det (λ a b → (elem d s c · A) (I′ a) (J′ b)) ≢ + 0 →
+    (∀ R C → det (λ a b → (elem d s c · A) (R a) (C b)) ≢ + 0 →
+      score t h x (elem d s c · A) R C ≤ score t h x (elem d s c · A) I′ J′) →
+    score t h x A I J ≡ score t h x (elem d s c · A) I′ J′
+  maxima-eq t h x d s c A ne hd I J nzA maxA I′ J′ nzE maxE =
+    ZP.≤-antisym
+      (rowop-bounded← t h x d s c A ne hd (score t h x (elem d s c · A) I′ J′) maxE I J nzA)
+      (rowop-bounded→ t h x d s c A ne hd (score t h x A I J) maxA I′ J′ nzE)
+
+  -- Equal best scores: `best-minor` returns a maximal nonzero minor, and the
+  -- score of the matrix's best minor is well defined (`best-score`).
+  best-score : ∀ {m n k} t (h : Fin m → ℤ) (x : Fin n → ℤ) (M : Matrix m n) →
+    (∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → M (I a) (J b)) ≢ + 0) → ℤ
+  best-score t h x M w = score t h x M (proj₁ r) (proj₁ (proj₂ r))
+    where r = best-minor M _ (score t h x M) (score-resp t h x M) w
+
+  -- Pivot invariance (row operation): the best scores of A and E·A are equal.
+  rowop-best-score : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin m) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → h d ≤ h s + scale t (v c) →
+    (wA : ∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0) →
+    (wE : ∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → (elem d s c · A) (I a) (J b)) ≢ + 0) →
+    best-score t h x A wA ≡ best-score t h x (elem d s c · A) wE
+  rowop-best-score {k = k} t h x d s c A ne hd wA wE =
+    maxima-eq t h x d s c A ne hd
+      (proj₁ rA) (proj₁ (proj₂ rA)) (proj₁ (proj₂ (proj₂ rA))) (proj₂ (proj₂ (proj₂ rA)))
+      (proj₁ rE) (proj₁ (proj₂ rE)) (proj₁ (proj₂ (proj₂ rE))) (proj₂ (proj₂ (proj₂ rE)))
+    where
+      rA = best-minor A k (score t h x A) (score-resp t h x A) wA
+      rE = best-minor (elem d s c · A) k (score t h x (elem d s c · A)) (score-resp t h x (elem d s c · A)) wE
