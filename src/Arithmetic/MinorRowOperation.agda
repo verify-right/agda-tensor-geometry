@@ -42,14 +42,19 @@ open import Relation.Nullary using (yes; no; Dec; ¬_)
 open import Relation.Nullary.Decidable using (¬?)
 open import Relation.Nullary.Decidable.Core using (_×?_)
 open import Relation.Nullary.Negation using (contradiction)
-open import Data.Empty using (⊥; ⊥-elim)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst)
 open import Algebra.Bundles using (CommutativeRing)
-open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing) using (Matrix; _·_; sum)
-open import Matrix.Determinant ZP.+-*-commutativeRing using (Row; term; box; box-cong; D; det; rows-times; product-expansion)
+open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing)
+  using (Matrix; _·_; sum; _≋_; delta-left; ·-assoc; ·-identityˡ; ·-cong; sum-cong-≋; *-distribʳ-sum; *-distribˡ-sum)
+  renaming (I to idM)
+open import Algebra.Properties.CommutativeMonoid.Sum (CommutativeRing.+-commutativeMonoid ZP.+-*-commutativeRing)
+  using (∑-distrib-+)
+open import Matrix.Determinant ZP.+-*-commutativeRing using (Row; term; box; box-cong; D; det; rows-times; product-expansion; det-cong)
 open import Integer.Smith using (∣-sum)
 open import Data.Integer.Tactic.RingSolver using (solve-∀)
-open import Arithmetic.PrefixValuationBound using (wsum; zero-∣)
+open import Arithmetic.PrefixValuationBound using (wsum; zero-∣; v-neg)
+open import Data.Fin.Properties using (_≟_)
+open import Data.Empty using (⊥; ⊥-elim)
 
 -- Ring identity and the final inequality of `multiplier-reach`.
 arith-ring : ∀ a b c d e → ((a + b) + c) + (- e) ≡ ((a + c) + (- d)) + ((b + d) + (- e))
@@ -62,6 +67,102 @@ arith-lemma W′ Wτ S′ Mv′ vR′ Xs b1 b2 =
     (ZP.≤-trans (ZP.≤-reflexive (arith-ring Wτ S′ Xs Mv′ vR′))
       (ZP.≤-trans (ZP.+-monoʳ-≤ (Wτ + Xs - Mv′) (ZP.i≤j⇒i-j≤0 b2))
         (ZP.≤-reflexive (ZP.+-identityʳ (Wτ + Xs - Mv′)))))
+
+------------------------------------------------------------------------
+-- Kronecker delta (`idM` = `Matrix.Base.I`) and elementary matrices.
+
+idM-self : ∀ {n} (a : Fin n) → idM a a ≡ + 1
+idM-self fz = refl
+idM-self (fs a) = idM-self a
+
+idM-sym : ∀ {n} (a b : Fin n) → idM a b ≡ idM b a
+idM-sym fz fz = refl
+idM-sym fz (fs b) = refl
+idM-sym (fs a) fz = refl
+idM-sym (fs a) (fs b) = idM-sym a b
+
+idM-eq : ∀ {n} {a b : Fin n} → idM a b ≢ + 0 → a ≡ b
+idM-eq {a = fz} {b = fz} _ = refl
+idM-eq {a = fz} {b = fs b} ne = ⊥-elim (ne refl)
+idM-eq {a = fs a} {b = fz} ne = ⊥-elim (ne refl)
+idM-eq {a = fs a} {b = fs b} ne = cong fs (idM-eq ne)
+
+idM-off : ∀ {n} {a b : Fin n} → ¬ (a ≡ b) → idM a b ≡ + 0
+idM-off {a = fz} {b = fz} ne = ⊥-elim (ne refl)
+idM-off {a = fz} {b = fs b} _ = refl
+idM-off {a = fs a} {b = fz} _ = refl
+idM-off {a = fs a} {b = fs b} ne = idM-off (λ e → ne (cong fs e))
+
+-- Two Kronecker deltas with different second index multiply to zero.
+idM-prod0 : ∀ {n} (l s d : Fin n) → ¬ (s ≡ d) → idM l s * idM l d ≡ + 0
+idM-prod0 l s d ne with idM l s ZP.≟ + 0
+... | yes z = trans (cong (λ w → w * idM l d) z) (ZP.*-zeroˡ (idM l d))
+... | no nz with idM l d ZP.≟ + 0
+...   | yes z′ = trans (cong (λ w → idM l s * w) z′) (ZP.*-zeroʳ (idM l s))
+...   | no nz′ = ⊥-elim (ne (trans (sym (idM-eq {a = l} {b = s} nz)) (idM-eq {a = l} {b = d} nz′)))
+
+-- Elementary matrix: add c times row s to row d, E = I + c·e_{d,s}.
+elem : ∀ {m} → Fin m → Fin m → ℤ → Matrix m m
+elem d s c i l = idM i l + idM i d * idM l s * c
+
+elem-diag : ∀ {m} (d s : Fin m) (c : ℤ) → ¬ (s ≡ d) → ∀ i → elem d s c i i ≡ + 1
+elem-diag d s c ne i = trans (cong (λ z → idM i i + z * c) (trans (ZP.*-comm (idM i d) (idM i s)) (idM-prod0 i s d ne)))
+  (trans (cong (λ z → idM i i + z) (ZP.*-zeroˡ c)) (trans (ZP.+-identityʳ (idM i i)) (idM-self i)))
+
+elem-ds : ∀ {m} (d s : Fin m) (c : ℤ) → ¬ (d ≡ s) → elem d s c d s ≡ c
+elem-ds d s c ne = trans (cong₂ (λ z w → z + w * c) (idM-off ne) (cong₂ _*_ (idM-self d) (idM-self s)))
+  (ring-ds c)
+  where
+    ring-ds : ∀ x → + 0 + (+ 1 * + 1) * x ≡ x
+    ring-ds = solve-∀
+
+-- Inverse pair: (I + (−c)e_{d,s})·(I + c e_{d,s}) = I when s ≠ d.
+elem-inv : ∀ {m} (d s : Fin m) (c : ℤ) → ¬ (s ≡ d) → elem d s (- c) · elem d s c ≋ idM
+elem-inv {m} d s c ne i j = trans (sum-cong-≋ per-l)
+    (trans (∑-distrib-+ (λ l → G1 l + G2 l) G3)
+      (trans (cong₂ _+_ (trans (∑-distrib-+ G1 G2) (cong₂ _+_ g1 g2)) g3) final))
+  where
+    G1 : Fin m → ℤ
+    G1 l = idM i l * idM l j
+    G2 : Fin m → ℤ
+    G2 l = idM i l * idM l d * (idM j s * c)
+    G3 : Fin m → ℤ
+    G3 l = (idM i d * (- c)) * (idM s l * idM l j)
+
+    ringP : ∀ a b p q r u c′ → (a + p * q * (- c′)) * (b + r * u * c′) ≡
+      (a * b + a * r * u * c′ + p * (- c′) * (q * b)) + (p * q * (- c′)) * (r * u * c′)
+    ringP = solve-∀
+    ringX : ∀ p q r u c′ → (p * q * (- c′)) * (r * u * c′) ≡ (p * (- c′) * u * c′) * (q * r)
+    ringX = solve-∀
+    ringG : ∀ a b r p q u c′ → (a * b + a * r * u * c′ + p * (- c′) * (q * b)) ≡
+      ((a * b) + (a * r) * (u * c′)) + (p * (- c′)) * (q * b)
+    ringG = solve-∀
+    ringF : ∀ a p s c′ → a + p * (s * c′) + (p * (- c′)) * s ≡ a
+    ringF = solve-∀
+
+    per-l : ∀ l → elem d s (- c) i l * elem d s c l j ≡ (G1 l + G2 l) + G3 l
+    per-l l = trans (ringP (idM i l) (idM l j) (idM i d) (idM l s) (idM l d) (idM j s) c)
+      (trans (cong (λ z → (idM i l * idM l j + idM i l * idM l d * idM j s * c + idM i d * (- c) * (idM l s * idM l j)) + z) Xzero)
+        (trans (ZP.+-identityʳ _)
+          (trans (ringG (idM i l) (idM l j) (idM l d) (idM i d) (idM l s) (idM j s) c)
+            (cong (λ z → ((idM i l * idM l j) + (idM i l * idM l d) * (idM j s * c)) + (idM i d * (- c)) * (z * idM l j))
+              (idM-sym l s)))))
+      where
+        Xzero : (idM i d * idM l s * (- c)) * (idM l d * idM j s * c) ≡ + 0
+        Xzero = trans (ringX (idM i d) (idM l s) (idM l d) (idM j s) c)
+          (trans (cong (λ z → (idM i d * (- c) * idM j s * c) * z) (idM-prod0 l s d ne)) (ZP.*-zeroʳ (idM i d * (- c) * idM j s * c)))
+
+    g1 : sum (λ l → G1 l) ≡ idM i j
+    g1 = delta-left i (λ l → idM l j)
+    g2 : sum (λ l → G2 l) ≡ idM i d * (idM j s * c)
+    g2 = trans (sym (*-distribʳ-sum (idM j s * c) (λ l → idM i l * idM l d)))
+               (cong (_* (idM j s * c)) (delta-left i (λ l → idM l d)))
+    g3 : sum (λ l → G3 l) ≡ (idM i d * (- c)) * idM s j
+    g3 = trans (sym (*-distribˡ-sum (idM i d * (- c)) (λ l → idM s l * idM l j)))
+               (cong (idM i d * (- c) *_) (delta-left s (λ l → idM l j)))
+    final : idM i j + idM i d * (idM j s * c) + (idM i d * (- c)) * idM s j ≡ idM i j
+    final = trans (cong (λ z → idM i j + idM i d * (z * c) + (idM i d * (- c)) * idM s j) (idM-sym j s))
+      (ringF (idM i j) (idM i d) (idM s j) c)
 
 module _ (pw : ℕ → ℤ) (v : ℤ → ℕ)
   (pw-div : ∀ {w w′} → w ℕ.≤ w′ → pw w ∣ pw w′)
@@ -251,3 +352,111 @@ module _ (pw : ℕ → ℤ) (v : ℤ → ℕ)
       witness (yes (τ , Fne , le)) = lookup τ , arith τ Fne le
       witness (no ¬ex) = ⊥-elim (no-case ¬ex)
 
+  ------------------------------------------------------------------------
+  -- Row operations: entry condition, two-sided dominance, equal bounds.
+
+  -- The entry condition for E = I + c·e_{d,s} with h′ = h.
+  elem-entry : ∀ {m} (t : ℕ) (h : Fin m → ℤ) (d s : Fin m) (c : ℤ) → ¬ (d ≡ s) →
+    h d ≤ h s + scale t (v c) → EntryCond t h h (elem d s c)
+  elem-entry t h d s c ne hd i l nz with i ≟ l
+  elem-entry t h d s c ne hd i .i nz | yes refl = ZP.≤-reflexive (sym (trans (cong (λ z → h i + scale t z) eqv)
+      (trans (cong (λ z → h i + z) (ZP.*-zeroʳ (+ t))) (ZP.+-identityʳ (h i)))))
+    where
+      eqv : v (elem d s c i i) ≡ 0
+      eqv = trans (cong v (elem-diag d s c (λ e → ne (sym e)) i)) v1
+  elem-entry t h d s c ne hd i l nz | no ni = ZP.≤-trans (ZP.≤-reflexive (cong h hi))
+      (ZP.≤-trans hd (ZP.≤-reflexive (sym (cong₂ (λ p q → p + scale t (v q)) (cong h hl) Ev))))
+    where
+      Erew : elem d s c i l ≡ idM i d * idM l s * c
+      Erew = trans (cong (λ z → z + idM i d * idM l s * c) (idM-off ni)) (ZP.+-identityˡ _)
+      nzX : idM i d * idM l s * c ≢ + 0
+      nzX e = nz (trans Erew e)
+      hi : i ≡ d
+      hi = idM-eq (nz-left {x = idM i d} {y = idM l s} (nz-left {x = idM i d * idM l s} {y = c} nzX))
+      hl : l ≡ s
+      hl = idM-eq (nz-right {x = idM i d} {y = idM l s} (nz-left {x = idM i d * idM l s} {y = c} nzX))
+      Ev : elem d s c i l ≡ c
+      Ev = trans (cong₂ (λ a b → elem d s c a b) hi hl) (elem-ds d s c ne)
+
+  -- v(−c) = v(c) for every c.
+  v-neg-all : ∀ c → v (- c) ≡ v c
+  v-neg-all c with c ZP.≟ + 0
+  ... | no nc = v-neg pw v pw-div vdiv vmax nc
+  ... | yes z = trans (cong (λ w → v (- w)) z) (sym (cong v z))
+
+  -- Score of a k-minor (I, J) of a matrix M.
+  score : ∀ {m n k} → ℕ → (Fin m → ℤ) → (Fin n → ℤ) → Matrix m n →
+    (Fin k → Fin m) → (Fin k → Fin n) → ℤ
+  score t h x M I J = wsum (λ a → h (I a)) + wsum (λ b → x (J b)) - scale t (v (det (λ a b → M (I a) (J b))))
+
+  -- Matrices equal at every entry have equal scores.
+  score-≋ : ∀ {m n k} t h x {M N : Matrix m n} → M ≋ N → (I : Fin k → Fin m) (J : Fin k → Fin n) →
+    score t h x M I J ≡ score t h x N I J
+  score-≋ t h x e I J = cong (λ z → wsum (λ a → h (I a)) + wsum (λ b → x (J b)) - scale t (v z))
+    (det-cong (λ a b → e (I a) (J b)))
+
+  -- Dominance from the left: a nonzero minor of E·A is dominated by one of A.
+  rowop-left : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin m) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → h d ≤ h s + scale t (v c) →
+    (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → (elem d s c · A) (I a) (J b)) ≢ + 0 →
+    ∃ λ (K : Fin k → Fin m) → det (λ a b → A (K a) (J b)) ≢ + 0 ×
+      (score t h x (elem d s c · A) I J ≤ score t h x A K J)
+  rowop-left t h x d s c A ne hd I J nz =
+    multiplier-reach t h h x (elem d s c) A (elem-entry t h d s c ne hd) I J nz
+
+  -- Dominance from the right: a nonzero minor of A is dominated by one of E·A.
+  rowop-right : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin m) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → h d ≤ h s + scale t (v c) →
+    (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0 →
+    ∃ λ (K : Fin k → Fin m) → det (λ a b → (elem d s c · A) (K a) (J b)) ≢ + 0 ×
+      (score t h x A I J ≤ score t h x (elem d s c · A) K J)
+  rowop-right t h x d s c A ne hd I J nz = K , nzK , ZP.≤-trans (ZP.≤-reflexive (sym (score-≋ t h x cancel I J)))
+      (proj₂ (proj₂ dom))
+    where
+      E′ = elem d s (- c)
+      B = elem d s c · A
+      cancel : E′ · B ≋ A
+      cancel i j = trans (sym (·-assoc E′ (elem d s c) A i j))
+        (trans (·-cong {B = A} {B′ = A} (elem-inv d s c (λ e → ne (sym e))) (λ _ _ → refl) i j) (·-identityˡ A i j))
+      hd′ : h d ≤ h s + scale t (v (- c))
+      hd′ = subst (λ z → h d ≤ h s + scale t z) (sym (v-neg-all c)) hd
+      nzE : det (λ a b → (E′ · B) (I a) (J b)) ≢ + 0
+      nzE = subst (λ z → z ≢ + 0) (sym (det-cong (λ a b → cancel (I a) (J b)))) nz
+      dom = multiplier-reach t h h x E′ B (elem-entry t h d s (- c) ne hd′) I J nzE
+      K = proj₁ dom
+      nzK = proj₁ (proj₂ dom)
+
+  -- Score bounds after a row operation. Equal bounds for every s′ mean equal maximal
+  -- scores over the nonzero k-minors, and nonzero minors correspond.
+  rowop-bounded→ : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin m) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → h d ≤ h s + scale t (v c) → (s′ : ℤ) →
+    (∀ (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0 → score t h x A I J ≤ s′) →
+    ∀ (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → (elem d s c · A) (I a) (J b)) ≢ + 0 →
+      score t h x (elem d s c · A) I J ≤ s′
+  rowop-bounded→ t h x d s c A ne hd s′ bA I J nz =
+    ZP.≤-trans (proj₂ (proj₂ (rowop-left t h x d s c A ne hd I J nz)))
+      (bA (proj₁ (rowop-left t h x d s c A ne hd I J nz)) J (proj₁ (proj₂ (rowop-left t h x d s c A ne hd I J nz))))
+
+  rowop-bounded← : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin m) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → h d ≤ h s + scale t (v c) → (s′ : ℤ) →
+    (∀ (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → (elem d s c · A) (I a) (J b)) ≢ + 0 →
+      score t h x (elem d s c · A) I J ≤ s′) →
+    ∀ (I : Fin k → Fin m) (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0 →
+      score t h x A I J ≤ s′
+  rowop-bounded← t h x d s c A ne hd s′ bB I J nz =
+    ZP.≤-trans (proj₂ (proj₂ (rowop-right t h x d s c A ne hd I J nz)))
+      (bB (proj₁ (rowop-right t h x d s c A ne hd I J nz)) J (proj₁ (proj₂ (rowop-right t h x d s c A ne hd I J nz))))
+
+  rowop-nonzero→ : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin m) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → h d ≤ h s + scale t (v c) →
+    (∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → (elem d s c · A) (I a) (J b)) ≢ + 0) →
+    ∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0
+  rowop-nonzero→ t h x d s c A ne hd (I , J , nz) =
+    proj₁ (rowop-left t h x d s c A ne hd I J nz) , J , proj₁ (proj₂ (rowop-left t h x d s c A ne hd I J nz))
+
+  rowop-nonzero← : ∀ {m n k} (t : ℕ) (h : Fin m → ℤ) (x : Fin n → ℤ) (d s : Fin m) (c : ℤ) (A : Matrix m n) →
+    ¬ (d ≡ s) → h d ≤ h s + scale t (v c) →
+    (∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → A (I a) (J b)) ≢ + 0) →
+    ∃ λ (I : Fin k → Fin m) → ∃ λ (J : Fin k → Fin n) → det (λ a b → (elem d s c · A) (I a) (J b)) ≢ + 0
+  rowop-nonzero← t h x d s c A ne hd (I , J , nz) =
+    proj₁ (rowop-right t h x d s c A ne hd I J nz) , J , proj₁ (proj₂ (rowop-right t h x d s c A ne hd I J nz))
