@@ -90,7 +90,7 @@ module Result {m n : ℕ} (A : Matrix m n) (x : Fin n → ℤ) (N′ : ℕ)
     where _`trans`_ = trans
 
   open PMB.Greedy P.pw P.v P.pw-div P.vdiv P.vmax P.v1 A x N c d d≠0 d-div d-great
-    (λ k lt → C.sequence-threshold k lt) d0 using (D; D-max)
+    (λ k lt → C.sequence-threshold k lt) d0 using (D; D-max; profile-≤-g; matrix-prefix-bound) public
 
   M : ℤ
   M = proj₁ (shift x)
