@@ -109,6 +109,9 @@ module Grid (B d U : ℕ) where
   step : ∀ i → i <ₙ U → F (suc i) - F i ≡ s (suc i)
   step i h = trans (cong (λ a → + a - F i) (increment i h)) (cancel (s (suc i)) (F i))
 
+  F-mono : ∀ i j → i ≤ₙ j → j ≤ₙ U → F i ≤ F j
+  F-mono i j h l = +≤+ (N.*-monoʳ-≤ A (ordered i j h l))
+
   monotone : ∀ i j → i ≤ₙ j → j ≤ₙ U → s i ≤ s j
   monotone i j h l = +≤+ (N.*-monoʳ-≤ d (ordered i j h l))
 
