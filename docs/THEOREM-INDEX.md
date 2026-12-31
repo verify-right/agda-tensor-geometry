@@ -2283,3 +2283,11 @@ These modules are on develop and are not on this branch.
 |---|---|---|
 | [`Arithmetic.PositiveAverageBlock`](../src/Arithmetic/PositiveAverageBlock.agda) | `block-sum`: for clipped approximations, Σ aᵢvᵢ ≤ Σ kᵢuᵢ + (Σ kᵢ)η + B Σ\|aᵢ−kᵢ\|. Also `clip-range`, `clip-close`, `aligned-of`. | Elementary inequalities. |
 | [`Arithmetic.PositiveAverage`](../src/Arithmetic/PositiveAverage.agda) | `Forward.run-bound`: from x = 0 and K d = c + B m + K η, the terminal state of T forward rounds satisfies Σ x_T² ≤ T m (B + d)². The block response `Response` is an explicit input. | Backward run by `PositiveRun.extend`; bound by `PositiveRunCount.run-count`; rounding by `MassRoundSharp.sharp-err`. |
+
+## Integer profiles and rational convexity
+
+| Module | Result | Origin |
+|---|---|---|
+| [`Arithmetic.HingeBridgeComparison`](../src/Arithmetic/HingeBridgeComparison.agda), [`Arithmetic.HingeBridgeCast`](../src/Arithmetic/HingeBridgeCast.agda) | `prefix-cast`: P k (ι λ₀ … ι λ_{r−1}) = ι (Σ_{i<min(k,r)} λᵢ). `hinge-cast`: the rational hinge sum of the casts is ι of the integer hinge sum. `casts-dominated`, and `hinge-dominates-ℤ`: the statement of `HingeFunctional.hinge-dominates`, derived from rational majorization. | `KaramataMajorization.hinge-dominates` (agda-convex-geometry). |
+| [`Arithmetic.HingeBridgeSupport`](../src/Arithmetic/HingeBridgeSupport.agda) | `support-ℤ`: if f has the supporting slope s′ and F, s take its values and slopes at integer points, then s g·(units x − units g) ≤ F x − F g; `transfer-supported` supplies the support hypothesis of `ProfileMixture.Compare.transfer`. | `ObjectiveGapSeparable.support-increment`. |
+| [`Arithmetic.HingeBridgeGrid`](../src/Arithmetic/HingeBridgeGrid.agda) | `Values`: integer values with nondecreasing increments on 0 … U are `ConvexData` (`data-nodes`); the interpolant is convex on ℚ and has these values at the nodes (`convex`, `at-node`). `Geometric`: the instance `GeometricSupport.Grid`. | `DiscreteConvexInterpolationRational`. |
