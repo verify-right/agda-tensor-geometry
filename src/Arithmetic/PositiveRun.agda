@@ -20,19 +20,29 @@
 -- increments of c, and BoundChain.chain-le gives
 --
 --   value r ≤ base (old s) + natℚ n * c.
+--
+-- The backward direction builds a run from its end. Given a head ps of
+-- pairs that is AlignedP with the steps t of a run, lift gives the steps s
+-- with old s ≡ ps and next s ≡ old t. extend then returns a run from s one
+-- step longer, and extend-value shows that its value is the value of the
+-- tail run.
 
 module Arithmetic.PositiveRun where
 
-open import Data.List.Base using (length)
+open import Data.Empty using (⊥)
+open import Data.List.Base using (List; length; _∷_; [])
 open import Data.List.Relation.Unary.All using (All)
 open import Data.Nat.Base using (ℕ; zero; suc)
+open import Data.Product.Base using (Σ; _×_; _,_; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _*_; _≤_)
+open import Data.Unit.Base using (⊤; tt)
 open import Arithmetic.PositiveAdvance as Adv using (Steps; old; next; advance-base)
 open import Arithmetic.PositiveBound using (InBound; grow-bound)
 open import Arithmetic.PositiveIncrement using (base; grow; cross)
+open import Arithmetic.PositivePartSquare using (pos)
 open import Arithmetic.BoundChain as BC using (Chain; chain-le)
 open import Arithmetic.NatRational using (natℚ)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans; cong; subst₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 
 -- Both lists gain one cell per stored step.
 next-length : ∀ s → length (next s) ≡ length (old s)
@@ -85,3 +95,42 @@ run-chain {B} 0≤B (more {s = s} {t = t} {n = n} bd c≤0 link tail) =
 run-le : ∀ {B s n} → 0ℚ ≤ B → (r : Run B s n) →
          value r ≤ base (old s) + natℚ n * (natℚ (length (old s)) * (B * B))
 run-le 0≤B r = chain-le (run-chain 0≤B r)
+
+-- Backward extension. A head of pairs ps can precede the steps t when the
+-- first coordinate of each pair is the advanced value of that pair and the
+-- second coordinates are supplied by t. AlignedP ps t records exactly this
+-- condition: pos (x + y) ≡ x' for each pair (x , y) of ps against the step
+-- x' of t. Lengths agree by construction.
+AlignedP : List (ℚ × ℚ) → Steps → Set
+AlignedP [] Adv.[]                      = ⊤
+AlignedP ((x , y) ∷ ps) (Adv.step x' _ _ t) = (pos (x + y) ≡ x') × AlignedP ps t
+AlignedP _ _                                = ⊥
+
+-- Every aligned head is the old list of some steps s whose next list is
+-- the old list of t. The stored third coordinate of each new step is the
+-- second coordinate of the corresponding step of t.
+lift : ∀ ps t → AlignedP ps t →
+       Σ Steps (λ s → (old s ≡ ps) × (next s ≡ old t))
+lift [] Adv.[] _ = Adv.[] , refl , refl
+lift ((x , y) ∷ ps) (Adv.step x' y' _ t) (eq , al) with lift ps t al
+... | s , o , nx =
+  Adv.step x y y' s , cong ((x , y) ∷_) o
+    , cong₂ _∷_ (cong (λ z → (z , y')) eq) nx
+lift [] (Adv.step _ _ _ _) ()
+lift ((_ , _) ∷ _) Adv.[] ()
+
+-- Prepend one head to a run. The head must satisfy the box and cross
+-- conditions of more. The tail run keeps its quantity: value is unchanged.
+extend : ∀ {B n} ps t → AlignedP ps t → All (InBound B) ps → cross ps ≤ 0ℚ →
+         Run B t n → Σ Steps (λ s → (old s ≡ ps) × Run B s (suc n))
+extend ps t al bd c≤0 r with lift ps t al
+... | s , o , nx =
+  s , o , more (subst (All _) (sym o) bd)
+               (subst (λ z → cross z ≤ 0ℚ) (sym o) c≤0)
+               (sym nx) r
+
+-- The extension keeps the quantity of the tail run.
+extend-value : ∀ {B n} ps t (al : AlignedP ps t) bd c≤0 (r : Run B t n) →
+               value (proj₂ (proj₂ (extend {B} {n} ps t al bd c≤0 r))) ≡ value r
+extend-value ps t al bd c≤0 r with lift ps t al
+extend-value ps t al bd c≤0 r | s , o , nx = refl
