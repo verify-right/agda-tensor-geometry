@@ -18,6 +18,7 @@ open import Arithmetic.TensorStrassenNat S using (natT)
 open import Arithmetic.TensorStrassen R nontrivial using (tensorStrassenPreorder; zero-least)
 open import Arithmetic.TensorBorderRows S T L using (place; border-row)
 open import Arithmetic.WBinomial R P L nontrivial using (placed-W; W-row; W-active)
+open import Tensor.WBorderTwo R P L nontrivial using (W-border)
 open import Tensor.Finite S using (Tensor)
 open import Tensor.Degeneration S T L using (Approx)
 open import Algebra.BinomialAsymptotic using (grid-limit; transport-limit)
@@ -43,3 +44,8 @@ module _ {a b d h} {Y : Tensor (a ∷ b ∷ d ∷ [])} (ap : Approx Y h 2) where
 W-asymptotic : (placed-W ⊗ placed-W) ≲ₐ (natT 2 ⊕ placed-W)
 W-asymptotic = grid-limit tensorSemiring tensorStrassenPreorder
   zero-least placed-W 1 W-row W-active
+
+-- Regression: the binomial transport route gives the same comparison for W
+-- from the border decomposition alone, without the activity row.
+W-transport : (placed-W ⊗ placed-W) ≲ₐ (natT 2 ⊕ placed-W)
+W-transport = binomial-asymptotic W-border
