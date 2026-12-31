@@ -19,6 +19,9 @@
 -- (Σ |K pᵢ − kᵢ| ≤ m/2 ≤ m) and K p·v = K(q·Σ x v). At X ≤ 0 all xᵢ vanish
 -- and the cross sum is zero; the composition is (K, 0, …, 0).
 --
+-- Each step (Choice) also records the block deficits du of its composition,
+-- with duᵢ ≤ yᵢ + d + η (shift). PositiveAverageDeficit sums them.
+--
 -- Backward run. Plan T x builds, from the state x, T forward steps and a
 -- Run (B + d) of length T whose first coordinates are x. The next state is
 -- pos(x + y). The tail run is extended by PositiveRun.extend, which keeps
@@ -293,6 +296,32 @@ sharp-len : ∀ K ps nn Σp → length (sharp K ps nn Σp) ≡ length ps
 sharp-len K ps nn Σp = trans (go-len (entries K ps nn) _) (entries-len K ps nn)
 
 ------------------------------------------------------------------------
+-- Block deficits of one step
+
+-- u_i ≤ y_i + c for every coordinate.
+data Shift (c : ℚ) : List ℚ → List ℚ → Set where
+  snil  : Shift c [] []
+  scons : ∀ {u y us ys} → u ≤ y + c → Shift c us ys → Shift c (u ∷ us) (y ∷ ys)
+
+ring-r1 : ∀ b η → (- η) + (b + η) ≡ b
+ring-r1 = solve-∀
+
+ring-r2 : ∀ a b η → (a - b) + (b + η) ≡ a + η
+ring-r2 = solve-∀
+
+ring-c : ∀ a d η → a + η ≡ (a + (- d)) + (d + η)
+ring-c = solve-∀
+
+-- Addition is monotone; the arguments are explicit to keep unification cheap.
+add-mono : ∀ a b c d → a ≤ b → c ≤ d → a + c ≤ b + d
+add-mono _ _ _ _ h k = QP.+-mono-≤ h k
+
+-- -η ≤ a − b gives b ≤ a + η.
+rearr : ∀ a b η → - η ≤ a - b → b ≤ a + η
+rearr a b η h = QP.≤-trans (QP.≤-reflexive (sym (ring-r1 b η)))
+                  (QP.≤-trans (add-mono (- η) (a - b) (b + η) (b + η) h QP.≤-refl) (QP.≤-reflexive (ring-r2 a b η)))
+
+------------------------------------------------------------------------
 -- Module of the forward step and the backward run
 
 module Forward (m₀ K : ℕ) (Kpos : 0ℚ < natℚ K) (B c η d : ℚ)
@@ -303,13 +332,45 @@ module Forward (m₀ K : ℕ) (Kpos : 0ℚ < natℚ K) (B c η d : ℚ)
   Valid : List ℚ → Set
   Valid x = All (0ℚ ≤_) x × (length x ≡ suc m₀)
 
-  -- The forward step at x: shifted deficits y with cross(x, y) ≤ 0.
+  c0 : ℚ
+  c0 = d + η
+
+  -- Deficits of a composition k: u_i ≤ y_i + c0 with y = shifted clipped raw values.
+  -- Clipping does not increase the error of the raw value.
+  shift-of : ∀ us raws → length us ≡ length raws →
+             All (λ z → ∣ z ∣ ≤ B) us → All (λ z → ∣ z ∣ ≤ η) (zipWith _-_ raws us) →
+             Shift c0 us (shifted B d raws)
+  shift-of [] [] _ _ _ = snil
+  shift-of (u ∷ us) (r ∷ raws) len (ub ∷ₐ ubs) (cl ∷ₐ cls) =
+    scons (coord-shift u r (proj₁ (abs-bound ub)) (proj₂ (abs-bound ub))
+                           (proj₁ (abs-bound cl)) (proj₂ (abs-bound cl)))
+          (shift-of us raws (cong pred len) ubs cls)
+    where
+    coord-shift : ∀ u r → - B ≤ u → u ≤ B → - η ≤ r - u → r - u ≤ η →
+                  u ≤ (clip B r + (- d)) + c0
+    coord-shift u r lo hi lo' hi' =
+      QP.≤-trans (rearr (clip B r) u η (proj₁ (clip-close B η u r 0≤η lo hi lo' hi'
+                                                ((- B) QP.≤? r) (r QP.≤? B))))
+                 (QP.≤-reflexive (ring-c (clip B r) d η))
+  shift-of [] (_ ∷ _) () _ _
+  shift-of (_ ∷ _) [] () _ _
+
+  shifted-shift : (kk : List ℕ) (σ : sumℕ kk ≡ K) (len : length kk ≡ suc m₀) →
+                  Shift c0 (Response.u resp kk σ len) (shifted B d (Response.raw resp kk σ len))
+  shifted-shift kk σ len =
+    shift-of (Response.u resp kk σ len) (Response.raw resp kk σ len)
+             (trans (Response.u-len resp kk σ len) (sym (Response.raw-len resp kk σ len)))
+             (Response.u-abs resp kk σ len) (Response.close resp kk σ len)
+
+  -- The forward step at x: shifted deficits y with cross(x, y) ≤ 0, and the block deficits du.
   record Choice (x : List ℚ) : Set where
     field
       y        : List ℚ
       y-len    : length y ≡ suc m₀
       bnd      : All (InBound (B + d)) (zipP x y)
       cross-le : cross (zipP x y) ≤ 0ℚ
+      du       : List ℚ
+      shift    : Shift c0 du y
 
   -- Sum zero: the spike composition (K, 0, …, 0) and cross sum zero.
   spike : List ℕ
@@ -327,6 +388,8 @@ module Forward (m₀ K : ℕ) (Kpos : 0ℚ < natℚ K) (B c η d : ℚ)
     ; y-len = trans (shifted-len B d raw₀) (Response.raw-len resp spike spike-sum spike-len)
     ; bnd = zip-inBound x (shifted B d raw₀) (all-shift B d (map (clip B) raw₀) 0≤d (all-clip B raw₀ 0≤B))
     ; cross-le = QP.≤-reflexive (cross-zero x (shifted B d raw₀) (zero-all nn X≤0))
+    ; du = Response.u resp spike spike-sum spike-len
+    ; shift = shifted-shift spike spike-sum spike-len
     }
     where
     raw₀ = Response.raw resp spike spike-sum spike-len
@@ -339,6 +402,8 @@ module Forward (m₀ K : ℕ) (Kpos : 0ℚ < natℚ K) (B c η d : ℚ)
     ; cross-le = QP.≤-trans (QP.≤-reflexive crossEq)
                    (QP.≤-trans (QP.+-monoˡ-≤ ((- d) * sumℚ x) H5)
                                (QP.≤-reflexive (dX-zero d (sumℚ x))))
+    ; du = uu
+    ; shift = shifted-shift kk σ lenK
     }
     where
     X = sumℚ x
@@ -403,6 +468,18 @@ module Forward (m₀ K : ℕ) (Kpos : 0ℚ < natℚ K) (B c η d : ℚ)
   ... | yes X≤0 = zeroChoice x nn len X≤0
   ... | no ¬X≤0 = posChoice x nn len (QP.≰⇒> ¬X≤0)
 
+  -- The advanced state pos(x + y).
+  next : (x : List ℚ) → Choice x → List ℚ
+  next x ch = map (λ p → pos (proj₁ p + proj₂ p)) (zipP x (Choice.y ch))
+
+  next-valid : (x : List ℚ) → Valid x → (ch : Choice x) → Valid (next x ch)
+  next-valid x (_ , len) ch = nonneg-map ps , trans (length-map _ ps) (trans (zip-len x y lenY) len)
+    where
+    open Choice ch
+    ps = zipP x y
+    lenY : length y ≡ length x
+    lenY = trans y-len (sym len)
+
   -- Forward run of T steps from x.
   record Plan (T : ℕ) (x : List ℚ) : Set where
     field
@@ -426,7 +503,7 @@ module Forward (m₀ K : ℕ) (Kpos : 0ℚ < natℚ K) (B c η d : ℚ)
     plan (suc T) x vx = planStep T x vx (choose x vx)
 
     planStep : (T : ℕ) (x : List ℚ) → Valid x → Choice x → Plan (suc T) x
-    planStep T x (nn , len) ch = record
+    planStep T x vx ch = record
       { steps = proj₁ ext
       ; run = proj₂ (proj₂ ext)
       ; first = trans (cong (map proj₁) (proj₁ (proj₂ ext))) (map-proj1-zip x y lenY)
@@ -438,12 +515,9 @@ module Forward (m₀ K : ℕ) (Kpos : 0ℚ < natℚ K) (B c η d : ℚ)
       where
       open Choice ch
       lenY : length y ≡ length x
-      lenY = trans y-len (sym len)
+      lenY = trans y-len (sym (proj₂ vx))
       ps = zipP x y
-      x' = map (λ p → pos (proj₁ p + proj₂ p)) ps
-      x'valid : Valid x'
-      x'valid = nonneg-map ps , trans (length-map _ ps) (trans (zip-len x y lenY) len)
-      tl = plan T x' x'valid
+      tl = plan T (next x ch) (next-valid x vx ch)
       al = alignedFrom ps (Plan.steps tl) (sym (Plan.first tl))
       ext = extend ps (Plan.steps tl) al bnd cross-le (Plan.run tl)
 
