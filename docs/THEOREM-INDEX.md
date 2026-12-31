@@ -2216,6 +2216,7 @@ These modules are on develop and are not on this branch.
 | `Arithmetic.ProfileMixture` | `transfer`, `geometric` | Transfer weighted prefix bounds to a sum of exponential weights by Abel summation. |
 | `Arithmetic.IncidenceMixture` | `mixture`, `incidence-mixture` | Bound a determinant by the product of coefficient row norms for dictionaries with unit-bounded maximal minors. |
 | `Arithmetic.MixedEdgeDeterminant` | `mixed-bound`, `weighted-bound` | Allow different signed edges in each term and clear compatible endpoint scales. |
+| `Arithmetic.CrossingRefinement` | `area-affine`, `area-affine-on`, `affine-insert`, `refine`, `refine-list` | Midpoint area of a function affine on each mesh cell is unchanged by inserting points, so queries can be compared on the union of their crossing lists. |
 | `Arithmetic.PrimeWeightDeterminant` | `divisor-bound`, `prime-weight-bound` | A divisor P, or a product of distinct prime powers, of a nonzero mixed edge determinant satisfies P·\|∏ w\| ≤ scaled row-norm volume. |
 | `Arithmetic.WBinomial` | `W-active`, `W-row`, `W-block` | W restricts to the unit; exact power rows W^i ≲ 2^i(i+1)² from its border decomposition. |
 | `Arithmetic.TensorBorderAsymptotic` | `binomial-asymptotic`, `grid-asymptotic`, `W-asymptotic`, `W-transport` | For a two-term border decomposition, X⊗X is asymptotically below ⟨2⟩⊕X; for W by both the grid and the binomial transport route. |
