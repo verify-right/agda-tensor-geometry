@@ -2284,6 +2284,7 @@ These modules are on develop and are not on this branch.
 |---|---|---|
 | [`Arithmetic.PositiveAverageBlock`](../src/Arithmetic/PositiveAverageBlock.agda) | `block-sum`: for clipped approximations, Σ aᵢvᵢ ≤ Σ kᵢuᵢ + (Σ kᵢ)η + B Σ\|aᵢ−kᵢ\|. Also `clip-range`, `clip-close`, `aligned-of`. | Elementary inequalities. |
 | [`Arithmetic.PositiveAverage`](../src/Arithmetic/PositiveAverage.agda) | `Forward.run-bound`: from x = 0 and K d = c + B m + K η, the terminal state of T forward rounds satisfies Σ x_T² ≤ T m (B + d)². The block response `Response` is an explicit input. | Backward run by `PositiveRun.extend`; bound by `PositiveRunCount.run-count`; rounding by `MassRoundSharp.sharp-err`. |
+| [`Arithmetic.PositiveAverageDeficit`](../src/Arithmetic/PositiveAverageDeficit.agda) | `Deficit.deficit-bound`: for the run of T forward rounds from x = 0, with block deficits u_t and their cumulative sum D, D_i ≤ T(d + η + ℓ) for every coordinate i, provided T m (B + d)² ≤ (Tℓ)². `Deficit.plan` builds the run and D. The block response is the record `Response`. | Forward-step rebuilt to record the deficits (`Shift`, `Lift`, `Tri`); bound by `PositiveRunCount.run-count`; clipping by `PositiveAverageBlock.clip-close`. |
 
 ## Integer profiles and rational convexity
 
