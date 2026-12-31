@@ -78,3 +78,22 @@ module Lift {m m′ k : ℕ} (V : Matrix m m′) (P₂ Q₂ : Matrix 2 2) (PQ : 
     det (λ a b → W (I a) (J b)) ≢ + 0 → ∃ λ q′ → xW (J q′) ≤ xW (c k′)
   grade k′ lt = GE.greedy-threshold W xW (suc N′) (J₀ Fin.zero) I₀ J₀ nz₀ k′ lt
 
+  -- (d1) The local profile ℓ_k = D_{k+1} − D_k is at most the grade g_k = x(c_k) for k < N.
+  local-≤ : ∀ k′ → k′ ℕ.< N → D (suc k′) - D k′ ≤ xW (c k′)
+  local-≤ = profile-≤-g
+
+  -- (d3) The greedy stage N has a nonzero minor on the greedy columns c_0 … c_{N−1}.
+  -- The stage is kept opaque: unfolding the greedy recursion at a symbolic N is too expensive.
+  abstract
+    stageN : GS.State W xW N
+    stageN = GS.Chain.S W xW N (J₀ Fin.zero) (GE.exist W xW N (J₀ Fin.zero) I₀ J₀ nz₀) N NP.≤-refl
+
+    stageN-cols : ∀ b → GS.State.cols stageN b ≡ c (toℕ b)
+    stageN-cols b = GS.Chain.coherence W xW N (J₀ Fin.zero) (GE.exist W xW N (J₀ Fin.zero) I₀ J₀ nz₀) N NP.≤-refl b
+
+  greedy-minor : ∃ λ (I : Fin N → Fin (m ℕ.* 2)) → det (λ a b → W (I a) (Jk N b)) ≢ + 0
+  greedy-minor = GS.State.rows stageN , nz
+    where
+    nz : det (λ a b → W (GS.State.rows stageN a) (Jk N b)) ≢ + 0
+    nz z = GS.State.nonzero stageN (trans (det-cong (λ a b → cong (W (GS.State.rows stageN a)) (stageN-cols b))) z)
+
