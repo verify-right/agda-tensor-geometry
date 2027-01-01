@@ -168,12 +168,16 @@ private
 ------------------------------------------------------------------------
 -- The lines Λ with their hypotheses.
 
-module _ {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
-  (unit : ∀ a i → Λ i (β a) ≡ δ a i)
-  (Hinj : ∀ (c : Fin d → Fin p) → Injection c → Small (det (λ i j → Λ i (c j)))) where
+-- `Family`: the lines of row group j are the columns of Λ_j (label toℕ j). The minor is
+--     M ρ (s , t) = V (j_t , col s) · Λ_{j_t} (a_t , lin s),
+-- and the bound and its proof are unchanged: B is block diagonal by row group, so each block uses one Λ_j.
+-- A frame change by E_j⁻¹ on row group j replaces Λ by E_j⁻¹ Λ (`Arithmetic.FramedLiftBound`).
+module Family {d p : ℕ} (Λ : ℕ → Fin d → Fin p → ℤ) (β : ℕ → Fin d → Fin p)
+  (unit : ∀ l a i → Λ l i (β l a) ≡ δ a i)
+  (Hinj : ∀ l (c : Fin d → Fin p) → Injection c → Small (det (λ i j → Λ l i (c j)))) where
 
-  open BMB.Params Λ β unit Hinj using (E; sel)
-  open SMB.Any Λ β unit Hinj using (bound-any)
+  open BMB.Family Λ β unit Hinj using (E; sel)
+  open SMB.Family Λ β unit Hinj using (bound-any)
 
   -- The indicator δ as the selector used by `E`.
   sel-δ : ∀ {n} (x y : Fin n) (z : ℤ) → sel (toℕ x NP.≟ toℕ y) z ≡ δ x y Z.* z
@@ -185,13 +189,13 @@ module _ {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
 
   -- The minor M ρ, and the factors A and B of the Cauchy–Binet decomposition.
   minor : ∀ {r m k} → Matrix r m → (Fin k → Fin m) → (Fin k → Fin p) → (Fin k → Fin (r ℕ.* d)) → Matrix k k
-  minor {r} V col lin ρ s t = V (qt {r} {d} (ρ t)) (col s) Z.* Λ (rm {r} {d} (ρ t)) (lin s)
+  minor {r} V col lin ρ s t = V (qt {r} {d} (ρ t)) (col s) Z.* Λ (toℕ (qt {r} {d} (ρ t))) (rm {r} {d} (ρ t)) (lin s)
 
   A : ∀ {r m k} → Matrix r m → (Fin k → Fin m) → (Fin k → Fin p) → Matrix k (r ℕ.* p)
   A {r} V col lin s l = V (qt {r} {p} l) (col s) Z.* δ (rm {r} {p} l) (lin s)
 
   B : ∀ {r k} → (Fin k → Fin (r ℕ.* d)) → Matrix (r ℕ.* p) k
-  B {r} ρ l t = δ (qt {r} {p} l) (qt {r} {d} (ρ t)) Z.* Λ (rm {r} {d} (ρ t)) (rm {r} {p} l)
+  B {r} ρ l t = δ (qt {r} {p} l) (qt {r} {d} (ρ t)) Z.* Λ (toℕ (qt {r} {d} (ρ t))) (rm {r} {d} (ρ t)) (rm {r} {p} l)
 
   -- One term of the product A · B.
   term-eq : ∀ {r} (f : Fin r → ℤ) (g : Fin p → ℤ) (l : Fin (r ℕ.* p)) (j : Fin r) (c : Fin p) →
@@ -204,8 +208,8 @@ module _ {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
 
   AB-eq : ∀ {r m k} (V : Matrix r m) (col : Fin k → Fin m) (lin : Fin k → Fin p) (ρ : Fin k → Fin (r ℕ.* d))
     (s t : Fin k) → (A {r} V col lin · B {r} ρ) s t ≡ minor V col lin ρ s t
-  AB-eq {r} V col lin ρ s t = trans (sum-cong-≋ (λ l → term-eq (λ j → V j (col s)) (λ c → Λ (rm {r} {d} (ρ t)) c) l (qt {r} {d} (ρ t)) (lin s)))
-    (sum-δ-last (λ _ → V (qt {r} {d} (ρ t)) (col s) Z.* Λ (rm {r} {d} (ρ t)) (lin s)) (combine (qt {r} {d} (ρ t)) (lin s)))
+  AB-eq {r} V col lin ρ s t = trans (sum-cong-≋ (λ l → term-eq (λ j → V j (col s)) (λ c → Λ (toℕ (qt {r} {d} (ρ t))) (rm {r} {d} (ρ t)) c) l (qt {r} {d} (ρ t)) (lin s)))
+    (sum-δ-last (λ _ → V (qt {r} {d} (ρ t)) (col s) Z.* Λ (toℕ (qt {r} {d} (ρ t))) (rm {r} {d} (ρ t)) (lin s)) (combine (qt {r} {d} (ρ t)) (lin s)))
 
   -- Row sums of |A| equal the row sums of |V|.
   row-eq : ∀ {r m k} (V : Matrix r m) (col : Fin k → Fin m) (lin : Fin k → Fin p) (s : Fin k) →
@@ -240,10 +244,16 @@ module _ {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
     where
     eqd : det (λ i j → B {r} ρ (e i) j) ≡ det (E {n = k} (λ i → toℕ (qt {r} {p} (e i))) (λ t → toℕ (qt {r} {d} (ρ t)))
                                        (λ t → rm {r} {d} (ρ t)) (λ i → rm {r} {p} (e i)))
-    eqd = det-cong (λ i t → sym (sel-δ (qt {r} {p} (e i)) (qt {r} {d} (ρ t)) (Λ (rm {r} {d} (ρ t)) (rm {r} {p} (e i)))))
+    eqd = det-cong (λ i t → sym (sel-δ (qt {r} {p} (e i)) (qt {r} {d} (ρ t)) (Λ (toℕ (qt {r} {d} (ρ t))) (rm {r} {d} (ρ t)) (rm {r} {p} (e i)))))
 
   -- Lemma 3.
   minor-bound : ∀ {r m k} (V : Matrix r m) (col : Fin k → Fin m) (lin : Fin k → Fin p) (ρ : Fin k → Fin (r ℕ.* d)) →
     ∣ det (minor V col lin ρ) ∣ ℕ.≤ volume (tabulate (λ s j → V j (col s)))
   minor-bound {r} V col lin ρ = NP.≤-trans (NP.≤-reflexive (cong ∣_∣ (sym (det-cong (λ s t → AB-eq V col lin ρ s t)))))
     (NP.≤-trans (mixture (A {r} V col lin) (B {r} ρ) (B-small {r} ρ)) (NP.≤-reflexive (volume-tab {r} V col lin)))
+
+-- The original statement: the same lines Λ in every row group.
+module _ {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
+  (unit : ∀ a i → Λ i (β a) ≡ δ a i)
+  (Hinj : ∀ (c : Fin d → Fin p) → Injection c → Small (det (λ i j → Λ i (c j)))) where
+  open Family (λ _ → Λ) (λ _ → β) (λ _ → unit) (λ _ → Hinj) public

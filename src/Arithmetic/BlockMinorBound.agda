@@ -41,9 +41,12 @@ open import Arithmetic.TwoBlockSplit using (two-block; top; bottom)
 open import Arithmetic.ZeroBlockDet using (zero-block)
 
 
-module Params {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
-  (unit : ∀ a i → Λ i (β a) ≡ δ a i)
-  (Hinj : ∀ (c : Fin d → Fin p) → Injection c → Small (det (λ i j → Λ i (c j)))) where
+-- `Family`: the same bound when the lines depend on the block label, E i t = δ(R i, C t) · Λ_{C t}(e t, c i).
+-- Each Λ_l needs its own unit columns β_l and the minor hypothesis; the proof is unchanged, because a leaf has
+-- a single label.
+module Family {d p : ℕ} (Λ : ℕ → Fin d → Fin p → ℤ) (β : ℕ → Fin d → Fin p)
+  (unit : ∀ l a i → Λ l i (β l a) ≡ δ a i)
+  (Hinj : ∀ l (c : Fin d → Fin p) → Injection c → Small (det (λ i j → Λ l i (c j)))) where
   ------------------------------------------------------------------------
   -- Entries.
 
@@ -52,21 +55,21 @@ module Params {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
   sel (no _) _ = 0ℤ
 
   E : ∀ {n} → (Fin n → ℕ) → (Fin n → ℕ) → (Fin n → Fin d) → (Fin n → Fin p) → Matrix n n
-  E R C e c i t = sel (R i NP.≟ C t) (Λ (e t) (c i))
+  E R C e c i t = sel (R i NP.≟ C t) (Λ (C t) (e t) (c i))
 
   E-zero : ∀ {n} (R C : Fin n → ℕ) (e : Fin n → Fin d) (c : Fin n → Fin p) (i t : Fin n) →
     R i ≢ C t → E R C e c i t ≡ 0ℤ
   E-zero R C e c i t ne = aux (R i NP.≟ C t) ne
     where
-    aux : ∀ (q : Dec (R i ≡ C t)) → R i ≢ C t → sel q (Λ (e t) (c i)) ≡ 0ℤ
+    aux : ∀ (q : Dec (R i ≡ C t)) → R i ≢ C t → sel q (Λ (C t) (e t) (c i)) ≡ 0ℤ
     aux (yes q) ne′ = ⊥-elim (ne′ q)
     aux (no _) _ = refl
 
   E-eq : ∀ {n} (R C : Fin n → ℕ) (e : Fin n → Fin d) (c : Fin n → Fin p) (i t : Fin n) →
-    R i ≡ C t → E R C e c i t ≡ Λ (e t) (c i)
+    R i ≡ C t → E R C e c i t ≡ Λ (C t) (e t) (c i)
   E-eq R C e c i t q = aux (R i NP.≟ C t) q
     where
-    aux : ∀ (q′ : Dec (R i ≡ C t)) → R i ≡ C t → sel q′ (Λ (e t) (c i)) ≡ Λ (e t) (c i)
+    aux : ∀ (q′ : Dec (R i ≡ C t)) → R i ≡ C t → sel q′ (Λ (C t) (e t) (c i)) ≡ Λ (C t) (e t) (c i)
     aux (yes _) _ = refl
     aux (no ¬q) q″ = ⊥-elim (¬q q″)
 
@@ -95,10 +98,10 @@ module Params {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
   abs-prod {x} {y} hx hy = NP.≤-trans (NP.≤-reflexive (IP.abs-* x y)) (NP.*-mono-≤ hx hy)
 
   -- Leaf: all labels equal, so E is the Λ-minor (up to transposition).
-  leaf-bound : ∀ {n} (e : Fin n → Fin d) (c : Fin n → Fin p) (M : Matrix n n) →
-    (∀ i t → M i t ≡ Λ (e t) (c i)) → ∣ det M ∣ ℕ.≤ 1
-  leaf-bound e c M h = subst (λ x → ∣ x ∣ ℕ.≤ 1) (sym (trans (det-cong (λ i j → h i j)) (det-transpose (λ x y → Λ (e x) (c y)))))
-    (abs-small (lemma2-any Λ β unit Hinj e c))
+  leaf-bound : ∀ {n} (l : ℕ) (e : Fin n → Fin d) (c : Fin n → Fin p) (M : Matrix n n) →
+    (∀ i t → M i t ≡ Λ l (e t) (c i)) → ∣ det M ∣ ℕ.≤ 1
+  leaf-bound l e c M h = subst (λ x → ∣ x ∣ ℕ.≤ 1) (sym (trans (det-cong (λ i j → h i j)) (det-transpose (λ x y → Λ l (e x) (c y)))))
+    (abs-small (lemma2-any (Λ l) (β l) (unit l) (Hinj l) e c))
 
   -- Strong induction on n.
   strong : ∀ (Φ : ℕ → Set) → (∀ n → (∀ m → m < n → Φ m) → Φ n) → ∀ n → Φ n
@@ -242,9 +245,12 @@ module Params {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
                   {y = det (bottom a m′ (λ x y → E R C e c (cast eqs x) (cast eqs y)))} topB botB)
       size-case : Tri (a ℕ.< suc m) (a ≡ suc m) (suc m ℕ.< a) → ∣ det (E R C e c) ∣ ℕ.≤ 1
       size-case (tri< a<sm _ _) = split-case a<sm a≡b
-      size-case (tri≈ _ a≡sm _) = leaf-bound e c (E R C e c)
-        (λ i t → E-eq R C e c i t (trans (pR i (subst (toℕ i ℕ.<_) (sym a≡sm) (toℕ<n i)))
-                                        (sym (pC t (subst (toℕ t ℕ.<_) (sym (trans (sym a≡b) a≡sm)) (toℕ<n t))))))
+      size-case (tri≈ _ a≡sm _) = leaf-bound r e c (E R C e c)
+        (λ i t → trans (E-eq R C e c i t (trans (pR i (subst (toℕ i ℕ.<_) (sym a≡sm) (toℕ<n i))) (sym (pCt t))))
+                       (cong (λ l → Λ l (e t) (c i)) (pCt t)))
+        where
+        pCt : ∀ t → C t ≡ r
+        pCt t = pC t (subst (toℕ t ℕ.<_) (sym (trans (sym a≡b) a≡sm)) (toℕ<n t))
       size-case (tri> _ _ sm<a) = ⊥-elim (lt-⊥ sm<a a≤n refl)
 
   bound-step : ∀ n → (∀ k → k ℕ.< n → Bound k) → Bound n
@@ -257,3 +263,9 @@ module Params {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
   -- Main statement: for monotone labels, every square minor of the labelled block-sparse matrix is in [−1, 1].
   bound : ∀ n → Bound n
   bound = strong Bound bound-step
+
+-- The original statement: one set of lines for every label.
+module Params {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
+  (unit : ∀ a i → Λ i (β a) ≡ δ a i)
+  (Hinj : ∀ (c : Fin d → Fin p) → Injection c → Small (det (λ i j → Λ i (c j)))) =
+  Family (λ _ → Λ) (λ _ → β) (λ _ → unit) (λ _ → Hinj)
