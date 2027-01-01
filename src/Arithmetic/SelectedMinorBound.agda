@@ -71,11 +71,12 @@ module _ {n : ℕ} where
 ------------------------------------------------------------------------
 -- Arbitrary labels.
 
-module Any {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
-  (unit : ∀ a i → Λ i (β a) ≡ δ a i)
-  (Hinj : ∀ (c : Fin d → Fin p) → Injection c → Small (det (λ i j → Λ i (c j)))) where
+-- Lines depending on the block label, as in `BlockMinorBound.Family`.
+module Family {d p : ℕ} (Λ : ℕ → Fin d → Fin p → ℤ) (β : ℕ → Fin d → Fin p)
+  (unit : ∀ l a i → Λ l i (β l a) ≡ δ a i)
+  (Hinj : ∀ l (c : Fin d → Fin p) → Injection c → Small (det (λ i j → Λ l i (c j)))) where
 
-  open BMB.Params Λ β unit Hinj using (E; bound)
+  open BMB.Family Λ β unit Hinj using (E; bound)
 
   -- Every square minor E R C e c has |det| ≤ 1, for arbitrary labels R, C.
   bound-any : ∀ {n} (R C : Fin n → ℕ) (e : Fin n → Fin d) (c : Fin n → Fin p) →
@@ -87,3 +88,8 @@ module Any {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
     bound-sorted (σ , σ-inj , σ-mono) (τ , τ-inj , τ-mono) = NP.≤-trans
       (NP.≤-reflexive (sym (select-abs (E R C e c) σ τ σ-inj τ-inj)))
       (bound n (λ i → R (σ i)) (λ t → C (τ t)) (λ t → e (τ t)) (λ i → c (σ i)) σ-mono τ-mono)
+
+module Any {d p : ℕ} (Λ : Fin d → Fin p → ℤ) (β : Fin d → Fin p)
+  (unit : ∀ a i → Λ i (β a) ≡ δ a i)
+  (Hinj : ∀ (c : Fin d → Fin p) → Injection c → Small (det (λ i j → Λ i (c j)))) =
+  Family (λ _ → Λ) (λ _ → β) (λ _ → unit) (λ _ → Hinj)
