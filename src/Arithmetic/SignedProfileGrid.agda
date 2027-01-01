@@ -58,6 +58,12 @@ module Window (B d H : ℕ) where
   positive : ∀ z → 0ℤ ≤ F z
   positive z = +≤+ z≤n
 
+  slope-nonneg : ∀ z → 0ℤ ≤ slope z
+  slope-nonneg z = +≤+ z≤n
+
+  slope-mono : ∀ x y → ∣ x ∣ ≤ₙ H → ∣ y ∣ ≤ₙ H → x ≤ y → slope x ≤ slope y
+  slope-mono x y hx hy le = G.monotone _ _ (mono x y hx hy le) (upper y hy)
+
   monotone : ∀ x y → ∣ x ∣ ≤ₙ H → ∣ y ∣ ≤ₙ H → x ≤ y → F x ≤ F y
   monotone x y hx hy le = G.F-mono _ _ (mono x y hx hy le) (upper y hy)
 
