@@ -37,11 +37,11 @@ module Arithmetic.FrameChangeBound (q : ℕ) where
 
 open Place q
 
-private
-  pw-mul : ∀ {w w′} → pw (w ℕ.+ w′) ∣ pw w * pw w′
-  pw-mul {w} {w′} = subst (pw (w ℕ.+ w′) ∣_)
-    (trans (cong +_ (N.^-distribˡ-+-* (base q) w w′)) (Z.pos-* (base q ^ w) (base q ^ w′)))
-    ∣-refl
+-- p-adic powers are multiplicative, the extra hypothesis of `Arithmetic.MinorRowOperation`.
+pw-mul : ∀ {w w′} → pw (w ℕ.+ w′) ∣ pw w * pw w′
+pw-mul {w} {w′} = subst (pw (w ℕ.+ w′) ∣_)
+  (trans (cong +_ (N.^-distribˡ-+-* (base q) w w′)) (Z.pos-* (base q ^ w) (base q ^ w′)))
+  ∣-refl
 
 -- The scored minor calculus of `Arithmetic.MinorRowOperation` at the p-adic valuation.
 scale : ℕ → ℕ → ℤ
