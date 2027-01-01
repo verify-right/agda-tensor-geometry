@@ -30,29 +30,30 @@ open import Arithmetic.PrefixValuationBound using (wsum; wsum-punch; arith; modu
 open import Arithmetic.ScoredMinors using (module Optimize)
 open import Arithmetic.GreedyGrades using (Grades)
 
+-- The p-adic valuation data at the place p = q + 2 used by `Arithmetic.PrefixValuationBound`.
+module Place (q : ℕ) where
+  pw : ℕ → ℤ
+  pw w = + (base q ^ w)
+
+  mono : ∀ {i j} → i ≤ₙ j → pw i ∣ pw j
+  mono le = ∣ᵤ⇒∣ (D.n≤o⇒m^n∣m^o (base q) le)
+
+  divides : ∀ n → pw (ord q n) ∣ n
+  divides n = ∣ᵤ⇒∣ (vp-div (base q) ∣ n ∣)
+
+  maximal : ∀ {n w} → n ≢ 0ℤ → pw w ∣ n → w ≤ₙ ord q n
+  maximal {n} {w} nz dv = go (∣ n ∣ N.≟ 0)
+    where
+    go : ∀ (d : Dec (∣ n ∣ ≡ 0)) → w ≤ₙ vpD q ∣ n ∣ d
+    go (yes e) = ⊥-elim (nz (Z.∣i∣≡0⇒i≡0 e))
+    go (no ne) = Equivalence.to (V.divides⇔ q (V.factorize q ∣ n ∣ {{≢-nonZero ne}}) w) (∣⇒∣ᵤ dv)
+
+  unit : ord q (+ 1) ≡ 0
+  unit with N.m^n≡1⇒n≡0∨m≡1 (base q) (ord q (+ 1)) (D.∣1⇒≡1 (vp-div (base q) 1))
+  ... | inj₁ e = e
+  ... | inj₂ ()
+
 private
-  module Place (q : ℕ) where
-    pw : ℕ → ℤ
-    pw w = + (base q ^ w)
-
-    mono : ∀ {i j} → i ≤ₙ j → pw i ∣ pw j
-    mono le = ∣ᵤ⇒∣ (D.n≤o⇒m^n∣m^o (base q) le)
-
-    divides : ∀ n → pw (ord q n) ∣ n
-    divides n = ∣ᵤ⇒∣ (vp-div (base q) ∣ n ∣)
-
-    maximal : ∀ {n w} → n ≢ 0ℤ → pw w ∣ n → w ≤ₙ ord q n
-    maximal {n} {w} nz dv = go (∣ n ∣ N.≟ 0)
-      where
-      go : ∀ (d : Dec (∣ n ∣ ≡ 0)) → w ≤ₙ vpD q ∣ n ∣ d
-      go (yes e) = ⊥-elim (nz (Z.∣i∣≡0⇒i≡0 e))
-      go (no ne) = Equivalence.to (V.divides⇔ q (V.factorize q ∣ n ∣ {{≢-nonZero ne}}) w) (∣⇒∣ᵤ dv)
-
-    unit : ord q (+ 1) ≡ 0
-    unit with N.m^n≡1⇒n≡0∨m≡1 (base q) (ord q (+ 1)) (D.∣1⇒≡1 (vp-div (base q) 1))
-    ... | inj₁ e = e
-    ... | inj₂ ()
-
   cancel : ∀ a b g → a + b - g ≤ a → b ≤ g
   cancel a b g h = Z.i-j≤0⇒i≤j (Z.≤-trans (Z.≤-reflexive (eq a b g))
     (Z.≤-trans (Z.+-monoˡ-≤ (- a) h) (Z.≤-reflexive (Z.+-inverseʳ a))))

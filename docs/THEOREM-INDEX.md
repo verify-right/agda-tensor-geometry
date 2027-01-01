@@ -79,8 +79,6 @@ Origin: the Lean code, paper or textbook cited in the comments of the module. A 
 
 ## Linear presentations and relations
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Presentation.Subspace`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Presentation/Subspace.agda), [`Presentation.Join`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Presentation/Join.agda), [`Presentation.JoinDimension`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Presentation/JoinDimension.agda), [`Presentation.KernelRestriction`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Presentation/KernelRestriction.agda), [`Presentation.RankZero`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Presentation/RankZero.agda) | Lattice of kernel-presented subspaces; meet = stack, join via annihilator; dimension of join; `nullity [R;S] = nullity (S·K_R)`. |  |
 | [`Group.SuccessiveObservations`](../src/Group/SuccessiveObservations.agda), [`Group.SuccessiveObservationsExample`](../src/Group/SuccessiveObservationsExample.agda) | ` \| im(f,g) \| = \| im f \| · \| g(ker f) \| ` for homomorphisms of finite groups. |  |
 | [`Group.ImageInequality`](../src/Group/ImageInequality.agda) | `Composition.image-factors` counts the image of f via the kernel of g restricted to that image. `image-inequality` bounds the product of the image sizes by the size of the intermediate group times the image size of the composite. |  |
@@ -96,8 +94,6 @@ Origin: the Lean code, paper or textbook cited in the comments of the module. A 
 
 ## Integer arithmetic
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.Profile`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/Profile.agda), [`Arithmetic.Domination`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/Domination.agda), [`Arithmetic.Matching`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/Matching.agda), [`Arithmetic.Hall`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/Hall.agda), [`Arithmetic.HallGeneral`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/HallGeneral.agda), [`Arithmetic.Tensor`](../src/Arithmetic/Tensor.agda), [`Arithmetic.TailCount`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/TailCount.agda) | Cumulative profiles, domination `⊴[r]`, divisibility matchings, Hall's criterion (sorted and unsorted), tensor-product profiles, tail counts. |  |
 | [`Arithmetic.DiagonalSufficiency`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/DiagonalSufficiency.agda), [`Arithmetic.DiagonalCriterion`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/DiagonalCriterion.agda) | Injection σ gives explicit `L`, `R`; `cum as k ≤ cum S k ∀k` ⇔ restriction, with the copy-cost form `as ⊴[r] S`. |  |
 | [`Arithmetic.DiagonalRestriction`](../src/Arithmetic/DiagonalRestriction.agda), [`Arithmetic.DiagonalTensor`](../src/Arithmetic/DiagonalTensor.agda) | The same criterion for [`Tensor.Restriction.Restricts`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Tensor/Restriction.agda) of diagonal tensors: order 2, then every order ≥ 2 (sufficiency also at order 1), with copy-cost form. |  |
@@ -193,7 +189,6 @@ Origin: the Lean code, paper or textbook cited in the comments of the module. A 
 ## Results in agda-linear-algebra used by ATG (branch `atg11-rank-count`)
 
 | Module | Result and limitations | Origin |
-|---|---|---|
 | [`LinearAlgebra.RankCountClosed`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/RankCountClosed.agda) | `closed m n R : N m n R * F R R ≡ F m R * F n R` (rank-R matrices over 𝔽_q, division-free, F m R = ∏_{i<R}(qᵐ − qⁱ) in ℤ). |  |
 | [`LinearAlgebra.GeneralLinear`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/GeneralLinear.agda) | `gl-card : + length (GLs n) ≡ F n n`; `invertible⇔rank`. |  |
 | [`LinearAlgebra.GaussianBinomial`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/LinearAlgebra/GaussianBinomial.agda) | `grassmann-count : + rref-count n r * F r r ≡ F n r`. |  |
@@ -208,16 +203,12 @@ Origin: the Lean code, paper or textbook cited in the comments of the module. A 
 
 ## Evaluation at distinct nodes and SmallWood-style views
 
-| Module | Result and limitations | Origin |
-|---|---|---|
 | [`Arithmetic.RectangularVandermonde`](../src/Arithmetic/RectangularVandermonde.agda) | `right-inverse : Vw · Nw ≋ I` and `surjective`: for d unit-separated nodes (`Sep`; over a field, distinct nodes) and d + k coefficients, every table of d values is the evaluation of an explicit polynomial (interpolant padded with zeros). Square case and injectivity on d coefficients: [`Arithmetic.VandermondeInverse`](../src/Arithmetic/VandermondeInverse.agda) (`VN`, `NV`, `V-inj`); injectivity with at least as many nodes as coefficients: `Polynomial.Roots.roots-bound`. Limitation: nodes must satisfy `Sep` (unit differences). |  |
 | agda-probability (unmerged branch `smallwood-affine-view`) `Matrix.ImageFactorization` | `image⇒factor`, `factor⇒image`: im A ⊆ im M (every column A·V equals M·Y) iff A = M·T. Any semiring; explicit T from the witnesses for unit columns. |  |
 | agda-probability (unmerged branch `smallwood-affine-view`) `Probability.AffineViewTranslation` | `translate-view`, `translate-view-constrained`, `shift-from-factor`: for views A·w + M·r with r uniform on Kᶜ (K finite commutative ring), if A·w′ = A·w + M·t then the test sums of the views of w and w′ are equal; with coins conditioned on C·r = c₀ the same holds when C·t = 0. Finite-count identities; no complexity claim. |  |
 
 ## Graded Künneth, flag tables and rank (ATG and agda-linear-algebra)
 
-| Module | Result and limitations | Origin |
-|---|---|---|
 | [`Lattice.PermutationTable`](../src/Lattice/PermutationTable.agda) | For a `Table n R`: rows and columns of the mixed difference sum to 1, giving an injective u; `rank-step`: R i k + [u i < k] = 1 + R (i+1) k. |  |
 | [`Lattice.FlagTableRealization`](../src/Lattice/FlagTableRealization.agda) | `flag-table`: two complete flags, each given by one equation per step, form a `Table`. `self-minimum`: dim(F_i ∩ G_j) ≤ dim(F_i ∩ F_j), so G = F is the minimum in the order of `TableBruhat`. |  |
 | [`Lattice.FlagEquations`](../src/Lattice/FlagEquations.agda) | `flag-equations`: every complete flag (decreasing kernels with dim F_i + i = n) is cut out by one equation per step; `intersection`: its intersection dimensions are those of that table. |  |
@@ -303,8 +294,6 @@ and classical case splits.
 
 ## Arithmetic bookkeeping: energy, splits, corrections and projections
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.DenominatorLoss`](../src/Arithmetic/DenominatorLoss.agda) | `denominator-loss`: for `b ≤ q`, a residual `z = 2^q · g` scaled by any integer `a` gives `a·z = 2^b·(2^(q−b)·(a·g))`; `denominator-loss-boundary` (`b = q`); `denominator-loss-sum`, the same for a finite sum `Σ aᵢgᵢ` at common `b`, `q`. Ring identity `2^q = 2^b·2^(q−b)` composed with associativity and commutativity; reuses `^-+` from `Matrix.DivisibilityBudget`. | [OpenAI, *Arithmetic tensor geometry* (AI paper)](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf) |
 | [`Arithmetic.MeanBlock`](../src/Arithmetic/MeanBlock.agda) | For `c : Fin (suc m) → ℕ`: `least` (an `argmin` entry is ≤ every entry); `mean-block`: `v · Σc ≤ n · u` implies `v · c(argmin c) ≤ u` (a least entry is at most the mean `u/v`, stated without division); `mean-index`, the dependent-pair form. Nonemptiness of the family is required; positivity of `v` is not. | [OpenAI, *Arithmetic tensor geometry* (AI paper)](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf#page=31) |
 | [`Arithmetic.EnergyScale`](../src/Arithmetic/EnergyScale.agda) | `energy-scale`: `energy (t · A) ≡ t² · energy A` for integer matrices, `energy` being `Matrix.Frobenius.energy` (agda-linear-algebra, pinned commit `e1633a8a3b0fa7303aada1072b2a004b98fa9303`) instantiated at the integers. |  |
@@ -1026,14 +1015,10 @@ challenge.
 
 ## Cut geometry over ℚ
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.PolygonRotate`](https://github.com/verify-right/agda-convex-geometry/blob/develop/src/Arithmetic/PolygonRotate.agda), [`Arithmetic.PolygonRotateExample`](../src/Arithmetic/PolygonRotateExample.agda) | `vertices-split`, `rotate-closed`, `dropZero-vertices`, `normalise-hull`: rotating a closed walk and removing zero edges keep its vertex set (moved start p + Σc). Not proved: computing the rotation (cyclic-convexity test) and the up/lo split; the rotation certificate `d ++ c ≡ edges P` is a hypothesis. |  |
 
 ## Convex calculus, cube combinatorics (Agda 2.10.0 checks)
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.SubsetComplex`](../src/Arithmetic/SubsetComplex.agda) | Link of a face in a subset complex: `lk`, `lk-lk`, `lk-maximal⁺`/`⁻`, `generated?`. Rank and support are not done. |  |
 | [`Arithmetic.CubeBasics`](https://github.com/verify-right/agda-probability/blob/develop/src/Arithmetic/CubeBasics.agda), [`Arithmetic.CubeSlicing`](../src/Arithmetic/CubeSlicing.agda), [`Arithmetic.CubePerturb`](../src/Arithmetic/CubePerturb.agda) | Boolean cube: `flip`, adjacency, Hamming distance; affine forms, `ℓ-flip`, `Sliced` (strict opposite signs), `not-sliced-zero`; `perturb-forms`, `sliced-perturb`. |  |
 | [`Arithmetic.CubeSums`](../src/Arithmetic/CubeSums.agda), [`Arithmetic.CubeWalsh`](../src/Arithmetic/CubeWalsh.agda) | Walsh–Hadamard transform over ℚ: character orthogonality, `W∘W = 2ⁿ·id`, polarized Parseval. |  |
@@ -1045,8 +1030,6 @@ challenge.
 
 ## Multilinear polynomials, influence, correlation, layer systems
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.CubeMultilinear`](../src/Arithmetic/CubeMultilinear.agda) | ML-1: `eval` (zeta transform) and `mobius` are mutually inverse (`eval-mobius`, `mobius-eval`) on the Boolean cube over ℚ; `eval-inj` (uniqueness of the multilinear representative); `mono-idem`, `mono-mul`; degree predicate `Deg≤`. |  |
 | [`Arithmetic.CubeInfluence`](../src/Arithmetic/CubeInfluence.agda), [`Arithmetic.CubeDegree`](../src/Arithmetic/CubeDegree.agda) | WA-4: `influence-identity` (2ⁿΣₓ(Δᵢf)² = 4Σ_{S∋i}(Wf S)²), `total-influence-bound` (ΣᵢΣₓ(Δᵢf)² ≤ 4k·Σf² when Wf vanishes above weight k); `eval-Fdeg` (multilinear degree ≤ k ⇒ Fourier degree ≤ k); PAR-1 `parity-degree`: no multilinear P of degree < n has 0 < χ_{[n]}(x)·P(x) at every x. Not proved: the converse degree comparison. |  |
 | [`Arithmetic.CubeRestrict`](../src/Arithmetic/CubeRestrict.agda) | CUBE-RES: restricting a polynomial to a subcube does not raise its degree; `restrict-sliced`; `parity-not-affine`: no affine form on a square has the sign of parity. One coordinate at a time. |  |
@@ -1057,8 +1040,6 @@ challenge.
 
 ## Counting, valuations, cost inversion
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.Multinomial`](../src/Arithmetic/Multinomial.agda), [`Arithmetic.TypeCounting`](../src/Arithmetic/TypeCounting.agda) | TY-1: multinomial as iterated binomials, `multinomial-factorial` (multinomial ms · ∏ mᵢ! ≡ (Σ ms)!). TY-2: `binomial-term-bound` (C(a+b,a)·aᵃ·bᵇ ≤ (a+b)^(a+b)), `type-count-bound` (multinomial ms · ∏ mᵢ^mᵢ ≤ (Σ ms)^(Σ ms)). Not proved: the lower bound TY-3. | Stanley, *Enumerative Combinatorics* |
 | [`Arithmetic.FrobeniusMultinomial`](../src/Arithmetic/FrobeniusMultinomial.agda) | WJ-2: `prime-power-binomial` (p ∣ C(p^v, m) for 0 < m < p^v), `frobenius-multinomial` (Σ ds ≡ p^v with at least two positive parts gives p ∣ multinomial ds). |  |
 | [`Arithmetic.CostInversion`](../src/Arithmetic/CostInversion.agda) | NW-5 over ℤ: `second-difference` (D(s+1) − 2D(s) + D(s−1) ≡ 2·mass s), `mass-separates`, and `single-cost-collision`: positions (−2,−1,1,2) with weights (−1,−1,1,1) and (−2,0,0,2) have the same D 0, so the first difference alone does not determine the measure. | Eto, *The Integers We Thought We Knew* |
@@ -1068,8 +1049,6 @@ Not proved: QI-1 (divided differences at distinct nodes, cleared form). The miss
 
 ## Exchange identities and residuation
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.PluckerExchange`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Arithmetic/PluckerExchange.agda), [`Arithmetic.PluckerExchangeExample`](../src/Arithmetic/PluckerExchangeExample.agda) | VM-1, over any commutative ring, with rows and φ(t) = `D (t ∷ s)`: `plucker` (Σₖ sgn k · D(tₖ ∷ s) · D(del ts k) ≈ 0 for m + 2 rows of length m + 1) and `exchange` (D(a ∷ s)·D B ≈ Σⱼ sgn j · D(Bⱼ ∷ s)·D(a ∷ del B j)). Proof: the signed form is alternating and multilinear, and such a form on more than m rows of Rᵐ vanishes (`alt-ml-vanish`); it uses `Matrix.CauchyBinet.Multilinear` and `Matrix.Determinant.Sign.sort-classify`, not cofactor expansion. The private `ml-*` closure lemmas of `Matrix.CauchyBinet` are copied, since they are not exported. |  |
 | [`Arithmetic.ValuatedExchange`](../src/Arithmetic/ValuatedExchange.agda) | VM-2: `exchange-nondivisible`: for any q : ℤ, if q ∤ D(a ∷ s)·D B then some j has q ∤ D(Bⱼ ∷ s)·D(a ∷ del B j); `exchange-nondivisible-power` for q = p^k. Not proved: the refinement that j lies in B₂ ∖ B₁ (needs rows indexed by a set), VM-3 (the two-sided weighted exchange statement is not yet precise). |  |
 | [`Lattice.Residuation`](../src/Lattice/Residuation.agda), [`Lattice.ResiduationExample`](../src/Lattice/ResiduationExample.agda) | LT-1: for a monotone α on enumerated lattices with α(x ∨ y) ≤ αx ∨ αy and α⊥ least, the transfer of F relative to B is the join of the admissible elements: `transfer-sound` (x ≤ transfer ⇒ x ≤ F ∧ α x ≤ B) and `transfer-complete` (the converse, for enumerated x). Example: ℕ with α n = n ∸ 2, `transfer 5 1 = 3`. The ℤ/6 subgroup-lattice witness is not built. |  |
@@ -1078,8 +1057,6 @@ Not proved: QI-1 (divided differences at distinct nodes, cleared form). The miss
 
 All modules below check with exit status 0.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Algebra.TripartiteMargins`](../src/Algebra/TripartiteMargins.agda) | TM-1: `boundary-margins`: ∂₂T = (M₁T, −M₂T, M₃T), with ∂₂ the linear extension of the simplex boundary; `cycle⇒margins`, `margins⇒cycle`. | Tomov, *Arithmetic tensor geometry and algebraic topology* |
 | [`Arithmetic.AnchorExtension`](../src/Arithmetic/AnchorExtension.agda) | TM-2: per axis, `π·E≋I` and `E-π-zero-sum`; over three axes `restricts-extension` and `restricts-deletion` give Y ≼ EY ≼ Y in `Tensor.Restriction.Restricts`, over any commutative ring. | Tomov, *Arithmetic tensor geometry and algebraic topology* |
 | [`Algebra.TripartiteCycles`](../src/Algebra/TripartiteCycles.agda) | TM-3: `difference⇒cycle`, `cycle⇒difference` (the difference group equals the cycle group); `fibre⇒`, `fibre⇐` (tables with the margins of V are exactly V + T with T a cycle). | Tomov, *Arithmetic tensor geometry and algebraic topology* |
@@ -1088,8 +1065,6 @@ Not proved: RD-1. It does not follow from `RankLossBudget.rank-loss-budget` (no 
 
 ## Boolean quotient, cylinders, interpolation at unit-separated nodes
 
-| Module | Result | Origin |
-|---|---|---|
 | `Polynomial.BooleanQuotient` (library agda-polynomial-algebra) | CY-1a, over any commutative ring, for evaluation points with idempotent coordinates: `reduce-eval` (reduction modulo xᵢ² = xᵢ preserves value), `monoEval-bmul`, `mono-mul`, `mono-idem`. The ℚ proofs in `Arithmetic.CubeMultilinear` are not yet replaced by these. |  |
 | [`Tensor.Cylinder`](../src/Tensor/Cylinder.agda) | CY-1b: a cylinder in block i is a factor on `Rest i`; `add` (r + r′ terms), `mul` (r·r′ terms), `block-substitute`, `const`, `scale`, with term counts. The non-cylinder after mixing blocks is a computation only; a proof needs function extensionality. `block-permute` is not proved. |  |
 | [`Tensor.CylinderUniversal`](../src/Tensor/CylinderUniversal.agda) | CY-1c: `universal`: for T ≥ 2 every f is a cylinder with \|X₂\| terms, given a duplicate-free enumeration of block 2, decidable equality there, and the explicit extensionality hypothesis `cong-f`. |  |
@@ -1099,8 +1074,6 @@ Not proved: RD-1. It does not follow from `RankLossBudget.rank-loss-budget` (no 
 
 All modules below check with exit status 0. Several live here for lack of another worktree and import nothing from the cut-geometry modules.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Tensor.PartitionMask`](../src/Tensor/PartitionMask.agda), [`Tensor.PartitionRank`](../src/Tensor/PartitionRank.agda) | PR-1, over any commutative semiring: a term is a mask of legs, a table on the masked legs and a table on the rest; `PR r T` is a length-r sum of terms; `PR-cong`, `PR-zero`, `PR-+` (lengths add), `PR-rows` (every tensor has `PR m` for first dimension m). |  |
 | [`Tensor.PartitionRankRestrict`](../src/Tensor/PartitionRankRestrict.agda) | `act-term`, `act-+`, `act-zero`; `PR-restrict`: `PR r F → PR r (act Λ F)`. |  |
 | [`Tensor.PartitionRankExtension`](../src/Tensor/PartitionRankExtension.agda), [`Tensor.PartitionRankEffectiveExtension`](../src/Tensor/PartitionRankEffectiveExtension.agda) | PR-2a: from a ring map ι, a basis with coordinates and an F-linear λ′ with λ′(ι 1) = 1: `extend : PR_F r T → PR_E r (ι T)`, `descend : PR_E r U → PR_F (r·n) (λ′ U)`, `descendι`. Instance for `EffectiveFiniteExtension` (basis element equal to 1 is a hypothesis; holds for the F₄ basis (1, ω)). Analytic rank (PR-2b) is research. |  |
@@ -1110,8 +1083,6 @@ All modules below check with exit status 0. Several live here for lack of anothe
 
 ## Divided differences, bias of sums and restriction, bordered minors
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Tensor.CylinderPermute`](../src/Tensor/CylinderPermute.agda) | `block-permute π : Cyl U f → Cyl U (f ∘ permPt π)` with equal term counts, for uniform blocks X i = B; `prodF-perm`. Dependent blocks are not covered. |  |
 | `Polynomial.UnitNodeCoefficients` (library agda-polynomial-algebra), additions | `inverse-vandermonde` (Σⱼ N_kj θⱼ^m ≈ [k = m] for m < n), `coeff-affine` (coeff_k H ≈ Σⱼ N_kj g(θⱼ) when g agrees with H pointwise and H has fewer than n coefficients). |  |
 | [`Counting.CountConvolution`](../src/Counting/CountConvolution.agda), [`Tensor.AnalyticBiasSum`](../src/Tensor/AnalyticBiasSum.agda), [`Tensor.AnalyticBiasF2`](../src/Tensor/AnalyticBiasF2.agda) | `count-convolution`: #{(a,b) : f a + g b = c} = Σ_k #{f = k}·#{g = c − k}; `zero-sum`: Zero(F ⊞ G) = Σ_k Dist F k · Dist G (−k) for F(x) + G(y) over any Fin q; over F₂ `bias-⊞-cleared` (2·ZeroSum − N₁N₂ = (2·Dist F 0 − N₁)(2·Dist G 0 − N₂)) and `character-sum`. Not proved for p > 2: the cleared character form q·Zero − N = Σ_{ψ≠1} Σ_x ψ(F x) needs the group ring ℤ[x]/(x^p − 1). |  |
@@ -1123,8 +1094,6 @@ All modules below check with exit status 0. Several live here for lack of anothe
 
 All modules below check with exit status 0.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Fin.SelectionSort`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Fin/SelectionSort.agda), [`Matrix.DirectSum`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Matrix/DirectSum.agda), `Algebra.SpecializationProfile.DirectSum` | RP-3a: `sorting w` (nondecreasing e with mutually inverse position and rank bijections); rectangular `dsum` with `dsum-equivalent`; `direct-sum-profile`: rank adds, and the σ-list of A ⊕ B is the sorted merge of the two lists. |  |
 | [`Arithmetic.RankDrop`](../src/Arithmetic/RankDrop.agda) | RD-1 (part): with `count p ds` = #{j : p ∣ dⱼ}: `count-divides` (p^count ∣ ∏ ds), `count≤weight` (count ≤ v_p(∏ ds)), `count≡defect`, `count-budget`; `Selected.rank-drop`: r^r·b² ≤ T^r with b = ∏_p p^count on the Smith pivots, for distinct primes and any nonzero r×r minor. Not proved: rank(A mod p) = q − count (needs a prime field on Fin p, rank invariance under column multiplication, and the rank of a rectangular diagonal matrix). |  |
 
@@ -1132,8 +1101,6 @@ All modules below check with exit status 0.
 
 All modules below check with exit status 0, except `Tensor.ZeroRank`, `Tensor.PartitionRankFactor` and `Tensor.HalvingDriverMatrix`, whose check was still running when this section was written.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Algebra.ResourceObservation`](../src/Algebra/ResourceObservation.agda) | TC-1: a certificate type over a partially ordered grade monoid; witnesses carry slack, so `relax` is free; `Minimal` is the canonical grade (`minimal-unique`); `minimal-≤-compose`: a composite of minimal certificates only bounds the composite's minimal grade; `Closed₂ op ⊙` (`compose-mono`), `Closed₁`, and `Additive` operations with `unit-left`, `unit-right`, `assoc-compose`, `fold-++`. |  |
 | [`Tensor.PartitionRankObservation`](../src/Tensor/PartitionRankObservation.agda), [`Matrix.SparseFactorObservation`](../src/Matrix/SparseFactorObservation.agda), [`Tensor.CylinderObservation`](../src/Tensor/CylinderObservation.agda) | Instances: partition rank (grade +; restriction keeps the grade), sparse factors (grade (r, s); ⊞ is (r+r′, s+s′), Hadamard (rr′, s+s′), product (r′+r, ss′)), cylinders (add r+r′, multiply r·r′, substitution keeps r). No interchange between ⊞ and Hadamard is claimed. |  |
 | [`Algebra.SpecializationProfile.Observation`](../src/Algebra/SpecializationProfile/Observation.agda) | `dsum-presented`, `kron-presented`: the canonical generating polynomial of A ⊕ B and A ⊗ B, separated from witness-dependent presentations. Not proved: a composite presentation of A ⊕ B built from presentations of the factors; it needs permutation invariance of `Fin.SelectionSort.Sorting`. |  |
@@ -1147,8 +1114,6 @@ All modules below check with exit status 0, except `Tensor.ZeroRank`, `Tensor.Pa
 
 All modules below check with exit status 0.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Algebra.SpecializationProfile.Presented`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/SpecializationProfile/Presented.agda), [`Algebra.SpecializationProfile.PresentedObservation`](../src/Algebra/SpecializationProfile/PresentedObservation.agda) | `profile-reindex`; `dsum-compose` and `kron-compose`: a presentation of A ⊕ B (of A ⊗ B, with pairwise sums) built from presentations of the factors in any order; `profile-observation`: a resource observation over matrices of any shape, with grade ℕ-po; `dsum-closed` has grade +, `kron-closed` has grade ·. |  |
 | [`Arithmetic.FinPrimeField`](https://github.com/verify-right/agda-number-theory/blob/develop/src/Arithmetic/FinPrimeField.agda) | For a prime p = 2 + k: `Fin p` is a commutative ring with propositional equality (`isCommutativeRing`) with `inverse` of nonzero elements and `nontrivial`, transported from `Modular.Ring` and `Prime.Field`. This is the input format of `LinearAlgebra.RankMono` and `RankTranspose`. |  |
 
@@ -1156,8 +1121,6 @@ All modules below check with exit status 0.
 
 All modules below check with exit status 0; the rank-over-`Fin p` modules (`SparseNullity` onwards) were still checking when this section was written.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Lattice.ResiduationLift`](../src/Lattice/ResiduationLift.agda) | LT-2: `image-≤`: α(transfer F b) ≤ b ∧ α F always; `image-≈`, `image-≈′`: equality under an explicit `Lifting F b` (every y ≤ b ∧ α F is α x for some x ≤ F) and a `covers` hypothesis. The counterexample without lifting (α n = 2n, F = b = 3) is described in the header only. |  |
 | [`Tensor.WeightedIncidence`](../src/Tensor/WeightedIncidence.agda) | FI-2: with LA·A = I, LB·B = I and cm e · w e = q for each e, `Restricts (Tw A B w) (Δ₃ q)` where Tw A B w (i, e, j) = A i e · w e · B j e; the restriction maps are (LA, diag cm, LB). The middle map is diag(cm), not the identity. |  |
 | [`Arithmetic.TypeCountingLower`](../src/Arithmetic/TypeCountingLower.agda) | TY-3: `lower-bound`: m^m ≤ (m+1)^N · multinomial ms · ∏ mᵢ^mᵢ for every list (m = Σ ms, N the number of parts), by binary induction with the ratio identity (`ratio`, `up`, `down`, `mode`, `binomial-sum-bound`). |  |
@@ -1169,16 +1132,12 @@ All modules below check with exit status 0; the rank-over-`Fin p` modules (`Spar
 
 All modules below check with exit status 0.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Algebra.KernelRowsIndependent`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Algebra/KernelRowsIndependent.agda), [`Algebra.TripartiteRank`](../src/Algebra/TripartiteRank.agda) | TM-4: `independent`: for the Smith weak-kernel matrix K, c·K = 0 implies c vanishes at every zero row of D (U is invertible); `basis-cycles`, `basis-independent`, `basis-spanning`: the zero rows of D give a basis of the 2-cycles Z₂, so rank Z₂ = nullity of the margin matrix. `parity-cycle`: the parity table is a 2-cycle. The 2×2×2 claim nullity = 1 is stated as a type only (`Nullity-2-2-2`); no Smith form was evaluated. |  |
 
 ## Symbolic minors, character counting, prime-field power sums, ordered domains and radical towers
 
 All modules below check with exit status 0, except `Arithmetic.ClipPerimeter`, `ClipCutIdentity`, `ClipPerimeterTower` and `RadicalOrder`, which were still being rechecked after the last edit when this section was written.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.AnalyticBiasCharacter`](../src/Tensor/AnalyticBiasCharacter.agda) | Counting form over a finite field F_q: `character-orthogonality`: Σ_a #{x : a·h x = c} + Z = \|A\| + q·[c = 0]·Z with Z = #{h = 0}; `cleared-bias-⊞`: Σ_a (D_{aF} ⊛ D_{aG})(c) + Z(F ⊞ G) = \|A\|·\|B\| + q·[c = 0]·Z(F ⊞ G). No roots of unity are used. Not proved: the ring-valued reading over ℤ[ζ_p]. |  |
 | `Polynomial.PowerSum` (library agda-polynomial-algebra), [`Arithmetic.FinPrimeFieldPowerSum`](../src/Arithmetic/FinPrimeFieldPowerSum.agda) | CY-2(b) for a prime field: `power-sum`: Σ_{i<p} (ι i)^m = 0 for m + 1 < p; `sum-eval`; `value-at-0`: f(0) + Σ_{0<i<p} f(ι i) = 0 for length f < p; `constant-term` over `Fin p`. The bound is sharp over F₅. Not proved for F_q with q = p^r. |  |
 
@@ -1186,15 +1145,11 @@ All modules below check with exit status 0, except `Arithmetic.ClipPerimeter`, `
 
 All modules below check with exit status 0.
 
-| Module | Result | Origin |
-|---|---|---|
 
 ## Cut-off side generators, graphic matroids, slice rank
 
 All modules below check with exit status 0.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Combinatorics.FinCount`](../src/Combinatorics/FinCount.agda), [`Combinatorics.GraphicRank`](../src/Combinatorics/GraphicRank.agda) | FI-3, graphic matroid on `List (Fin n × Fin n)` with a union-find labelling: `Forest` is an inductive type with a Kruskal step; `rank-cnt`: rank E + #components = n; `forest⇒rank≡length`, `rank≡length⇒forest`; `rank-mono`; `augment`: forests F, F′ with \|F\| < \|F′\| give an edge e ∈ F′ with Forest (e ∷ F), computed. |  |
 | [`Combinatorics.GraphicIntersection`](../src/Combinatorics/GraphicIntersection.agda) | `common-≤`: for a common forest I of two graphic matroids on one ground list S and any Boolean selection p, \|I\| ≤ rank_A(p-part of S) + rank_B(complement part). This is the easy direction of Edmonds' matroid intersection theorem. The equality needs the exchange-graph augmenting path argument and is not proved. |  |
 | [`Tensor.SliceRank`](../src/Tensor/SliceRank.agda) | Slice rank of a 3-tensor over a semiring: `restrict-slice` (non-increasing under restriction), `slice≤ˣ`, `slice≤ʸ`, `slice≤ᶻ` (at most each dimension), `diagonal≤` (the diagonal tensor Δ_d has slice rank at most d), `slice≤0`. Definition after Tao's symmetric formulation of the capset bound. Lower bound: see `Tensor.SliceRankLower`. | [terrytao.wordpress.com](https://terrytao.wordpress.com) |
@@ -1204,8 +1159,6 @@ All modules below check with exit status 0.
 
 All modules below check with exit status 0.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.ValuatedMatroidLocal`](../src/Arithmetic/ValuatedMatroidLocal.agda), [`ValuatedMatroidWeights`](../src/Arithmetic/ValuatedMatroidWeights.agda), [`ValuatedMatroidSearch`](../src/Arithmetic/ValuatedMatroidSearch.agda) | VM-3. `local⇒global′`: for a valuation obeying the simultaneous exchange axiom f(B₁−i+j) + f(B₂−j+i) ≤ f B₁ + f B₂, a basis that no single exchange improves is globally minimal. Modular weights cancel, so `λ·v + wt` obeys the axiom. `optimum`: strictly improving local search, step bound from the distance to a lower bound; no polynomial-time claim. |  |
 | [`Arithmetic.WeightedMinorComparison`](../src/Arithmetic/WeightedMinorComparison.agda) | Integer form of the weighted-minor adelic comparison. `Comparison.product-divides`: for a basis B of maximal score J₀ and losses e_p = J₀ − Δ_p, the product of p^(e_p) over distinct primes divides det B (coprime prime powers; any valuation with p^(v n) ∣ n). `Attainment.local-max`, `global-max`: scores T·\|B' ∩ B₀\| make B₀ optimal at every place with v_p(det B₀) ≤ T, so the bound is attained for finite P. Example [2 1], x = (3,0): J₀ = 3, Δ₂ = 2 (`WeightedMinorComparisonExample`). Does not resolve Gaussian frames. |  |
 | [`Arithmetic.WeightedPrefixAbel`](../src/Arithmetic/WeightedPrefixAbel.agda) | `weighted-prefix`: if Σ_{i<k} b_i ≤ Σ_{i<k} a_i for k ≤ n and the integer weight w decreases on [0,n] with w_n ≥ 0, then Σ_{j<n} w_j b_j ≤ Σ_{j<n} w_j a_j. Abel summation via `projection-abel`; the vanishing endpoint E_n = 0 of `Finite.Abel.abel` is not needed. Applies to the weighted prefix valuation bound with decreasing weights. |  |
@@ -1214,6 +1167,11 @@ All modules below check with exit status 0.
 | [`Arithmetic.PrefixValuationBound`](../src/Arithmetic/PrefixValuationBound.agda) | `cofactor-valuation`: a nonzero determinant has a nonzero first-row cofactor of no larger valuation. `least-minor`: a k-minor on fixed columns J with valuation ≤ v(d), d the gcd of those minors. `Descent.descend`: if every nonzero k-minor has a column of score at most g, a k-minor of score t gives a (k−1)-minor of score t − g, so D_k ≤ D_{k−1} + g. Valuations are abstract (pw w ∣ n, maximality). |  |
 | [`Arithmetic.PrefixProfileBound`](../src/Arithmetic/PrefixProfileBound.agda) | `prefix-bound`: for k ≤ N, from D_{k+1} ≤ D_k + g_k and Σ_{i<k} g_i − V_k ≤ D_k, the profile l_k = D_{k+1} − D_k satisfies l_k ≤ g_k and 0 ≤ Σ_{i<k}(g_i − l_i) ≤ V_k. `weighted-lower`, `weighted-upper`: the same for decreasing nonnegative integer weights, by `weighted-prefix`. |  |
 | [`Arithmetic.PrefixMatrixBound`](../src/Arithmetic/PrefixMatrixBound.agda) | `Greedy.matrix-prefix-bound`: for an integer matrix A, column scores x, kept columns c_k and d_k the gcd of the minors on columns c_0..c_{k−1}, the maximal scores D_k (`best`, by `argmax`) satisfy the step and lower hypotheses of `prefix-bound`. The lower bound uses `least-minor` (a minor with valuation ≤ v(d_k)); the step uses `descend` under a threshold hypothesis. |  |
+| [`Arithmetic.GreedyTopMinor`](../src/Arithmetic/GreedyTopMinor.agda) | `loss-lower`, `loss-upper`: for an integer matrix with column scores, greedy grades g and penalty t, 0 ≤ Σ_{i<k}(g_i − λ_{p,i}) ≤ t·v_p(Δ) for every nonzero k-minor Δ whose columns have score Σ_{i<k} g_i. `budget-loss`: for distinct primes, Π_p p^{Σ_{i<k}(g_i − λ_{p,i})} ≤ |Δ|^t with one Δ for all primes (`PrimeBudgetBound.chebyshev`). No concavity used. |  |
+| [`Arithmetic.GreedyDomination`](../src/Arithmetic/GreedyDomination.agda) | `column-subset`: any s columns of a nonzero k-minor carry a nonzero s-minor. `dominate`: among any s+1 columns of a nonzero minor one has score ≤ g_s (greedy grades dominate independent sets componentwise). |  |
+| [`Arithmetic.LeftFrameMinors`](../src/Arithmetic/LeftFrameMinors.agda) | `transfer`: a common divisor of the k-minors of A on columns J divides those of L·A (Cauchy–Binet). `back`: a common divisor of those of L·A divides det(L)^k·det A_{I,J} (coadjugate). |  |
+| [`Arithmetic.LeftFrameInvariance`](../src/Arithmetic/LeftFrameInvariance.agda) | `down`, `up`: nonzero k-minors of A and L·A on the same columns have matching minimal p-adic valuation when p ∤ det L (`up` needs it, `down` does not). `profile-invariant`: column-scored profiles D_k(A) = D_k(L·A) at p when p ∤ det L. |  |
+| [`Arithmetic.FrameChangeBound`](../src/Arithmetic/FrameChangeBound.agda) | `frame-change`: if h′ i − c ≤ h j + t·v_p(E i j) on nonzero entries, each nonzero minor (I, J) of E·A has a nonzero minor (K, J) of A with score_{h′}(E·A) ≤ score_h(A) + k·c; from `MinorRowOperation.multiplier-reach`. |  |
 | [`Arithmetic.MinorRowOperation`](../src/Arithmetic/MinorRowOperation.agda) | `multiplier-reach`: for E (p × m) with the entry condition h′ i ≤ h j + t·v(E i j) on nonzero entries and a nonzero minor det (E·A)_{I,J}, some word K has det A_{K,J} ≠ 0 and the score of (I, J) in E·A is at most the score of (K, J) in A. Proof by the Cauchy–Binet expansion (`expand-minor`, `product-expansion`), a decidable search over words (`words-dec`) and `pw-mul`; no minimum over words is taken. Uses the extra hypothesis `pw-mul : pw(w+w′) ∣ pw w · pw w′`. Also `bound`, `box-∣`, `arith-lemma`. |  |
 | [`Arithmetic.MinorRowOperation`](../src/Arithmetic/MinorRowOperation.agda) (row operations) | `elem d s c` is I + c·e_{d,s} (add c times row s to row d, d ≠ s). `elem-inv`: (I + (−c)e_{d,s})·(I + c e_{d,s}) = I. `elem-entry`: E satisfies the entry condition when h d ≤ h s + t·v(c). `rowop-left`, `rowop-right`: a nonzero minor of E·A is dominated by one of A, and conversely (the second uses E′ = elem d s (−c) and `v-neg-all`). `rowop-bounded→`, `rowop-bounded←`: the score bounds of A and E·A agree for every s′; `rowop-nonzero→`, `rowop-nonzero←`: nonzero k-minors correspond. |  |
 | [`Arithmetic.MinorRowOperation`](../src/Arithmetic/MinorRowOperation.agda) (column operations) | `col-det`, `minor-transpose`, `score-transpose`, `score-col`: the minor of A·(elem d s c)ᵀ on rows I, columns J equals the minor of elem d s c·Aᵀ on rows J, columns I (`det-transpose`). `colop-bounded→`, `colop-bounded←`: equal score bounds of A and A·(elem d s c)ᵀ for every s′ (column op adds c times column s to column d; hypothesis x d ≤ x s + t·v(c)). `colop-nonzero→`, `colop-nonzero←`: nonzero k-minors correspond. |  |
@@ -1249,16 +1207,12 @@ All modules below check with exit status 0.
 
 Checked with exit status 0 by the coordinator (Agda 2.10, `--safe --without-K`): every module in this section except those marked *worker-checked*.
 
-| Module | Result | Origin |
-|---|---|---|
 | TrianglePrice audit | `TrianglePrice.Prices.perimeter`: δ ∙ δ ≤ ab ∙ (bc ∙ ca), conditional on a restriction-monotone price F, the wire law as a lower bound, an upper bound by a grouping sequence L with L 1 ≤ ab ∙ (bc ∙ ca), and `Archimedean`. No Behrend density is used. No concrete preflat price instantiates it. |  |
 
 ## Archimedean towers, perimeter monotonicity, hull polygons, A.10 reduction
 
 *Worker-checked* (exit 0 reported, coordinator recheck pending in the integration sweep): `A10Finite`, `PlanarHullCollinear`/`Example`, `RankPriceEPRSites`, `RankPriceMeanWidthGap`.
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.SubsetComplexRank`](../src/Arithmetic/SubsetComplexRank.agda) | `Rank K r` (largest face has r elements) and `Supp K i` ({i} is a face): uniqueness, monotone under inclusion and links, `Rank-Vert` (full simplex on S has rank \|S\|). |  |
 | [`Arithmetic.RankPriceDiagonal`](../src/Arithmetic/RankPriceDiagonal.agda), [`RankPriceEPRSites`](../src/Arithmetic/RankPriceEPRSites.agda), [`RankPriceMeanWidthGap`](../src/Arithmetic/RankPriceMeanWidthGap.agda) | The site-rank price of the diagonal ⟨q⟩ at the square placement is q⁴ (`price-diag4`). Site ranks: U = (2,2,1,1), V = (1,1,2,2), U⊕V = (3,3,3,3), U⊗U = (4,4,1,1). The product price fails ⊕-additivity (81 ≠ 8) and normalisation; geometric mean fails ⊕; arithmetic mean fails ⊗; max fails ⊕. 4 − 2√2 > 0: the model's copy charge exceeds the mean-width value w(y□) = 2√2. |  |
 
@@ -1266,15 +1220,11 @@ Checked with exit status 0 by the coordinator (Agda 2.10, `--safe --without-K`):
 
 Rechecked by the coordinator with exit 0: `A10Compare`, `A10Hull`, `A10Limit`, `EdgeCutChain`, `RatHullOf`, `A10FiniteExample`, `CutCrossHull`, `CutSeam`, `CutDataCrossings`, `CutData`, `CutDataOf`. Others in this section: exit 0 reported by the worker.
 
-| Module | Result | Origin |
-|---|---|---|
 
 ## Edge cuts on lists, towers, jet profiles
 
 Rechecked by the coordinator with exit 0: `MaskListBridge`, `EdgeCutChain`, `EdgeCutGeometry`, `EdgeCutPositive`, `EdgeCutPoints`, `EdgeCutHalf`, `EdgeCutCrossings`, `CutDataCrossings`, `ListPrice`, `ListUniverse`, `EdgeCutLists`, `RadicalLiftInjective`, `A10Towers`, `Algebra.JetProfile`, `Algebra.SpecializationProfile.Restriction`.
 
-| Module | Result | Origin |
-|---|---|---|
 
 | [`Arithmetic.EvalNaturality`](https://github.com/verify-right/agda-polynomial-algebra/blob/develop/src/Arithmetic/EvalNaturality.agda), [`Arithmetic.WittLength2`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Arithmetic/WittLength2.agda) | `eval-natural`: φ(eval p x) = eval (map φ p) (φ x) for a ring homomorphism φ (univariate). `WittLength2`: for a prime p, integral `S₁ = x₁ + y₁ + carry(x₀,y₀)` and `P₁ = x₀ᵖ y₁ + y₀ᵖ x₁ + p x₁ y₁` with `ghost-sum`, `ghost-prod` (w₁ is additive and multiplicative). The ring laws of W₂ over an arbitrary ring and the W₂(F₂) ≅ ℤ/4 regression (Python only) are not formalised; WJ-3 is not claimed. |
 | [`Algebra.ProfileMinRegression`](../src/Algebra/ProfileMinRegression.agda) | Regression on the real composition `_∙_` of `ResourceComposition`: for a = (5,0), b = (4,4), c = (3,0), a∙c = (5,0), b∙c = (7,4) and (min a b)∙c = (4,0) by `refl`; `min-not-achieved`: neither a∙c nor b∙c is ≤ (4,0). A componentwise minimum of two alternatives is not an achievable profile. `∙-mono-peak`, `∙-mono-retain`. |
@@ -1288,8 +1238,6 @@ Rechecked by the coordinator with exit 0: `MaskListBridge`, `EdgeCutChain`, `Edg
 | [`Finite.FiberSquareSigned`](../src/Finite/FiberSquareSigned.agda) | Signed fibre squares: `sfiber-bound` |Σ| ≤ fibre sum of |·|; `square-abs`; `vertical-signed` pasting. The converse of `square-abs` fails (column (1,−1) merged to a point); horizontal pasting open. |
 
 
-| Module | Result | Origin |
-|---|---|---|
 
 | `Algebra.SpecializationProfile.TorsionLength.δ-presentation` | For two Smith presentations of the same module (each factoring through the other), δ at the rank agrees: δ is the t-primary torsion length of the cokernel. Uses `δ-vsum` and `SmithLocalLength.local-length-presentation`; ref. Lang, *Algebra*, Ch. III §7, Ch. XIII §4. Does not yet relate δ to a `Sys` quotient count. |
 
@@ -1313,8 +1261,6 @@ Rechecked by the coordinator with exit 0: `MaskListBridge`, `EdgeCutChain`, `Edg
 
 ## Energy certificates and rank decay
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.EnergyCertificate`](../src/Arithmetic/EnergyCertificate.agda) | Rational certificates `RationalCertificate r` (`from-bound`) replacing exp and log; `power-comparison`, `rank-loss-certificate`. Eto, arXiv:2612.04265, Prop. 5.5. | [Eto, *The Integers We Thought We Knew*](https://hexagonmath.org/pdf/2612.04265v1#page=22) |
 | [`Arithmetic.EnergyRankDecay`](../src/Arithmetic/EnergyRankDecay.agda) | `rank-loss-energy`: from an energy bound at two sites to the geometric rank-decay hypothesis of `Arithmetic.RankDecayRatio`. Eto, arXiv:2612.04265, Prop. 5.5. | [Eto, *The Integers We Thought We Knew*](https://hexagonmath.org/pdf/2612.04265v1#page=22) |
 | [`Arithmetic.CrossingCompanion`](../src/Arithmetic/CrossingCompanion.agda) | `companion-cut`: the partial transpose of `flattenQ (eval g ∘ rev)` equals `flatten g`; `companion-bound`: its rank is ≤ `channels g`, for a cut `g`. Hint: `backwards` in `exists_rank_levelTerm_le` (abc-lean `FermionSplit.lean`). |  |
@@ -1322,13 +1268,10 @@ Rechecked by the coordinator with exit 0: `MaskListBridge`, `EdgeCutChain`, `Edg
 ### Additions (2026-12-25)
 
 | Module | Statement | Origin |
-|---|---|---|
 | [`Algebra.SubexponentialSequence`](../src/Algebra/SubexponentialSequence.agda) | Subexponential sequences used by `FermionLemmaB`. |  |
 
 ## Spectral-plane crossing estimates, partial transpose, flattening functoriality
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.CrossingGeometry`](../src/Arithmetic/CrossingGeometry.agda) | For `norm² u ≡ 1ℚ`, `norm² v ≡ 1ℚ` in ℚ²: `parallelogram-unit : norm² (comb t u s v) + norm² (comb t u (- s) v) ≡ 2ℚ * (t*t + s*s)` and `crossing-max : t*t + s*s ≤ norm² (comb t u s v) ⊎ t*t + s*s ≤ norm² (comb t u (- s) v)`. Squared statements; no square root. Planar Euclidean geometry only. |  |
 | [`Arithmetic.PriceGap`](../src/Arithmetic/PriceGap.agda) | Records `Price` (φ : T → ℚ, monotone under `≼`, subadditive on `⊕`) and `Exp` (`E (x+y) ≡ E x * E y`, `E 1ℚ ≡ 1ℚ + 1ℚ`, `E` reflects `≤`); `price-gap : E (c*L) ≤ φ target → target ≼ a ⊕ b → φ a ≤ E (c*(L−g)) → φ b ≤ E (c*(L−g)) → c*g ≤ 1ℚ`; `threshold`, the same with `g*(t+u) ≡ N` and `0 < t+u`, concluding `c*N ≤ t+u`. Hypotheses only: no model of `Price` or `Exp` is constructed. |  |
 | [`Arithmetic.StarNoSaving`](../src/Arithmetic/StarNoSaving.agda) | Star metric `d a b = w a + w b` on sites `S`, `w : S → ℚ`: `saving-formula : saving … ≡ - ((t + u + ρ) * (w C₁ + w C₂))` and `no-saving : 0ℚ ≤ t → 0ℚ ≤ u → 0ℚ ≤ ρ → 0ℚ ≤ w C₁ → 0ℚ ≤ w C₂ → saving … ≤ 0ℚ`. Star metrics only; nothing for general tree metrics or spectral realizability. |  |
@@ -1342,8 +1285,6 @@ These six modules are on develop (`b4bd76a`) and are not on this branch.
 
 All declarations below are conditional on the named hypotheses. None asserts that a spectral plane or a preflat exists.
 
-| Module | Statement | Origin |
-|---|---|---|
 | [`Arithmetic.SpectralCertificate`](../src/Arithmetic/SpectralCertificate.agda) | `SpectralCertificate P X`: `crossing-lower-bound`, `target-lower`, `no-decomposition`, with `NetworkFactorization` and the wire bounds as hypotheses. Existence (L1) and Theorem 1.2 are not claimed. |  |
 | [`Arithmetic.SpectralWireDischarge`](../src/Arithmetic/SpectralWireDischarge.agda) | `summand-bound`: `cor-3-3-general-length` plus a `WireRealization` (object map respecting restriction, EPR tensors below wires, `NetWire` pairs) gives `φ (obj A) ≤ E (k · dist)`, the upper-bound half of `NetworkFactorization`. It does not give `wire-lower` or the Diagonal base value; those stay hypotheses. |  |
 | [`Arithmetic.BinarySqueeze`](../src/Arithmetic/BinarySqueeze.agda) | If 2^a ≤ q^m < 2^(a+1), then ⟨2^a⟩ ≲ ⟨q⟩^{⊗m} ≲ ⟨2^(a+1)⟩ and `a·d ≤ m·F⟨q⟩ ≤ (a+1)·d` for d = F⟨2⟩ (`Tensors.squeeze`, `Prices.price-squeeze`); uniqueness of the price of ⟨q⟩ under an explicit `Arch`. |  |
@@ -1367,8 +1308,6 @@ These modules are on develop and are not on this branch.
 | [`Arithmetic.PreflatRank`](../src/Arithmetic/PreflatRank.agda) | Flattening rank on `PreflatWorld` at ℚ: `rankᵒ-restrict-mono` (monotone under `≲ᵒ`), `rankᵒ-kron` (multiplicative under `⊗ᵒ`), `rank-unit-≤`, `rank-unit` (`k ≡ 2`). Connects `TensorFlatteningMono.rank-act` and `TensorFlatteningKron.rank-kron` to the world. Not yet a preflat price: no carrier or `F`. |
 
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Matrix.RankFactorization`](https://github.com/verify-right/agda-linear-algebra/blob/develop/src/Matrix/RankFactorization.agda), [`Matrix.DyadicDeterminantBound`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Matrix/DyadicDeterminantBound.agda), [`Matrix.DyadicRankBound`](https://github.com/verify-right/agda-module-theory/blob/develop/src/Matrix/DyadicRankBound.agda) | BC-10 step 3, ℚ form. `rank-factorization A` gives J·F ≋ A over ℤ with `Rank (ι A) r` (Smith). `dyadic-bound`: 2ⁿ(q·s) ≤ 2ⁿ((b+q)·R)·∣det B₀∣ for det B₀ ≢ 0. `dyadic-rank-bound` takes `Rank Z₀ ρ`, ρ ≤ R, ι M = 2^b·Z₀, G₀ = 2^q·ι G. |  |
 | [`Arithmetic.LogCone`](https://github.com/verify-right/agda-convex-geometry/blob/develop/src/Arithmetic/LogCone.agda), [`LogConeSeparator`](https://github.com/verify-right/agda-convex-geometry/blob/develop/src/Arithmetic/LogConeSeparator.agda), [`LogConeBounds`](https://github.com/verify-right/agda-convex-geometry/blob/develop/src/Arithmetic/LogConeBounds.agda), [`LogConeGenerators`](https://github.com/verify-right/agda-convex-geometry/blob/develop/src/Arithmetic/LogConeGenerators.agda), [`PrimeExponent`](https://github.com/verify-right/agda-number-theory/blob/develop/src/Arithmetic/PrimeExponent.agda), [`PrimeProduct`](https://github.com/verify-right/agda-number-theory/blob/develop/src/Arithmetic/PrimeProduct.agda), [`NumberTheory.Valuation`](https://github.com/verify-right/agda-number-theory/blob/develop/src/NumberTheory/Valuation.agda) | Cone order on ℤ-vectors of prime exponents, generators λ(n)−λ(m) (n>m≥1). `≤-refl/trans/translate/cancel`, `separator : Separator Gen`, `≤-antisym-Gen`: antisymmetry by an integer functional (bit lengths of p^N, Bernoulli), no Fourier–Motzkin, no transcendence. `PrimeValuation` is a copy of `NumberTheory.Valuation` (agda-number-theory). ℤ coefficients only; ordered-domain generalisation not done. |  |
 
@@ -1779,7 +1718,6 @@ These modules are on develop and are not on this branch.
 ## [Finite determinant and rate bounds](FiniteBounds.md)
 
 | Module | Checked results | Origin |
-|---|---|---|
 | [Tensor.RationalBlocking](../src/Tensor/RationalBlocking.agda) | `word`, `power`, `double-limit` bound the word expansion and eliminate the two overheads under explicit hypotheses. |  |
 | [Tensor.RationalFlattening](../src/Tensor/RationalFlattening.agda) | `term-bound` applies the word estimate to a flattening term presented as a word. |  |
 | [Arithmetic.PriceGapObstruction](../src/Arithmetic/PriceGapObstruction.agda) | `no-doubling`, `no-rational-exp` exclude a total rational exponential with E(1) = 2. |  |
@@ -1798,8 +1736,6 @@ These modules are on develop and are not on this branch.
 
 ### Algebra
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Algebra.CatalyticSum`](../src/Algebra/CatalyticSum.agda) | Combine independently powered certificates for the terms of a sum. Related Lean statement in PaperLib, Order.IsCatalyticLe.add. `combine : ∀ {x y u v} → Cat x y → Cat u v → Cat (x + u) (y + v)`; `root : ∀ x y n → NZ x → Cat (pow x (suc n)) (pow y (suc n)) → Cat x y` |  |
 | [`Algebra.CatalyticSumList`](../src/Algebra/CatalyticSumList.agda) | Catalytic comparison of finite sums: `cat-sum : Pointwise Cat xs ys → Cat (sumL xs) (sumL ys)`; `cat-nat-mul : Cat x y → Cat (n·x) (n·y)` |  |
 | [`Algebra.AsymptoticComparison`](../src/Algebra/AsymptoticComparison.agda) | Strassen's asymptotic comparison a ≲ᵃ b: aⁿ ≲ f(n)·bⁿ for n ≥ 1 with f subexponential (Strassen 1988, "The asymptotic spectrum of tensors", §2; Lean: PaperLib/Algebra/Semiring/AsymptoticSpectrum.lean). `of-asymptoticLe : ∀ {a b} → AsymptoticLe R isPreorder mul-mono a b → a ≲ b`; `asymptotic-trans′ : ∀ {a b d} → AsymptoticLe R isPreorder mul-mono a b → AsymptoticLe R isPreorder mul-mono b d → AsymptoticLe R isPreorder mul-mono a d` |  |
@@ -1809,8 +1745,6 @@ These modules are on develop and are not on this branch.
 
 ### Arithmetic
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.BalancedBinaryType`](../src/Arithmetic/BalancedBinaryType.agda) | `balanced : ∀ n → 2 ^ (n + n) ≤ suc (n + n) * choose (n + n) n` |  |
 | [`Arithmetic.BinaryComparison`](../src/Arithmetic/BinaryComparison.agda) | A type certificate for (2 X^u)^(2n) against (X^v + X^w)^(2n). `binary : ∀ {S : List (Rule d)} (u v w : Word d) → Universal S (u ∙ u) (v ∙ w) → ∃ λ k → ∃ λ c → ∀ m → TypeBound S u v w c (m * suc k)` |  |
 | [`Arithmetic.IntegralFarkas`](../src/Arithmetic/IntegralFarkas.agda) | A rational cone derivation becomes a sum of input rows after multiplication by one positive integer. No division in the output. `clear : ∀ {S : List (Row n)} {r} → Der S r → ∃ λ d → Sum S (ν (suc d) ⊙ r)`; `alternative : (S : List (Row n)) → (∃ λ x → All (Sat x) S) ⊎ (∃ λ b → b < 0ℚ × Sum S (row 0ᵛ b))` |  |
@@ -1989,41 +1923,29 @@ These modules are on develop and are not on this branch.
 
 ### Combinatorics
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Combinatorics.BehrendSupply`](../src/Combinatorics/BehrendSupply.agda) | Behrend supply: a progression-free set of naturals in [0, (2H)^n) inside a sphere class. `ap-free : ∀ {n} (p q r : FP n) → vl p + vl r ≡ 2 * vl q → colour p ≡ colour q → colour r ≡ colour q → p ≡ q × r ≡ q` |  |
 | [`Combinatorics.FinSet`](../src/Combinatorics/FinSet.agda) | Subsets of `Fin n` as Boolean masks, with the counting lemmas used for matroids. `add-comm : ∀ {n} (S : Mask n) z w → add (add S z) w ≈ add (add S w) z`; `add-cong : ∀ {n} {A B : Mask n} z → A ≈ B → add A z ≈ add B z` |  |
 
 ### Finite
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Finite.FiberSquareHorizontal`](../src/Finite/FiberSquareHorizontal.agda) | Horizontal pasting of signed fibre squares. `abs-product : ∀ {a b c} (M : ZMatrix a b) (P : ZMatrix b c) x z → absM (M ·ᶻ P) x z ≤ (absM M · absM P) x z`; `horizontal-signed` |  |
 
 ### Group
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Group.FiniteProduct`](../src/Group/FiniteProduct.agda) | The product of two finite setoids is finite: `Probability.Finite.Finite` for the pointwise product setoid, with size \|S\|·\|T\|, and the direct product of groups (stdlib `Algebra.Construct.DirectProduct`) as a finite group. `count-cartesian : ∀ {A B : Set} (p : A → Bool) (q : B → Bool) xs ys → count (λ { (a , b) → p a ∧ q b }) (cartesianProduct xs ys) ≡ count p xs * count q ys` |  |
 | [`Group.SuccessiveObservationsChain`](../src/Group/SuccessiveObservationsChain.agda) | n successive observations. An observation of a finite group G is a homomorphism f : G → H into a finite group. `pair o p` is the pairing ⟨f,g⟩ into the direct product, and `fold` pairs a list of observations onto an accumulator. `chain : ∀ acc ps → imSize (foldl pair acc ps) ≡ imSize acc * prod acc ps` |  |
 | [`Group.SuccessiveObservationsProduct`](../src/Group/SuccessiveObservationsProduct.agda) | Successive observations with a product codomain. For homomorphisms f : G → H and g : G → K of finite groups, the pairing ⟨f,g⟩ : G → H × K into the direct product has image of size \|im ⟨f,g⟩\| = \|im f\| · \|g (ker f)\|. `pair-cong : ∀ {x y} → Group._≈_ G x y → (f x , g x) HK.≈ (f y , g y)`; `pair-hom : ∀ x y → (f (Group._∙_ G x y) , g (Group._∙_ G x y)) HK.≈ ((f x , g x) HK.∙ (f y , g y))` |  |
 
 ### HN
 
-| Module | Result | Origin |
-|---|---|---|
 | [`HN.TypeRank`](../src/HN/TypeRank.agda) | Rank above a threshold determines a reduced non-increasing profile. `normalize-rankGE : ∀ t ps → rankGE t (normalize ps) ≡ rankGE t ps`; `NonInc : Profile → Set where`; `StrictDesc : Profile → Set where`; `strict-desc : ∀ {ps} → Reduced ps → NonInc ps → StrictDesc ps` |  |
 
 ### Relation
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Relation.WitnessCategory`](../src/Relation/WitnessCategory.agda) | Relations with witnesses form a category with a tensor product. `exchange : ∀ {A B C D} (R : Rel A B) (S : Rel C D) → (R ⊗ Id) ⨾ (Id ⊗ S) ≃ (Id ⊗ S) ⨾ (R ⊗ Id)`; `hom-joint : Joint.IsJoint {F = Rel} _≃_ Id (λ p q → q ⨾ p) Id _⨾_ (λ p x → p ⨾ x) (λ q x → x ⨾ q)` |  |
 
 ### Tensor
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Tensor.MonomialRestriction`](../src/Tensor/MonomialRestriction.agda) | A universal price inequality gives a one-copy matrix restriction. `restrict : ∀ x y → Universal S x y → A x ≲ A y` |  |
 | [`Tensor.AdditiveTransport`](../src/Tensor/AdditiveTransport.agda) | Additivity of an additive spectrum is inherited along the appended-leg map φ. `φ-⊕ᵃ : ∀ k (X Y : Obj (suc k)) → Restricts (proj₂ (φ k X ⊕ φ k Y)) (proj₂ (φ k (X ⊕ Y)))`; `⊕-double : ∀ k (X : Obj (suc k)) → Restricts (K (proj₁ X) (replicate (suc k) 2) (proj₂ X) (Δ k 2)) (proj₂ (X ⊕ X))`; `φ-⊕ᵇ : ∀ k (X Y : Obj (suc k)) → Restricts (K (proj₁ (φ k (X ⊕ Y))) (replicate (suc (suc k)) 2) (proj₂ (φ k (X ⊕ Y))) (Δ (suc k) 2)) (proj₂ (φ k X ⊕ φ k Y))` |  |
 | [`Tensor.AdmissibleDoubleBlockingConst`](../src/Tensor/AdmissibleDoubleBlockingConst.agda) | Double blocking with a constant: the per-term bound of `Tensor.RateTransferConst` from `Tensor.AdmissibleDoubleBlocking.word-rate-bound`. `budget : prodFin (letter-bound Rg S L X q r) ≤ κ * y ^ n` |  |
@@ -2098,8 +2020,6 @@ These modules are on develop and are not on this branch.
 
 ### Word
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Word.InjectiveCount`](../src/Word/InjectiveCount.agda) | Counting the injective words: Σ_{w ∈ (Fin m)^d} ε(w)² = m(m−1)…(m−d+1). `ε²S : ∀ {m d} (w : Vec (Fin m) d) → E w * S w ≡ E w * ((+ m) - (+ d))`; `box-ε² : ∀ m d → box {m = m} {d = d} E ≡ ff m d`; `ff-factorial : ∀ m d → d ≤ m → ff m d * + ((m ∸ d) !) ≡ + (m !)` |  |
 | [`Word.SpechtColumns`](../src/Word/SpechtColumns.agda) | Column-antisymmetrised tensors for a tableau given by its column heights h₁, …, h_k. `column-vector : ∀ a (hs : Shape) → Word a (size hs) → ℤ`; `tableau-vector : ∀ a (hs : Shape) → Perm (size hs) → Word a (size hs) → ℤ`; `ffprod : ℕ → Shape → ℤ`; `norm-column-vector : ∀ a hs → inner (column-vector a hs) (column-vector a hs) ≡ ffprod a hs` |  |
 | [`Arithmetic.MixedRadixGraph`](../src/Arithmetic/MixedRadixGraph.agda) | Mixed-radix vertex encodings of a loopless multigraph with edge dimensions `m e ≥ 1` and weights `W e = ∏_{f<e} m f`. `horner-unique`: digits below the radices are determined by the value; `Graph.encode-injective`: `enc a x ≡ enc a′ x` gives `a e ≡ a′ e` on every edge incident to `x`; `Graph.enc-isolated`; `Graph.tightness : sum (enc a) ≡ sum (λ e → W m e * (m e ∸ 1))` (the encodings sum to a constant on every support tuple). | Source: constructive spectral theory report §2.3 |
@@ -2303,16 +2223,12 @@ These modules are on develop and are not on this branch.
 
 ## Positive-part averaging
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.PositiveAverageBlock`](../src/Arithmetic/PositiveAverageBlock.agda) | `block-sum`: for clipped approximations, Σ aᵢvᵢ ≤ Σ kᵢuᵢ + (Σ kᵢ)η + B Σ\|aᵢ−kᵢ\|. Also `clip-range`, `clip-close`, `aligned-of`. | Elementary inequalities. |
 | [`Arithmetic.PositiveAverage`](../src/Arithmetic/PositiveAverage.agda) | `Forward.run-bound`: from x = 0 and K d = c + B m + K η, the terminal state of T forward rounds satisfies Σ x_T² ≤ T m (B + d)². The block response `Response` is an explicit input. | Backward run by `PositiveRun.extend`; bound by `PositiveRunCount.run-count`; rounding by `MassRoundSharp.sharp-err`. |
 | [`Arithmetic.PositiveAverageDeficit`](../src/Arithmetic/PositiveAverageDeficit.agda) | `Deficit.deficit-bound`: for the run of T forward rounds from x = 0, with block deficits u_t and their cumulative sum D, D_i ≤ T(d + η + ℓ) for every coordinate i, provided T m (B + d)² ≤ (Tℓ)². `Deficit.plan` builds the run and D. The block response is the record `Response`. | The run and the step deficits are those of `PositiveAverage.Forward`; summed along the run (`Lift`, `Tri`); bound by `PositiveRunCount.run-count`; clipping by `PositiveAverageBlock.clip-close`. |
 
 ## Integer profiles and rational convexity
 
-| Module | Result | Origin |
-|---|---|---|
 | [`Arithmetic.HingeBridgeComparison`](../src/Arithmetic/HingeBridgeComparison.agda), [`Arithmetic.HingeBridgeCast`](../src/Arithmetic/HingeBridgeCast.agda) | `prefix-cast`: P k (ι λ₀ … ι λ_{r−1}) = ι (Σ_{i<min(k,r)} λᵢ). `hinge-cast`: the rational hinge sum of the casts is ι of the integer hinge sum. `casts-dominated`, and `hinge-dominates-ℤ`: the statement of `HingeFunctional.hinge-dominates`, derived from rational majorization. | `KaramataMajorization.hinge-dominates` (agda-convex-geometry). |
 | [`Arithmetic.HingeBridgeSupport`](../src/Arithmetic/HingeBridgeSupport.agda) | `support-ℤ`: if f has the supporting slope s′ and F, s take its values and slopes at integer points, then s g·(units x − units g) ≤ F x − F g; `transfer-supported` supplies the support hypothesis of `ProfileMixture.Compare.transfer`. | `ObjectiveGapSeparable.support-increment`. |
 | [`Arithmetic.HingeBridgeGrid`](../src/Arithmetic/HingeBridgeGrid.agda) | `Values`: integer values with nondecreasing increments on 0 … U are `ConvexData` (`data-nodes`); the interpolant is convex on ℚ and has these values at the nodes (`convex`, `at-node`). `Geometric`: the instance `GeometricSupport.Grid`. | `DiscreteConvexInterpolationRational`. |
