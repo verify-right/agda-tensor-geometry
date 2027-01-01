@@ -20,7 +20,7 @@ open import Data.Nat.Base using (ℕ; zero; suc)
 open import Data.Fin.Base using (Fin)
 open import Data.Integer.Base using (ℤ; +_; _*_)
 import Data.Integer.Properties as ZP
-open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Sum.Base using (inj₁; inj₂; [_,_]′)
 open import Relation.Binary.PropositionalEquality as Eq using (_≡_; _≢_)
 open import Algebra.Properties.Semiring.Exp (CommutativeRing.semiring ZP.+-*-commutativeRing) using (_^_)
 open import Matrix.Base (CommutativeRing.semiring ZP.+-*-commutativeRing) using (Matrix; _·_; _≋_; I)
@@ -54,14 +54,16 @@ lift-det : ∀ {m m′ r} (V : Matrix m m′) (P : Matrix 2 2) (i : Fin r → Fi
   det (λ x y → (V ⊗ P) ((i ⊠ idF) x) ((j ⊠ idF) y)) ≡ det (λ a b → V (i a) (j b)) ^ 2 * det P ^ r
 lift-det V P i j = det-minor-⊗ V P i j idF idF
 
+private
+  product-≢0 : ∀ {d x y : ℤ} r → d ≡ x ^ 2 * y ^ r → x ≢ + 0 → y ≢ + 0 → d ≢ + 0
+  product-≢0 {x = x} {y} r e xz yz dz =
+    [ pow-≢0 x xz 2 , pow-≢0 y yz r ]′ (ZP.i*j≡0⇒i≡0∨j≡0 (x ^ 2) (Eq.trans (Eq.sym e) dz))
+
 -- (a) A nonzero r-minor of V and det P ≠ 0 give a nonzero 2r-minor of V ⊗ P.
 lift-minor-≢0 : ∀ {m m′ r} (V : Matrix m m′) (P : Matrix 2 2) (i : Fin r → Fin m) (j : Fin r → Fin m′) →
   det (λ a b → V (i a) (j b)) ≢ + 0 → det P ≢ + 0 →
   det (λ x y → (V ⊗ P) ((i ⊠ idF) x) ((j ⊠ idF) y)) ≢ + 0
-lift-minor-≢0 {r = r} V P i j vz pz eq
-  with ZP.i*j≡0⇒i≡0∨j≡0 (det (λ a b → V (i a) (j b)) ^ 2) (Eq.trans (Eq.sym (lift-det V P i j)) eq)
-... | inj₁ v² = pow-≢0 _ vz 2 v²
-... | inj₂ p^r = pow-≢0 _ pz r p^r
+lift-minor-≢0 {r = r} V P i j vz pz = product-≢0 r (lift-det V P i j) vz pz
 
 -- (b) An integer inverse Q of the column change P gives det P ≠ 0.
 inverse-⇒-det≢0 : ∀ (P Q : Matrix 2 2) → (P · Q) ≋ I → det P ≢ + 0
