@@ -174,9 +174,9 @@ Maximise verified results per hour across the whole project.
 - **API changes.** Public APIs may be refactored, and theorems restated in an equivalent form, when this improves checking time or mathematical abstraction. Update the affected clients in the same branch, and state the equivalence in the commit message, or prove it where it is not evident.
 - **Local integration.** Merge into local `develop` when the changed modules and their direct clients pass; take `flock /tmp/develop-merge.lock` around the merge. Human approval is not needed. Resolve conflicts with the owner of the affected files.
 - **Pushes and PRs.** Never push or open a PR without human approval.
-- **Checkouts.** Use the existing checkouts and local branches. Create no new worktrees or clones.
+- **Checkouts.** Reuse comes first: ask whether you may use an existing worktree before creating one. Parallel agents may add worktrees when disk space allows (check with `df -h .`); remove them as in Worktree cleanup. Create no new clones.
 - **Agents.** Start additional agents when separate tasks can proceed independently, whatever the number of free compiler slots. Give them separate files.
-- **Checks.** Run Agda through `agda-tensor-geometry/scripts/agda-check.sh`. Up to four checks run at once, admitted by free memory. A check gets 3 GB, or 6 GB if the module needed more before. Set `MEM=8G` for a known larger one.
+- **Checks.** Run Agda through `agda-tensor-geometry/scripts/agda-check.sh`. Do not wrap agda-check.sh in flock. Up to four checks run at once, admitted by free memory. A check gets 3 GB, or 6 GB if the module needed more before. Set `MEM=8G` for a known larger one.
 - **Exit status.** Judge every check by its exit status: heap exhaustion (251) prints no Agda error.
 - **Shared libraries.** After editing one or switching its branch, run `agda-check.sh --refresh` on an affected module first, so only one process rewrites the dependency interfaces.
 - **Scope of checks.** Check changed modules and their clients. Check the whole library only at integration checkpoints or after a change to a widely imported module.
@@ -197,7 +197,7 @@ Remove a worktree directory as soon as the coordinator has merged its branch int
 3. Run `git worktree remove DIR` (add `--force` only after step 2), then `git worktree prune`.
 4. Keep the branch. Never delete branches without approval.
 
-Keep the four reusable worker worktrees (`atg-c1-clipped-hull`, `atg-flattening-r4`, `atg-h5-euclid-algebraic`, `atg-r1-rational-certificates`) for the length of a campaign, because agents use existing checkouts only. Give each new task a new branch cut from `develop` there. Do not remove a directory with unmerged or uncommitted work that is not saved under step 2.
+Keep the four reusable worker worktrees (`atg-c1-clipped-hull`, `atg-flattening-r4`, `atg-h5-euclid-algebraic`, `atg-r1-rational-certificates`) for the length of a campaign, because agents reuse them. Give each new task a new branch cut from `develop` there. Do not remove a directory with unmerged or uncommitted work that is not saved under step 2.
 
 ## Reuse and deferral rules
 
