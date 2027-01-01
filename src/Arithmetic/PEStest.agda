@@ -25,18 +25,19 @@
 module Arithmetic.PEStest where
 
 open import Arithmetic.ConvexSplit using (Point; diff)
+open import Arithmetic.CauchySchwarz using (square-zero)
 open import Arithmetic.EuclidLength using (norm²; dot)
+open import Arithmetic.EuclidNewton using (square-nonneg)
 open import Arithmetic.Orientation using (orient)
 open import Arithmetic.PlanarHull using (InHull)
 open import Arithmetic.ProjectionChain using (cross)
-open import Arithmetic.Segment using (_≟ₚ_; zero-or-pos; diff≡0⇒≡)
+open import Arithmetic.Segment using (_≟ₚ_; diff≡0⇒≡; norm²-nonneg)
 open import Arithmetic.Separation using (sep)
 open import Data.Empty using (⊥; ⊥-elim)
 open import Data.List.Base using (List; []; _∷_; filter)
-open import Data.List.Membership.Propositional using (_∈_; find)
+open import Data.List.Membership.Propositional using (_∈_; find; lose)
 open import Data.List.Membership.Propositional.Properties using (∈-filter⁺; ∈-filter⁻)
 open import Data.List.Relation.Unary.Any using (Any; here; there; any?)
-import Data.List.Relation.Unary.Any as Any
 open import Data.Product.Base using (_×_; _,_; Σ; proj₁; proj₂)
 open import Data.Rational.Base using (ℚ; 0ℚ; _+_; _-_; _*_; -_; _≤_; _<_; _>_; positive; negative; nonNegative)
 import Data.Rational.Properties as Q
@@ -301,6 +302,92 @@ private
       cong₃ : ∀ (f : Point → Point → Point → ℚ) {a₁ a₂ b₁ b₂ c₁ c₂} → a₁ ≡ a₂ → b₁ ≡ b₂ → c₁ ≡ c₂ → f a₁ b₁ c₁ ≡ f a₂ b₂ c₂
       cong₃ f refl refl refl = refl
 
+  cross0l : ∀ a w → cross (diff a a) w ≡ 0ℚ
+  cross0l (a₁ , a₂) (w₁ , w₂) = go a₁ a₂ w₁ w₂
+    where
+    go : ∀ a₁ a₂ w₁ w₂ → (a₁ - a₁) * w₂ - (a₂ - a₂) * w₁ ≡ 0ℚ
+    go = solve-∀
+
+  -- All of Z lies between the rays a→m₁ and a→m₂, which are on the negative side of u, and x on the positive
+  -- side. Then x is strictly outside one of the two edges.
+  unique-max : ∀ {Z x} u a w₁ w₂ m₁ m₂ → w₁ ≡ diff m₁ a → w₂ ≡ diff m₂ a → a ∈ Z → m₁ ∈ Z → m₂ ∈ Z →
+    dot u w₁ < 0ℚ → dot u w₂ < 0ℚ → 0ℚ < dot u (diff x a) →
+    (∀ {z} → z ∈ Z → 0ℚ ≤ cross w₁ (diff z a)) → (∀ {z} → z ∈ Z → 0ℚ ≤ cross (diff z a) w₂) →
+    NonCollinear Z → EdgeWitness Z x
+  unique-max {Z} {x} u a _ _ m₁ m₂ refl refl a∈ m₁∈ m₂∈ n₁ n₂ px above₁ below₂ (p , q , r , p∈ , q∈ , r∈ , nc) =
+    first (Q.<-cmp (orient a m₁ x) 0ℚ) (Q.<-cmp (orient m₂ a x) 0ℚ)
+    where
+    w₁ w₂ X : Point
+    w₁ = diff m₁ a
+    w₂ = diff m₂ a
+    X = diff x a
+
+    edge₂ : ∀ {z} → z ∈ Z → 0ℚ ≤ orient m₂ a z
+    edge₂ {z} z∈ = subst (0ℚ ≤_) (sym (orient-flip a m₂ z)) (below₂ z∈)
+
+    nonpos : 0ℚ ≤ cross w₁ X → 0ℚ ≤ cross X w₂ → cross w₁ w₂ * dot u X ≤ 0ℚ
+    nonpos h k = subst (_≤ 0ℚ) (sym (plu u w₁ X w₂)) (nonpos+nonpos (nonneg*neg h n₂) (nonneg*neg k n₁))
+
+    -- If the two rays are parallel, all of Z is on the line of the first.
+    flat : cross w₁ w₂ ≡ 0ℚ → ∀ {z} → z ∈ Z → cross w₁ (diff z a) ≡ 0ℚ
+    flat e {z} z∈ = zero-of-mul n₂ (Q.≤-antisym (nonneg*neg (above₁ z∈) n₂) lower)
+      where
+      P = diff z a
+      total : cross w₁ P * dot u w₂ + cross P w₂ * dot u w₁ ≡ 0ℚ
+      total = trans (sym (plu u w₁ P w₂)) (trans (cong (_* dot u P) e) (Q.*-zeroˡ (dot u P)))
+      lower : 0ℚ ≤ cross w₁ P * dot u w₂
+      lower = Q.≤-trans (Q.≤-reflexive (sym total))
+        (Q.≤-trans (Q.+-monoʳ-≤ (cross w₁ P * dot u w₂) (nonneg*neg (below₂ z∈) n₁))
+          (Q.≤-reflexive (Q.+-identityʳ (cross w₁ P * dot u w₂))))
+
+    collinear : cross w₁ w₂ ≡ 0ℚ → orient p q r ≡ 0ℚ
+    collinear e = trans (orient-decomp a p q r)
+      (cong₂ _+_ (pair p∈ q∈) (cong₂ _+_ (pair q∈ r∈) (pair r∈ p∈)))
+      where
+      pair : ∀ {y z} → y ∈ Z → z ∈ Z → cross (diff y a) (diff z a) ≡ 0ℚ
+      pair {y} {z} y∈ z∈ = zero-of-mul n₁ (sym (trans
+        (sym (trans (cong (_* dot u (diff y a)) (flat e z∈)) (Q.*-zeroˡ (dot u (diff y a)))))
+        (trans (plu u w₁ (diff y a) (diff z a))
+          (trans (cong (λ t → t * dot u (diff z a) + cross (diff y a) (diff z a) * dot u w₁) (flat e y∈))
+            (trans (cong (_+ cross (diff y a) (diff z a) * dot u w₁) (Q.*-zeroˡ (dot u (diff z a))))
+              (Q.+-identityˡ (cross (diff y a) (diff z a) * dot u w₁)))))))
+
+    turn : 0ℚ < cross w₁ w₂
+    turn with Q.<-cmp 0ℚ (cross w₁ w₂)
+    ... | tri< lt _ _ = lt
+    ... | tri≈ _ e _ = ⊥-elim (nc (collinear (sym e)))
+    ... | tri> _ _ gt = ⊥-elim (Q.≤⇒≯ (below₂ m₁∈) gt)
+
+    first : Tri (orient a m₁ x < 0ℚ) (orient a m₁ x ≡ 0ℚ) (orient a m₁ x > 0ℚ) →
+      Tri (orient m₂ a x < 0ℚ) (orient m₂ a x ≡ 0ℚ) (orient m₂ a x > 0ℚ) → EdgeWitness Z x
+    first (tri< out _ _) _ = a , m₁ , a∈ , m₁∈ , above₁ , out
+    first _ (tri< out _ _) = m₂ , a , m₂∈ , a∈ , edge₂ , out
+    first (tri≈ ¬lt _ _) (tri≈ ¬lt′ _ _) = ⊥-elim (inside ¬lt ¬lt′)
+      where
+      inside : ¬ orient a m₁ x < 0ℚ → ¬ orient m₂ a x < 0ℚ → ⊥
+      inside h k = Q.≤⇒≯ (nonpos (Q.≮⇒≥ h) (subst (0ℚ ≤_) (orient-flip a m₂ x) (Q.≮⇒≥ k))) (pos*pos turn px)
+    first (tri≈ ¬lt _ _) (tri> ¬lt′ _ _) =
+      ⊥-elim (Q.≤⇒≯ (nonpos (Q.≮⇒≥ ¬lt) (subst (0ℚ ≤_) (orient-flip a m₂ x) (Q.≮⇒≥ ¬lt′))) (pos*pos turn px))
+    first (tri> ¬lt _ _) (tri≈ ¬lt′ _ _) =
+      ⊥-elim (Q.≤⇒≯ (nonpos (Q.≮⇒≥ ¬lt) (subst (0ℚ ≤_) (orient-flip a m₂ x) (Q.≮⇒≥ ¬lt′))) (pos*pos turn px))
+    first (tri> ¬lt _ _) (tri> ¬lt′ _ _) =
+      ⊥-elim (Q.≤⇒≯ (nonpos (Q.≮⇒≥ ¬lt) (subst (0ℚ ≤_) (orient-flip a m₂ x) (Q.≮⇒≥ ¬lt′))) (pos*pos turn px))
+
+  norm²-pos : ∀ u {p x} → dot u p < dot u x → 0ℚ < norm² u
+  norm²-pos (u₁ , u₂) {p} {x} lt with Q.<-cmp 0ℚ (u₁ * u₁ + u₂ * u₂)
+  ... | tri< pos _ _ = pos
+  ... | tri≈ _ e _ = ⊥-elim (Q.<-irrefl (trans (vanish p) (sym (vanish x))) lt)
+    where
+    zero : ∀ s t → s * s + t * t ≡ 0ℚ → s ≡ 0ℚ
+    zero s t h = square-zero s (Q.≤-antisym
+      (Q.≤-trans (Q.≤-reflexive (sym (Q.+-identityʳ (s * s))))
+        (Q.≤-trans (Q.+-monoʳ-≤ (s * s) (square-nonneg t)) (Q.≤-reflexive h)))
+      (square-nonneg s))
+    vanish : ∀ z → dot (u₁ , u₂) z ≡ 0ℚ
+    vanish z = trans (cong₂ (λ s t → dot (s , t) z) (zero u₁ u₂ (sym e)) (zero u₂ u₁ (trans (Q.+-comm (u₂ * u₂) (u₁ * u₁)) (sym e))))
+      (dot0 z)
+  ... | tri> _ _ neg = ⊥-elim (Q.≤⇒≯ (norm²-nonneg (u₁ , u₂)) neg)
+
   caseB : ∀ {Z x} u a → 0ℚ < norm² u → a ∈ Z → (∀ {z} → z ∈ Z → ¬ z ≡ a → dot u z < dot u a) →
     dot u a < dot u x → NonCollinear Z → EdgeWitness Z x
   caseB {Z} {x} u a 0<N a∈ strict ax nc = result
@@ -359,22 +446,21 @@ private
     m₂L : m₂ ∈ L
     m₂L = proj₁ (proj₂ sel₂)
 
-    -- extend to all of Z (the point a gives the zero vector)
+    -- extend to all of Z (the point a gives the zero vector).
+    -- The case split is on an argument, so that Agda does not evaluate m₁ and m₂.
+    e₁ : ∀ {z} → z ∈ Z → Dec (z ≡ a) → R m₁ z
+    e₁ z∈ (no z≢a) = proj₂ (proj₂ sel₁) (e∈L z∈ z≢a)
+    e₁ z∈ (yes e) = subst (R m₁) (sym e) (Q.≤-reflexive (sym (cross0r (diff m₁ a) a)))
+
+    e₂ : ∀ {z} → z ∈ Z → Dec (z ≡ a) → R z m₂
+    e₂ z∈ (no z≢a) = proj₂ (proj₂ sel₂) (e∈L z∈ z≢a)
+    e₂ z∈ (yes e) = subst (λ y → R y m₂) (sym e) (Q.≤-reflexive (sym (cross0l a (diff m₂ a))))
+
     ext₁ : ∀ {z} → z ∈ Z → R m₁ z
-    ext₁ {z} z∈ with z ≟ₚ a
-    ... | no z≢a = proj₂ (proj₂ sel₁) (e∈L z∈ z≢a)
-    ... | yes e = subst (R m₁) (sym e) (Q.≤-reflexive (sym (cross0r (diff m₁ a) a)))
+    ext₁ {z} z∈ = e₁ z∈ (z ≟ₚ a)
 
     ext₂ : ∀ {z} → z ∈ Z → R z m₂
-    ext₂ {z} z∈ with z ≟ₚ a
-    ... | no z≢a = proj₂ (proj₂ sel₂) (e∈L z∈ z≢a)
-    ... | yes e = subst (λ y → R y m₂) (sym e) (Q.≤-reflexive (trans (sym (Q.*-zeroˡ 0ℚ)) (sym (c0l a (diff m₂ a)))))
-      where
-      c0l : ∀ a w → cross (diff a a) w ≡ 0ℚ * 0ℚ
-      c0l (a₁ , a₂) (w₁ , w₂) = go a₁ a₂ w₁ w₂
-        where
-        go : ∀ a₁ a₂ w₁ w₂ → (a₁ - a₁) * w₂ - (a₂ - a₂) * w₁ ≡ 0ℚ * 0ℚ
-        go = solve-∀
+    ext₂ {z} z∈ = e₂ z∈ (z ≟ₚ a)
 
     w₁ w₂ : Point
     w₁ = diff m₁ a
@@ -386,4 +472,30 @@ private
     m₂∈ = proj₁ (∈-filter⁻ P? m₂L)
 
     result : EdgeWitness Z x
-    result = ?
+    result = unique-max {Z} {x} u a w₁ w₂ m₁ m₂ refl refl a∈ m₁∈ m₂∈ (neg-u m₁L) (neg-u m₂L) pos-u ext₁ ext₂ nc
+
+-- The theorem.
+edge-separation : ∀ {Z x} → NonCollinear Z → ¬ InHull Z x → EdgeWitness Z x
+edge-separation {Z} {x} nc@(p , _ , _ , p∈ , _) x∉ = from-functional (sep Z x x∉)
+  where
+  from-functional : (Σ Point λ u → ∀ z → z ∈ Z → dot u z < dot u x) → EdgeWitness Z x
+  from-functional (u , below) = from-max (select (λ y z → dot u z ≤ dot u y)
+      (λ y z → Q.≤-total (dot u z) (dot u y)) p∈ (λ _ _ _ h k → Q.≤-trans k h))
+    where
+    0<N : 0ℚ < norm² u
+    0<N = norm²-pos u (below p p∈)
+
+    from-max : (Σ Point λ a → a ∈ Z × (∀ {z} → z ∈ Z → dot u z ≤ dot u a)) → EdgeWitness Z x
+    from-max (a , a∈ , bound) = split (any? (λ z → ¬? (z ≟ₚ a) ×? (dot u z Q.≟ dot u a)) Z)
+      where
+      split : Dec (Any (λ z → ¬ z ≡ a × dot u z ≡ dot u a) Z) → EdgeWitness Z x
+      split (yes another) =
+        let z , z∈ , z≢a , eq = find another
+        in caseA u a z 0<N z≢a eq bound (below a a∈) a∈ z∈
+      split (no none) = caseB u a 0<N a∈ strict (below a a∈) nc
+        where
+        strict : ∀ {z} → z ∈ Z → ¬ z ≡ a → dot u z < dot u a
+        strict {z} z∈ z≢a with Q.<-cmp (dot u z) (dot u a)
+        ... | tri< lt _ _ = lt
+        ... | tri≈ _ eq _ = ⊥-elim (none (lose z∈ (z≢a , eq)))
+        ... | tri> _ _ gt = ⊥-elim (Q.≤⇒≯ (bound z∈) gt)
