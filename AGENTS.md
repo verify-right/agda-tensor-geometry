@@ -1,9 +1,12 @@
 1. Use constructive proofs. Avoid additional axioms; document any exceptions. (program extraction friendly)
+   - **Function extensionality is allowed.** Import its statement from the standard library, `open import Axiom.Extensionality.Propositional using (Extensionality)`, and take a proof as an explicit argument, `(ext : Extensionality a b)`. Do not define your own version and do not postulate it: `--safe` rejects postulates. With this one name, all uses can be found: `grep -rn Extensionality src`.
+   - Where pointwise equality `∀ x → f x ≡ g x` is enough, prove that, so that clients need no assumption.
+   - Keep the usual flags `--safe --without-K`. Cubical Agda proves extensionality, but we do not move to it now.
 2. Make human friendly tutorial explaining mathematics. (human understanding)
 3. Link mathematical concepts to verified, preferably open-access papers, textbooks or lecture notes.
 4. State results, assumptions and references directly. Distinguish proved correctness, tested implementation agreement and cryptographic security.
 5. Cite mathematical sources and exact theorem names using permanent source links. Distinguish direct ports, constructive counterparts, generalizations, specializations and related results. Keep quest identifiers in research handoff reports, not public documentation or source comments.
-6. Human review everything; Make all docs human friendly. (human understanding)
+6. Human review before every push, PR and publication; local integration follows the Development workflow section. Make all docs human friendly. (human understanding)
 7. Small commits focused on one change. (human understanding)
 8. Write documentation as a researcher would: state results, assumptions and references directly. (honesty; references)
 9. Document mathematical reasoning, not development history. Keep decision log. (no AI slop)
@@ -18,7 +21,7 @@
 18. Keep definitions and proofs small, transparent and independently reusable.
 19. Separate specifications from optimized implementations; prove their equivalence.
 20. Include examples where they provide mathematical, regression or explanatory value. Keep examples outside the core library (examples/agda). Prefer Scala for computational demonstrations and exploratory counterexamples (examples/scala). Use Agda examples when formal verification adds meaningful value. 
-21. New work must type-check before handoff. Preserve existing Git history. Never weaken existing theorem statements merely to simplify proofs.
+21. New work must type-check before handoff. Preserve existing Git history. Never weaken existing theorem statements merely to simplify proofs. Equivalent reformulations are allowed (see Development workflow).
 22. Avoid speculative abstractions. Demonstrate their value by eliminating existing code or proofs.
 23. Design coherent calculi. Define minimal syntax, composition operators, semantics and equational laws. Derive higher-level operations.
 24. Ensure closure under composition. Composing valid objects should preserve their relevant invariants.
@@ -39,7 +42,7 @@
 35.1 Add dependencies only when required. Pin exact revisions, check dependent libraries, and verify that pinned commits are remotely accessible before opening PRs.
 36. For each completed branch, prepare a concise PR description with theorem names, mathematical results, assumptions, references, demonstrated reuse and verification status. Record its base, tip and dependency revisions in the handoff.
 37. Preserve existing branch tips. Refactor through new commits on new branches; do not rewrite or delete existing branches without approval.
-38. Reports and handoffs: Write investigation reports, benchmark summaries, rejected approaches and remaining blockers in the working project directory, not in /tmp. Leave them uncommitted unless explicitly requested.
+38. Track blockers, theorems and objectives in the existing files (ATG-BLOCKERS.md, theorem indexes, roadmaps). Create no other report files. Write handoffs in ~/agda_research/ and leave them uncommitted unless asked.
 39. Temporary versus reusable artifacts: Use /tmp for disposable experiments, intermediate outputs and scratch files. Preserve potentially reusable reproducers, test infrastructure, benchmark scripts and significant experimental results within the project directory. When their long-term value is uncertain, preserve them locally and leave the decision to commit or discard them to the human.
 40. Keep an uncommitted LESSONS.md during each substantial task:
   - Decisions: what we chose and why.
@@ -123,6 +126,12 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 - Use compiled examples for expensive numerical computations rather than forcing their evaluation during type-checking.
 - Distinguish proof-checking costs from interface construction, dependency loading and executable computation. Record reproducible performance problems and successful fixes in `SLOWNESS.md`.
 
+## Slow modules
+
+Before committing, check how long each new or changed module takes alone. Above 30 s or 4 GB, try the obvious
+fixes in `plan/OPTIMIZE-AGDA.md`: at most two attempts. If they fail, note it in `SLOWNESS.md` and commit anyway.
+Do not weaken statements for speed.
+
 ## Publication-ready pull requests
 
 1. Organize changes into focused, independently reviewable PRs. Use stacked PRs where dependencies require them. Preserve existing research branches and commit history.
@@ -140,7 +149,7 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 13. Distinguish formal correctness, implementation agreement, numerical evidence and cryptographic security. Do not present conditional or conjectural results as established guarantees.
 14. Keep unresolved research separate from publication-ready developments.
 15. Each commit must type-check. Record performance blockers with reproducible commands, timings and memory usage. Park expensive investigations rather than conceal incomplete verification.
-16. Require human review before merging.
+16. Require human review before pushing or opening a PR.
 
 ## Optimizations
 
@@ -152,48 +161,58 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 6. Ensure numerical regression scripts cited in source files are committed.
 7. Attempt to add references for theorems, from openly accessible sources, note good human written expository materials.
 
-## Integration policy
+## Development workflow
 
-- Workers implement, test and commit on assigned branches.
-- Merge into local `develop` when the changed modules and their direct clients pass; take `flock /tmp/develop-merge.lock` around the merge. Pushes and PRs need human approval.
-- Integrate completed tasks continuously.
-- Assign non-overlapping file ownership where possible.
-- Centralize updates to shared indexes and documentation.
-- Serialize Git integration and verify the combined library.
-- Never push without authorization.
+Maximise verified results per hour across the whole project.
 
-## Aegle theorem search (before implementing)
+- **Correctness.** Keep proofs constructive, with `--safe` and `--without-K`. Add no axioms and leave no unfinished proofs. Do not weaken theorems.
+- **Compiler.** Use the patched Agda 2.10.0, `~/.local/opt/agda/current/bin/agda` (281cb2a545), for all local development. Test other builds only on isolated copies of the interfaces.
+- **API changes.** Public APIs may be refactored, and theorems restated in an equivalent form, when this improves checking time or mathematical abstraction. Update the affected clients in the same branch, and state the equivalence in the commit message, or prove it where it is not evident.
+- **Local integration.** Merge into local `develop` when the changed modules and their direct clients pass; take `flock /tmp/develop-merge.lock` around the merge. Human approval is not needed. Resolve conflicts with the owner of the affected files.
+- **Pushes and PRs.** Never push or open a PR without human approval.
+- **Checkouts.** Use the existing checkouts and local branches. Create no new worktrees or clones.
+- **Agents.** Start additional agents when separate tasks can proceed independently, whatever the number of free compiler slots. Give them separate files.
+- **Checks.** Run Agda through `agda-tensor-geometry/scripts/agda-check.sh`. Up to four checks run at once, admitted by free memory. A check gets 3 GB, or 6 GB if the module needed more before. Set `MEM=8G` for a known larger one.
+- **Exit status.** Judge every check by its exit status: heap exhaustion (251) prints no Agda error.
+- **Shared libraries.** After editing one or switching its branch, run `agda-check.sh --refresh` on an affected module first, so only one process rewrites the dependency interfaces.
+- **Scope of checks.** Check changed modules and their clients. Check the whole library only at integration checkpoints or after a change to a widely imported module.
+- **Benchmarks.** Set no arbitrary time limit: use `LIMIT=0`. The default limit of 300 s only stops runaway checks.
+- **Search index.** `agda-check.sh` adds every module it checked to the search index by itself; leave `AEGLE=` unset. After checking with another command, or after a merge checked elsewhere, run `~/agda_research/aegle/tools/aegle-add-later FILE…`, or `aegle-add-later --sync DIR` for a whole library. It returns at once and works in the background. Do not start a full index for single files.
+- **Lean statements.** Before proving a result from the literature, also search the local Lean repositories (Mathlib, TauCeti, openai_math, formal-papers and others) for a statement or proof to port: `~/agda_research/aegle/tools/lean-statements find WORD…`, with two to four rare words, for example `find border rank semicontinuous`; `--repo mathlib4` restricts it. It takes 1–2 s and no Agda slot. Agda cannot use these results. `ASSUMED` marks axioms and `sorry`. `CLASSICAL` marks a proof that names a classical principle: use the statement as a hint and prove it constructively. No mark does not mean constructive.
+- **Lean news.** Before picking or assigning a goal, run `grep -i "GOAL" ~/agda_research/LEAN-NEWS.md` for new Lean results on it; do not read the whole file. When a goal opens or closes, add or delete its line in `~/agda_research/LEAN-WANTED.txt` (`goal: word word …`, two to four rare words, all must match).
+- **Aegle.** Build a replacement index next to the active one, verify it, then switch. Keep the old index until the new one is in use.
+- **Measurement.** `agda-stats.py` reports throughput, queue time, peak memory, failed checks and recompiled modules. Change the number of slots when these figures support it.
+- **Overhead.** Skip rebuilds, safeguards and messages that do not prevent a real failure.
 
-Aegle is a type-based search over indexed Agda libraries. Search before writing a new lemma.
+## Worktree cleanup
+
+Remove a worktree directory as soon as the coordinator has merged its branch into `develop` and its agent has reported.
+
+1. Check that the branch is an ancestor of `develop`, or that every commit is patch-equivalent to one on `develop` (`git cherry develop BRANCH` shows no `+`), and that no process uses the directory.
+2. Copy its uncommitted notes (`LESSONS*.md`, `STATUS*.md`, handoffs, blockers) to `agda-tensor-geometry/reports/worktree-notes/NAME/`. Save `git diff` of tracked changes there as `tracked-changes.diff`.
+3. Run `git worktree remove DIR` (add `--force` only after step 2), then `git worktree prune`.
+4. Keep the branch. Never delete branches without approval.
+
+Keep the four reusable worker worktrees (`atg-c1-clipped-hull`, `atg-flattening-r4`, `atg-h5-euclid-algebraic`, `atg-r1-rational-certificates`) for the length of a campaign, because agents use existing checkouts only. Give each new task a new branch cut from `develop` there. Do not remove a directory with unmerged or uncommitted work that is not saved under step 2.
+
+## Reuse and deferral rules
+
+1. **Reuse before estimation.** Before estimating implementation costs or declaring an objective too expensive, search existing libraries, Aegle and relevant formalizations. Identify reusable definitions and theorems, and estimate only the remaining work.
+2. **Evaluate broader mathematical reuse.** Assess foundational developments across the entire library ecosystem, not merely their immediate application.
+3. **Cost-based deferral requires review.** Record every decision to defer an objective because of implementation cost in `ATG-BLOCKERS.md`. Include the estimated cost, reuse investigation, justification, remaining proof obligations and potential applications. Distinguish cost-based deferrals from genuine mathematical or technical blockers. The human reviews these decisions.
+4. **Continue independently.** Substantial implementation effort is not itself a blocker. Decompose large objectives into small, independently verified commits and make progress.
+
+## Usual misconceptions
+
+Do not reject proofs by contradiction merely because they use contradiction. Negation introduction, elimination of impossible cases, and double-negation elimination for decidable or stable propositions are constructive. Distinguish these from unrestricted double-negation elimination, excluded middle, and choice. Audit exact logical dependencies before classifying a proof as nonconstructive. Prefer recovering constructive arguments over dismissing classical proofs wholesale.
+
+## Use tools
+Paths in this file are relative to `~/agda_research`.
+
+Search Aegle by name or type before writing a lemma. It needs no Agda slot:
 
 ```sh
-AEGLE=/home/piter/agda_research/aegle/tools/aegle-local        # works from any directory, no Agda slot, 0.5–2 s
-"$AEGLE" find 'x ≤ y → y ≤ x → x ≡ y'
-"$AEGLE" find 'Prime p → p ∣ m * n → p ∣ m ⊎ p ∣ n'
-"$AEGLE" find 'det, _*_' --library agda-tensor-geometry        # a comma means "and"
-"$AEGLE" lookup length-map                                     # the module is optional
+aegle/tools/aegle-local find 'x ≤ y → y ≤ x → x ≡ y'
 ```
 
-- Write statements in ordinary Agda syntax and omit implicit arguments. `_` matches anything; `x`, `A`, `xs` and names bound by `∀` are variables. With `→` the pattern is the whole statement and hypotheses match in any order. `⊢ P` matches a conclusion. Definitions such as `Commutative` and `_⇒_` are unfolded. Results show the declaration with its implicit arguments and the headers of the enclosing modules.
-- Keep the index up to date: `scripts/agda-check.sh` adds every module it checked by itself; leave `AEGLE=` unset. After checking with another command, or after a merge checked elsewhere, run `~/agda_research/aegle/tools/aegle-add-later FILE…`, or `aegle-add-later --sync DIR` for a whole library. It returns at once and works in the background.
-- Complete new indexes are built by the Aegle session; its database name and size change with every refresh, so see the guide. Private declarations are not indexed, and statements that use `Tensor.Legwise.kron` cannot be found by `kron` (it is stored expanded): use `lookup NAME` or `rg`.
-- Guide: `~/agda_research/aegle/AEGLE-AGENT-GUIDE.md` (search by name or type; `deps` lists the constants in a statement, `uses` the statements that mention a constant). Searches take 0.5–2 s and need no Agda slot. Proofs are not indexed, so an empty `uses` does not mean a definition is unused. Confirm any hit in the source, and use `rg` over `src/` for modules newer than the index.
-- A hit is a candidate. Confirm the statement and its assumptions in the source, then type-check the use.
-- **Lean statements.** Before proving a result from the literature, also search the local Lean repositories (Mathlib, TauCeti, openai_math, formal-papers and others) for a statement or proof to port: `~/agda_research/aegle/tools/lean-statements find WORD…`, with two to four rare words, for example `find border rank semicontinuous`; `--repo mathlib4` restricts it. It takes 1–2 s and no Agda slot. Agda cannot use these results. `ASSUMED` marks axioms and `sorry`. `CLASSICAL` marks a proof that names a classical principle: use the statement as a hint and prove it constructively. No mark does not mean constructive.
-- Do not run `aegle index`. Indexing belongs to the Aegle session.
-
-## Compile-time rules for proofs
-
-`SLOWNESS.md` records measured fixes. Apply these when writing new proofs:
-
-- Avoid `with` on computed terms. Split the computed value in a separate helper that takes it as an argument.
-- Give explicit types and explicit `{x}{y}` arguments to helpers whose inference would normalise an expensive term.
-- Do not state concrete large computations in theorem types; check them in examples by `refl` on small instances.
-- Keep module applications private unless clients use them.
-- Judge every check by exit status: heap exhaustion prints no error (exit 251).
-
-## Concurrent checking
-
-Check with `scripts/agda-check.sh src/Path/Module.agda`, not a global lock. Up to four checks run at once, one per working tree (interface files lie next to the sources), admitted by free memory. A check gets a 3 GB heap, or 6 GB if the module needed more before; a check that exhausts 3 GB is repeated once with 6 GB (`MEM=8G` overrides). Short checks go first come, first served; `--bulk` whole-library sweeps start only when no short check waits, and run at integration checkpoints only. The default limit is 300 s (`LIMIT=0` for none). The wrapper logs wait time and compile time separately to `~/agda_research/agda-check-times.tsv`; `python3 -I ~/agda_research/agda-stats.py [HOURS] [--by-tree]` summarises them and `scripts/agda-monitor.sh` shows current load. After a check runs out of memory or time, find the slow definition (`--profile=definitions`, or check prefixes of the file) instead of running it again. Do not start Aegle indexing while checks run.
-
-After editing a shared library or switching its branch, run `scripts/agda-check.sh --refresh` on an affected module before other checks, so only one process rewrites stale dependency interfaces. The memory guard reads `MemAvailable` once at start; if swap grows, set `NSLOTS=1` or raise the margin.
+Read `aegle/AEGLE-AGENT-GUIDE.md`. Confirm a hit in the source. Do not run `aegle index`; indexing belongs to the Aegle session.
