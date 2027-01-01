@@ -124,13 +124,17 @@ Reference `MATHEMATICS-MIGRATION.md` for detailed migration evidence rather than
 - Prefer direct applications of existing lemmas, congruence and equational reasoning over solvers and `rewrite` when the resulting proof is straightforward.
 - During porting, use solvers and rewriting where they simplify the initial proof. Subsequently refactor unnecessarily expensive or difficult-to-read proofs into explicit reasoning and reusable lemmas. Measure performance improvements.
 - Use compiled examples for expensive numerical computations rather than forcing their evaluation during type-checking.
-- Distinguish proof-checking costs from interface construction, dependency loading and executable computation. Record reproducible performance problems and successful fixes in `SLOWNESS.md`.
+- Distinguish proof-checking costs from interface construction, dependency loading and executable computation. Record reproducible performance problems and successful fixes in `SLOWNESS.md` (see Slow modules).
 
 ## Slow modules
 
 Before committing, check how long each new or changed module takes alone. Above 30 s or 4 GB, try the obvious
-fixes in `plan/OPTIMIZE-AGDA.md`: at most two attempts. If they fail, note it in `SLOWNESS.md` and commit anyway.
-Do not weaken statements for speed.
+fixes: replace `with` on a computed term by `let` or a helper; prove a lemma for variables, then apply it. At
+most two attempts. If they fail, record it and commit anyway. Do not weaken statements for speed.
+
+The shared `plan` repository is optional (`../plan/` from a library, `plan/` from `~/agda_research`).
+- If it exists, follow `OPTIMIZE-AGDA.md` there and record results in its `SLOWNESS.md`.
+- If not, record them in `SLOWNESS.md` in the current repository, creating it if needed.
 
 ## Publication-ready pull requests
 
@@ -148,7 +152,7 @@ Do not weaken statements for speed.
 12. Generate machine-readable declaration indexes from checked Agda code. Preserve qualified names, types, direct statement and implementation dependencies, and source provenance. Do not maintain redundant theorem metadata manually.
 13. Distinguish formal correctness, implementation agreement, numerical evidence and cryptographic security. Do not present conditional or conjectural results as established guarantees.
 14. Keep unresolved research separate from publication-ready developments.
-15. Each commit must type-check. Record performance blockers with reproducible commands, timings and memory usage. Park expensive investigations rather than conceal incomplete verification.
+15. Each commit must type-check. Record performance blockers (see Slow modules) with reproducible commands, timings and memory usage. Park expensive investigations rather than conceal incomplete verification.
 16. Require human review before pushing or opening a PR.
 
 ## Optimizations
@@ -207,7 +211,7 @@ Keep the four reusable worker worktrees (`atg-c1-clipped-hull`, `atg-flattening-
 Do not reject proofs by contradiction merely because they use contradiction. Negation introduction, elimination of impossible cases, and double-negation elimination for decidable or stable propositions are constructive. Distinguish these from unrestricted double-negation elimination, excluded middle, and choice. Audit exact logical dependencies before classifying a proof as nonconstructive. Prefer recovering constructive arguments over dismissing classical proofs wholesale.
 
 ## Use tools
-Paths in this file are relative to `~/agda_research`.
+Other paths assume the `~/agda_research` layout. If a file or tool is missing, carry on without it.
 
 Search Aegle by name or type before writing a lemma. It needs no Agda slot:
 
