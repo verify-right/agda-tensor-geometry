@@ -170,6 +170,7 @@ Origin: the Lean code, paper or textbook cited in the comments of the module. A 
 - Integer results hold for every base `p ≥ 2` except `SmithValuation`, which needs `p` prime. They are not theorems about general discrete valuation rings.
 - `SmithBudget` bounds the `p`-part of `det A`; it does not give `det A ∣ p^(Σδⱼ)`.
 - Not proved: a concrete polynomial instance of the graded determinant bound (the statement is generic), unique-minimum equality and cancellation criteria, and the determinant identity for symmetric powers over arbitrary commutative rings (proved over ℤ). Filtration opposition (`Lattice.Opposition`) and signed duality (`Presentation.SignedDuality`) are proved; see the textbook.
+- Strassen's spectral duality (a ≲ᵃ b if and only if φ(a) ≤ φ(b) for every spectral point φ) is not proved. The classical proof uses Zorn's lemma. Proved parts: the restriction order on tensors is a Strassen preorder (`Arithmetic.TensorStrassen.tensorStrassenPreorder`), asymptotic comparison is transitive (`Algebra.AsymptoticComparison.asymptotic-trans′`), and duality holds for finitely many monomial rules with rational prices (`Arithmetic.MonomialDuality.duality`, explained in [MONOMIAL-DUALITY.md](MONOMIAL-DUALITY.md)).
 
 ## Sources
 
